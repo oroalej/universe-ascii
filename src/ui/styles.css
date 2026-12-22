@@ -575,6 +575,12 @@ summary {
   max-height: calc(100dvh - 56px - 122px);
 }
 
+.life-stars {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
 /* The line-up of sizes: every name stands below its mark. */
 .time-bar-sizes {
   flex-wrap: wrap;

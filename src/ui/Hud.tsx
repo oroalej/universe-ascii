@@ -78,8 +78,8 @@ export function Hud() {
       trueLength,
       // Zoomed out from the Sun, it still looks at the Sun.
       galaxy: galaxy && rig.focusId !== 'sun',
+      life: life ? { star: simulation.life.story.id, age: simulation.life.age } : null,
       mergerSeconds: merger ? mergerTime.seconds : null,
-      age: life ? simulation.life.age : null,
       years: [drift, galaxyTime].find(({ active }) => active)?.years ?? 0,
     });
     window.history.replaceState(null, '', hash);

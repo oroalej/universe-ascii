@@ -1,4 +1,6 @@
-# Life of the Sun
+# Lives of stars
+
+## The Sun
 
 `build_life.py` writes `src/core/stars/sunLife.json`: age, light, radius and mass of the Sun, from one million years after
 its birth until it is a cold white dwarf.
@@ -6,6 +8,9 @@ its birth until it is a cold white dwarf.
 ```sh
 pip install cosmic-popsynth==4.3.6
 python tools/life/build_life.py
+python tools/life/build_others.py
+rm fort.99 # left behind by COSMIC
+npm run format
 ```
 
 The package COSMIC (MIT licence) holds the analytic tracks of Hurley, Pols & Tout 2000. It is only used here, not in the app.
@@ -23,7 +28,7 @@ Ages count from the start of steady hydrogen burning.
 | Bare core                   | Times of Miller Bertolami for 0.528 solar masses                                                       |
 | White dwarf                 | Cooling ages of Renedo et al. 2010 for 0.525 solar masses, radius by equation 91 of Hurley et al.      |
 
-## Choices
+### Choices
 
 - The track gives 3.5 times today's light 567 million years before the tip, and the model of Sackmann et al. 2.75. The
   difference is blended out on the way to the tip, where the two agree within 2%.
@@ -35,3 +40,32 @@ Ages count from the start of steady hydrogen burning.
 
 Horizons does not cover any of this. `tests/sunLife.test.ts` checks the record against the model of Schröder & Smith, and
 the white dwarf against the measured star 40 Eridani B.
+
+## Three other stars
+
+`build_others.py` writes `redDwarf.json` (0.1 solar masses), `heavyStar.json` (15) and `heaviestStar.json` (40), next to the
+one of the Sun and in the same form. Ages count from birth.
+
+| Part                               | From                                                                                             |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------ |
+| Red dwarf                          | Laughlin, Bodenheimer & Adams 1997: light and warmth at five moments                             |
+| Its cooling at the end             | Mestel 1952: light falls with time to the power of -7/5, fitted to the last model of that paper  |
+| 15 and 40 Suns, life               | Hurley, Pols & Tout 2000, through COSMIC                                                         |
+| Coolest supergiants                | 3,450 K, type M5 of Levesque et al. 2005. The tracks go to 2,970 K, cooler than any that is seen |
+| Mass of the 15 before the end      | 13.25 Suns, Ekström et al. 2012, table 2. The older winds of the tracks leave only 9             |
+| Carbon to silicon                  | Woosley & Janka 2005, table 1 (15 Suns); Hirschi, Meynet & Maeder 2004, table 1 (40 Suns)        |
+| Explosion                          | Bersten, Benvenuto & Hamuy 2011, model of SN 1999em; day 43 from Dessart & Hillier 2006, table 2 |
+| Wreckage                           | Speed from the energy and mass above, then the law of Sedov for one atom per cubic centimetre    |
+| Neutron star                       | 12.33 km, Raaijmakers et al. 2021; warmth from the list of Potekhin et al. 2020                  |
+| Fall into the black hole, its size | Free fall from the last radius, and 2 G M / c²                                                   |
+
+### Choices
+
+- The paper on red dwarfs does not say when the star is hottest. It follows from the hydrogen that is left and the light it
+  has to feed: 6.01 trillion years. The paper has "somewhat more than 6 trillion" for the whole burning.
+- Estimated: the hours after the blast breaks through the surface, and the warmth of the neutron star in its first year.
+- All of the 40 Suns that are left, 10.8, fall into the black hole. Other models leave 12.8 or 14.0.
+- In models, stars of up to 15 Suns always explode and those above 30 seldom do (Sukhbold et al. 2016).
+
+`tests/otherLives.test.ts` checks the lengths of life against Ekström et al. and Hirschi et al., the light against Woosley &
+Janka, the size and warmth of the explosion against the spectra of SN 1999em, and the neutron star against those in the sky.

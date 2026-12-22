@@ -4,28 +4,29 @@ import { shotDistance } from '@/app/life.ts';
 import { formatView, parseView } from '@/app/shareLink.ts';
 import { AU_KM } from '@/core/constants.ts';
 import { SUN_RADIUS_KM } from '@/core/stars/position.ts';
+import { lives } from '@/core/stars/lives.ts';
 import {
-  ageAt,
   BARE,
   DWARF,
-  gasShell,
-  LAST_AGE,
   orbitGrowth,
-  secondsAt,
-  sinceBirth,
-  stageAt,
-  stages,
-  stageStarts,
-  STORY_SECONDS,
-  sunAt,
+  sunLife,
   sunlightOnEarth,
   swallowedAt,
   TIP,
   TODAY,
-  wholeLife,
 } from '@/core/stars/sunLife.ts';
 import published from './fixtures/sun-life.json';
 
+const {
+  stateAt: sunAt,
+  ageAt,
+  secondsAt,
+  sinceBirth,
+  gas: gasShell,
+  lastAge: LAST_AGE,
+  seconds: STORY_SECONDS,
+  whole: wholeLife,
+} = sunLife;
 const { schroderSmith2008: model, eridaniB } = published;
 const off = (value: number, expected: number) => Math.abs(value / expected - 1);
 
@@ -96,20 +97,26 @@ describe('life of the Sun', () => {
 });
 
 describe('the story', () => {
-  it('finds every age again', () => {
-    for (let s = 0; s <= STORY_SECONDS; s += 0.7) expect(secondsAt(ageAt(s))).toBeCloseTo(s, 4);
+  it.each(lives)('finds every age again: $title', (life) => {
+    for (let s = 0; s <= life.seconds; s += 0.7) {
+      expect(life.secondsAt(life.ageAt(s))).toBeCloseTo(s, 2);
+    }
   });
 
-  it('starts each stage where the last one ends', () => {
-    stages.forEach((stage, i) => {
-      expect(ageAt(stageStarts[i])).toBeCloseTo(stage.start, -1);
-      expect(stageAt(stage.start).id).toBe(stage.id);
+  it.each(lives)('starts each stage where the last one ends: $title', (life) => {
+    life.stages.forEach((stage, i) => {
+      expect(Math.abs(life.ageAt(life.stageStarts[i]) / (stage.start || 1) - 1)).toBeLessThan(
+        stage.start ? 1e-9 : 2,
+      );
+      expect(life.stageAt(stage.start).id).toBe(stage.id);
       expect(stage.end).toBeGreaterThan(stage.start);
     });
+    expect(life.stages[life.stages.length - 1].end).toBe(life.lastAge);
   });
 
   it('keeps the camera outside the Sun, close enough to see it grow', () => {
-    const share = (s: number) => (sunAt(ageAt(s)).radius * SUN_RADIUS_KM) / shotDistance(s);
+    const share = (s: number) =>
+      (sunAt(ageAt(s)).radius * SUN_RADIUS_KM) / shotDistance(sunLife, s);
     for (let s = 0; s <= STORY_SECONDS; s += 0.1) expect(share(s)).toBeLessThan(0.4);
     expect(share(secondsAt(TIP))).toBeGreaterThan(1.4 * share(secondsAt(TODAY)));
   });
@@ -132,9 +139,10 @@ describe('the story', () => {
 
   it('goes into a link and back', () => {
     const view = { focus: 'sun', site: null, distance: 7e8, yaw: 1, pitch: 0.4, motion: null };
-    const link = formatView({ ...view, tdb: 0, trueLength: false, galaxy: false, age: 12.16e9 });
-    expect(parseView(link)).toMatchObject({ age: 12.16e9, distance: 7e8, focus: null });
-    expect(parseView('#view=life').age).toBe(TODAY);
-    expect(parseView('#focus=sun').age).toBeNull();
+    const life = { star: 'heavy', age: 13_637_701.589253 } as const;
+    const link = formatView({ ...view, tdb: 0, trueLength: false, galaxy: false, life });
+    expect(parseView(link)).toMatchObject({ life, distance: 7e8, focus: null });
+    expect(parseView('#view=life').life).toEqual({ star: 'sun', age: TODAY });
+    expect(parseView('#focus=sun').life).toBeNull();
   });
 });

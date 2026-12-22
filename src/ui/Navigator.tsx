@@ -56,7 +56,7 @@ import {
   stars,
 } from '@/core/stars/catalogue.ts';
 import { LIGHT_YEAR_KM, starDistanceKm } from '@/core/stars/position.ts';
-import { type Stage, stages } from '@/core/stars/sunLife.ts';
+import { lives } from '@/core/stars/lives.ts';
 import { isComet } from '@/core/physics/cometTails.ts';
 import { formatUtc, utcMsToTdb } from '@/core/time/index.ts';
 import { globalStorms } from '@/core/weather/marsStorms.ts';
@@ -69,7 +69,7 @@ import { roughDuration, timeUntil } from '@/ui/format.ts';
 import { useLive } from '@/ui/useLive.ts';
 import { landingDay } from '@/ui/landingFacts.tsx';
 import { SizeList } from '@/ui/sizeFacts.tsx';
-import { StageList } from '@/ui/lifeFacts.tsx';
+import { StageList, type StageOfLife } from '@/ui/lifeFacts.tsx';
 import { Panel } from '@/ui/Panel.tsx';
 
 interface Group {
@@ -242,13 +242,16 @@ const siteMatches = ({ name, also = '' }: LandingSite, query: string): boolean =
 const stormMatches = ({ name }: WeatherView, query: string): boolean =>
   plain(name).includes(plain(query));
 
+const allStages: readonly StageOfLife[] = lives.flatMap((life) =>
+  life.stages.map((stage) => [life, stage] as const),
+);
+const stageMatches = ([life, { name, also = '' }]: StageOfLife, query: string): boolean =>
+  plain(`${name} ${also} life of ${life.title}`).includes(plain(query));
 /** Those that are nowhere else in the lists, and all of them for words such as "biggest". */
 const sizeMatches = ({ id, name, type }: SizeEntry, query: string): boolean =>
   SIZE_WORDS.some((word) => query.length > 3 && word.startsWith(query)) ||
   (!bodyById(id.replace('size-', '')) && plain(`${name} ${type}`).includes(plain(query)));
 const SIZE_WORDS = ['biggest', 'largest', 'sizes', 'size comparison'];
-const stageMatches = ({ name, also = '' }: Stage, query: string): boolean =>
-  plain(`${name} ${also} life of the sun`).includes(plain(query));
 
 export function Navigator({ onClose }: { onClose: () => void }) {
   const simulation = useSimulation();
@@ -271,7 +274,7 @@ export function Navigator({ onClose }: { onClose: () => void }) {
     : [];
   const foundStorms = needle ? weatherViews.filter((view) => stormMatches(view, needle)) : [];
   const foundSizes = needle ? sizes.filter((entry) => sizeMatches(entry, needle)) : [];
-  const foundStages = needle ? stages.filter((stage) => stageMatches(stage, needle)) : [];
+  const foundStages = needle ? allStages.filter((stage) => stageMatches(stage, needle)) : [];
   const foundSites = needle ? landingSites.filter((site) => siteMatches(site, needle)) : [];
 
   const foundPlaces = needle ? simulation.cosmos.find(needle, MOST_FOUND) : [];
@@ -437,7 +440,8 @@ export function Navigator({ onClose }: { onClose: () => void }) {
             if (event.key !== 'Enter') return;
             if (found[0]) focusBody(simulation, found[0].id);
             else if (foundStorms[0]) visitWeather(simulation, foundStorms[0]);
-            else if (foundStages[0]) visitLife(simulation, foundStages[0].start);
+            else if (foundStages[0])
+              visitLife(simulation, foundStages[0][0], foundStages[0][1].start);
             else if (foundSites[0]) visitLanding(simulation, foundSites[0]);
             else if (foundStars[0]) focusBody(simulation, foundStars[0].id);
             else if (foundSizes[0]) focusBody(simulation, foundSizes[0].id);
@@ -464,8 +468,8 @@ export function Navigator({ onClose }: { onClose: () => void }) {
             )}
             {foundStages.length > 0 && (
               <section>
-                <h3>Life of the Sun</h3>
-                <StageList stages={foundStages} />
+                <h3>Lives of stars</h3>
+                <StageList stages={foundStages} named />
               </section>
             )}
             {foundSites.length > 0 && (
