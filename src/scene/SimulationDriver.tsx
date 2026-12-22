@@ -2,6 +2,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { type PerspectiveCamera, Vector3 } from 'three';
 import { MARKS_PER_CHARACTER } from '@/app/BodyViews.ts';
 import { galaxyParts } from '@/app/galaxy.ts';
+import { advanceLife, lifeView } from '@/app/life.ts';
 import { describePaths } from '@/app/paths.ts';
 import { FIELD_OF_VIEW } from '@/app/Simulation.ts';
 import { useSimulation } from '@/app/SimulationContext.ts';
@@ -26,8 +27,11 @@ export function SimulationDriver() {
   const pixelRatio = useThree((state) => state.viewport.dpr);
 
   useFrame((_, delta) => {
-    const { fontPx, toggles, motion, trueLength, galaxy, focusId, star } = useSettings.getState();
+    const { fontPx, toggles, motion, trueLength, galaxy, life, focusId, star } =
+      useSettings.getState();
     simulation.aspect = size.width / size.height;
+    simulation.life.active = life;
+    advanceLife(simulation, Math.min(delta, MAX_STEP_SECONDS));
     simulation.tick(Math.min(delta, MAX_STEP_SECONDS));
 
     // The camera never moves: the world is placed around it, which keeps 32-bit floats accurate.
@@ -46,6 +50,7 @@ export function SimulationDriver() {
       focusId,
       clockRate: simulation.clock.playing ? simulation.clock.rate : 0,
     });
+    simulation.lifeView = lifeView(simulation, markAngle);
     const { drift, galaxyTime, rig, clock } = simulation;
     drift.active = !galaxy && star === null && galaxyParts(simulation).neighbours > 0.5;
     drift.advance(Math.min(delta, MAX_STEP_SECONDS));

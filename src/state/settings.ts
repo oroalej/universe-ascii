@@ -21,6 +21,8 @@ export interface Settings {
   trueLength: boolean;
   /** Shows the Sun's path around the Milky Way instead of the solar system. */
   galaxy: boolean;
+  /** Shows the Sun at any age, from its birth to its end, instead of the solar system today. */
+  life: boolean;
   /** Shows how the Sun's field winds up between the planets. It hides the streams of meteors. */
   spiral: boolean;
   /**
@@ -42,11 +44,12 @@ export interface Settings {
   setMotion: (motion: MotionFrameId | null) => void;
   setTrueLength: (value: boolean) => void;
   setGalaxy: (value: boolean) => void;
+  setLife: (value: boolean) => void;
   setSpiral: (value: boolean) => void;
   setEruptions: (value: boolean) => void;
   setWeather: (id: string | null) => void;
   setFontPx: (fontPx: number) => void;
-  /** Every trip to a body also leaves the other stars, the Galaxy, the spiral, the eruptions and the storms. */
+  /** Every trip to a body also leaves the other stars, the Galaxy, the Sun's life, the spiral, the eruptions and the storms. */
   setFocus: (id: string, siteId?: string) => void;
   setStar: (id: string) => void;
 }
@@ -77,6 +80,7 @@ export const useSettings = create<Settings>()((set) => ({
   motion: null,
   trueLength: false,
   galaxy: false,
+  life: false,
   spiral: false,
   eruptions: false,
   fontPx: CHARACTER_SIZES[1].px,
@@ -89,6 +93,7 @@ export const useSettings = create<Settings>()((set) => ({
   setMotion: (motion) => set({ motion }),
   setTrueLength: (trueLength) => set({ trueLength }),
   setGalaxy: (galaxy) => set({ galaxy }),
+  setLife: (life) => set({ life }),
   setSpiral: (spiral) => set({ spiral }),
   setEruptions: (eruptions) => set({ eruptions }),
   setWeather: (weatherId) => set({ weatherId }),
@@ -100,6 +105,7 @@ export const useSettings = create<Settings>()((set) => ({
       weatherId: null,
       star: null,
       galaxy: false,
+      life: false,
       spiral: false,
       eruptions: false,
     }),
@@ -110,6 +116,7 @@ export const useSettings = create<Settings>()((set) => ({
       siteId: null,
       weatherId: null,
       galaxy: false,
+      life: false,
       spiral: false,
       eruptions: false,
       motion: null,
