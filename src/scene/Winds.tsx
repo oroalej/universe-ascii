@@ -8,23 +8,27 @@ import { sun } from '@/core/bodies/catalog/sun.ts';
 import { AU_KM, SECONDS_PER_DAY, TAU } from '@/core/constants.ts';
 import { ICRF_TO_ECLIPTIC } from '@/core/math/frames.ts';
 import { identity, type Mat3, multiply } from '@/core/math/mat3.ts';
+import { type SkyFunction, tabulate } from '@/core/math/sky.ts';
 import type { Vec3 } from '@/core/math/vec3.ts';
 import { bodyToIcrf } from '@/core/orientation/index.ts';
 import {
   AU_PER_DAY,
   bendFlow,
+  edgeAt,
   FLOW_NOSE_AU,
   HELIOSPHERE_AXES,
+  heliopauseBendAt,
   INTERSTELLAR_WIND,
   SOLAR_WIND,
   TAIL_SEEN_AU,
-  terminationShockAt,
+  usualEdges,
 } from '@/core/physics/heliosphere.ts';
 import {
   EARTH_RADIUS_KM,
-  MAGNETOPAUSE_FLARE,
   MAGNETOPAUSE_NOSE,
   QUIET_WIND,
+  type Shield,
+  shieldAt,
 } from '@/core/physics/magnetosphere.ts';
 import { rotationPeriodDays } from '@/core/physics/spin.ts';
 import { flowAround, type Streamline, traceWind } from '@/core/physics/windFlow.ts';
@@ -82,17 +86,44 @@ const betweenPlanets: Flow = (index, days, out) => {
   out[3] = (inStream ? 1 : 0.55) * (1 - r / INNER_REACH_AU) ** 0.7;
 };
 
+/** What the wind meets at the moment, set before every move of the grains. */
+interface Surroundings {
+  /** Of the two edges below. */
+  date: number;
+  shock: SkyFunction;
+  heliopauseBend: SkyFunction;
+  shield: Shield;
+}
+const around: Surroundings = {
+  date: -Infinity,
+  shock: usualEdges['termination-shock'],
+  heliopauseBend: () => 1,
+  shield: shieldAt(0),
+};
+
+/** Days after which the edges have moved by up to a fifth of an au. */
+const EDGES_LAST = 15;
+
+/** Thousands of grains ask for the edges in every frame, so they read them from a table. */
+function findEdges(tdb: number): void {
+  if (Math.abs(tdb - around.date) < EDGES_LAST) return;
+  around.date = tdb;
+  around.shock = tabulate(edgeAt('termination-shock', tdb), 45, 90);
+  around.heliopauseBend = tabulate(heliopauseBendAt(tdb), 45, 90);
+}
+
 const toTheEdge: Flow = (index, days, out) => {
   const longitude = TAU * spread(index, TWO);
   const height = spread(index, THREE) * 2 - 1;
   const flat = Math.sqrt(1 - height * height);
   const toward: Vec3 = [flat * Math.cos(longitude), flat * Math.sin(longitude), height];
   const perDay = SOLAR_WIND.speed * AU_PER_DAY;
-  const life = terminationShockAt(toward) / perDay;
+  // Long enough for the edge at its widest. A life that changed would throw every grain about.
+  const life = (1.4 * usualEdges['termination-shock'](toward)) / perDay;
   const age = (((days + spread(index, ONE) * life) % life) + life) % life;
   const r = age * perDay;
   for (let axis = 0; axis < 3; axis++) out[axis] = r * toward[axis];
-  out[3] = Math.min(1, r / 6);
+  out[3] = r < around.shock(toward) ? Math.min(1, r / 6) : 0;
 };
 
 /** Grains on a bundle of streamlines, all starting at the same rate. */
@@ -131,9 +162,9 @@ const bent =
     const r = Math.hypot(out[0], out[1], out[2]);
     if (r === 0) return;
     const toward: Vec3 = [out[0] / r, out[1] / r, out[2] / r];
-    const moved = bendFlow(toward, r);
+    const moved = bendFlow(toward, r, around.heliopauseBend);
     for (let axis = 0; axis < 3; axis++) out[axis] = moved * toward[axis];
-    if (inside && moved < terminationShockAt(toward)) out[3] = 0;
+    if (inside && moved < around.shock(toward)) out[3] = 0;
     out[3] *= Math.min(1, Math.max(0, 1 - out[0] / TAIL_END));
   };
 
@@ -168,11 +199,11 @@ const aroundTheEarth = (): Flow => {
   const lines = lineNumbers.map((share) =>
     traceWind(field, [45, 42 * Math.sqrt(share)], step, -110, 700),
   );
-  // The magnetopause opens a little wider than the surface that this flow goes around.
-  const flare = 2 * MAGNETOPAUSE_FLARE - 1;
   return along(lines, step, (_, __, out) => {
+    const { size, flare } = around.shield;
     const cos = out[0] / Math.hypot(out[0], out[1], out[2]);
-    const widening = Math.sqrt((1 + cos) / 2) ** -flare;
+    // The magnetopause opens a little wider than the surface that this flow goes around.
+    const widening = size * Math.sqrt((1 + cos) / 2) ** (1 - 2 * flare);
     for (let axis = 0; axis < 3; axis++) out[axis] *= widening;
   });
 };
@@ -229,6 +260,9 @@ export function Winds() {
     const { toggles, motion } = useSettings.getState();
     const view = windView(simulation, toggles.solarWind && motion === null);
     for (const clock of clocks) clock.update(simulation, delta);
+    const { tdb } = simulation.snapshot;
+    if (view.outer > 0 || view.heliosphere > 0) findEdges(tdb);
+    around.shield = shieldAt(tdb);
     for (const { stream, points } of streams) {
       const strength = view[stream.part];
       const center = simulation.views.get(stream.center);

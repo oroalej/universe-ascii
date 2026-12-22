@@ -102,10 +102,10 @@ function BodyInspector({ onClose }: { onClose: () => void }) {
           <Facts title="Orbit" facts={orbitFacts(simulation, body)} />
           <Facts title="Physical" facts={physicalFacts(body)} />
           <MagneticSection simulation={simulation} id={body.id} />
-          {body.id === 'sun' && <SolarWindSection />}
+          {body.id === 'sun' && <SolarWindSection simulation={simulation} />}
           {body.id === 'earth' && (
             <>
-              <MagneticShieldSection />
+              <MagneticShieldSection simulation={simulation} />
               <AuroraSection simulation={simulation} />
               <MeteorSection simulation={simulation} />
             </>

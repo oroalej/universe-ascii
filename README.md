@@ -7,7 +7,8 @@ browser. There is no backend: the build is a folder of static files.
 - 18 space telescopes, from Hubble and James Webb to Roman, launched in August 2026
 - The Voyagers, New Horizons and Parker Solar Probe on their real paths since launch
 - The International Space Station, Tiangong and 16 other satellites on their real orbits
-- The solar wind, the edges of the heliosphere, and the bow shock in front of the Earth's magnetic field
+- The solar wind, the edges of the heliosphere, and the Earth's magnetic shield, all moving with the wind that
+  spacecraft measured
 - Any moment from 1800 to 2200, from real time up to years per second, forwards or backwards
 - Real eclipses, ring shadows, lunar phases, day and night, axial tilt and comet tails
 - Every solar eclipse from 1800 to 2200: the Moon's shadow on its way over the Earth, with the path of totality,
@@ -156,12 +157,20 @@ at the true speed of the wind for the date on the clock, up to a limit where the
   (Reisenfeld et al. 2021, Zirnstein et al. 2022).
 - **Fitted:** the shape in between. A smooth surface bends the simplest flow of one wind around another (Parker 1961) until it passes through all of those distances (`src/core/physics/heliosphere.ts`). The ripples have the
   size that IBEX found, but where each one sits is an example.
+- **Moving:** both edges swell and shrink with the pressure of the solar wind, which NASA's OMNI archive has for every
+  year since 1964. How far and how late follows Onubogu et al. (2026), who put the measured wind into a model: 6 to 9 au
+  over the last cycle, one to two years after the wind. The ripples come and go at the pace of the same model. For years
+  without a record, another cycle stands in as an example.
 - **Unknown:** the tail beyond about 350 au, where IBEX loses sight of it. The edge fades out there.
 - **Debated:** the bow shock of the Sun. It was expected about 230 au out until the IBEX satellite found in 2012
   that the Sun moves too slowly for one. The app draws a dim bow wave there and says so.
 
-The Earth has a real bow shock. "Magnetic shield" below the Earth in the list shows it, with the published formulas for an ordinary
-day (`src/core/physics/magnetosphere.ts`).
+The Earth has a real bow shock. "Magnetic shield" below the Earth in the list shows it, with the published formulas
+(`src/core/physics/magnetosphere.ts`) in a wind that changes from hour to hour. Those hours are real: 27 days from
+October and November 2026, one turn of the Sun, from the OMNI archive ([tools/solarwind](tools/solarwind/README.md)). On
+other dates they repeat as an example, made as strong as the wind was in that year. Gusts push both edges in and out, the
+whole shield turns with the wind like a windsock, and waves run down its sides, as long and as frequent as the Cluster
+satellites found them.
 
 ### Magnetic fields
 
