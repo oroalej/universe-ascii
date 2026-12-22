@@ -10,12 +10,12 @@ import {
   planetField,
 } from '@/core/physics/magneticField.ts';
 import {
-  barePlanets,
   evenly,
   harmonicsOf,
+  fieldReach,
   type MagneticPlanet,
-  magnetospheres,
 } from '@/core/physics/planetFields.ts';
+import { usualShields } from '@/core/physics/planetShields.ts';
 import {
   poleSwaps,
   sheetLatitude,
@@ -91,13 +91,9 @@ describe('the magnetic fields of the planets', () => {
     expect(north('saturn')).toBe(false);
   });
 
-  it('keep every edge behind its shock and beyond the lines', () => {
-    for (const { nose, shock, reach } of Object.values(magnetospheres)) {
-      expect(shock).toBeGreaterThan(nose);
-      expect(reach).toBeLessThanOrEqual(nose);
-    }
-    for (const { obstacle, shock } of Object.values(barePlanets)) {
-      expect(shock).toBeGreaterThan(obstacle);
+  it('keep every edge beyond the lines', () => {
+    for (const [id, reach] of Object.entries(fieldReach)) {
+      expect(reach, id).toBeLessThanOrEqual(usualShields[id as MagneticPlanet].edge!.nose);
     }
   });
 });

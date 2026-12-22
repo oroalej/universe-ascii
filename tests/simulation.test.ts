@@ -11,7 +11,9 @@ import {
   visitMoment,
   visitPlumes,
   visitShower,
+  visitShield,
   visitSpiral,
+  visitWeather,
 } from '@/app/actions.ts';
 import { cloudsAt, eruptionView } from '@/app/eruptions.ts';
 import { fieldExtent, fieldStrength, spiralStrength } from '@/app/magnetism.ts';
@@ -24,7 +26,8 @@ import { activeMoons, enceladusAnomaly, plumeStrength, tritonSunLatitude } from 
 import { journeyOf, loopOf } from '@/app/ProbePath.ts';
 import { formatView, parseView } from '@/app/shareLink.ts';
 import { Simulation } from '@/app/Simulation.ts';
-import { type ShieldedPlanet, shields, shieldStrength, windView } from '@/app/winds.ts';
+import { weatherViews } from '@/app/weather.ts';
+import { shieldedPlanets, shieldNow, shieldStrength, windView } from '@/app/winds.ts';
 import { bodyById } from '@/core/bodies/index.ts';
 import { AU_KM } from '@/core/constants.ts';
 import { landingById, landingSites, landingsOn } from '@/core/landings/index.ts';
@@ -311,7 +314,7 @@ describe('views of the solar wind', () => {
 
   it('show the shield of the Earth without the wind between the planets', async () => {
     const simulation = await start(calendarToTdb(2026, 12, 22));
-    showOverview(simulation, 'magnetosphere');
+    visitShield(simulation, 'earth');
     run(simulation, 4);
     look(simulation);
     expect(simulation.rig.focusId).toBe('earth');
@@ -319,9 +322,47 @@ describe('views of the solar wind', () => {
     expect(windView(simulation, false).shield).toBe(0);
   });
 
+  it.each(shieldedPlanets)('show the shield of %s, and let it move', async (id) => {
+    const simulation = await start(calendarToTdb(2026, 12, 22));
+    visitShield(simulation, id);
+    run(simulation, 4);
+    look(simulation);
+    expect(windView(simulation, true)).toMatchObject({ near: id, shield: 1 });
+    const before = shieldNow(simulation, id)!;
+    run(simulation, 3);
+    const after = shieldNow(simulation, id)!;
+    // Only the Sun's cycle and the orbit move the shocks of Venus and Mars.
+    if (before.edge) expect(after.edge!.nose / before.edge.nose).not.toBeCloseTo(1, 3);
+    expect(after.shock).not.toBe(before.shock);
+  });
+
+  it.each(['jupiter', 'saturn', 'mars'] as const)(
+    'leave the shield out of close-ups of the storms on %s, but can go on to it',
+    async (body) => {
+      const simulation = await start(calendarToTdb(2026, 12, 22));
+      visitWeather(
+        simulation,
+        weatherViews.find((view) => view.body === body)!,
+      );
+      // Some are on another date, for which the positions have to load.
+      await vi.waitFor(() => {
+        simulation.tick(FRAME);
+        expect(simulation.rig.focusId).toBe(body);
+      });
+      run(simulation, 4);
+      look(simulation);
+      expect(windView(simulation, true).shield).toBe(0);
+      visitShield(simulation, body);
+      run(simulation, 4);
+      look(simulation);
+      expect(useSettings.getState().weatherId).toBeNull();
+      expect(windView(simulation, true)).toMatchObject({ near: body, shield: 1 });
+    },
+  );
+
   it('show the whole field of the Sun and of every planet', async () => {
     const simulation = await start(calendarToTdb(2026, 12, 22));
-    for (const id of ['sun', ...Object.keys(shields)]) {
+    for (const id of ['sun', ...shieldedPlanets]) {
       useSettings.getState().setToggle('magnetism', false);
       visitField(simulation, id);
       run(simulation, 4);
@@ -340,8 +381,7 @@ describe('views of the solar wind', () => {
     look(simulation);
     expect(useSettings.getState().spiral).toBe(true);
     expect(spiralStrength(simulation)).toBeGreaterThan(0.9);
-    const ids = Object.keys(shields) as ShieldedPlanet[];
-    expect(ids.filter((id) => shieldStrength(simulation, id) > 0)).toEqual([]);
+    expect(shieldedPlanets.filter((id) => shieldStrength(simulation, id) > 0)).toEqual([]);
     focusBody(simulation, 'mars');
     expect(useSettings.getState().spiral).toBe(false);
   });

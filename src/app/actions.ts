@@ -11,7 +11,7 @@ import type { SharedView } from '@/app/shareLink.ts';
 import { OVERVIEW, type Simulation } from '@/app/Simulation.ts';
 import type { SimulationClock } from '@/app/SimulationClock.ts';
 import { SPEEDS, speedIndex } from '@/app/speeds.ts';
-import { solarWindAxes } from '@/app/winds.ts';
+import { shieldScale, solarWindAxes } from '@/app/winds.ts';
 import { weatherById, type WeatherView } from '@/app/weather.ts';
 import { bodyById, isSatellite } from '@/core/bodies/index.ts';
 import { AU_KM, DAYS_PER_JULIAN_YEAR, SECONDS_PER_DAY } from '@/core/constants.ts';
@@ -26,6 +26,7 @@ import { KPC_KM } from '@/core/physics/galacticOrbit.ts';
 import { cometActivity, type CometId, nearestPerihelion } from '@/core/physics/cometTails.ts';
 import { HELIOSPHERE_AXES } from '@/core/physics/heliosphere.ts';
 import { arrivalVelocity } from '@/core/physics/meteors.ts';
+import type { ShieldedPlanet } from '@/core/physics/planetShields.ts';
 import { motionFrames, type MotionFrameId } from '@/core/physics/solarMotion.ts';
 import { type StarPlace, starPlace } from '@/core/stars/catalogue.ts';
 import type { Pass } from '@/core/stars/drift.ts';
@@ -42,10 +43,14 @@ const OVERVIEW_DISTANCE = {
   outer: 88 * AU_KM,
   heliosphere: 520 * AU_KM,
 };
-/** High enough to see the waves on both sides of the shield. */
-const MAGNETOSPHERE_VIEW = { pitch: 0.95, distance: 700_000 };
-/** Two seconds for every hour of the measured wind. */
-const MAGNETOSPHERE_RATE = 1800;
+/** High enough to see the waves on both sides of the shield. The distance is for the Earth's. */
+const SHIELD_VIEW = { pitch: 0.95, distance: 700_000 };
+/**
+ * One or two seconds for every hour of the wind, and for the turns of the planets from Saturn on. The
+ * shield of Jupiter needs hours to follow the wind.
+ */
+const SHIELD_RATES: Partial<Record<ShieldedPlanet, number>> = { earth: 1800, jupiter: 6 * 3600 };
+const SHIELD_RATE = 3600;
 /** The edge takes years to swell and shrink. */
 const HELIOSPHERE_RATE = 180 * 86_400;
 /** Fast enough to see a field turn with its planet, or the Sun. */
@@ -238,30 +243,38 @@ export function visitWeather(simulation: Simulation, view: WeatherView): void {
   simulation.notify();
 }
 
-export type OverviewId = 'inner' | 'outer' | 'heliosphere' | 'magnetosphere';
+export type OverviewId = 'inner' | 'outer' | 'heliosphere';
 
 export function showOverview(simulation: Simulation, id: OverviewId): void {
   const settings = useSettings.getState();
   settings.setMotion(null);
-  if (id === 'heliosphere' || id === 'magnetosphere') {
+  if (id === 'heliosphere') {
     settings.setToggle('solarWind', true);
-    simulation.clock.setRate(id === 'heliosphere' ? HELIOSPHERE_RATE : MAGNETOSPHERE_RATE);
+    simulation.clock.setRate(HELIOSPHERE_RATE);
   } else if (id === 'inner') {
     slowTo(simulation.clock, INNER_RATE);
   }
-  if (id === 'magnetosphere') {
-    simulation.flyTo('earth', () => ({
-      ...acrossWind(solarWindAxes(simulation)),
-      pitch: MAGNETOSPHERE_VIEW.pitch,
-      distance: simulation.fitOverview(MAGNETOSPHERE_VIEW.distance),
-    }));
-    settings.setFocus('earth');
-  } else {
-    const pose = id === 'heliosphere' ? acrossWind(HELIOSPHERE_AXES) : OVERVIEW;
-    const distance = simulation.fitOverview(OVERVIEW_DISTANCE[id]);
-    simulation.flyTo('sun', { ...pose, distance });
-    settings.setFocus('sun');
-  }
+  const pose = id === 'heliosphere' ? acrossWind(HELIOSPHERE_AXES) : OVERVIEW;
+  const distance = simulation.fitOverview(OVERVIEW_DISTANCE[id]);
+  simulation.flyTo('sun', { ...pose, distance });
+  settings.setFocus('sun');
+  simulation.notify();
+}
+
+/** Where the solar wind meets a planet: the edge of its magnetism and the bow shock. */
+export function visitShield(simulation: Simulation, id: ShieldedPlanet): void {
+  const settings = useSettings.getState();
+  const { clock } = simulation;
+  settings.setMotion(null);
+  settings.setToggle('solarWind', true);
+  clock.setRate(SHIELD_RATES[id] ?? SHIELD_RATE);
+  clock.playing = true;
+  simulation.flyTo(id, () => ({
+    ...acrossWind(solarWindAxes(simulation, id)),
+    pitch: SHIELD_VIEW.pitch,
+    distance: simulation.fitOverview(SHIELD_VIEW.distance * shieldScale(id)),
+  }));
+  settings.setFocus(id);
   simulation.notify();
 }
 
