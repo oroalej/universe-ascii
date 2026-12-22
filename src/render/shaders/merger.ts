@@ -199,6 +199,7 @@ vec3 discAt(vec3 place, vec3 ray, int which, float pull, vec3 cool, vec3 hot) {
   if (abs(puff) > 2.4 || x < 2.0 || round > edge) return vec3(0.0);
   float gas = exp(-0.5 * puff * puff) * smoothstep(2.0, 4.2, x) * pow(max(x, 4.0) / 4.0, -1.7)
     * (1.0 - smoothstep(0.62 * edge, edge, round));
+  if (gas < 0.004) return vec3(0.0);
   gas *= 0.12 + 3.4 * pow(lumps(to.xy, mass, which == 0 ? 0.13 : 0.61), 2.4);
   vec2 around = vec2(-to.y, to.x) / round;
   float shift = shiftOf(around * sqrt(1.0 / max(x, 3.0)) * 0.9, ray, pull);
@@ -216,21 +217,26 @@ vec3 ringAt(vec3 place, vec3 ray, float pull) {
   float hollow = mix(max(1.75 * uApart, 13.0), 2.2, one * smoothstep(0.0, 60.0, uTime));
   float gas = smoothstep(0.8 * hollow, 1.15 * hollow, round) * pow(round / 13.0, -1.6)
     * (1.0 - smoothstep(20.0, 36.0, round));
-  gas *= 0.02 + 7.0 * pow(lumps(place.xy, 1.0, 0.37), 4.2);
   float angle = atan(place.y, place.x);
   float arm = cos(2.0 * (angle - uAngle + 1.9 * log(round / max(0.5 * uApart, 1.0))));
   float stream = pow(0.5 + 0.5 * arm, 7.0) * smoothstep(0.55 * uApart, 0.9 * uApart, round)
     * (1.0 - smoothstep(0.9 * hollow, 1.3 * hollow, round)) * (1.0 - one);
+  // What is left of the two small discs, shaken and hot.
+  float core = smoothstep(2.0, 3.6, round) * pow(max(round, 3.2) / 3.2, -2.6) * one;
+  float thin = exp(-0.5 * puff * puff);
+  // The lumps take the most work, so only where they show.
+  if (thin * (gas + stream) > 0.004) {
+    float grain = lumps(place.xy, 1.0, 0.37);
+    gas *= 0.02 + 7.0 * pow(grain, 4.2);
+    stream *= 0.4 + 1.2 * grain;
+  }
+  if (thin * core > 0.004) core *= 0.4 + 2.0 * pow(lumps(place.xy, 1.0, 0.83), 1.5);
   vec2 around = vec2(-place.y, place.x) / round;
   float shift = shiftOf(around * inversesqrt(max(round, 3.0)) * 0.9, ray, pull);
-  // What is left of the two small discs, shaken and hot.
-  float x = round;
-  float core = smoothstep(2.0, 3.6, x) * pow(max(x, 3.2) / 3.2, -2.6) * one
-    * (0.4 + 2.0 * pow(lumps(place.xy, 1.0, 0.83), 1.5));
   vec3 cool = mix(vec3(0.75, 0.13, 0.04), vec3(1.0, 0.5, 0.18), clamp(shift, 0.0, 1.0));
-  vec3 color = cool * (0.17 * gas + 0.3 * stream * (0.4 + 1.2 * lumps(place.xy, 1.0, 0.37)))
+  vec3 color = cool * (0.17 * gas + 0.3 * stream)
     + mix(vec3(1.0, 0.45, 0.12), vec3(1.0, 0.93, 0.8), clamp(1.6 * shift - 0.5, 0.0, 1.0)) * 0.8 * core;
-  return color * exp(-0.5 * puff * puff) * shift * shift * shift;
+  return color * thin * shift * shift * shift;
 }
 
 /** Two thin jets, wound around each other because their feet go around, and then a single one. */
@@ -241,10 +247,11 @@ vec3 jetsAt(vec3 place) {
   vec2 arm = row.x * vec2(cos(row.y), sin(row.y));
   float share = uMasses.x / (uMasses.x + uMasses.y);
   float width = 0.55 + 0.07 * high;
+  float fade = smoothstep(2.0, 5.0, high) * (1.0 - smoothstep(16.0, 34.0, high)) / width;
   float a = length(place.xy - arm * (1.0 - share)) / width;
   float b = length(place.xy + arm * share) / width;
+  if (fade * (exp(-a * a) + exp(-b * b)) < 0.002) return vec3(0.0);
   float flow = 0.55 + 0.9 * valueNoise(vec3(place.xy * 0.4, (high - 0.9 * uTime) * 0.35));
-  float fade = smoothstep(2.0, 5.0, high) * (1.0 - smoothstep(16.0, 34.0, high)) / width;
   return (vec3(1.0, 0.62, 0.35) * exp(-a * a) + vec3(0.4, 0.62, 1.0) * exp(-b * b)) * flow * fade * 0.13;
 }
 
