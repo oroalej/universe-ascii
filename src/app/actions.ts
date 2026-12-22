@@ -6,6 +6,7 @@ import type { Moment } from '@/app/moments.ts';
 import { headingOf, nextCloud } from '@/app/eruptions.ts';
 import { CLOSE, LIFE_POSES, shotDistance } from '@/app/life.ts';
 import { currentOrbit } from '@/app/orbits.ts';
+import { MERGER_VIEWS, type MergerViewId } from '@/app/merger.ts';
 import { type ActiveMoon, enceladusPose, ioPose, tritonPose } from '@/app/plumes.ts';
 import { describePaths, moonReach, outerMoon } from '@/app/paths.ts';
 import type { SharedView } from '@/app/shareLink.ts';
@@ -124,6 +125,18 @@ export function visitGalaxy(simulation: Simulation, id: GalaxyViewId): void {
   if (rate) clock.setRate(rate);
   const { distance, ...pose } = GALAXY_VIEWS[id];
   simulation.flyToGalaxy({ ...pose, distance: simulation.fitDistance(distance) });
+  simulation.notify();
+}
+
+/** Two black holes that collide, from close by or from where their waves show. */
+export function visitMerger(simulation: Simulation, id: MergerViewId): void {
+  const settings = useSettings.getState();
+  if (!settings.merger) simulation.mergerTime.now();
+  settings.setMotion(null);
+  settings.setFocus('sun');
+  settings.setMerger(true);
+  const { distance, ...pose } = MERGER_VIEWS[id];
+  simulation.flyToMerger({ ...pose, distance: simulation.fitDistance(distance) }, id === 'holes');
   simulation.notify();
 }
 
@@ -453,6 +466,7 @@ export function visitEclipse(simulation: Simulation, tdb: number): void {
 
 /** Sets the clock at once; the camera follows as soon as positions for the new date are loaded. */
 export function visitMoment(simulation: Simulation, moment: Moment): void {
+  if (moment.merger) return visitMerger(simulation, 'holes');
   if (moment.eclipse) return visitEclipse(simulation, moment.tdb);
   const { clock, views } = simulation;
   clock.set(moment.tdb);
@@ -575,6 +589,20 @@ export function applyView(simulation: Simulation, view: SharedView): void {
       true,
     );
     simulation.galaxyTime.set(view.years ?? 0);
+  } else if (view.merger) {
+    settings.setFocus('sun');
+    settings.setMerger(true);
+    const { holes } = MERGER_VIEWS;
+    simulation.flyToMerger(
+      {
+        yaw: view.yaw ?? holes.yaw,
+        pitch: view.pitch ?? holes.pitch,
+        distance: view.distance ?? simulation.fitDistance(holes.distance),
+      },
+      view.distance === null,
+      true,
+    );
+    if (view.seconds !== null) simulation.mergerTime.set(view.seconds);
   } else if (view.life) {
     const { life, rig } = simulation;
     life.story = lifeById(view.life.star);

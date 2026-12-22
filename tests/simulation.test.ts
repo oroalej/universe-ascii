@@ -8,6 +8,8 @@ import {
   visitEruptions,
   visitField,
   visitLanding,
+  visitLife,
+  visitMerger,
   visitMoment,
   visitPlumes,
   visitShower,
@@ -16,11 +18,15 @@ import {
   visitWeather,
 } from '@/app/actions.ts';
 import { cloudsAt, eruptionView } from '@/app/eruptions.ts';
+import { advanceLife } from '@/app/life.ts';
+import { heavyLife } from '@/core/stars/otherLives.ts';
 import { fieldExtent, fieldStrength, spiralStrength } from '@/app/magnetism.ts';
 import { landingMarks, sunAltitude } from '@/app/landings.ts';
 import { activeShowers, streamStrengths, upcomingShowers } from '@/app/meteors.ts';
 import { upcomingEclipses } from '@/app/eclipseDates.ts';
 import { moments } from '@/app/moments.ts';
+import { galaxyParts } from '@/app/galaxy.ts';
+import { guideMerger, MERGER_PLACE, MERGER_VIEWS, mergerView } from '@/app/merger.ts';
 import { currentOrbit, orbitalPeriodDays } from '@/app/orbits.ts';
 import { activeMoons, enceladusAnomaly, plumeStrength, tritonSunLatitude } from '@/app/plumes.ts';
 import { journeyOf, loopOf } from '@/app/ProbePath.ts';
@@ -31,11 +37,13 @@ import { shieldedPlanets, shieldNow, shieldStrength, windView } from '@/app/wind
 import { bodyById } from '@/core/bodies/index.ts';
 import { AU_KM } from '@/core/constants.ts';
 import { landingById, landingSites, landingsOn } from '@/core/landings/index.ts';
-import { distance, dot, sub } from '@/core/math/vec3.ts';
+import { lapRate, LENGTH_KM, TIME_SECONDS } from '@/core/gravity/firstWave.ts';
+import { distance, dot, length, sub } from '@/core/math/vec3.ts';
 import { HELIOSPHERE_NOSE } from '@/core/physics/heliosphere.ts';
 import { showers } from '@/core/physics/meteors.ts';
 import { locateEclipse } from '@/scene/eclipseMark.ts';
 import { locateFlare } from '@/scene/flareMark.ts';
+import { locateMergerMarks } from '@/scene/mergerMarks.ts';
 import { locatePlumeMarks } from '@/scene/plumeMarks.ts';
 import { useSettings } from '@/state/settings.ts';
 import { calendarToTdb, formatUtc } from '@/core/time/index.ts';
@@ -674,5 +682,165 @@ describe('plumes on moons', () => {
     const along = dot(tvashtar, local) / dot(local, local);
     const aside = distance(tvashtar, local.map((value) => value * along) as typeof tvashtar);
     expect(aside).toBeGreaterThan(bodyById('io')!.radius.mean);
+  });
+});
+
+describe('the colliding black holes', () => {
+  it('are reached from the Earth without losing the last kilometres to rounding', async () => {
+    const simulation = await start(calendarToTdb(2026, 12, 22));
+    simulation.flyTo('earth', {}, true);
+    simulation.tick(FRAME);
+    const { tdb } = simulation.clock;
+    visitMerger(simulation, 'holes');
+    expect(mergerView(simulation)).toBeNull();
+    let last = Infinity;
+    while (simulation.rig.flying) {
+      simulation.tick(FRAME);
+      const view = mergerView(simulation);
+      if (!view) continue;
+      const away = length(view.offset);
+      expect(away).toBeLessThan(last * 1.0001);
+      expect(last / away === Infinity || last / away < 2.5).toBe(true);
+      last = away;
+    }
+    run(simulation, 1);
+    const { offset, strength } = mergerView(simulation)!;
+    const wanted = simulation.fitDistance(MERGER_VIEWS.holes.distance);
+    expect(length(offset) / wanted).toBeCloseTo(1, 3);
+    expect(strength).toBe(1);
+    // Nothing of the Galaxy is left around them, and the clock of the solar system was left alone.
+    expect(Object.values(galaxyParts(simulation)).every((part) => !part)).toBe(true);
+    expect(simulation.clock.tdb - tdb).toBeLessThan(1);
+  });
+
+  it('carry names, first two and then one', async () => {
+    const simulation = await start(calendarToTdb(2026, 12, 22));
+    const { mergerTime } = simulation;
+    visitMerger(simulation, 'holes');
+    while (simulation.rig.flying) simulation.tick(FRAME);
+    const names = (seconds: number) => {
+      mergerTime.set(seconds);
+      return locateMergerMarks(simulation, true).map(({ id }) => id);
+    };
+    expect(names(-0.1)).toEqual(['merger-heavier', 'merger-lighter']);
+    const [heavier, lighter] = locateMergerMarks(simulation, true);
+    expect(distance(heavier.at, lighter.at) / LENGTH_KM).toBeCloseTo(8.46, 1);
+    expect(names(-0.002)).toEqual(['merger-touching']);
+    expect(names(0.01)).toEqual(['merger-final']);
+    expect(locateMergerMarks(simulation, false)).toEqual([]);
+  });
+
+  it('slow down towards the crash, and start over', async () => {
+    const { mergerTime } = await start(calendarToTdb(2026, 12, 22));
+    mergerTime.now();
+    mergerTime.active = true;
+    const first = mergerTime.seconds;
+    const pace = (seconds: number) => {
+      mergerTime.set(seconds);
+      return mergerTime.pace;
+    };
+    // No lap is over in less than half a second.
+    for (let seconds = first; seconds < 0; seconds += 0.001) {
+      const laps = (lapRate(seconds / TIME_SECONDS) / TIME_SECONDS) * pace(seconds);
+      expect(laps).toBeGreaterThan(0.2);
+      expect(laps).toBeLessThan(2);
+    }
+    expect(pace(0)).toBeCloseTo(1 / 200, 6);
+    mergerTime.setRate(1);
+    expect(pace(0)).toBe(1);
+    mergerTime.now();
+    mergerTime.setRate(1 / 20);
+    let realSeconds = 0;
+    do {
+      mergerTime.advance(FRAME);
+      realSeconds += FRAME;
+    } while (mergerTime.seconds !== first && realSeconds < 60);
+    expect(realSeconds).toBeGreaterThan(15);
+    expect(realSeconds).toBeLessThan(30);
+  });
+
+  it('move the camera along with the waves, until someone takes over', async () => {
+    const simulation = await start(calendarToTdb(2026, 12, 22));
+    const { rig, mergerTime } = simulation;
+    visitMerger(simulation, 'holes');
+    const follow = (seconds: number) => {
+      mergerTime.set(seconds);
+      for (let i = 0; i < 90; i++) {
+        guideMerger(simulation, FRAME);
+        simulation.tick(FRAME);
+      }
+      return rig.distance;
+    };
+    while (rig.flying) simulation.tick(FRAME);
+    const close = follow(0);
+    expect(mergerView(simulation)!.sheet).toBe(0);
+    expect(follow(0.05)).toBeGreaterThan(4 * close);
+    expect(mergerView(simulation)!.sheet).toBe(1);
+    expect(follow(0.2)).toBeLessThan(2 * close);
+    rig.zoom(1.1);
+    const own = follow(0);
+    expect(follow(0.05)).toBeCloseTo(own, 0);
+    // The view of the waves, and a link to an exact view, stay where they are.
+    visitMerger(simulation, 'waves');
+    expect(rig.guided).toBe(false);
+    applyView(simulation, parseView('#view=black-holes&d=9000'));
+    expect(rig.guided).toBe(false);
+    applyView(simulation, parseView('#view=black-holes'));
+    expect(rig.guided).toBe(true);
+  });
+
+  it('make way for the life of the Sun, and the other way round', async () => {
+    const simulation = await start(calendarToTdb(2026, 12, 22));
+    visitLife(simulation);
+    visitMerger(simulation, 'holes');
+    expect(useSettings.getState()).toMatchObject({ merger: true, life: false });
+    while (simulation.rig.flying) simulation.tick(FRAME);
+    expect(mergerView(simulation)?.strength).toBe(1);
+    visitLife(simulation);
+    expect(useSettings.getState()).toMatchObject({ merger: false, life: true });
+    expect(simulation.rig.guided).toBe(false);
+    while (simulation.rig.flying) simulation.tick(FRAME);
+    expect(mergerView(simulation)).toBeNull();
+    expect(simulation.rig.focusId).toBe('sun');
+  });
+
+  it('do not let the explosion of a star pass while the camera is on its way there', async () => {
+    const simulation = await start(calendarToTdb(2026, 12, 22));
+    const { rig, life } = simulation;
+    visitMerger(simulation, 'holes');
+    while (rig.flying) simulation.tick(FRAME);
+    visitLife(simulation, heavyLife, heavyLife.collapse!);
+    const { seconds } = life;
+    const step = () => {
+      advanceLife(simulation, FRAME);
+      simulation.tick(FRAME);
+    };
+    step();
+    while (rig.flying) step();
+    expect(life.seconds).toBe(seconds);
+    step();
+    expect(life.seconds).toBeGreaterThan(seconds);
+  });
+
+  it('are kept by a link, and left behind by a trip to a body', async () => {
+    const simulation = await start(calendarToTdb(2026, 12, 22));
+    applyView(simulation, parseView('#view=black-holes&seconds=-0.03'));
+    simulation.tick(FRAME);
+    expect(simulation.rig.focusId).toBe(MERGER_PLACE);
+    expect(simulation.mergerTime.seconds).toBeCloseTo(-0.03, 6);
+    expect(useSettings.getState().merger).toBe(true);
+    const { rig, clock, mergerTime } = simulation;
+    const link = formatView({
+      ...{ tdb: clock.tdb, focus: 'sun', site: null, motion: null },
+      ...{ trueLength: false, galaxy: false, mergerSeconds: mergerTime.seconds },
+      ...{ distance: rig.distance, yaw: rig.yaw, pitch: rig.pitch },
+    });
+    expect(parseView(link)).toMatchObject({ merger: true, seconds: -0.03 });
+    focusBody(simulation, 'mars');
+    expect(useSettings.getState().merger).toBe(false);
+    run(simulation, 9);
+    expect(mergerView(simulation)).toBeNull();
+    expect(rig.focusId).toBe('mars');
+    expect(rig.distance).toBeLessThan(1e5);
   });
 });

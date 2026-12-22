@@ -25,6 +25,10 @@ export interface SharedView {
   galaxy: boolean;
   /** The star whose life is told, and its age in years. Null outside such a story. */
   life: { star: LifeId; age: number } | null;
+  /** The black holes of the first gravitational wave. */
+  merger: boolean;
+  /** Seconds before or after their crash. */
+  seconds: number | null;
   /** Time on the map of nearby stars, in years from the date. */
   years: number | null;
 }
@@ -62,6 +66,8 @@ export function parseView(hash: string): SharedView {
     trueLength: params.get('length') === 'true',
     galaxy: params.get('view') === 'galaxy',
     life: params.get('view') === 'life' ? parseLife(params) : null,
+    merger: params.get('view') === 'black-holes',
+    seconds: finite(params.get('seconds')),
     years: finite(params.get('years')),
   };
 }
@@ -78,19 +84,23 @@ export function formatView(view: {
   trueLength: boolean;
   galaxy: boolean;
   life?: SharedView['life'];
+  /** Seconds before or after two black holes collide, while that is in view. */
+  mergerSeconds?: number | null;
   years?: number;
 }): string {
   const params = new URLSearchParams({
     t: `${formatUtc(view.tdb).replace(' ', 'T')}Z`,
     ...(view.galaxy
       ? { view: 'galaxy' }
-      : view.life
-        ? { view: 'life', star: view.life.star, age: lifeAge(view.life.age) }
-        : view.site
-          ? { site: view.site }
-          : view.weather
-            ? { storm: view.weather }
-            : { focus: view.focus }),
+      : typeof view.mergerSeconds === 'number'
+        ? { view: 'black-holes', seconds: view.mergerSeconds.toFixed(4) }
+        : view.life
+          ? { view: 'life', star: view.life.star, age: lifeAge(view.life.age) }
+          : view.site
+            ? { site: view.site }
+            : view.weather
+              ? { storm: view.weather }
+              : { focus: view.focus }),
     d: view.distance.toPrecision(5),
     yaw: view.yaw.toFixed(3),
     pitch: view.pitch.toFixed(3),

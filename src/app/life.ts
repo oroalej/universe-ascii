@@ -183,7 +183,8 @@ const planets = bodies.filter(({ kind }) => kind === 'planet');
 export function advanceLife(simulation: Simulation, seconds: number): void {
   const { life, rig } = simulation;
   if (!life.active) return;
-  life.advance(seconds);
+  // The story waits for the camera, or a long flight would miss an explosion.
+  if (!rig.flying) life.advance(seconds);
   const wanted = shotDistance(life.story, life.seconds);
   const radius = life.story.stateAt(life.age).radius * SUN_RADIUS_KM;
   const hole = life.story.kindAt(life.age) === 'black-hole';

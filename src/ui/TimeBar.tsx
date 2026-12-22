@@ -10,13 +10,14 @@ import { useLive } from '@/ui/useLive.ts';
 
 export function TimeBar() {
   const simulation = useLive();
-  const { clock, drift, galaxyTime, life } = simulation;
+  const { clock, drift, galaxyTime, life, mergerTime } = simulation;
   const { control, speeds } = simulation.time;
   const [draft, setDraft] = useState<string | null>(null);
   const [invalid, setInvalid] = useState(false);
   const index = speedIndex(control.rate, speeds);
   const backwards = control.rate < 0;
-  const speed = `${backwards ? 'Back ' : ''}${speeds[index].label}`;
+  const label = mergerTime.active ? format.slowness(mergerTime.pace) : speeds[index].label;
+  const speed = `${backwards ? 'Back ' : ''}${label}`;
 
   const change = (update: () => void) => {
     update();
@@ -34,7 +35,7 @@ export function TimeBar() {
     setDraft(null);
   };
 
-  const far = drift.active || galaxyTime.active;
+  const far = drift.active || galaxyTime.active || mergerTime.active;
   const status = life.active
     ? `${backwards ? 'Back ' : ''}${format.longTime(life.story.yearsPerSecond(life.seconds) * life.rate)} / s`
     : far
@@ -57,6 +58,10 @@ export function TimeBar() {
         </p>
       ) : galaxyTime.active ? (
         <p className="date">{format.capitalised(format.millionsAway(galaxyTime.years / 1e6))}</p>
+      ) : mergerTime.active ? (
+        <p className="date">
+          {format.toCrash(mergerTime.seconds)} <span className="muted">on arrival</span>
+        </p>
       ) : draft === null ? (
         <button
           type="button"
@@ -112,7 +117,7 @@ export function TimeBar() {
           Reverse
         </button>
         <button type="button" className="button" onClick={() => change(() => control.now())}>
-          {life.active && !life.story.landmark ? 'Start' : 'Now'}
+          {mergerTime.active ? 'Replay' : life.active && !life.story.landmark ? 'Start' : 'Now'}
         </button>
       </div>
 
