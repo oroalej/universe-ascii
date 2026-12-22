@@ -17,6 +17,7 @@ import {
   relativeSunlight,
   surfaceGravity,
 } from '@/core/physics/properties.ts';
+import { isComet } from '@/core/physics/cometTails.ts';
 import { axialTilt, rotationPeriodDays } from '@/core/physics/spin.ts';
 import { starPlace } from '@/core/stars/catalogue.ts';
 import { formatUtc } from '@/core/time/index.ts';
@@ -30,6 +31,7 @@ import {
   spacecraftFacts,
   SatelliteAccuracy,
 } from '@/ui/satelliteFacts.tsx';
+import { CometSection } from '@/ui/cometFacts.tsx';
 import { MotionSection } from '@/ui/motionFacts.tsx';
 import { ProbeAccuracy, probeLiveFacts, probePathFacts } from '@/ui/probeFacts.tsx';
 import { GalaxyInspector } from '@/ui/galaxyFacts.tsx';
@@ -106,6 +108,7 @@ function BodyInspector({ onClose }: { onClose: () => void }) {
           <Facts title="Orbit" facts={orbitFacts(simulation, body)} />
           <Facts title="Physical" facts={physicalFacts(body)} />
           {body.id === 'sun' && <EruptionSection simulation={simulation} />}
+          {isComet(body.id) && <CometSection simulation={simulation} id={body.id} />}
           <PlumeSection simulation={simulation} id={body.id} />
           <MagneticSection simulation={simulation} id={body.id} />
           <ShieldSection simulation={simulation} id={body.id} />
