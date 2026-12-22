@@ -7,6 +7,7 @@ import {
   sphere,
 } from '@/core/bodies/catalog/helpers.ts';
 
+const TAILS = 'Tails: see “Tails of comets” in the credits';
 const DE440_GM = 'GM: JPL DE440 (NAIF gm_de440.tpc)';
 
 export const asteroids: readonly BodyDefinition[] = [
@@ -140,6 +141,8 @@ export const comets: readonly BodyDefinition[] = [
       SOURCE.sbdb,
       'Size of the nucleus, 15.3 x 7.2 x 7.2 km: Vega probes, Wikipedia, Halley’s Comet',
       'Mass not measured directly',
+      'Light curve of 1985 and 1986: Cometography',
+      TAILS,
     ],
   },
   {
@@ -156,7 +159,12 @@ export const comets: readonly BodyDefinition[] = [
     summary:
       'Encke goes around the Sun in 3.3 years, one of the shortest periods of any bright comet.',
     appearance: { color: [0.25, 0.24, 0.23], pattern: 'cratered' },
-    sources: [SOURCE.sbdb, 'Mass and pole not reliably measured'],
+    sources: [
+      SOURCE.sbdb,
+      'Mass and pole not reliably measured',
+      'Light curve of 2023: A. Kammerer, FG Kometen',
+      TAILS,
+    ],
   },
   {
     id: 'churyumov-gerasimenko',
@@ -184,6 +192,8 @@ export const comets: readonly BodyDefinition[] = [
       'Shape: Gaskell et al. 2017, SPC SHAP5 plate model, ESA PSA and NASA PDS, RO-C-MULTI-5-67P-SHAPE-V2.0',
       SOURCE.rotation,
       'Approximation: outgassing changes the period by minutes at each perihelion',
+      'Light curve: FG Kometen 2021, Snodgrass et al. 2017',
+      TAILS,
     ],
   },
   {
@@ -203,6 +213,8 @@ export const comets: readonly BodyDefinition[] = [
       SOURCE.sbdb,
       'Size is uncertain: Herschel data give a radius near 37 km (Szabo et al. 2012)',
       'Mass and pole not reliably measured',
+      'Light curve of 1995 to 1998: A. Kammerer, FG Kometen',
+      TAILS,
     ],
   },
 ];

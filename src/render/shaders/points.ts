@@ -123,34 +123,3 @@ void main() {
   #include <logdepthbuf_fragment>
 }
 `;
-
-/** Grains of a comet tail: xy = offset across the tail, z = distance along it, both 0..1. */
-export const cometVertex = /* glsl */ `
-#include <common>
-#include <logdepthbuf_pars_vertex>
-uniform vec3 uHead;
-uniform vec3 uAway;
-uniform vec3 uSide;
-uniform vec3 uUp;
-varying float vAlong;
-void main() {
-  vAlong = position.z;
-  float width = 0.08 + position.z;
-  vec3 world = uHead + uAway * position.z + (uSide * position.x + uUp * position.y) * width;
-  gl_PointSize = 1.0;
-  gl_Position = projectionMatrix * viewMatrix * vec4(world, 1.0);
-  #include <logdepthbuf_vertex>
-}
-`;
-
-export const cometFragment = /* glsl */ `
-precision highp float;
-#include <common>
-#include <logdepthbuf_pars_fragment>
-uniform float uStrength;
-varying float vAlong;
-void main() {
-  gl_FragColor = vec4(vec3(0.62, 0.82, 1.0) * uStrength * pow(1.0 - vAlong, 1.5), 1.0);
-  #include <logdepthbuf_fragment>
-}
-`;
