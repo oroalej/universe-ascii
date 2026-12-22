@@ -34,6 +34,13 @@ export const GALAXY_SPEEDS: readonly Speed[] = [1, 2, 5, 10, 20].map((millions) 
   label: `${millions} million years / s`,
 }));
 
+/** Speeds while two black holes collide, in seconds per second. */
+export const MERGER_SPEEDS: readonly Speed[] = [1000, 500, 200, 100, 50, 20, 10, 5, 1].map(
+  (slower) => ({
+    rate: 1 / slower,
+    label: slower === 1 ? 'real time' : `${slower.toLocaleString('en-US')} times slower`,
+  }),
+);
 /** Speeds of the story of the Sun, which has its own pace: it slows down where a lot happens. */
 export const LIFE_SPEEDS: readonly Speed[] = [
   { rate: 0.1, label: '1/10 of the usual pace' },

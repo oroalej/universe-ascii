@@ -178,7 +178,7 @@ export class SizeTour {
   advance(simulation: Simulation, seconds: number): SizeEntry | null {
     const { rig, clock } = simulation;
     // Whoever takes the camera wants to look around.
-    if (!sizeEntry(rig.focusId) || rig.steered) this.stop();
+    if (!sizeEntry(rig.focusId) || !rig.guided) this.stop();
     if (!this.playing || !clock.playing || rig.flying) return null;
     this.stayed += seconds;
     if (this.stayed < STAY_SECONDS) return null;

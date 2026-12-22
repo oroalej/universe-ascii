@@ -11,6 +11,7 @@ import {
   visitField,
   visitGalaxy,
   visitLanding,
+  visitMerger,
   visitLife,
   visitMoment,
   visitPlumes,
@@ -131,6 +132,11 @@ const GALAXY: readonly Shortcut[] = [
   { label: 'Black hole', go: (simulation) => visitGalaxy(simulation, 'hole') },
 ];
 
+const COLLISION: readonly Shortcut[] = [
+  { label: 'Black holes collide', go: (simulation) => visitMerger(simulation, 'holes') },
+  { label: 'Their waves', go: (simulation) => visitMerger(simulation, 'waves') },
+];
+
 /** Other ways to look at a body than its close-up, offered once it is chosen. */
 function viewsOf({ id, kind }: BodyDefinition): Shortcut[] {
   const views: Shortcut[] = [];
@@ -229,7 +235,7 @@ export function Navigator({ onClose }: { onClose: () => void }) {
   const simulation = useSimulation();
   const star = useSettings((state) => state.star);
   const focusId = useSettings((state) =>
-    state.galaxy || state.star || state.size ? null : state.focusId,
+    state.galaxy || state.merger || state.star || state.size ? null : state.focusId,
   );
   const sizeId = useSettings((state) => state.size);
   const siteId = useSettings((state) => state.siteId);
@@ -492,6 +498,10 @@ export function Navigator({ onClose }: { onClose: () => void }) {
           <section>
             <h3>Milky Way</h3>
             <div className="button-row">{GALAXY.map((view) => button(view))}</div>
+          </section>
+          <section>
+            <h3>First gravitational wave</h3>
+            <div className="button-row">{COLLISION.map((view) => button(view))}</div>
           </section>
           {section({ title: 'Sun and planets', bodies: PLANETS })}
           {FOLDED.map(({ title, groups }) => (

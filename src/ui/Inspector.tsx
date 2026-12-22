@@ -33,6 +33,7 @@ import {
   SatelliteAccuracy,
 } from '@/ui/satelliteFacts.tsx';
 import { CometSection } from '@/ui/cometFacts.tsx';
+import { MergerInspector } from '@/ui/mergerFacts.tsx';
 import { MotionSection } from '@/ui/motionFacts.tsx';
 import { ProbeAccuracy, probeLiveFacts, probePathFacts } from '@/ui/probeFacts.tsx';
 import { GalaxyInspector } from '@/ui/galaxyFacts.tsx';
@@ -62,9 +63,11 @@ const KIND_LABEL: Record<Exclude<BodyDefinition['kind'], 'spacecraft'>, string> 
 export function Inspector({ onClose }: { onClose: () => void }) {
   const simulation = useLive();
   const galaxy = useSettings((state) => state.galaxy);
+  const merger = useSettings((state) => state.merger);
   const life = useSettings((state) => state.life);
   const star = useSettings((state) => state.star);
   const sizeId = useSettings((state) => state.size);
+  if (merger) return <MergerInspector onClose={onClose} />;
   if (galaxy) return <GalaxyInspector onClose={onClose} />;
   const size = sizeId && sizeEntry(sizeId);
   if (size) return <SizeInspector entry={size} onClose={onClose} />;

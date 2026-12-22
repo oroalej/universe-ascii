@@ -10,6 +10,8 @@ import {
   sunlitYaw,
 } from '@/app/CameraRig.ts';
 import { FarTime } from '@/app/FarTime.ts';
+import { MERGER_AXES, MERGER_PLACE, MERGER_ZOOM } from '@/app/merger.ts';
+import { MergerTime } from '@/app/MergerTime.ts';
 import type { LifeView } from '@/app/life.ts';
 import { LifeTime } from '@/app/LifeTime.ts';
 import { groundAxes } from '@/app/landings.ts';
@@ -17,7 +19,6 @@ import { attitudeOf } from '@/app/attitude.ts';
 import { orbitalAxes } from '@/app/orbits.ts';
 import type { PathView } from '@/app/paths.ts';
 import { SimulationClock, type TimeControl } from '@/app/SimulationClock.ts';
-import { DRIFT_SPEEDS, GALAXY_SPEEDS, LIFE_SPEEDS, type Speed, SPEEDS } from '@/app/speeds.ts';
 import {
   closestTo,
   LINE_ZOOM_KM,
@@ -27,6 +28,14 @@ import {
   SizeViews,
   stepSeconds,
 } from '@/app/sizes.ts';
+import {
+  DRIFT_SPEEDS,
+  GALAXY_SPEEDS,
+  LIFE_SPEEDS,
+  MERGER_SPEEDS,
+  type Speed,
+  SPEEDS,
+} from '@/app/speeds.ts';
 import { radiusOf, starAxes, StarViews, systemExtent } from '@/app/StarViews.ts';
 import { bodies, bodyById, isSatellite } from '@/core/bodies/index.ts';
 import { longestRadius } from '@/core/bodies/shape.ts';
@@ -34,6 +43,7 @@ import type { BodyDefinition } from '@/core/bodies/types.ts';
 import { AU_KM, DEG } from '@/core/constants.ts';
 import { EphemerisStore } from '@/core/ephemeris/EphemerisStore.ts';
 import { GRAVITATIONAL_RADIUS_KM } from '@/core/galaxy/sagittariusA.ts';
+import { FIRST_WAVE_POSITION } from '@/core/gravity/firstWave.ts';
 import type { LandingSite } from '@/core/landings/index.ts';
 import type { EphemerisManifest } from '@/core/ephemeris/manifest.ts';
 import { SolarSystem, SystemSnapshot } from '@/core/ephemeris/SolarSystem.ts';
@@ -122,6 +132,8 @@ export class Simulation {
   readonly drift = FarTime.nearbyStars(!prefersReducedMotion());
   /** Time in the view of the whole Milky Way. */
   readonly galaxyTime = FarTime.galaxy(!prefersReducedMotion());
+  /** Time while the two black holes of the first gravitational wave collide. */
+  readonly mergerTime = new MergerTime(!prefersReducedMotion());
   /** Where the story of the Sun's life has got to. */
   readonly life = new LifeTime(!prefersReducedMotion());
   /** What that looks like from the camera. Kept current by the scene, and null outside the story. */
@@ -169,11 +181,13 @@ export class Simulation {
 
   /**
    * What the time bar controls: the clock, the thousands of years on the map of stars, the millions of
-   * years in which the Galaxy turns, or the billions that the Sun lives.
+   * years in which the Galaxy turns, the billions that the Sun lives, or the last second before two
+   * black holes collide.
    */
   get time(): { control: TimeControl; speeds: readonly Speed[] } {
     if (this.life.active) return { control: this.life, speeds: LIFE_SPEEDS };
     if (this.drift.active) return { control: this.drift, speeds: DRIFT_SPEEDS };
+    if (this.mergerTime.active) return { control: this.mergerTime, speeds: MERGER_SPEEDS };
     if (this.galaxyTime.active) return { control: this.galaxyTime, speeds: GALAXY_SPEEDS };
     return { control: this.clock, speeds: SPEEDS };
   }
@@ -181,6 +195,10 @@ export class Simulation {
   readonly locate = (id: string, out: Vec3): boolean => {
     if (id === GALAXY_CENTER) {
       copy(out, GALAXY_POSITION);
+      return true;
+    }
+    if (id === MERGER_PLACE) {
+      copy(out, FIRST_WAVE_POSITION);
       return true;
     }
     const place = starPlace(id);
@@ -390,7 +408,9 @@ export class Simulation {
     const { focusPosition, distance: start } = this.rig;
     if (!this.locate(id, target)) return {};
     const separation = distance(focusPosition, target);
-    if (separation > FAR_TRIP_KM && length(focusPosition) < 2 * NEIGHBOURHOOD_KM) {
+    const near = length(focusPosition) < 2 * NEIGHBOURHOOD_KM;
+    const farOut = [id, this.rig.focusId].includes(MERGER_PLACE);
+    if (separation > FAR_TRIP_KM && (near || farOut)) {
       return { far: true, seconds: farSeconds(start, arrival, separation) };
     }
     const outside = Math.max(start, arrival) > FAR_TRIP_KM;
@@ -477,6 +497,20 @@ export class Simulation {
     this.rig.setAxes(GALACTIC_TO_ECLIPTIC);
     this.rig.maxDistance = GALAXY_ZOOM.max;
     this.rig.flyTo(GALAXY_CENTER, GALAXY_ZOOM.min, pose);
+    if (instant) this.rig.settle();
+  }
+
+  /**
+   * Flies to the black holes of the first gravitational wave. Yaw and pitch refer to their orbit. With
+   * `guided`, the camera then follows the story by itself.
+   */
+  flyToMerger(pose: CameraPose, guided: boolean, instant = prefersReducedMotion()): void {
+    this.waiting = null;
+    this.anchor = null;
+    this.rig.setAxes(MERGER_AXES);
+    this.rig.maxDistance = MERGER_ZOOM.max;
+    this.rig.flyTo(MERGER_PLACE, MERGER_ZOOM.min, pose, this.pace(MERGER_PLACE, pose.distance));
+    this.rig.guided = guided && !prefersReducedMotion();
     if (instant) this.rig.settle();
   }
 

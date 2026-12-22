@@ -40,6 +40,8 @@ export interface GalaxyParts {
   hole: number;
 }
 
+/** From here the Galaxy is only a dot. */
+const LOST_KM = 60_000 * KPC_KM;
 /** Far outside the solar system, and a quarter of the way to the nearest star. */
 export const HOME_REACH_KM = 1e13;
 const PC_KM = KPC_KM / 1000;
@@ -71,7 +73,8 @@ export function galaxyParts({ rig, life }: Simulation): GalaxyParts {
   // The largest black holes in the line of sizes are light-months wide with their gas.
   const line = 1 - ramp(fromLine(rig.position), LINE_REACH_KM);
   const neighbours = home ? 0 : sky * ramp(rig.distance, MAP_FADES) * (1 - line);
-  if (home) return { home, sky, neighbours, disc: 0, crowd: 0, stars: 0, hole: 0 };
+  if (home || fromSun > LOST_KM)
+    return { home, sky, neighbours, disc: 0, crowd: 0, stars: 0, hole: 0 };
   const away = distance(rig.position, GALAXY_POSITION);
   return {
     ...{ home, sky, neighbours },

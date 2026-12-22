@@ -6,6 +6,7 @@ import type { Moment } from '@/app/moments.ts';
 import { headingOf, nextCloud } from '@/app/eruptions.ts';
 import { CLOSE, shotDistance } from '@/app/life.ts';
 import { currentOrbit } from '@/app/orbits.ts';
+import { MERGER_VIEWS, type MergerViewId } from '@/app/merger.ts';
 import { type ActiveMoon, enceladusPose, ioPose, tritonPose } from '@/app/plumes.ts';
 import { describePaths, moonReach, outerMoon } from '@/app/paths.ts';
 import type { SharedView } from '@/app/shareLink.ts';
@@ -127,6 +128,18 @@ export function visitGalaxy(simulation: Simulation, id: GalaxyViewId): void {
   simulation.notify();
 }
 
+/** Two black holes that collide, from close by or from where their waves show. */
+export function visitMerger(simulation: Simulation, id: MergerViewId): void {
+  const settings = useSettings.getState();
+  if (!settings.merger) simulation.mergerTime.now();
+  settings.setMotion(null);
+  settings.setFocus('sun');
+  settings.setMerger(true);
+  const { distance, ...pose } = MERGER_VIEWS[id];
+  simulation.flyToMerger({ ...pose, distance: simulation.fitDistance(distance) }, id === 'holes');
+  simulation.notify();
+}
+
 /** A little above the orbits, so that they open up around the Sun. */
 const LIFE_VIEW = { yaw: OVERVIEW.yaw, pitch: 0.42 };
 
@@ -229,6 +242,7 @@ function goToSize(
 export function playSizes(simulation: Simulation, from = LINE_SUN): void {
   simulation.clock.playing = true;
   goToSize(simulation, sizeEntry(from)!);
+  simulation.rig.guided = true;
   simulation.sizeTour.start();
   simulation.notify();
 }
@@ -250,7 +264,9 @@ export function showSizes(simulation: Simulation): void {
 /** Call once per frame. */
 export function advanceTour(simulation: Simulation, seconds: number): void {
   const next = simulation.sizeTour.advance(simulation, seconds);
-  if (next) goToSize(simulation, next);
+  if (!next) return;
+  goToSize(simulation, next);
+  simulation.rig.guided = true;
 }
 
 /** Keeps a slower clock, and the direction of time, as they are. */
@@ -499,6 +515,7 @@ export function visitEclipse(simulation: Simulation, tdb: number): void {
 
 /** Sets the clock at once; the camera follows as soon as positions for the new date are loaded. */
 export function visitMoment(simulation: Simulation, moment: Moment): void {
+  if (moment.merger) return visitMerger(simulation, 'holes');
   if (moment.eclipse) return visitEclipse(simulation, moment.tdb);
   const { clock, views } = simulation;
   clock.set(moment.tdb);
@@ -621,6 +638,20 @@ export function applyView(simulation: Simulation, view: SharedView): void {
       true,
     );
     simulation.galaxyTime.set(view.years ?? 0);
+  } else if (view.merger) {
+    settings.setFocus('sun');
+    settings.setMerger(true);
+    const { holes } = MERGER_VIEWS;
+    simulation.flyToMerger(
+      {
+        yaw: view.yaw ?? holes.yaw,
+        pitch: view.pitch ?? holes.pitch,
+        distance: view.distance ?? simulation.fitDistance(holes.distance),
+      },
+      view.distance === null,
+      true,
+    );
+    if (view.seconds !== null) simulation.mergerTime.set(view.seconds);
   } else if (view.age !== null) {
     const { life, rig } = simulation;
     life.setAge(view.age);
