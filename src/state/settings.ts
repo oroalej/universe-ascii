@@ -26,6 +26,8 @@ export interface Settings {
   /** Character size in CSS pixels. */
   fontPx: number;
   focusId: string;
+  /** A landing site on the body in focus that the camera stays above. */
+  siteId: string | null;
   toggle: (id: ToggleId) => void;
   setToggle: (id: ToggleId, value: boolean) => void;
   setMotion: (motion: MotionFrameId | null) => void;
@@ -34,7 +36,7 @@ export interface Settings {
   setSpiral: (value: boolean) => void;
   setFontPx: (fontPx: number) => void;
   /** Every trip to a body also leaves the views of the Galaxy and of the spiral. */
-  setFocus: (id: string) => void;
+  setFocus: (id: string, siteId?: string) => void;
 }
 
 /** Small characters show more, but need a dense screen to stay readable. */
@@ -66,6 +68,7 @@ export const useSettings = create<Settings>()((set) => ({
   spiral: false,
   fontPx: CHARACTER_SIZES[1].px,
   focusId: 'sun',
+  siteId: null,
   toggle: (id) => set((s) => ({ toggles: { ...s.toggles, [id]: !s.toggles[id] } })),
   setToggle: (id, value) => set((s) => ({ toggles: { ...s.toggles, [id]: value } })),
   setMotion: (motion) => set({ motion }),
@@ -73,5 +76,6 @@ export const useSettings = create<Settings>()((set) => ({
   setGalaxy: (galaxy) => set({ galaxy }),
   setSpiral: (spiral) => set({ spiral }),
   setFontPx: (fontPx) => set({ fontPx }),
-  setFocus: (focusId) => set({ focusId, galaxy: false, spiral: false }),
+  setFocus: (focusId, siteId) =>
+    set({ focusId, siteId: siteId ?? null, galaxy: false, spiral: false }),
 }));

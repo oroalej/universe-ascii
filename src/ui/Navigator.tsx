@@ -6,6 +6,7 @@ import {
   toggleMotion,
   visitField,
   visitGalaxy,
+  visitLanding,
   visitMoment,
   visitShower,
   visitSpiral,
@@ -17,8 +18,10 @@ import type { Simulation } from '@/app/Simulation.ts';
 import { useSimulation } from '@/app/SimulationContext.ts';
 import { bodies, bodyById, childrenOf } from '@/core/bodies/index.ts';
 import type { BodyDefinition, SpacecraftRole } from '@/core/bodies/types.ts';
+import { landingSites, landingsOn, type LandingSite } from '@/core/landings/index.ts';
 import { formatUtc, utcMsToTdb } from '@/core/time/index.ts';
 import { useSettings } from '@/state/settings.ts';
+import { landingDay } from '@/ui/landingFacts.tsx';
 import { Panel } from '@/ui/Panel.tsx';
 
 interface Group {
@@ -95,8 +98,19 @@ function viewsOf({ id, kind }: BodyDefinition): Shortcut[] {
       go: (simulation) => followPaths(simulation, { system: id }),
     });
   }
+  const landings = landingsOn(id);
+  if (landings.length < FEW_LANDINGS) {
+    for (const site of landings) {
+      views.push({
+        label: `${site.name} landing`,
+        go: (simulation) => visitLanding(simulation, site),
+      });
+    }
+  }
   return views;
 }
+/** Below this, buttons do. */
+const FEW_LANDINGS = 3;
 
 const SWATCH: Partial<Record<BodyDefinition['kind'], string>> = {
   star: '@',
@@ -108,14 +122,20 @@ function matches(body: BodyDefinition, query: string): boolean {
   return body.name.toLowerCase().includes(query) || body.id.includes(query);
 }
 
+const plain = (text: string): string => text.toLowerCase().replace(/['’]/g, '');
+const siteMatches = ({ name, also = '' }: LandingSite, query: string): boolean =>
+  plain(`${name} ${also}`).includes(plain(query));
+
 export function Navigator({ onClose }: { onClose: () => void }) {
   const simulation = useSimulation();
   const focusId = useSettings((state) => (state.galaxy ? null : state.focusId));
+  const siteId = useSettings((state) => state.siteId);
   const motion = useSettings((state) => state.motion);
   const [query, setQuery] = useState('');
   const parentId = focusId && bodyById(focusId)?.parent;
   const needle = query.trim().toLowerCase();
   const found = needle ? bodies.filter((body) => matches(body, needle)) : [];
+  const foundSites = needle ? landingSites.filter((site) => siteMatches(site, needle)) : [];
 
   const button = ({ label, go }: Shortcut, pressed?: boolean) => (
     <button
@@ -131,8 +151,29 @@ export function Navigator({ onClose }: { onClose: () => void }) {
   const buttons = (views: readonly Shortcut[]) =>
     views.length > 0 && <div className="button-row views">{views.map((view) => button(view))}</div>;
 
+  const landingList = (sites: readonly LandingSite[]) => (
+    <ul className="moment-list">
+      {sites.map((site) => (
+        <li key={site.id}>
+          <button
+            type="button"
+            className="moment"
+            aria-current={site.id === siteId || undefined}
+            onClick={() => visitLanding(simulation, site)}
+          >
+            <span>{site.name}</span>
+            <span className="muted">
+              {landingDay(site)}, {site.place}
+            </span>
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+
   const entry = (body: BodyDefinition) => {
     const moons = childrenOf(body.id).filter((child) => child.kind === 'moon');
+    const landings = landingsOn(body.id);
     const expanded = !needle && moons.some((moon) => moon.id === focusId);
     const showMoons = moons.length > 0 && !needle && (expanded || body.id === focusId);
     return (
@@ -155,6 +196,11 @@ export function Navigator({ onClose }: { onClose: () => void }) {
           )}
         </button>
         {body.id === focusId && buttons(viewsOf(body))}
+        {body.id === focusId && landings.length >= FEW_LANDINGS && (
+          <Fold title={`${landings.length} landing sites`} startsOpen={siteId !== null}>
+            {landingList(landings)}
+          </Fold>
+        )}
         {showMoons && <ul className="moons">{moons.map(entry)}</ul>}
       </li>
     );
@@ -177,14 +223,24 @@ export function Navigator({ onClose }: { onClose: () => void }) {
           placeholder="Find by name"
           onChange={(event) => setQuery(event.target.value)}
           onKeyDown={(event) => {
-            if (event.key === 'Enter' && found[0]) focusBody(simulation, found[0].id);
+            if (event.key !== 'Enter') return;
+            if (found[0]) focusBody(simulation, found[0].id);
+            else if (foundSites[0]) visitLanding(simulation, foundSites[0]);
           }}
         />
       </label>
 
       {needle ? (
-        found.length > 0 ? (
-          <ul className="body-list">{found.map(entry)}</ul>
+        found.length + foundSites.length > 0 ? (
+          <>
+            {found.length > 0 && <ul className="body-list">{found.map(entry)}</ul>}
+            {foundSites.length > 0 && (
+              <section>
+                <h3>Landing sites</h3>
+                {landingList(foundSites)}
+              </section>
+            )}
+          </>
         ) : (
           <p className="muted">Nothing here is called “{query.trim()}”.</p>
         )

@@ -1,7 +1,9 @@
-import type { RotationModel } from '@/core/bodies/types.ts';
+import { semiAxes } from '@/core/bodies/shape.ts';
+import type { BodyDefinition, RotationModel } from '@/core/bodies/types.ts';
 import { DEG } from '@/core/constants.ts';
+import { direction } from '@/core/math/frames.ts';
 import { applyTranspose, identity, type Mat3 } from '@/core/math/mat3.ts';
-import type { Vec3 } from '@/core/math/vec3.ts';
+import { dot, normalize, scale, type Vec3 } from '@/core/math/vec3.ts';
 import { bodyToIcrf } from '@/core/orientation/bodyToIcrf.ts';
 
 export interface SurfacePoint {
@@ -33,6 +35,31 @@ export function subPoint(
 
 /** Sub-solar point. `toSun` is the ICRF vector from the body to the Sun. */
 export const subsolarPoint = subPoint;
+
+/** The place on the ellipsoid of a body at a planetocentric latitude, km on body-fixed axes. */
+export function groundPoint(radius: BodyDefinition['radius'], { lat, lon }: SurfacePoint): Vec3 {
+  const out = direction(lon, lat);
+  const reach = Math.hypot(...semiAxes(radius).map((axis, i) => out[i] / axis));
+  return scale(out, out, 1 / reach);
+}
+
+/** Straight up from level ground at such a place, on body-fixed axes. */
+export function groundNormal(radius: BodyDefinition['radius'], ground: Readonly<Vec3>): Vec3 {
+  const [x, y, z] = semiAxes(radius).map((axis, i) => ground[i] / axis ** 2);
+  return normalize([0, 0, 0], [x, y, z]);
+}
+
+/** Angle of a target in ICRF direction `toTarget` above the horizon of a place, degrees. */
+export function altitudeAt(
+  { radius, rotation }: { radius: BodyDefinition['radius']; rotation: RotationModel },
+  place: SurfacePoint,
+  tdb: number,
+  toTarget: Readonly<Vec3>,
+): number {
+  const local = applyTranspose([0, 0, 0], bodyToIcrf(rotation, tdb, identity()), toTarget);
+  const up = groundNormal(radius, groundPoint(radius, place));
+  return Math.asin(dot(up, normalize(local, local))) / DEG;
+}
 
 /** Height over the reference ellipsoid of a point `distance` from the centre, km. */
 export function heightAbove(
