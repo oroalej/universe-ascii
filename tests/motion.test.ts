@@ -1,7 +1,15 @@
 import { readFile } from 'node:fs/promises';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { focusBody, followPaths, showOverview, toggleMotion, visitGalaxy } from '@/app/actions.ts';
+import {
+  applyView,
+  focusBody,
+  followPaths,
+  showOverview,
+  toggleMotion,
+  visitGalaxy,
+} from '@/app/actions.ts';
 import { describePaths, moonReach, outerMoon } from '@/app/paths.ts';
+import { parseView } from '@/app/shareLink.ts';
 import { GALAXY_CENTER, Simulation } from '@/app/Simulation.ts';
 import { TrailBuffer } from '@/app/TrailBuffer.ts';
 import { AU_KM, DAYS_PER_JULIAN_YEAR } from '@/core/constants.ts';
@@ -125,6 +133,34 @@ describe('following paths', () => {
     expect(advance).toBeGreaterThan(0.3);
     expect(advance).toBeLessThan(2);
     expect(paths(simulation, true).shortening).toBe(1);
+  });
+
+  it('is what the app opens with, unless a link names a body', async () => {
+    const simulation = await start();
+    applyView(simulation, parseView(''));
+    expect(paths(simulation).subject).toBe('planets');
+    expect(simulation.rig.distance / AU_KM).toBeGreaterThan(10);
+    expect(simulation.clock.rate).toBe(180 * 86_400);
+    expect(simulation.clock.playing).toBe(true);
+
+    applyView(simulation, parseView('#focus=mars'));
+    expect(useSettings.getState()).toMatchObject({ motion: null, focusId: 'mars' });
+    expect(simulation.clock.rate).toBe(1);
+  });
+
+  it('slows down for the Sun and the inner planets, and leaves a slow clock alone', async () => {
+    const simulation = await start();
+    const { clock } = simulation;
+    const visits = [() => focusBody(simulation, 'sun'), () => showOverview(simulation, 'inner')];
+    for (const visit of visits) {
+      followPaths(simulation, 'planets');
+      clock.reverse();
+      visit();
+      expect(clock.rate).toBe(-86_400);
+      clock.setRate(60);
+      visit();
+      expect(clock.rate).toBe(60);
+    }
   });
 
   it('follows the moons of a planet, and the loops of the Sun', async () => {

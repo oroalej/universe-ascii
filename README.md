@@ -71,7 +71,7 @@ see [tools/spacecraft](tools/spacecraft/README.md).
 ### Paths through space
 
 "Paths in space" in the Go to panel (or the `M` key) follows the planets on their way, and "Moon paths" under a planet
-follows its moons. The Sun covers 252 km/s through the Galaxy and
+follows its moons. The app opens with the planets on their paths, at 180 days per second. The Sun covers 252 km/s through the Galaxy and
 Earth only 30 km/s around the Sun, so at real length the coils are stretched until they look straight.
 The app therefore shortens the way forward, says by how much, and keeps the orbits themselves to scale.
 "Real length" in the Info panel turns that off. Two of these views rest on more than an ephemeris:
