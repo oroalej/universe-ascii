@@ -252,7 +252,7 @@ function trifid(): NebulaShape {
         const off = Math.abs(turned) * flat;
         dust += Math.abs(turned) < 1 ? bell(off / (0.22 + 0.12 * flat)) : 0;
       }
-      out.dust = 2 * dust * step(0.3, 0.9, flat) * step(2.1, 1.3, flat) * bell((z - 1.3) / 0.8);
+      out.dust = 2 * dust * step(0.3, 0.9, flat) * step(1.5, 0.9, flat) * bell((z - 1.3) / 0.8);
       // The part in the north only reflects the light of a cooler star.
       const north = Math.hypot(x, y - 3.8, z + 0.4) * (1 + 0.8 * (n - 0.5));
       out.blue = 0.85 * step(3.4, 0.4, north) * (0.25 + 0.9 * n);

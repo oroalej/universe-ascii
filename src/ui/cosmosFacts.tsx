@@ -228,8 +228,9 @@ function GalaxyFacts({ place, galaxy }: { place: CosmicPlace; galaxy: Galaxy }) 
         <p>
           {measuredArms
             ? 'How tightly the arms are wound is measured as well.'
-            : 'What its arms and clouds look like is an example for a galaxy of this type.'}{' '}
-          {pictures[place.id] && 'Around the picture the arms are drawn, in similar colours. '}
+            : !pictures[place.id] &&
+              'What its arms and clouds look like is an example for a galaxy of this type.'}{' '}
+          {pictures[place.id] && 'What you see around the picture is drawn, in similar colours. '}
           {known?.pose?.winding && 'Which way the arms wind is known from pictures. '}
           {known?.pose?.nearSide === undefined &&
             galaxy.stage > -4 &&
