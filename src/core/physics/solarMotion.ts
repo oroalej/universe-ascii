@@ -11,6 +11,8 @@ export interface MotionFrame {
   relativeTo: string;
   /** Velocity of the solar system barycentre, km/s, ICRF axes. */
   velocity: Vec3;
+  /** The same in galactic axes: towards the galactic centre, along the rotation, and north. */
+  galacticVelocity: Vec3;
   speed: number;
   source: string;
 }
@@ -23,7 +25,7 @@ function frame(
   source: string,
 ): MotionFrame {
   const velocity = apply([0, 0, 0], GALACTIC_TO_ICRF, galacticVelocity);
-  return { id, name, relativeTo, velocity, speed: length(velocity), source };
+  return { id, name, relativeTo, velocity, galacticVelocity, speed: length(velocity), source };
 }
 
 /**

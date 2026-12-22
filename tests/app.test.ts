@@ -48,9 +48,9 @@ describe('TrailBuffer', () => {
   it('gives the same trail whether it is built at once or step by step', () => {
     const moving = new TrailBuffer(16, sample);
     for (const tdb of [100, 100.4, 103.7, 109.2, 104.1, 98.5, 300, 299.9]) {
-      moving.update(tdb, 1, 0, ORIGIN, ORIGIN);
+      moving.update(tdb, 1, 0, ORIGIN);
       const fresh = new TrailBuffer(16, sample);
-      fresh.update(tdb, 1, 0, ORIGIN, ORIGIN);
+      fresh.update(tdb, 1, 0, ORIGIN);
       expect(moving.positions).toEqual(fresh.positions);
       expect(moving.ages).toEqual(fresh.ages);
     }
@@ -62,14 +62,14 @@ describe('TrailBuffer', () => {
       out[0] = far + tdb;
       return true;
     });
-    trail.update(7.25, 1, 0, [far, 0, 0], [10, 0, 0]);
+    trail.update(7.25, 1, 0, [far, 0, 0], { drift: [10, 0, 0], shortening: 1 });
     // Now, then days 7, 6 and 5, each carried back by 10 km per day.
     expect([0, 1, 2, 3].map((i) => trail.positions[i * 3])).toEqual([7.25, 4.5, -6.5, -17.5]);
   });
 
   it('stops where there is no data', () => {
     const trail = new TrailBuffer(16, sample);
-    trail.update(5.5, 1, 0, ORIGIN, ORIGIN);
+    trail.update(5.5, 1, 0, ORIGIN);
     // The body itself, then days 5, 4, 3, 2, 1 and 0.
     expect(trail.count).toBe(7);
   });
@@ -85,6 +85,8 @@ describe('links and dates', () => {
       yaw: 1.5,
       pitch: -0.2,
       motion: 'galaxy',
+      trueLength: true,
+      galaxy: false,
     });
     const view = parseView(link);
     expect(view.tdb).toBeCloseTo(tdb, 8);
@@ -94,6 +96,7 @@ describe('links and dates', () => {
       yaw: 1.5,
       pitch: -0.2,
       motion: 'galaxy',
+      trueLength: true,
     });
   });
 
@@ -105,6 +108,8 @@ describe('links and dates', () => {
       yaw: null,
       pitch: null,
       motion: null,
+      trueLength: false,
+      galaxy: false,
     });
   });
 

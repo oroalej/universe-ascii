@@ -1,22 +1,43 @@
 import type { CameraPose } from '@/app/CameraRig.ts';
 import type { Moment } from '@/app/moments.ts';
+import { currentOrbit } from '@/app/orbits.ts';
+import { describePaths, moonReach, outerMoon } from '@/app/paths.ts';
 import type { SharedView } from '@/app/shareLink.ts';
 import { OVERVIEW, type Simulation } from '@/app/Simulation.ts';
+import { SPEEDS, speedIndex } from '@/app/speeds.ts';
 import { bodyById } from '@/core/bodies/index.ts';
 import { AU_KM } from '@/core/constants.ts';
-import { ICRF_TO_ECLIPTIC } from '@/core/math/frames.ts';
+import { direction, GALACTIC_TO_ICRF, ICRF_TO_ECLIPTIC } from '@/core/math/frames.ts';
 import { apply } from '@/core/math/mat3.ts';
-import { sub } from '@/core/math/vec3.ts';
+import { add, sub, type Vec3 } from '@/core/math/vec3.ts';
+import { KPC_KM } from '@/core/physics/galacticOrbit.ts';
 import { motionFrames, type MotionFrameId } from '@/core/physics/solarMotion.ts';
 import { useSettings } from '@/state/settings.ts';
 
 /** Fastest clock that still lets you watch a body turn; overview speeds make it a blur. */
 const CLOSE_UP_RATE = 1800;
-const MOTION_DISTANCE = 13 * AU_KM;
+const PATH_DISTANCE = 11 * AU_KM;
+/** The Sun's loops around the centre of mass are up to three solar radii wide. */
+const WOBBLE_DISTANCE = 7e6;
+/** View of a planet's moons, in distances of the outermost large one. */
+const MOON_PATH_VIEW = 4.8;
+/** From 55 degrees above the disc, with the Sun on the near side. */
+const GALAXY_POSE = galaxyPose(200, 55, 30);
+
+/** @param longitude, latitude direction from the galactic centre to the camera, galactic degrees */
+function galaxyPose(longitude: number, latitude: number, distanceKpc: number): CameraPose {
+  const icrf = apply([0, 0, 0], GALACTIC_TO_ICRF, direction(longitude, latitude));
+  const [x, y, z] = apply([0, 0, 0], ICRF_TO_ECLIPTIC, icrf);
+  return { yaw: Math.atan2(y, x), pitch: Math.asin(z), distance: distanceKpc * KPC_KM };
+}
 
 export function focusBody(simulation: Simulation, id: string): void {
   if (!bodyById(id)) return;
   const { clock } = simulation;
+  if (useSettings.getState().motion !== null) {
+    if (id === 'sun') return followPaths(simulation, 'wobble');
+    if (outerMoon(id)) return followPaths(simulation, { system: id });
+  }
   if (id !== 'sun' && Math.abs(clock.rate) > CLOSE_UP_RATE) {
     clock.setRate(Math.sign(clock.rate) * CLOSE_UP_RATE);
   }
@@ -61,27 +82,91 @@ export function visitMoment(simulation: Simulation, moment: Moment): void {
   simulation.notify();
 }
 
-/** Turns the Sun's motion on or off, and looks at it from the side so the trails stretch out. */
-export function showMotion(simulation: Simulation, id: MotionFrameId | null): void {
-  useSettings.getState().setMotion(id);
-  const frame = motionFrames.find((candidate) => candidate.id === id);
-  if (!frame) return;
-  const [x, y] = apply([0, 0, 0], ICRF_TO_ECLIPTIC, frame.velocity);
-  simulation.flyTo('sun', {
-    distance: simulation.fitDistance(MOTION_DISTANCE),
-    yaw: Math.atan2(y, x) + Math.PI / 2,
-    pitch: 0.2,
-  });
-  useSettings.getState().setFocus('sun');
-  simulation.clock.setRate(30 * 86_400);
+/** What to follow while everything moves: the planets, one planet's moons, or the Sun. */
+export type PathTarget = 'planets' | 'wobble' | 'galaxy' | { system: string };
+
+/** Shows the paths of everything in one part of the solar system, or of the Sun in the Galaxy. */
+export function followPaths(simulation: Simulation, target: PathTarget): void {
+  const settings = useSettings.getState();
+  const { clock } = simulation;
+  clock.playing = true;
+  if (target === 'galaxy') {
+    settings.setFocus('sun');
+    settings.setGalaxy(true);
+    simulation.flyToGalaxy(GALAXY_POSE);
+    simulation.notify();
+    return;
+  }
+  settings.setMotion(settings.motion ?? 'galaxy');
+  if (typeof target === 'object') {
+    const { system } = target;
+    // Far-off positions may still be loading, so the pose is worked out on departure.
+    simulation.flyTo(system, () => ({
+      ...sideView(simulation, system),
+      distance: simulation.fitDistance(moonReach(simulation, system) * MOON_PATH_VIEW),
+    }));
+    settings.setFocus(system);
+    const moon = outerMoon(system);
+    const orbit = moon && currentOrbit(simulation, moon);
+    // The outermost large moon takes about ten seconds per orbit.
+    clock.setRate(SPEEDS[speedIndex(((orbit?.periodDays ?? 10) * 86_400) / 10)].rate);
+  } else {
+    const wobble = target === 'wobble';
+    simulation.flyTo('sun', () => ({
+      ...sideView(simulation, null),
+      distance: simulation.fitDistance(wobble ? WOBBLE_DISTANCE : PATH_DISTANCE),
+    }));
+    settings.setFocus('sun');
+    clock.setRate((wobble ? 365.25 : 30) * 86_400);
+  }
   simulation.notify();
+}
+
+/** Looks across the direction of travel, so that the trails stretch out to the side. */
+function sideView(
+  simulation: Simulation,
+  system: string | null,
+): Pick<CameraPose, 'yaw' | 'pitch'> {
+  const { motion } = useSettings.getState();
+  const frame = motionFrames.find((candidate) => candidate.id === motion);
+  const velocity: Vec3 = [...(frame?.velocity ?? [1, 0, 0])];
+  const own = system && simulation.snapshot.get(system);
+  if (own) add(velocity, velocity, own.velocity);
+  const [x, y] = apply([0, 0, 0], ICRF_TO_ECLIPTIC, velocity);
+  return { yaw: Math.atan2(y, x) + Math.PI / 2, pitch: 0.2 };
+}
+
+/** Changes what the motion is measured against, and turns the camera to match. */
+export function setMotionFrame(simulation: Simulation, id: MotionFrameId): void {
+  useSettings.getState().setMotion(id);
+  const { subject } = describePaths(simulation, id, false) ?? { subject: 'planets' as const };
+  followPaths(simulation, useSettings.getState().galaxy ? 'planets' : subject);
+}
+
+/** Back to still orbits around a still Sun. */
+export function stopMotion(simulation: Simulation): void {
+  const { galaxy, setMotion } = useSettings.getState();
+  setMotion(null);
+  if (galaxy) showOverview(simulation, 'inner');
+  simulation.notify();
+}
+
+export function toggleMotion(simulation: Simulation): void {
+  const { motion, galaxy } = useSettings.getState();
+  if (motion !== null || galaxy) stopMotion(simulation);
+  else followPaths(simulation, 'planets');
 }
 
 /** Shows a view from a link, or the opening view when the link names no body. */
 export function applyView(simulation: Simulation, view: SharedView): void {
   const settings = useSettings.getState();
   settings.setMotion(view.motion);
-  if (view.focus) {
+  settings.setTrueLength(view.trueLength);
+  if (view.galaxy) {
+    settings.setFocus('sun');
+    settings.setGalaxy(true);
+    simulation.flyToGalaxy(GALAXY_POSE, true);
+  } else if (view.focus) {
     const pose: Partial<CameraPose> = {};
     if (view.distance !== null) pose.distance = view.distance;
     if (view.yaw !== null) pose.yaw = view.yaw;

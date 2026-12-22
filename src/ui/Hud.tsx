@@ -1,20 +1,24 @@
 import { useCallback, useRef, useState } from 'react';
-import { focusBody, showOverview } from '@/app/actions.ts';
+import { focusBody, showOverview, toggleMotion } from '@/app/actions.ts';
 import { formatView } from '@/app/shareLink.ts';
 import { useSimulation } from '@/app/SimulationContext.ts';
 import { SPEEDS, speedIndex } from '@/app/speeds.ts';
 import { useSettings } from '@/state/settings.ts';
 import { Inspector } from '@/ui/Inspector.tsx';
+import { MotionPanel } from '@/ui/MotionPanel.tsx';
 import { Navigator } from '@/ui/Navigator.tsx';
 import { TimeBar } from '@/ui/TimeBar.tsx';
 import { useKeyboard } from '@/ui/useKeyboard.ts';
 import { ViewOptions } from '@/ui/ViewOptions.tsx';
 
-type PanelId = 'go' | 'view' | 'info';
+type PanelId = 'go' | 'motion' | 'view' | 'info';
+/** These share the left edge. */
+const LEFT_PANELS: readonly PanelId[] = ['go', 'motion', 'view'];
 const WIDE_SCREEN = '(min-width: 1000px)';
 
 const PANELS: readonly { id: PanelId; label: string }[] = [
   { id: 'go', label: 'Go to' },
+  { id: 'motion', label: 'Motion' },
   { id: 'view', label: 'View' },
   { id: 'info', label: 'Info' },
 ];
@@ -50,7 +54,7 @@ export function Hud() {
 
   const copyLink = () => {
     const { rig, clock } = simulation;
-    const { focusId, motion } = useSettings.getState();
+    const { focusId, motion, trueLength, galaxy } = useSettings.getState();
     const hash = formatView({
       tdb: clock.tdb,
       focus: focusId,
@@ -58,6 +62,8 @@ export function Hud() {
       yaw: rig.yaw,
       pitch: rig.pitch,
       motion,
+      trueLength,
+      galaxy,
     });
     window.history.replaceState(null, '', hash);
     void copy(window.location.href, 'Copied a link to this view.');
@@ -68,10 +74,9 @@ export function Hud() {
       const wide = window.matchMedia(WIDE_SCREEN).matches;
       const next = new Set(current);
       if (next.delete(id)) return next;
-      // "Go to" and "View" share the left edge; on small screens only one panel fits at all.
+      // On small screens only one panel fits at all.
       if (!wide) next.clear();
-      if (id === 'go') next.delete('view');
-      if (id === 'view') next.delete('go');
+      if (LEFT_PANELS.includes(id)) for (const other of LEFT_PANELS) next.delete(other);
       return next.add(id);
     });
 
@@ -107,6 +112,7 @@ export function Hud() {
     o: () => settings().toggle('orbits'),
     l: () => settings().toggle('labels'),
     a: () => settings().toggle('asteroids'),
+    m: () => toggleMotion(simulation),
     h: () => setHidden((value) => !value),
     '1': () => showOverview(simulation, 'inner'),
     '2': () => showOverview(simulation, 'outer'),
@@ -151,6 +157,7 @@ export function Hud() {
       </header>
 
       {open.has('go') && <Navigator onClose={() => closePanel('go')} />}
+      {open.has('motion') && <MotionPanel onClose={() => closePanel('motion')} />}
       {open.has('view') && (
         <ViewOptions
           onClose={() => closePanel('view')}

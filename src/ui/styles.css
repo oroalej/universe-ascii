@@ -518,6 +518,18 @@ summary {
   }
 }
 
+/* Four buttons leave no room for the name. */
+@media (max-width: 379px) {
+  .masthead {
+    justify-content: center;
+  }
+
+  .masthead h1 {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+}
+
 @media (pointer: coarse) {
   /* iOS zooms the page when a smaller field gets the focus. */
   input[type='search'],

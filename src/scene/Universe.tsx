@@ -5,8 +5,10 @@ import { AsciiRenderer } from '@/scene/AsciiRenderer.tsx';
 import { AsteroidCloud } from '@/scene/AsteroidCloud.tsx';
 import { BodyMesh } from '@/scene/BodyMesh.tsx';
 import { CometTail } from '@/scene/CometTail.tsx';
+import { GALAXY_VIEW_KM, GalaxyView } from '@/scene/GalaxyView.tsx';
 import { LabelProjector } from '@/scene/LabelProjector.tsx';
 import { MotionTrails } from '@/scene/MotionTrails.tsx';
+import { Nearby } from '@/scene/Nearby.tsx';
 import { OrbitLine } from '@/scene/OrbitLine.tsx';
 import { SimulationDriver } from '@/scene/SimulationDriver.tsx';
 import { Sky } from '@/scene/Sky.tsx';
@@ -33,19 +35,22 @@ export function Universe({ onReady, onError }: UniverseProps) {
       gl={{ antialias: false, logarithmicDepthBuffer: true, powerPreference: 'high-performance' }}
     >
       <SimulationDriver />
-      <Sky />
-      <SunMesh />
-      {orbiting.map(({ id }) => (
-        <BodyMesh key={id} id={id} />
-      ))}
-      {orbiting.map(({ id }) => (
-        <OrbitLine key={id} id={id} />
-      ))}
-      {comets.map(({ id }) => (
-        <CometTail key={id} id={id} />
-      ))}
-      <AsteroidCloud />
-      <MotionTrails />
+      <Nearby within={GALAXY_VIEW_KM}>
+        <Sky />
+        <SunMesh />
+        {orbiting.map(({ id }) => (
+          <BodyMesh key={id} id={id} />
+        ))}
+        {orbiting.map(({ id }) => (
+          <OrbitLine key={id} id={id} />
+        ))}
+        {comets.map(({ id }) => (
+          <CometTail key={id} id={id} />
+        ))}
+        <AsteroidCloud />
+        <MotionTrails />
+      </Nearby>
+      <GalaxyView />
       <LabelProjector />
       <AsciiRenderer onReady={onReady} onError={onError} />
     </Canvas>

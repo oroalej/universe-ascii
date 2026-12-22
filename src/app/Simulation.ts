@@ -1,5 +1,6 @@
 import { BodyViews } from '@/app/BodyViews.ts';
-import { type CameraPose, CameraRig, sunlitYaw } from '@/app/CameraRig.ts';
+import { type CameraPose, CameraRig, MAX_DISTANCE_KM, sunlitYaw } from '@/app/CameraRig.ts';
+import type { PathView } from '@/app/paths.ts';
 import { SimulationClock } from '@/app/SimulationClock.ts';
 import { bodies, bodyById } from '@/core/bodies/index.ts';
 import type { BodyDefinition } from '@/core/bodies/types.ts';
@@ -7,8 +8,10 @@ import { AU_KM } from '@/core/constants.ts';
 import { EphemerisStore } from '@/core/ephemeris/EphemerisStore.ts';
 import type { EphemerisManifest } from '@/core/ephemeris/manifest.ts';
 import { SolarSystem, SystemSnapshot } from '@/core/ephemeris/SolarSystem.ts';
-import { identity } from '@/core/math/mat3.ts';
 import { addScaled, copy, distance, dot, sub, type Vec3 } from '@/core/math/vec3.ts';
+import { KPC_KM, SUN_GALACTIC_RADIUS_KPC } from '@/core/physics/galacticOrbit.ts';
+import { GALACTIC_TO_ICRF, ICRF_TO_ECLIPTIC } from '@/core/math/frames.ts';
+import { apply, identity } from '@/core/math/mat3.ts';
 import { bodyToIcrf } from '@/core/orientation/index.ts';
 import { dataUrl, fetchBinary, fetchJson } from '@/app/data.ts';
 
@@ -23,6 +26,15 @@ export const OVERVIEW = { yaw: -1.9, pitch: 0.62, distance: 6.2 * AU_KM };
 /** The camera stays this many radii away from the centre of every body it passes. */
 const CLEARANCE = 1.08;
 const MINUTE = 1 / 1440;
+
+/** A place the camera can circle that is not a body. */
+export const GALAXY_CENTER = 'galaxy-center';
+const GALAXY_POSITION: Readonly<Vec3> = apply(
+  [0, 0, 0],
+  ICRF_TO_ECLIPTIC,
+  apply([0, 0, 0], GALACTIC_TO_ICRF, [SUN_GALACTIC_RADIUS_KPC * KPC_KM, 0, 0]),
+);
+const GALAXY_ZOOM_KPC = { min: 2, max: 60 };
 
 export type PoseRequest = Partial<CameraPose> | (() => Partial<CameraPose>);
 
@@ -41,6 +53,8 @@ export class Simulation {
   aspect = 1;
   /** DOM nodes of the on-screen names, positioned by the scene every frame. */
   readonly labels = new Map<string, HTMLElement>();
+  /** What the motion trails show this frame; null while they are off. Kept current by the scene. */
+  paths: PathView | null = null;
   /** Copies the current frame as text. Set by the renderer while it is mounted. */
   captureText: (() => string) | null = null;
 
@@ -70,6 +84,10 @@ export class Simulation {
   }
 
   readonly locate = (id: string, out: Vec3): boolean => {
+    if (id === GALAXY_CENTER) {
+      copy(out, GALAXY_POSITION);
+      return true;
+    }
     const view = this.views.get(id);
     if (!view?.available) return false;
     copy(out, view.position);
@@ -142,12 +160,21 @@ export class Simulation {
     const { rings } = body.appearance;
     const extent = Math.max(radius, rings?.texture ? rings.outerRadius * 0.75 : 0);
     const sunlit = view && sun && id !== 'sun' ? sunlitYaw(view.position, sun.position) : undefined;
+    this.rig.maxDistance = MAX_DISTANCE_KM;
     this.rig.flyTo(id, radius * 1.15, {
       distance: this.fitDistance(extent * (id === 'sun' ? 5 : 3.5)),
       yaw: sunlit,
       pitch: rings?.texture ? RINGED_PITCH * this.litRingSide(body) : DEFAULT_PITCH,
       ...(typeof pose === 'function' ? pose() : pose),
     });
+    if (instant) this.rig.settle();
+  }
+
+  /** Backs out of the solar system to see the whole Milky Way. */
+  flyToGalaxy(pose: CameraPose, instant = prefersReducedMotion()): void {
+    this.waiting = null;
+    this.rig.maxDistance = GALAXY_ZOOM_KPC.max * KPC_KM;
+    this.rig.flyTo(GALAXY_CENTER, GALAXY_ZOOM_KPC.min * KPC_KM, pose);
     if (instant) this.rig.settle();
   }
 

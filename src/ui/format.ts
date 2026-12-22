@@ -31,6 +31,19 @@ export function duration(days: number): string {
   return `${plain(size / 365.25, 2)} years`;
 }
 
+/** Two significant figures, for values that only give an idea. */
+export function rough(value: number): string {
+  if (value < 10) return plain(value, 1);
+  const unit = 10 ** (Math.floor(Math.log10(value)) - 1);
+  return plain(Math.round(value / unit) * unit, 0);
+}
+
+export function roughDuration(days: number): string {
+  if (days < 2) return `${rough(days * 24)} hours`;
+  if (days < 700) return `${rough(days)} days`;
+  return `${rough(days / 365.25)} years`;
+}
+
 /** 5.972e24 -> "5.972 × 10^24", with a real superscript. */
 export function scientific(value: number): string {
   const [mantissa, exponent] = value.toExponential(3).split('e');

@@ -38,6 +38,7 @@ export class CameraRig {
   pitch: number;
   distance: number;
   minDistance = 1;
+  maxDistance = MAX_DISTANCE_KM;
 
   private targetYaw: number;
   private targetPitch: number;
@@ -142,7 +143,7 @@ export class CameraRig {
   }
 
   private clampDistance(value: number): number {
-    return Math.min(MAX_DISTANCE_KM, Math.max(this.minDistance, value));
+    return Math.min(this.maxDistance, Math.max(this.minDistance, value));
   }
 }
 

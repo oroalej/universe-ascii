@@ -90,8 +90,11 @@ export function OrbitLine({ id }: { id: string }) {
   useFrame(() => {
     const view = simulation.views.get(id);
     const { toggles, motion, focusId } = useSettings.getState();
-    // Moving with the Sun, a planet's path is no longer a closed ellipse; trails replace it.
-    const hidden = !toggles.orbits || (motion !== null && view?.body.kind !== 'moon');
+    // Moving through space, a path is no longer a closed ellipse; trails replace it.
+    const subject = simulation.paths?.subject;
+    const system = typeof subject === 'object' ? subject.system : null;
+    const trailed = view?.body.kind === 'moon' ? view.body.parent === system : motion !== null;
+    const hidden = !toggles.orbits || trailed;
     line.visible = false;
     if (!view?.available || hidden || view.presence === 0) return;
     const orbit = currentOrbit(simulation, view.body);

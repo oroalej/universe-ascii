@@ -3,10 +3,11 @@ import { Vector3 } from 'three';
 import { type BodyView, MARKS_PER_CHARACTER } from '@/app/BodyViews.ts';
 import type { Simulation } from '@/app/Simulation.ts';
 import { useSimulation } from '@/app/SimulationContext.ts';
-import { ICRF_TO_ECLIPTIC } from '@/core/math/frames.ts';
-import { apply } from '@/core/math/mat3.ts';
-import { motionFrames } from '@/core/physics/solarMotion.ts';
+import type { PathView } from '@/app/paths.ts';
+import { bodyById } from '@/core/bodies/index.ts';
+import { length, sub, type Vec3 } from '@/core/math/vec3.ts';
 import { cellSize } from '@/render/ascii/glyphAtlas.ts';
+import { galaxyMarks } from '@/scene/galaxyMarks.ts';
 import { useSettings } from '@/state/settings.ts';
 
 export const APEX_LABEL = 'solar-apex';
@@ -22,6 +23,7 @@ interface Box {
 }
 
 const point = new Vector3();
+const point3: Vec3 = [0, 0, 0];
 
 function priority(view: BodyView, focusId: string): number {
   const { id, kind, parent } = view.body;
@@ -42,7 +44,8 @@ export function LabelProjector() {
   const pixelRatio = useThree((state) => state.viewport.dpr);
 
   useFrame(({ camera }) => {
-    const { toggles, focusId, fontPx, motion } = useSettings.getState();
+    const { toggles, focusId, fontPx, galaxy } = useSettings.getState();
+    const { rig } = simulation;
     const cell = cellSize(fontPx, pixelRatio);
     const cellWidth = cell.width / pixelRatio;
     const cellHeight = cell.height / pixelRatio;
@@ -78,6 +81,22 @@ export function LabelProjector() {
       element.style.transform = `translate(${left}px, ${top}px)`;
     };
 
+    for (const { id, position } of galaxyMarks) {
+      const element = simulation.labels.get(id);
+      if (element) element.hidden = true;
+      const at = galaxy && toggles.labels ? project(...sub(point3, position, rig.position)) : null;
+      if (at) place(id, at.x + 8, at.y, false);
+    }
+    if (galaxy) {
+      for (const { body, screen } of simulation.views.list) {
+        const element = simulation.labels.get(body.id);
+        if (element) element.hidden = true;
+        if (body.id === 'sun' && screen) place('sun', screen.x + 14, screen.y, true);
+      }
+      placeApex(simulation, project, place);
+      return;
+    }
+
     const ordered = [...simulation.views.list].sort(
       (a, b) => priority(a, focusId) - priority(b, focusId),
     );
@@ -94,7 +113,7 @@ export function LabelProjector() {
       place(id, view.screen.x + offset, view.screen.y, id === focusId);
     }
 
-    placeApex(simulation, motion, project, place);
+    placeApex(simulation, project, place);
   });
 
   return null;
@@ -122,29 +141,26 @@ function isCovered(simulation: Simulation, view: BodyView, markPx: number): bool
 
 function placeApex(
   simulation: Simulation,
-  motion: string | null,
   project: (x: number, y: number, z: number) => { x: number; y: number } | null,
   place: (id: string, x: number, y: number, required: boolean) => void,
 ): void {
   const element = simulation.labels.get(APEX_LABEL);
-  const frame = motionFrames.find((f) => f.id === motion);
-  const sun = simulation.views.get('sun');
+  const { paths } = simulation;
   if (!element) return;
   element.hidden = true;
-  if (!frame || !sun) return;
-  const tip = apexPoint(simulation, frame.velocity);
-  const screen = project(...tip);
+  if (!paths) return;
+  const lead = typeof paths.subject === 'object' ? paths.subject.system : 'sun';
+  const text =
+    lead === 'sun' ? 'The Sun is heading here' : `${bodyById(lead)?.name} is heading here`;
+  if (element.textContent !== text) element.textContent = text;
+  const screen = project(...apexPoint(simulation, paths));
   if (screen) place(APEX_LABEL, screen.x + 8, screen.y, false);
 }
 
-/** A point ahead of the Sun along its motion, relative to the camera. */
-export function apexPoint(
-  simulation: Simulation,
-  velocityIcrf: readonly [number, number, number],
-): [number, number, number] {
-  const sun = simulation.views.get('sun');
-  const [x, y, z] = apply([0, 0, 0], ICRF_TO_ECLIPTIC, [...velocityIcrf]);
-  const scale = (simulation.rig.distance * 0.32) / Math.hypot(x, y, z);
-  const [sx, sy, sz] = sun?.local ?? [0, 0, 0];
-  return [sx + x * scale, sy + y * scale, sz + z * scale];
+/** A point ahead of the Sun, or of the planet in view, along its motion, relative to the camera. */
+export function apexPoint(simulation: Simulation, { subject, velocity }: PathView): Vec3 {
+  const lead = simulation.views.get(typeof subject === 'object' ? subject.system : 'sun');
+  const reach = (simulation.rig.distance * 0.32) / length(velocity);
+  const [x, y, z] = lead?.local ?? [0, 0, 0];
+  return [x + velocity[0] * reach, y + velocity[1] * reach, z + velocity[2] * reach];
 }

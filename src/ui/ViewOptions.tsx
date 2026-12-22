@@ -1,9 +1,5 @@
-import { showMotion } from '@/app/actions.ts';
-import { useSimulation } from '@/app/SimulationContext.ts';
 import { useSettings, FONT_SIZES, type ToggleId } from '@/state/settings.ts';
-import { motionFrames } from '@/core/physics/solarMotion.ts';
 import { Panel } from '@/ui/Panel.tsx';
-import * as format from '@/ui/format.ts';
 
 const TOGGLES: readonly { id: ToggleId; label: string }[] = [
   { id: 'orbits', label: 'Orbits' },
@@ -24,9 +20,7 @@ interface ViewOptionsProps {
 }
 
 export function ViewOptions({ onClose, onCopyFrame, onCopyLink, onHide }: ViewOptionsProps) {
-  const simulation = useSimulation();
-  const { toggles, toggle, motion, fontPx, setFontPx } = useSettings();
-  const frame = motionFrames.find((f) => f.id === motion);
+  const { toggles, toggle, fontPx, setFontPx } = useSettings();
 
   return (
     <Panel title="View" side="left" onClose={onClose}>
@@ -39,39 +33,6 @@ export function ViewOptions({ onClose, onCopyFrame, onCopyLink, onHide }: ViewOp
             {label}
           </label>
         ))}
-      </fieldset>
-
-      <fieldset>
-        <legend>Motion through space, measured against</legend>
-        <label className="check">
-          <input
-            type="radio"
-            name="motion"
-            checked={motion === null}
-            onChange={() => showMotion(simulation, null)}
-          />
-          <span className="mark" aria-hidden="true" />
-          Off (Sun stays put)
-        </label>
-        {motionFrames.map(({ id, name, speed }) => (
-          <label key={id} className="check">
-            <input
-              type="radio"
-              name="motion"
-              checked={motion === id}
-              onChange={() => showMotion(simulation, id)}
-            />
-            <span className="mark" aria-hidden="true" />
-            {name}
-            <span className="muted">{Math.round(speed)} km/s</span>
-          </label>
-        ))}
-        {frame && (
-          <p className="note">
-            The solar system moves at {format.speed(frame.speed)} relative to {frame.relativeTo}.
-            Trails show the real path, not stretched or squeezed. Source: {frame.source}.
-          </p>
-        )}
       </fieldset>
 
       <fieldset>
@@ -111,6 +72,7 @@ export function ViewOptions({ onClose, onCopyFrame, onCopyLink, onHide }: ViewOp
           <Shortcut keys="R" action="Reverse time" />
           <Shortcut keys="N" action="Jump to now" />
           <Shortcut keys="1 2 3" action="Inner, outer, Earth" />
+          <Shortcut keys="M" action="Motion through space" />
           <Shortcut keys="O L A" action="Orbits, names, asteroids" />
           <Shortcut keys="+ − arrows" action="Move the camera" />
           <Shortcut keys="H" action="Hide controls" />

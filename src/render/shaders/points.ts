@@ -55,6 +55,12 @@ export const asteroidVertex = /* glsl */ `
 #include <logdepthbuf_pars_vertex>
 attribute vec4 aShape; // a [au], e, i, node
 attribute vec4 aPhase; // argument of perihelion, mean anomaly at epoch, mean motion [rad/day], H
+#ifdef STREAK
+// How far back along the streak this end of a segment lies, 0..1.
+attribute float aBack;
+uniform float uStreakDays;
+uniform vec3 uDrift; // way forward as drawn, km/day
+#endif
 uniform float uDays;
 uniform vec3 uSun;
 uniform float uKmPerAu;
@@ -65,8 +71,12 @@ varying float vLight;
 
 void main() {
   float e = aShape.y;
+  float age = 0.0;
+  #ifdef STREAK
+  age = aBack * uStreakDays;
+  #endif
   // Whole turns are dropped in two steps to keep float precision over centuries.
-  float turns = uDays * (aPhase.z / 6.28318530718);
+  float turns = (uDays - age) * (aPhase.z / 6.28318530718);
   float mean = aPhase.y + fract(turns) * 6.28318530718;
   mean = mod(mean + 3.14159265359, 6.28318530718) - 3.14159265359;
   float anomaly = mean + sign(mean) * 0.85 * e;
@@ -84,6 +94,10 @@ void main() {
   // Stony asteroids dominate the inner main belt and darker, bluer carbon-rich ones the outer belt.
   vTone = mix(uColor, uOuterColor, smoothstep(2.3, 3.2, aShape.x));
   vLight = clamp(1.05 - aPhase.w * 0.055, 0.22, 0.8);
+  #ifdef STREAK
+  position_ -= uDrift * age;
+  vLight *= (1.0 - aBack) * (1.0 - aBack);
+  #endif
   gl_PointSize = 1.0;
   gl_Position = projectionMatrix * viewMatrix * vec4(uSun + position_, 1.0);
   #include <logdepthbuf_vertex>

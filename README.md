@@ -6,7 +6,8 @@ browser. There is no backend: the build is a folder of static files.
 - 51 bodies: the Sun, 8 planets, dwarf planets, 24 moons, asteroids and comets, plus 7,074 real asteroid orbits
 - Any moment from 1800 to 2200, from real time up to years per second, forwards or backwards
 - Real eclipses, ring shadows, lunar phases, day and night, axial tilt and comet tails
-- The Sun's own motion through the Galaxy, with trails drawn to scale
+- The curved paths of everything that moves: planets, moons, asteroids and comets coil around the moving
+  Sun, the Sun loops around the centre of mass, and the whole system circles the Galaxy
 - Works on phones, and a link reproduces the exact view
 
 ## Run it
@@ -55,6 +56,19 @@ tools        Offline scripts that build public/data.
 
 To add a body, add an entry to `src/core/bodies/catalog` and a source for its position: a row in
 `tools/ephemeris/small_bodies.json`, or a satellite model in `src/core/ephemeris/satellites`.
+
+### Paths through space
+
+The Motion panel (or the `M` key) follows a body's path. The Sun covers 246 km/s through the Galaxy and
+Earth only 30 km/s around the Sun, so at real length the coils are stretched until they look straight.
+The app therefore shortens the way forward, says by how much, and keeps the orbits themselves to scale.
+"Real length" turns that off. Two of these views rest on more than an ephemeris:
+
+- **The Sun, up close** shows its path around the centre of mass of the solar system, straight from DE440.
+- **The Sun around the Galaxy** integrates its path back 280 million years in a smooth, symmetric model of
+  the Galaxy's gravity (`src/core/physics/galacticOrbit.ts`). It is a calculation, not a record, and it
+  leaves out the pull of the spiral arms and the bar. The spiral arms are a sketch
+  (`src/core/galaxy/milkyWay.ts`): measured on our side, a guess on the far side.
 
 ## Accuracy
 

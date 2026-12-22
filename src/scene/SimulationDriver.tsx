@@ -1,6 +1,7 @@
 import { useFrame, useThree } from '@react-three/fiber';
 import { type PerspectiveCamera, Vector3 } from 'three';
 import { MARKS_PER_CHARACTER } from '@/app/BodyViews.ts';
+import { describePaths } from '@/app/paths.ts';
 import { FIELD_OF_VIEW } from '@/app/Simulation.ts';
 import { useSimulation } from '@/app/SimulationContext.ts';
 import { DEG } from '@/core/constants.ts';
@@ -23,7 +24,7 @@ export function SimulationDriver() {
   const pixelRatio = useThree((state) => state.viewport.dpr);
 
   useFrame((_, delta) => {
-    const { fontPx, toggles } = useSettings.getState();
+    const { fontPx, toggles, motion, trueLength, galaxy } = useSettings.getState();
     simulation.aspect = size.width / size.height;
     simulation.tick(Math.min(delta, MAX_STEP_SECONDS));
 
@@ -39,6 +40,7 @@ export function SimulationDriver() {
     const markHeight = cell.height / pixelRatio / MARKS_PER_CHARACTER;
     const markAngle = (2 * Math.tan((FIELD_OF_VIEW * DEG) / 2) * markHeight) / size.height;
     simulation.views.updateCamera(simulation.rig.position, markAngle, toggles.largeBodies ? 3 : 1);
+    simulation.paths = galaxy ? null : describePaths(simulation, motion, trueLength);
   }, FRAME.simulate);
 
   return null;

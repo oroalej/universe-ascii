@@ -146,7 +146,9 @@ function Accuracy({ simulation, body }: { simulation: Simulation; body: BodyDefi
   const year = Number(formatUtc(simulation.snapshot.tdb).slice(0, 4));
   const outside = year < source.fromYear || year >= source.toYear;
   const missing = simulation.snapshot.get(body.id) === undefined;
-  const enlargement = simulation.views.get(body.id)?.enlargement ?? 1;
+  // From outside the Galaxy the Sun is a mark on a map, not a body with a size.
+  const galaxy = useSettings((state) => state.galaxy);
+  const enlargement = galaxy ? 1 : (simulation.views.get(body.id)?.enlargement ?? 1);
   return (
     <section>
       <h3>Accuracy</h3>

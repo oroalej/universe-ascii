@@ -10,6 +10,9 @@ export interface SharedView {
   yaw: number | null;
   pitch: number | null;
   motion: MotionFrameId | null;
+  /** Whether the way forward is drawn at its real length. */
+  trueLength: boolean;
+  galaxy: boolean;
 }
 
 function finite(value: string | null): number | null {
@@ -30,6 +33,8 @@ export function parseView(hash: string): SharedView {
     yaw: finite(params.get('yaw')),
     pitch: finite(params.get('pitch')),
     motion: motionFrames.find((frame) => frame.id === params.get('motion'))?.id ?? null,
+    trueLength: params.get('length') === 'true',
+    galaxy: params.get('view') === 'galaxy',
   };
 }
 
@@ -40,7 +45,10 @@ export function formatView(view: {
   yaw: number;
   pitch: number;
   motion: MotionFrameId | null;
+  trueLength: boolean;
+  galaxy: boolean;
 }): string {
+  if (view.galaxy) return '#view=galaxy';
   const params = new URLSearchParams({
     t: `${formatUtc(view.tdb).replace(' ', 'T')}Z`,
     focus: view.focus,
@@ -49,5 +57,6 @@ export function formatView(view: {
     pitch: view.pitch.toFixed(3),
   });
   if (view.motion) params.set('motion', view.motion);
+  if (view.motion && view.trueLength) params.set('length', 'true');
   return `#${params.toString()}`;
 }
