@@ -1,4 +1,5 @@
 import { GALAXY_POSITION } from '@/app/galaxy.ts';
+import { mergerView } from '@/app/merger.ts';
 import { GALAXY_CENTER, type Simulation } from '@/app/Simulation.ts';
 import { ramp } from '@/app/winds.ts';
 import { MPC_KM } from '@/core/cosmos/cosmology.ts';
@@ -34,19 +35,22 @@ const NOTHING: CosmosParts = {
   ...{ galaxies: 0, web: 0, edge: 0 },
 };
 
-export function cosmosParts({ rig, life }: Simulation): CosmosParts {
+export function cosmosParts(simulation: Simulation): CosmosParts {
+  const { rig, life } = simulation;
   if (life.active) return NOTHING;
   const fromSun = length(rig.position);
   const away = distance(rig.position, GALAXY_POSITION);
   // Around the centre the Galaxy turns, while these are only known where they are today.
   const map = rig.focusId === GALAXY_CENTER ? 0 : 1;
+  // The colliding black holes have a sky of their own.
+  const open = 1 - (mergerView(simulation)?.strength ?? 0);
   return {
     nebulae: map * ramp(fromSun, NEBULAE.near) * (1 - ramp(fromSun, NEBULAE.far)),
     milkyWay: 1 - ramp(away, MILKY_WAY),
     stars: 1 - ramp(away, STARS),
-    galaxies: ramp(away, GALAXIES),
-    web: ramp(away, WEB),
-    edge: ramp(away, EDGE),
+    galaxies: open * ramp(away, GALAXIES),
+    web: open * ramp(away, WEB),
+    edge: open * ramp(away, EDGE),
   };
 }
 

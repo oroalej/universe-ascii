@@ -117,6 +117,8 @@ describe('links and dates', () => {
       age: null,
       years: null,
       galaxy: false,
+      merger: false,
+      seconds: null,
     });
   });
 

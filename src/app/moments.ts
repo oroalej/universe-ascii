@@ -1,4 +1,5 @@
 import type { ActiveMoon } from '@/app/plumes.ts';
+import { FIRST_WAVE } from '@/core/gravity/firstWave.ts';
 import type { SurfacePoint } from '@/core/orientation/index.ts';
 import type { CometId } from '@/core/physics/cometTails.ts';
 import type { MotionFrameId } from '@/core/physics/solarMotion.ts';
@@ -35,6 +36,8 @@ export interface Moment {
   tails?: CometId;
   /** A storm on a planet, see app/weather.ts, from a camera that turns with it. */
   weather?: string;
+  /** Two black holes that collide. */
+  merger?: boolean;
   /** The plumes of a moon, from where they are seen best. */
   plumes?: ActiveMoon;
 }
@@ -109,6 +112,15 @@ export const moments: readonly Moment[] = [
     distance: 4.4e6,
     pitch: 0.75,
     rate: 5 * 86_400,
+  },
+  {
+    id: 'first-wave-2015',
+    title: 'The first gravitational wave, 14 Sep 2015',
+    detail: 'Two black holes became one, 1.2 billion years ago. That day the shaking reached us.',
+    tdb: FIRST_WAVE.arrival,
+    focus: 'sun',
+    rate: 1,
+    merger: true,
   },
   {
     id: 'voyager-1-2012',

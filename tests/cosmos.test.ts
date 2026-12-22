@@ -7,6 +7,7 @@ import {
   visitCosmicView,
   visitCosmos,
   visitGalaxy,
+  visitMerger,
 } from '@/app/actions.ts';
 import { cosmosParts, magnification, scaleOf } from '@/app/cosmosParts.ts';
 import { GALACTIC_TO_ECLIPTIC, galaxyParts } from '@/app/galaxy.ts';
@@ -439,6 +440,22 @@ describe('flying there', () => {
     followZoom(simulation);
     expect(useSettings.getState().galaxy).toBe(false);
     expect(simulation.rig.maxDistance).toBeLessThan(MPC_KM);
+  });
+
+  it('leaves the colliding black holes their own sky, and shows galaxies on the way there', async () => {
+    const simulation = await Simulation.create(NOW);
+    visitMerger(simulation, 'holes');
+    let most = 0;
+    for (let i = 0; i < 600 && simulation.rig.flying; i++) {
+      simulation.tick(0.05);
+      most = Math.max(most, cosmosParts(simulation).galaxies);
+    }
+    simulation.tick(0.05);
+    expect(most).toBe(1);
+    expect(cosmosParts(simulation)).toMatchObject({ nebulae: 0, galaxies: 0, web: 0, edge: 0 });
+    expect(useSettings.getState()).toMatchObject({ merger: true, cosmos: null });
+    visitCosmicView(simulation, 'galaxies');
+    expect(useSettings.getState().merger).toBe(false);
   });
 
   it('goes on from the Sun to everything there is when you zoom out', async () => {

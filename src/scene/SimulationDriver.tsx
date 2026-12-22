@@ -5,6 +5,7 @@ import { MARKS_PER_CHARACTER } from '@/app/BodyViews.ts';
 import { cosmosParts } from '@/app/cosmosParts.ts';
 import { galaxyParts } from '@/app/galaxy.ts';
 import { advanceLife, lifeView } from '@/app/life.ts';
+import { guideMerger } from '@/app/merger.ts';
 import { describePaths } from '@/app/paths.ts';
 import { FIELD_OF_VIEW, GALAXY_CENTER } from '@/app/Simulation.ts';
 import { useSimulation } from '@/app/SimulationContext.ts';
@@ -35,7 +36,8 @@ export function SimulationDriver() {
     advanceLife(simulation, Math.min(delta, MAX_STEP_SECONDS));
     simulation.tick(Math.min(delta, MAX_STEP_SECONDS));
     followZoom(simulation);
-    const { fontPx, toggles, motion, trueLength, galaxy, focusId, star } = useSettings.getState();
+    const { fontPx, toggles, motion, trueLength, galaxy, merger, focusId, star } =
+      useSettings.getState();
 
     // The camera never moves: the world is placed around it, which keeps 32-bit floats accurate.
     const [x, y, z] = simulation.rig.backward;
@@ -54,8 +56,12 @@ export function SimulationDriver() {
       clockRate: simulation.clock.playing ? simulation.clock.rate : 0,
     });
     simulation.lifeView = lifeView(simulation, markAngle);
-    const { drift, galaxyTime, rig, clock } = simulation;
-    drift.active = !galaxy && star === null && galaxyParts(simulation).neighbours > 0.5;
+    const { drift, galaxyTime, mergerTime, rig, clock } = simulation;
+    mergerTime.active = merger;
+    // The collision waits for the camera.
+    if (!rig.flying) mergerTime.advance(Math.min(delta, MAX_STEP_SECONDS));
+    if (merger) guideMerger(simulation, Math.min(delta, MAX_STEP_SECONDS));
+    drift.active = !galaxy && !merger && star === null && galaxyParts(simulation).neighbours > 0.5;
     drift.advance(Math.min(delta, MAX_STEP_SECONDS));
     galaxyTime.active =
       rig.focusId === GALAXY_CENTER &&
@@ -66,7 +72,7 @@ export function SimulationDriver() {
       rig.rotate(GALAXY_SWEEP * Math.min(delta, MAX_STEP_SECONDS), 0);
     }
     simulation.starViews.update(rig.position, markAngle, clock.tdb, drift);
-    const outside = galaxy || !galaxyParts(simulation).home;
+    const outside = galaxy || merger || !galaxyParts(simulation).home;
     simulation.paths = outside ? null : describePaths(simulation, motion, trueLength);
   }, FRAME.simulate);
 

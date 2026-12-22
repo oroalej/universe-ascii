@@ -32,6 +32,7 @@ import { galaxyMarks, sunPlaceAt } from '@/scene/galaxyMarks.ts';
 import { locateEclipse } from '@/scene/eclipseMark.ts';
 import { lifeMarks, locateLifeMarks } from '@/scene/lifeMarks.ts';
 import { locatePlumeMarks, plumeMarks } from '@/scene/plumeMarks.ts';
+import { locateMergerMarks, mergerMarks } from '@/scene/mergerMarks.ts';
 import { byRank, isMinor, ringMarks, ZONE_LABEL } from '@/scene/starMarks.ts';
 import { locateStreamMarks, streamMarks } from '@/scene/streamMarks.ts';
 import { locateWindMarks, windMarks } from '@/scene/windMarks.ts';
@@ -84,8 +85,18 @@ export function LabelProjector() {
   const pixelRatio = useThree((state) => state.viewport.dpr);
 
   useFrame(({ camera }) => {
-    const { toggles, focusId, siteId, fontPx, galaxy, spiral, motion, trueLength, eruptions } =
-      useSettings.getState();
+    const {
+      toggles,
+      focusId,
+      siteId,
+      fontPx,
+      galaxy,
+      merger,
+      spiral,
+      motion,
+      trueLength,
+      eruptions,
+    } = useSettings.getState();
     const { rig } = simulation;
     const cosmos = simulation.cosmos.place(rig.focusId);
     const { milkyWay, nebulae } = cosmosParts(simulation);
@@ -107,7 +118,7 @@ export function LabelProjector() {
 
     const parts = galaxyParts(simulation);
     // Whether the solar system is only a point, or not in view at all.
-    const outside = galaxy || !parts.home;
+    const outside = galaxy || merger || !parts.home;
     const moment = {
       tdb: simulation.snapshot.tdb,
       myr: simulation.galaxyTime.years / 1e6,
@@ -194,7 +205,7 @@ export function LabelProjector() {
       if (element.textContent !== mark.text) element.textContent = mark.text;
       place(id, at.x + 8, at.y, false);
     }
-    placeStars(simulation, { project, place, markPx, shown: toggles.labels && !galaxy });
+    placeStars(simulation, { project, place, markPx, shown: toggles.labels && !galaxy && !merger });
     const seenFrom = Math.abs(rig.pitch) > SIDE_VIEW ? 'above' : 'side';
     for (const { id, part, only = seenFrom, labelAt, position } of galaxyMarks) {
       const element = simulation.labels.get(id);
@@ -267,10 +278,31 @@ export function LabelProjector() {
       }
     };
 
+    const placeHoles = () => {
+      const pixelsPerRadian = size.height / 2 / Math.tan((FIELD_OF_VIEW * DEG) / 2);
+      const holes = locateMergerMarks(simulation, toggles.labels).map((mark) => ({
+        ...mark,
+        screen: project(...mark.at),
+      }));
+      for (const { id, at, radius, screen } of holes) {
+        if (!screen) continue;
+        const clear = (radius / length(at)) * pixelsPerRadian + 10;
+        // Of two, each has its name on its own side.
+        const left = holes.some((other) => (other.screen?.x ?? 0) > screen.x);
+        const letters = simulation.labels.get(id)?.textContent?.length ?? 0;
+        place(id, screen.x + (left ? -clear - letters * LETTER_WIDTH : clear), screen.y, false);
+      }
+    };
+
+    for (const { id } of mergerMarks) {
+      const element = simulation.labels.get(id);
+      if (element) element.hidden = true;
+    }
     placeLandings();
     placePlumes();
     if (outside) {
       placeMarks();
+      placeHoles();
       placeApex(simulation, project, place);
       return;
     }
