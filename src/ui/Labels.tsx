@@ -4,7 +4,7 @@ import { useSimulation } from '@/app/SimulationContext.ts';
 import { bodies } from '@/core/bodies/index.ts';
 import { landingSites } from '@/core/landings/index.ts';
 import { galaxyMarks } from '@/scene/galaxyMarks.ts';
-import { APEX_LABEL, ECLIPSE_LABEL } from '@/scene/LabelProjector.tsx';
+import { APEX_LABEL, ECLIPSE_LABEL, FLARE_LABEL } from '@/scene/LabelProjector.tsx';
 import { streamMarks } from '@/scene/streamMarks.ts';
 import { windMarks } from '@/scene/windMarks.ts';
 import { StarLabels } from '@/ui/StarLabels.tsx';
@@ -51,6 +51,9 @@ export const Labels = memo(function Labels() {
       </span>
       <span ref={register(ECLIPSE_LABEL)} hidden className="label label-eclipse">
         Total eclipse
+      </span>
+      <span ref={register(FLARE_LABEL)} hidden className="label label-eclipse">
+        Flare
       </span>
       {[...galaxyMarks, ...windMarks, ...streamMarks].map(({ id, label }) => (
         <span key={id} ref={register(id)} hidden className="label label-apex">

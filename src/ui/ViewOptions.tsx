@@ -6,7 +6,7 @@ const TOGGLES: readonly { id: ToggleId; label: string }[] = [
   { id: 'labels', label: 'Names' },
   { id: 'asteroids', label: 'Asteroids' },
   { id: 'satellites', label: 'Spacecraft, landing sites' },
-  { id: 'solarWind', label: 'Solar wind' },
+  { id: 'solarWind', label: 'Solar wind, plasma bursts' },
   { id: 'magnetism', label: 'Magnetic fields' },
   { id: 'skyLights', label: 'Auroras and meteors' },
   { id: 'clouds', label: 'Clouds on Earth' },

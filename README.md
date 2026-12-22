@@ -15,6 +15,8 @@ browser. There is no backend: the build is a folder of static files.
   within about 2 km of NASA's tables for the eclipses of 2026 and 2027
 - City lights on Earth's night side
 - 54 landing sites on the Moon, Mars, Venus, Titan, Eros and comet 67P, from Luna 9 to Athena
+- Plasma bursts on the Sun: flares, glowing loops, prominences and the clouds that fly off to the planets, with every
+  one of the storm of May 2024 at its real time and place
 - Magnetic fields of the Sun and all eight planets, from the models that spacecraft measured
 - Auroras around both magnetic poles, as strong as they were measured on the date, back to 1957
 - 13 meteor showers: the streams of comet dust, the meteors over the Earth, and the date of each next peak
@@ -203,6 +205,20 @@ needle points. They turn with the body.
   "Field spiral" below the Sun to see it. The streams of the meteor showers are hidden meanwhile.
 
 [tools/magnetism](tools/magnetism/README.md) builds the coefficients.
+
+### Plasma bursts
+
+Pick the Sun in the Go to panel, and then "Plasma bursts" below its name. The clock goes to the next burst and the camera
+looks at it from the side. `W` switches the bursts off together with the solar wind.
+
+- **Measured:** 21 eruptions of 8 to 15 May 2024, with time, place, strength and speed (`src/core/physics/solarStorm.ts`).
+  Eight of the clouds also have the shape that was fitted to them. "Past events" goes there.
+- **Checked:** places on the Sun against JPL Horizons and against the daily positions of the spots. The cloud that
+  began the storm reaches the Earth an hour after the real one, without drag. For all others the usual drag of the
+  solar wind is assumed, which misses real arrivals by 14.5 hours on average.
+- **Example:** the bursts of all other dates, and all prominences. How many there are, how strong, fast, wide and high,
+  follows published averages for that part of the Sun's cycle (`src/core/physics/solarEruptions.ts`).
+- **Invented:** the threads and dents of each plume. Far from the Sun the clouds are drawn much brighter than they are.
 
 ### Auroras
 

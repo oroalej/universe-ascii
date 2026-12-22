@@ -2,6 +2,7 @@ import type { CameraPose } from '@/app/CameraRig.ts';
 import { fieldExtent } from '@/app/magnetism.ts';
 import { earthVelocity, type UpcomingShower } from '@/app/meteors.ts';
 import type { Moment } from '@/app/moments.ts';
+import { headingOf, nextCloud } from '@/app/eruptions.ts';
 import { currentOrbit } from '@/app/orbits.ts';
 import { describePaths, moonReach, outerMoon } from '@/app/paths.ts';
 import type { SharedView } from '@/app/shareLink.ts';
@@ -45,6 +46,12 @@ const HELIOSPHERE_RATE = 180 * 86_400;
 /** Fast enough to see a field turn with its planet, or the Sun. */
 const FIELD_RATE = 3600;
 const SOLAR_FIELD_RATE = 86_400;
+/** The Sun, and room for a cloud on its first hours. */
+const ERUPTION_VIEW = { pitch: 0.2, distance: 2.9e6 };
+/** A flare then lasts for seconds, and a cloud crosses the picture in about ten. */
+const ERUPTION_RATE = 600;
+/** Time on the clock before the next eruption, for the camera to get there. */
+const ERUPTION_LEAD_DAYS = 25 / 1440;
 const SPIRAL_DISTANCE = 7 * AU_KM;
 const PATH_DISTANCE = 11 * AU_KM;
 /** Earth takes two seconds to go around the Sun, and Jupiter 24. */
@@ -252,6 +259,30 @@ export function visitSpiral(simulation: Simulation): void {
   simulation.notify();
 }
 
+/** Goes to the next cloud of plasma that leaves the Sun, and looks at it from the side. */
+export function visitEruptions(simulation: Simulation): void {
+  const settings = useSettings.getState();
+  const { clock } = simulation;
+  const next = nextCloud(clock.tdb + ERUPTION_LEAD_DAYS);
+  if (next) clock.set(next.leaves - ERUPTION_LEAD_DAYS);
+  settings.setToggle('solarWind', true);
+  settings.setMotion(null);
+  clock.setRate(ERUPTION_RATE);
+  clock.playing = true;
+  simulation.flyTo('sun', () => {
+    const [x, y] = next ? headingOf(next.cloud) : [0, 0];
+    return {
+      // Over the edge of the Sun, against the dark sky.
+      ...(next && { yaw: Math.atan2(y, x) + 1.2 }),
+      pitch: ERUPTION_VIEW.pitch,
+      distance: simulation.fitDistance(ERUPTION_VIEW.distance),
+    };
+  });
+  settings.setFocus('sun');
+  settings.setEruptions(true);
+  simulation.notify();
+}
+
 /**
  * The Sun's field drapes around Venus and Mars in the plane in which they move, so it is seen best
  * from above or below. The magnetised ground of Mars is in the south.
@@ -303,6 +334,7 @@ export function visitMoment(simulation: Simulation, moment: Moment): void {
   if (moment.eclipse) return visitEclipse(simulation, moment.tdb);
   const { clock, views } = simulation;
   clock.set(moment.tdb);
+  if (moment.eruptions) return visitEruptions(simulation);
   clock.setRate(moment.rate);
   clock.playing = true;
 

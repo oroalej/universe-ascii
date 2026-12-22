@@ -5,12 +5,14 @@ import {
   focusBody,
   showOverview,
   visitEclipse,
+  visitEruptions,
   visitField,
   visitLanding,
   visitMoment,
   visitShower,
   visitSpiral,
 } from '@/app/actions.ts';
+import { cloudsAt, eruptionView } from '@/app/eruptions.ts';
 import { fieldExtent, fieldStrength, spiralStrength } from '@/app/magnetism.ts';
 import { landingMarks, sunAltitude } from '@/app/landings.ts';
 import { activeShowers, streamStrengths, upcomingShowers } from '@/app/meteors.ts';
@@ -28,6 +30,7 @@ import { distance, dot, sub } from '@/core/math/vec3.ts';
 import { HELIOSPHERE_NOSE } from '@/core/physics/heliosphere.ts';
 import { showers } from '@/core/physics/meteors.ts';
 import { locateEclipse } from '@/scene/eclipseMark.ts';
+import { locateFlare } from '@/scene/flareMark.ts';
 import { useSettings } from '@/state/settings.ts';
 import { calendarToTdb, formatUtc } from '@/core/time/index.ts';
 
@@ -520,5 +523,45 @@ describe('solar eclipses', () => {
     const simulation = await start(calendarToTdb(2027, 8, 10));
     expect(simulation.eclipses.at(simulation.clock.tdb)).toBeNull();
     expect(locateEclipse(simulation)).toBeNull();
+  });
+});
+
+describe('plasma bursts', () => {
+  it('are visited just before the next one leaves, over the edge of the Sun', async () => {
+    const simulation = await start(calendarToTdb(2026, 12, 22, 10));
+    const before = simulation.clock.tdb;
+    visitEruptions(simulation);
+    expect(useSettings.getState().eruptions).toBe(true);
+    expect(simulation.clock.tdb).toBeGreaterThan(before);
+    expect(simulation.clock.tdb - before).toBeLessThan(2.5);
+    // At ten minutes a second, twelve seconds later.
+    run(simulation, 12);
+    const [cloud] = cloudsAt(simulation.clock.tdb);
+    expect(cloud.distance).toBeGreaterThan(1.05 * 695_700);
+    expect(cloud.distance).toBeLessThan(6 * 695_700);
+    expect(eruptionView(simulation, true)).toEqual({ prominences: 1, flares: 1, clouds: 1 });
+    focusBody(simulation, 'sun');
+    expect(useSettings.getState().eruptions).toBe(false);
+  });
+
+  it('name the strongest flare in view, and stay out of the picture elsewhere', async () => {
+    const simulation = await start(calendarToTdb(2024, 5, 11, 0, 30));
+    const placeViews = () =>
+      simulation.views.updateCamera(simulation.rig.position, 1e-3, {
+        satellites: false,
+        focusId: useSettings.getState().focusId,
+        clockRate: 0,
+      });
+    visitEruptions(simulation);
+    run(simulation, 5);
+    placeViews();
+    expect(formatUtc(simulation.clock.tdb)).toMatch(/^2024-05-11 01:/);
+    expect(locateFlare(simulation)?.name).toBe('X5.8 flare');
+    expect(eruptionView(simulation, false).clouds).toBe(0);
+    focusBody(simulation, 'earth');
+    run(simulation, 4);
+    placeViews();
+    expect(eruptionView(simulation, true)).toEqual({ prominences: 0, flares: 0, clouds: 0 });
+    expect(locateFlare(simulation)).toBeNull();
   });
 });

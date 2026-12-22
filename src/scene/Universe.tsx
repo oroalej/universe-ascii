@@ -8,6 +8,7 @@ import { BodyMesh } from '@/scene/BodyMesh.tsx';
 import { CometTail } from '@/scene/CometTail.tsx';
 import { DrapedFields } from '@/scene/DrapedFields.tsx';
 import { EclipseShadow } from '@/scene/EclipseShadow.tsx';
+import { Eruptions } from '@/scene/Eruptions.tsx';
 import { FieldLines } from '@/scene/FieldLines.tsx';
 import { GalaxyView } from '@/scene/GalaxyView.tsx';
 import { LabelProjector } from '@/scene/LabelProjector.tsx';
@@ -82,6 +83,7 @@ export function Universe({ onReady, onError }: UniverseProps) {
         <MeteorStreams />
         <Meteors />
         <MotionTrails />
+        <Eruptions />
         <FieldLines />
         <DrapedFields />
         <SolarSpiral />
