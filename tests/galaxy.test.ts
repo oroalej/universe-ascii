@@ -413,7 +413,7 @@ describe('visiting the Galaxy', () => {
   it('puts every name where its thing is', () => {
     const toGalactic = (place: Vec3) =>
       applyTranspose([0, 0, 0], GALACTIC_TO_ICRF, apply([0, 0, 0], ECLIPTIC_TO_ICRF, place));
-    const moments = [-400, -300, -200, -100, 0, 100, 200, 300, 400].map((myr) => ({
+    const moments = Array.from({ length: 31 }, (_, i) => (i - 15) * 30).map((myr) => ({
       tdb: NOW,
       myr,
       height: 1,

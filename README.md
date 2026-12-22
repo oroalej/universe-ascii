@@ -17,7 +17,10 @@ browser. There is no backend: the build is a folder of static files.
 - 54 landing sites on the Moon, Mars, Venus, Titan, Eros and comet 67P, from Luna 9 to Athena
 - Plasma bursts on the Sun: flares, glowing loops, prominences and the clouds that fly off to the planets, with every
   one of the storm of May 2024 at its real time and place
+- Volcanoes on Io, a hundred ice geysers on Enceladus and the dark geysers of Triton, each at its measured place
 - Magnetic fields of the Sun and all eight planets, from the models that spacecraft measured
+- Weather: Jupiter's Great Red Spot where it was on any date since 1831, Saturn's hexagon, and the nine dust storms that
+  covered Mars since 1956
 - Auroras around both magnetic poles, as strong as they were measured on the date, back to 1957
 - 13 meteor showers: the streams of comet dust, the meteors over the Earth, and the date of each next peak
 - The curved paths of everything that moves: planets, moons, asteroids and comets coil around the moving
@@ -225,6 +228,47 @@ looks at it from the side. `W` switches the bursts off together with the solar w
 - **Example:** the bursts of all other dates, and all prominences. How many there are, how strong, fast, wide and high,
   follows published averages for that part of the Sun's cycle (`src/core/physics/solarEruptions.ts`).
 - **Invented:** the threads and dents of each plume. Far from the Sun the clouds are drawn much brighter than they are.
+
+### Weather
+
+"Great Red Spot" below Jupiter, "Hexagon storm" below Saturn and "global dust storms" below Mars in the Go to panel fly there.
+The camera then turns with the planet. A day of Jupiter would last less than two seconds at that speed, so the light is
+the average of a whole day; slow the clock down to 1 hour per second to see day and night again.
+
+- **Great Red Spot, measured:** its longitude since 1831, its size, how fast it turns, and the winds of the belts
+  (`src/core/weather/greatRedSpot.ts`). It drifts, and it has shrunk from about 40,000 km to 14,000. After June 2026
+  its place is a forecast. Single clouds come and go and are not those of the date.
+- **Hexagon, measured:** latitude, size, drift, and the winds along it and at the pole. It lies in the dark until 2039, so on a
+  dark date the clock goes to December 2012, when Cassini filmed it. The single clouds are invented, and so is its colour
+  in seasons that Cassini did not see.
+- **Dust storms, on record:** the dates of all nine. Those of 2001, 2007 and 2018 spread roughly as spacecraft saw them, and in 2018
+  the dusty area grows at the measured pace. The others follow the same pattern from the place where they began, if that
+  is known. Where no rover measured the dust, its thickness is an estimate.
+- **Dust storms, example:** smaller ones in every other year, in their usual seasons. No global storm is made up.
+- The tests compare the longitudes of the spot with published times at which it crossed the middle of the disc, and the seasons
+  of Mars with its position from JPL.
+
+### Active moons
+
+Pick Io, Enceladus or Triton in the Go to panel, and then "Volcanoes" or "Geysers" below its name. `U` switches them off
+together with auroras and meteors.
+
+- **Io, measured:** 75 glowing spots that the Keck and Gemini telescopes saw from 2013 to 2018, and 20 plumes that
+  spacecraft saw, with place, height and width (`src/core/plumes/io.ts`). "Past events" goes to the days on which
+  Voyager 1 and New Horizons saw them.
+- **Io, example:** which plumes are active on all other dates. Nobody watches them all the time. Each is active as often as
+  the visiting spacecraft found it so, which makes about nine at once. The brightness of the lava lake Loki Patera
+  repeats the round of 481 days that Juno watched from 2022 to 2024.
+- **Enceladus, measured:** the place and lean of 100 geysers, from Cassini's pictures. About four times as much comes out
+  on the far side of the orbit as on the near side. The curve in between is drawn by hand, and changes over years are left out.
+- **Triton, measured:** two dark columns, 8 km high, with clouds that drift over 100 km to the west, as Voyager 2 saw them in 1989. Nobody has been there since. They are drawn on other dates while the Sun stands far enough south, as an example.
+- **Physics:** the grains fly as gravity asks, in true time up to 2, 10 and 20 minutes per second. On Io the calculated speeds
+  match the published 0.5 km/s of Prometheus and 1 km/s of Pele (`src/core/plumes/ballistics.ts`).
+- **Checked:** where the Sun stands over each moon against JPL Horizons, to 0.01 degrees, and the times at which Enceladus is
+  closest to Saturn and farthest from it.
+- **Invented:** threads and puffs, how bright each jet is compared with the others, and colours. The lava shines in
+  infrared, and all plumes are drawn brighter than they are. The strongest output of Enceladus is drawn twice as bright as
+  the weakest, not four times.
 
 ### Auroras
 

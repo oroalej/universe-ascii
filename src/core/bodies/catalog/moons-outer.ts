@@ -67,6 +67,7 @@ export const outerMoons: readonly BodyDefinition[] = [
       SOURCE.rotation,
       SOURCE.albedo,
       'Temperature: Voyager 2, 38 K (Conrath et al. 1989)',
+      'Geysers: Soderblom et al. 1990, Science 250, 410; Hofgartner et al. 2022, Icarus 375, 114835; Zhang 2024, arXiv 2410.04595',
     ],
   },
   {

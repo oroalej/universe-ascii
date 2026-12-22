@@ -58,8 +58,9 @@ export interface GalaxyMark {
 const { near, far } = turningPoints(wholeSunPath);
 /** Turning points get a name once the Sun is clear of them, and lose it as the trail fades. */
 const NAMED_FOR = { from: 20, to: 330 };
+const named = [...near, ...far].filter(({ myr }) => myr + NAMED_FOR.from < SUN_PATH_MYR);
 /** Where the Sun is closest to the centre and furthest from it, once it has been there. */
-const turns: readonly GalaxyMark[] = [...near, ...far].map(({ myr: then, radius }) => {
+const turns: readonly GalaxyMark[] = named.map(({ myr: then, radius }) => {
   const [x, y, z] = sunPlaceAt(then);
   const labelAt = (myr: number) => {
     // Tens are enough while the time runs, and easier to read.

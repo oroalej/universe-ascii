@@ -52,11 +52,12 @@ export function Hud() {
 
   const copyLink = () => {
     const { rig, clock, drift, galaxyTime } = simulation;
-    const { focusId, siteId, star, motion, trueLength, galaxy } = useSettings.getState();
+    const { focusId, siteId, weatherId, star, motion, trueLength, galaxy } = useSettings.getState();
     const hash = formatView({
       tdb: clock.tdb,
       focus: star ?? focusId,
       site: siteId,
+      weather: weatherId,
       distance: rig.distance,
       yaw: rig.yaw,
       pitch: rig.pitch,
