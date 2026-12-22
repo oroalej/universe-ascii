@@ -25,8 +25,7 @@ import { useSettings } from '@/state/settings.ts';
 
 /** Fastest clock that still lets you watch a body turn; overview speeds make it a blur. */
 const CLOSE_UP_RATE = 1800;
-/** Slow enough for satellites to glide over the Earth, and for the Earth to pass below one. */
-const EARTH_RATE = 600;
+/** Slow enough for the Earth to pass below a satellite. */
 const SATELLITE_RATE = 60;
 const TOUCHDOWN_RATE = 60;
 const OVERVIEW_DISTANCE = {
@@ -34,9 +33,12 @@ const OVERVIEW_DISTANCE = {
   outer: 88 * AU_KM,
   heliosphere: 520 * AU_KM,
 };
-const MAGNETOSPHERE_DISTANCE = 700_000;
-/** The solar wind needs a year to get to the edge. */
-const HELIOSPHERE_RATE = 30 * 86_400;
+/** High enough to see the waves on both sides of the shield. */
+const MAGNETOSPHERE_VIEW = { pitch: 0.95, distance: 700_000 };
+/** Two seconds for every hour of the measured wind. */
+const MAGNETOSPHERE_RATE = 1800;
+/** The edge takes years to swell and shrink. */
+const HELIOSPHERE_RATE = 180 * 86_400;
 /** Fast enough to see a field turn with its planet, or the Sun. */
 const FIELD_RATE = 3600;
 const SOLAR_FIELD_RATE = 86_400;
@@ -92,11 +94,9 @@ export function focusBody(simulation: Simulation, id: string): void {
   const { clock } = simulation;
   const limit = isSatellite(bodyById(id))
     ? SATELLITE_RATE
-    : id === 'earth'
-      ? EARTH_RATE
-      : id === 'sun'
-        ? INNER_RATE
-        : CLOSE_UP_RATE;
+    : id === 'sun'
+      ? INNER_RATE
+      : CLOSE_UP_RATE;
   slowTo(clock, limit);
   simulation.flyTo(id);
   const settings = useSettings.getState();
@@ -137,14 +137,15 @@ export function showOverview(simulation: Simulation, id: OverviewId): void {
   settings.setMotion(null);
   if (id === 'heliosphere' || id === 'magnetosphere') {
     settings.setToggle('solarWind', true);
-    simulation.clock.setRate(id === 'heliosphere' ? HELIOSPHERE_RATE : EARTH_RATE);
+    simulation.clock.setRate(id === 'heliosphere' ? HELIOSPHERE_RATE : MAGNETOSPHERE_RATE);
   } else if (id === 'inner') {
     slowTo(simulation.clock, INNER_RATE);
   }
   if (id === 'magnetosphere') {
     simulation.flyTo('earth', () => ({
       ...acrossWind(solarWindAxes(simulation)),
-      distance: simulation.fitOverview(MAGNETOSPHERE_DISTANCE),
+      pitch: MAGNETOSPHERE_VIEW.pitch,
+      distance: simulation.fitOverview(MAGNETOSPHERE_VIEW.distance),
     }));
     settings.setFocus('earth');
   } else {

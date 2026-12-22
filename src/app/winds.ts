@@ -5,6 +5,7 @@ import { apply, type Mat3 } from '@/core/math/mat3.ts';
 import { normalize, sub } from '@/core/math/vec3.ts';
 import { EARTH_RADIUS_KM, MAGNETOPAUSE_NOSE, windwardOf } from '@/core/physics/magnetosphere.ts';
 import { barePlanets, magnetospheres } from '@/core/physics/planetFields.ts';
+import { windAtEarth } from '@/core/physics/solarWind.ts';
 import { windAxes } from '@/core/physics/windFlow.ts';
 
 /** How strongly each part of the solar wind is drawn from where the camera is, 0 to 1. */
@@ -71,13 +72,18 @@ export function shieldStrength(simulation: Simulation, id: ShieldedPlanet): numb
   return view.presence * window(scaled, SHIELD);
 }
 
-/** Axes of the solar wind as it meets a planet, on ecliptic axes. */
+/**
+ * Axes of the solar wind as it meets a planet, on ecliptic axes. Which way it swings from hour to hour
+ * is only known at the Earth.
+ */
 export function solarWindAxes(simulation: Simulation, id = 'earth'): Mat3 | null {
   const sun = simulation.snapshot.get('sun');
   const planet = simulation.snapshot.get(id);
   if (!sun || !planet) return null;
   const fromSun = sub([0, 0, 0], planet.position, sun.position);
   normalize(fromSun, fromSun);
-  const windward = windwardOf(fromSun, sub([0, 0, 0], planet.velocity, sun.velocity));
+  const velocity = sub([0, 0, 0], planet.velocity, sun.velocity);
+  const swing = id === 'earth' ? windAtEarth(simulation.snapshot.tdb) : undefined;
+  const windward = windwardOf(fromSun, velocity, swing);
   return windAxes(apply(windward, ICRF_TO_ECLIPTIC, windward));
 }
