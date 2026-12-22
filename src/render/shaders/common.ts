@@ -39,8 +39,16 @@ float sunVisible(vec3 point, vec3 sunPosition, float sunRadius, vec4 occluder) {
   float occluderAngle = occluder.w / occluderDistance;
   // The chord between unit vectors keeps its precision for tiny angles, unlike acos(dot()).
   float separation = length(toSun / sunDistance - toOccluder / occluderDistance);
-  float largest = min(1.0, (occluderAngle * occluderAngle) / (sunAngle * sunAngle));
-  float overlap = 1.0 - smoothstep(abs(sunAngle - occluderAngle), sunAngle + occluderAngle, separation);
-  return 1.0 - largest * overlap;
+  // In radii of the Sun.
+  float size = occluderAngle / sunAngle;
+  float apart = separation / sunAngle;
+  if (apart >= 1.0 + size) return 1.0;
+  if (apart <= abs(1.0 - size)) return size >= 1.0 ? 0.0 : 1.0 - size * size;
+  // Area of the lens where the two discs overlap.
+  float sunPart = acos(clamp((apart * apart + 1.0 - size * size) / (2.0 * apart), -1.0, 1.0));
+  float otherPart = acos(clamp((apart * apart + size * size - 1.0) / (2.0 * apart * size), -1.0, 1.0));
+  float kite = 0.5 * sqrt(max(0.0,
+    (1.0 + size - apart) * (apart + 1.0 - size) * (apart + size - 1.0) * (apart + size + 1.0)));
+  return 1.0 - (sunPart + size * size * otherPart - kite) / 3.14159265359;
 }
 `;

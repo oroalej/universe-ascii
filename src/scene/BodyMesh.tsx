@@ -7,9 +7,10 @@ import { useSimulation } from '@/app/SimulationContext.ts';
 import { moonsOf } from '@/core/bodies/index.ts';
 import { semiAxes } from '@/core/bodies/shape.ts';
 import type { BodyAppearance } from '@/core/bodies/types.ts';
+import { SPEED_OF_LIGHT_KMS } from '@/core/constants.ts';
 import { ICRF_TO_ECLIPTIC } from '@/core/math/frames.ts';
-import { applyTranspose, identity, multiply, type Mat3 } from '@/core/math/mat3.ts';
-import { distance, scale, sub, type Vec3 } from '@/core/math/vec3.ts';
+import { apply, applyTranspose, identity, multiply, type Mat3 } from '@/core/math/mat3.ts';
+import { addScaled, distance, scale, sub, type Vec3 } from '@/core/math/vec3.ts';
 import { calendarToTdb } from '@/core/time/index.ts';
 import { bodyToIcrf } from '@/core/orientation/index.ts';
 import { MAX_OCCLUDERS, bodyFragment, bodyVertex } from '@/render/shaders/body.ts';
@@ -96,6 +97,10 @@ function updateOccluders(simulation: Simulation, view: BodyView, sun: Vec3, out:
     .map((other) => {
       const offset = sub([0, 0, 0], other.position, view.position);
       const range = Math.hypot(...offset);
+      // The shadow that arrives now left the other body a moment ago, when it was further back.
+      const state = simulation.snapshot.get(other.body.id);
+      const moved = apply([0, 0, 0], ICRF_TO_ECLIPTIC, state?.velocity ?? [0, 0, 0]);
+      addScaled(offset, offset, moved, -range / SPEED_OF_LIGHT_KMS);
       return {
         offset,
         radius: other.body.radius.mean,

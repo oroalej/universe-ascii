@@ -312,6 +312,18 @@ input::placeholder {
   flex-direction: column;
 }
 
+.moment-title {
+  display: flex;
+  justify-content: space-between;
+  gap: 1ch;
+}
+
+/* How far away an upcoming event is. */
+.until {
+  flex: none;
+  color: var(--sun);
+}
+
 .check {
   display: flex;
   align-items: baseline;
