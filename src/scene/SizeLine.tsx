@@ -311,9 +311,11 @@ export function SizeLine() {
     const sorted = [...pieces].sort((a, b) => order(b.view) - order(a.view));
     sorted.forEach(({ view, objects, update }, rank) => {
       const shown = view.pixels > VANISHES || view.entry.id === LINE_SUN;
+      // The dot that stands for the Sun must not get lost in the light of its neighbours.
+      const dot = view.drawRadius > view.entry.radius;
       objects.forEach((object, i) => {
         object.visible = shown;
-        object.renderOrder = 30 + 2 * rank + i;
+        object.renderOrder = 30 + 2 * (dot ? sorted.length : rank) + i;
         if (object instanceof Mesh && view.entry.kind === 'black-hole') return;
         const [x, y, z] = view.local;
         object.position.set(x * frame.unit, y * frame.unit, z * frame.unit);

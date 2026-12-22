@@ -310,7 +310,7 @@ function placeSizes(simulation: Simulation, { project, place, markPx, shown }: P
     const element = labels.get(id);
     if (!view.screen || !element || !shown) continue;
     const tiny = isSun && view.drawRadius > view.entry.radius;
-    const sunName = tiny ? 'Sun, smaller than this dot' : 'Sun';
+    const sunName = tiny ? 'Sun, enlarged' : 'Sun';
     if (isSun && element.textContent !== sunName) element.textContent = sunName;
     const dark = kind === 'black-hole' ? SHADOW_TO_HORIZON : kind === 'orbits' ? 0.62 : 1;
     const down = Math.max(view.pixels * dark, 1) * markPx + BELOW;
