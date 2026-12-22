@@ -16,6 +16,7 @@ import { calendarToTdb } from '@/core/time/index.ts';
 import { bodyToIcrf } from '@/core/orientation/index.ts';
 import { MAX_OCCLUDERS, bodyFragment, bodyVertex } from '@/render/shaders/body.ts';
 import { RingMesh } from '@/scene/RingMesh.tsx';
+import { shapeGeometry } from '@/scene/shapes.ts';
 import { surfaceMap } from '@/scene/textures.ts';
 import { approach, createWeather, type Weather } from '@/scene/weather.ts';
 import { useSettings } from '@/state/settings.ts';
@@ -156,7 +157,14 @@ export function BodyMesh({ id }: { id: string }) {
     }
     const m = attitude.matrix;
     const [x, y, z] = view.local;
-    const [a, b, c] = scale([0, 0, 0], semiAxes(radius), view.enlargement);
+    const shape = appearance.shape ? shapeGeometry(appearance.shape) : null;
+    if (shape && object.geometry !== shape) {
+      object.geometry = shape;
+      material.defines.MEASURED_SHAPE = '';
+      material.needsUpdate = true;
+    }
+    // A measured shape is in km already, the sphere has a radius of 1.
+    const [a, b, c] = scale([0, 0, 0], shape ? [1, 1, 1] : semiAxes(radius), view.enlargement);
     object.matrix.set(
       ...[m[0] * a, m[1] * b, m[2] * c, x],
       ...[m[3] * a, m[4] * b, m[5] * c, y],

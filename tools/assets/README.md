@@ -11,6 +11,9 @@ Offline scripts for everything in `public/data` except the ephemeris. The output
   lights, green their glow. Io, Europa, Titan and Pluto come from the npm package `astraeus-data` 0.15.1, which ships the
   USGS and NASA mosaics as published, gaps included, and records where each one came from. The script turns three of
   them half a turn, colours the grey ones and paints what was never photographed in one plain colour.
+- `build_shapes.py <CG_SPC_SHAP5_006K_CART.WRL>`: packs the measured shape of comet 67P, with the height of the horizon
+  around every point for the shadows. The input is in ESA's archive under
+  [SPC_LAM_PSI/SHAP5](http://comsim.esac.esa.int/rossim/SHAPE_MODEL_DRAFTS/RO-C-MULTI-5-67P-SHAPE-V3.0/DATA/TRIPLATE/SPC_LAM_PSI/SHAP5/).
 - `build_stars.py <d3-celestial-data-dir>`: packs naked-eye stars and constellation lines.
 - `build_asteroids.py <kstars-asteroids.dat>`: packs real orbits from a JPL Small-Body Database export.
 

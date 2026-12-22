@@ -1,9 +1,13 @@
+import { HORIZON_DIRECTIONS } from '@/core/bodies/shapeModel.ts';
 import { noiseGlsl, shadowGlsl } from '@/render/shaders/common.ts';
 import { weatherGlsl } from '@/render/shaders/weather.ts';
 
 export const MAX_OCCLUDERS = 4;
 
-/** Axes: the sphere's own geometry is the body-fixed frame, z = north pole, x = prime meridian. */
+/**
+ * Axes: the sphere's own geometry is the body-fixed frame, z = north pole, x = prime meridian.
+ * With MEASURED_SHAPE the geometry is the real ground in km instead of a unit sphere.
+ */
 export const bodyVertex = /* glsl */ `
 #include <common>
 #include <logdepthbuf_pars_vertex>
@@ -13,13 +17,42 @@ varying vec3 vNormalWorld;
 varying vec3 vRelative;
 varying vec3 vToCamera;
 
+#ifdef MEASURED_SHAPE
+uniform vec3 uSunBody;
+attribute vec4 aHorizon0;
+attribute vec4 aHorizon1;
+attribute vec4 aHorizon2;
+attribute vec4 aHorizon3;
+varying float vSunrise;
+
+/** 0 where other parts of the body stand in front of the Sun, 1 where it is well above them. */
+float aboveHorizon() {
+  // The same axes as in tools/assets/build_shapes.py.
+  vec3 east = normalize(vec3(-normal.y, normal.x, 1e-6));
+  vec3 north = cross(normal, east);
+  float turn = atan(dot(uSunBody, north), dot(uSunBody, east)) / 6.28318530718;
+  float at = fract(turn) * ${HORIZON_DIRECTIONS}.0;
+  vec4 horizons[4] = vec4[4](aHorizon0, aHorizon1, aHorizon2, aHorizon3);
+  int before = int(at) % ${HORIZON_DIRECTIONS};
+  int after = (before + 1) % ${HORIZON_DIRECTIONS};
+  float horizon = mix(horizons[before / 4][before % 4], horizons[after / 4][after % 4], fract(at));
+  // Points are far apart, so the edge of a shadow is softer than the Sun would draw it.
+  return smoothstep(-0.05, 0.05, dot(normal, uSunBody) - horizon);
+}
+#endif
+
 void main() {
   vSurface = position;
   vec4 world = modelMatrix * vec4(position, 1.0);
   mat3 rotation = mat3(modelMatrix);
   // On a unit sphere scaled by radii the normal is position / radii. The model matrix holds
   // rotation * radii, so dividing by radii twice cancels its scale and leaves one division.
-  vNormalWorld = normalize(rotation * (position / (uRadii * uRadii)));
+  #ifdef MEASURED_SHAPE
+    vNormalWorld = normalize(rotation * normal);
+    vSunrise = aboveHorizon();
+  #else
+    vNormalWorld = normalize(rotation * (position / (uRadii * uRadii)));
+  #endif
   vRelative = rotation * position;
   vToCamera = -world.xyz;
   gl_Position = projectionMatrix * viewMatrix * world;
@@ -68,6 +101,9 @@ varying vec3 vSurface;
 varying vec3 vNormalWorld;
 varying vec3 vRelative;
 varying vec3 vToCamera;
+#ifdef MEASURED_SHAPE
+varying float vSunrise;
+#endif
 ${noiseGlsl}
 ${shadowGlsl}
 ${weatherGlsl}
@@ -125,7 +161,11 @@ void main() {
     vec3 stretched = map + (dot(map, vec3(0.3333)) - uMapMean) * (uMapContrast - 1.0);
     surface = max(stretched, map * 0.6) * uMapGain;
   } else {
-    surface = patternColor(p);
+    #ifdef MEASURED_SHAPE
+      surface = patternColor(vSurface);
+    #else
+      surface = patternColor(p);
+    #endif
   }
   float smoothed = 0.0;
 #if defined(WEATHER_SATURN)
@@ -156,6 +196,9 @@ void main() {
     surface = mix(surface, vec3(0.9, 0.93, 0.98), cloud);
   }
   float light = smoothstep(-0.02, 0.06, sunHeight) * pow(max(lit, 0.0), 0.8);
+  #ifdef MEASURED_SHAPE
+    light *= vSunrise;
+  #endif
   if (uDayMean > 0.0) {
     // Exposed longer than a moment, or it would be a third as bright. Darker towards the edge.
     float mean = dayMean(p);

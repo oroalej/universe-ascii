@@ -1,0 +1,76 @@
+import { readFile } from 'node:fs/promises';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { bodyById } from '@/core/bodies/index.ts';
+import { longestRadius } from '@/core/bodies/shape.ts';
+import { HORIZON_DIRECTIONS, parseShape, type ShapeModel } from '@/core/bodies/shapeModel.ts';
+import { landingById } from '@/core/landings/index.ts';
+import { direction } from '@/core/math/frames.ts';
+import { cross, dot, length, sub, type Vec3 } from '@/core/math/vec3.ts';
+
+const comet = bodyById('churyumov-gerasimenko')!;
+
+describe('the measured shape of comet 67P', () => {
+  let shape: ShapeModel;
+  let plates: [Vec3, Vec3, Vec3][];
+
+  beforeAll(async () => {
+    const file = new URL(`../public/data/shapes/${comet.appearance.shape}`, import.meta.url);
+    shape = parseShape(new Uint8Array(await readFile(file)).buffer);
+    const point = (i: number) => [...shape.positions.slice(i * 3, i * 3 + 3)] as Vec3;
+    plates = Array.from({ length: shape.corners.length / 3 }, (_, i) => [
+      point(shape.corners[i * 3]),
+      point(shape.corners[i * 3 + 1]),
+      point(shape.corners[i * 3 + 2]),
+    ]);
+  });
+
+  it('is complete and closed', () => {
+    const points = shape.positions.length / 3;
+    expect([points, plates.length]).toEqual([2841, 5678]);
+    expect(shape.horizons.length).toBe(points * HORIZON_DIRECTIONS);
+    // Euler's rule for a surface without holes: every plate has three edges, each shared by two.
+    expect(points - plates.length / 2).toBe(2);
+  });
+
+  it('has the volume that Jorda et al. 2016 published, 18.8 cubic km, around its centre', () => {
+    const parts = plates.map(([a, b, c]) => dot(a, cross([0, 0, 0], b, c)) / 6);
+    const volume = parts.reduce((sum, part) => sum + part, 0);
+    expect(Math.abs(volume - 18.8)).toBeLessThan(0.3);
+    expect(Math.abs(Math.cbrt((3 * volume) / (4 * Math.PI)) - comet.radius.mean)).toBeLessThan(
+      0.01,
+    );
+    for (const axis of [0, 1, 2]) {
+      const moment = parts.map((part, i) => {
+        const [a, b, c] = plates[i];
+        return (part * (a[axis] + b[axis] + c[axis])) / 4;
+      });
+      const centre = moment.reduce((sum, part) => sum + part, 0) / volume;
+      expect(Math.abs(centre)).toBeLessThan(0.05);
+    }
+  });
+
+  it('reaches as far as the camera has to stay away', () => {
+    const reach = Math.max(...plates.flat().map((point) => length(point)));
+    const kept = longestRadius(comet.radius);
+    expect(kept).toBeGreaterThan(reach);
+    expect(kept - reach).toBeLessThan(0.01);
+  });
+
+  it('puts Philae on the ground', () => {
+    const { lat, lon, fromCentre } = landingById('philae')!;
+    const ray = direction(lon, lat);
+    const hits = plates.flatMap(([a, b, c]) => {
+      const ab = sub([0, 0, 0], b, a);
+      const ac = sub([0, 0, 0], c, a);
+      const p = cross([0, 0, 0], ray, ac);
+      const determinant = dot(ab, p);
+      const from = sub([0, 0, 0], [0, 0, 0], a);
+      const u = dot(from, p) / determinant;
+      const q = cross([0, 0, 0], from, ab);
+      const v = dot(ray, q) / determinant;
+      const reach = dot(ac, q) / determinant;
+      return u >= 0 && v >= 0 && u + v <= 1 && reach > 0 ? [reach] : [];
+    });
+    expect(fromCentre).toBeCloseTo(Math.max(...hits), 2);
+  });
+});

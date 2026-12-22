@@ -65,6 +65,8 @@ export interface BodyAppearance {
   reliefTexture?: string;
   /** Procedural surface style when there is no freely licensed map. */
   pattern?: 'smooth' | 'cratered' | 'banded';
+  /** File name in public/data/shapes: the measured ground, for bodies far from an ellipsoid. */
+  shape?: string;
   rings?: RingSystem;
   atmosphere?: Atmosphere;
   /** What the picture shows, where that differs from what an eye or the given date would show. */
@@ -116,9 +118,10 @@ export interface BodyDefinition {
   gm: number | null;
   /**
    * Radii in km. Polar equals equatorial for bodies treated as spheres. Bodies with a longer and a
-   * shorter equatorial axis list all three in `axes`, the first towards the prime meridian.
+   * shorter equatorial axis list all three in `axes`, the first towards the prime meridian. `reach`
+   * is the distance of the furthest point from the centre, where a measured shape goes beyond that.
    */
-  radius: { equatorial: number; polar: number; mean: number; axes?: Vec3 };
+  radius: { equatorial: number; polar: number; mean: number; axes?: Vec3; reach?: number };
   /** Null when the spin state is unknown or chaotic (for example Hyperion). */
   rotation: RotationModel | null;
   /** Geometric (visual) albedo, if known. */

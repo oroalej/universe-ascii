@@ -92,7 +92,7 @@ date of the landing. `S` hides them together with the spacecraft.
 - **Rough:** Venus, to 100 or 150 km. Luna 9, Luna 13 and Mars 3 have not been found for certain; the Info panel says so.
 - **Checked:** the places on the turning bodies against JPL Horizons, the height of the Sun at touchdown against the values
   NASA wrote down for Apollo, and the time of day on Mars against NASA's Mars24.
-- Eros and 67P have simpler shapes here than in reality, so only the direction of the place is right.
+- Eros has a simpler shape here than in reality, so only the direction of the place is right.
 
 ### Paths through space
 
@@ -291,8 +291,9 @@ and heights follow from the same orbit, and there are more of them in stronger s
 ### Shapes
 
 Planets are drawn with their real flattening. That is hard to see on the Earth, which is only 0.3% wider at the
-equator, and plain on Saturn, at 10%. Asteroids and small moons use three measured axes. Bodies are never
-lumpier than that: comet 67P, which has two lobes, is still a ball here.
+equator, and plain on Saturn, at 10%. Asteroids and small moons use three measured axes. Comet 67P is drawn with its
+real two lobes, as measured from Rosetta's pictures (5,678 plates, about 100 m each), and they cast shadows on each
+other. No other body is lumpier than its three axes yet, so Eros, for one, is too smooth.
 
 ### Maps of Io, Europa, Titan and Pluto
 
