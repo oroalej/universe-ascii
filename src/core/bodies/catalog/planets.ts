@@ -41,7 +41,11 @@ export const planets: readonly BodyDefinition[] = [
       texture: 'mercury.webp',
       reliefTexture: 'mercury-relief.webp',
     },
-    sources: COMMON_SOURCES,
+    sources: [
+      ...COMMON_SOURCES,
+      'Magnetic field: Anderson et al. 2012, JGR 117, E00L12 (MESSENGER)',
+      'Its edge and bow shock: Winslow et al. 2013, JGR 118, 2213 (MESSENGER)',
+    ],
   },
   {
     id: 'venus',
@@ -61,7 +65,10 @@ export const planets: readonly BodyDefinition[] = [
       note: 'Drawn as radar sees the ground, in false colour. To the eye, Venus is covered in pale clouds.',
       atmosphere: { color: [0.96, 0.87, 0.66], height: 90 },
     },
-    sources: COMMON_SOURCES,
+    sources: [
+      ...COMMON_SOURCES,
+      'No magnetic field, bow shock: Zhang et al. 2007, Nature 450, 654 (Venus Express)',
+    ],
   },
   {
     id: 'earth',
@@ -99,6 +106,7 @@ export const planets: readonly BodyDefinition[] = [
       'Meteor showers: International Meteor Organization, 2027 Meteor Shower Calendar',
       'Orbits of the dust: Jenniskens et al. 2016, Icarus 266, 331; parents: JPL, Meteor Streams',
       'Rise and fall of the rates: Jenniskens 1994, A&A 287, 990; per area: Koschack & Rendtel 1990',
+      'Magnetic field: IGRF-14, and gufm1 before 1900 (Jackson et al. 2000, Phil. Trans. 358, 957)',
     ],
   },
   {
@@ -132,7 +140,11 @@ export const planets: readonly BodyDefinition[] = [
       reliefTexture: 'mars-relief.webp',
       atmosphere: { color: [0.85, 0.62, 0.47], height: 60 },
     },
-    sources: COMMON_SOURCES,
+    sources: [
+      ...COMMON_SOURCES,
+      'Bow shock and barrier: Vignes et al. 2000, GRL 27, 49 (Mars Global Surveyor)',
+      'Magnetised ground: Connerney et al. 2001, GRL 28, 4015, and NASA/JPL PIA02819',
+    ],
   },
   {
     id: 'jupiter',
@@ -162,7 +174,11 @@ export const planets: readonly BodyDefinition[] = [
       texture: 'jupiter.webp',
       atmosphere: { color: [0.86, 0.77, 0.64], height: 300 },
     },
-    sources: COMMON_SOURCES,
+    sources: [
+      ...COMMON_SOURCES,
+      'Magnetic field: JRM33, Connerney et al. 2022, JGR 127, e2021JE007055 (Juno)',
+      'Its edge: McComas et al. 2014, JGR 119, 1523',
+    ],
   },
   {
     id: 'saturn',
@@ -196,7 +212,12 @@ export const planets: readonly BodyDefinition[] = [
       },
       atmosphere: { color: [0.92, 0.84, 0.66], height: 400 },
     },
-    sources: [...COMMON_SOURCES, 'Ring edges: NASA NSSDCA Saturnian rings fact sheet'],
+    sources: [
+      ...COMMON_SOURCES,
+      'Ring edges: NASA NSSDCA Saturnian rings fact sheet',
+      'Magnetic field: Cassini 11+, Cao et al. 2020, Icarus 344, 113541',
+      'Its edge: Achilleos et al. 2008, JGR 113, A11209 (Cassini)',
+    ],
   },
   {
     id: 'uranus',
@@ -218,7 +239,12 @@ export const planets: readonly BodyDefinition[] = [
       rings: { innerRadius: 51_100, outerRadius: 51_200, color: [0.42, 0.42, 0.44], opacity: 0.35 },
       atmosphere: { color: [0.72, 0.89, 0.93], height: 250 },
     },
-    sources: [...COMMON_SOURCES, 'Epsilon ring: NASA NSSDCA Uranian rings fact sheet'],
+    sources: [
+      ...COMMON_SOURCES,
+      'Epsilon ring: NASA NSSDCA Uranian rings fact sheet',
+      'Magnetic field: Q3, Connerney et al. 1987, JGR 92, 15329 (Voyager 2)',
+      'Its edge and bow shock: Voyager 2, listed in Treumann & Jaroschek 2008, arXiv 0808.1701',
+    ],
   },
   {
     id: 'neptune',
@@ -246,6 +272,10 @@ export const planets: readonly BodyDefinition[] = [
       texture: 'neptune.webp',
       atmosphere: { color: [0.55, 0.74, 0.95], height: 250 },
     },
-    sources: COMMON_SOURCES,
+    sources: [
+      ...COMMON_SOURCES,
+      'Magnetic field: O8, Connerney et al. 1991, JGR 96, 19023 (Voyager 2)',
+      'Its edge and bow shock: Voyager 2, listed in Treumann & Jaroschek 2008, arXiv 0808.1701',
+    ],
   },
 ];

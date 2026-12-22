@@ -103,7 +103,7 @@ export function LabelProjector() {
     );
     const streams = streamStrengths(
       simulation,
-      toggles.meteors && toggles.labels && motion === null && !galaxy,
+      toggles.meteors && !toggles.solarSpiral && toggles.labels && motion === null && !galaxy,
     );
     const marks = [...windMarks, ...streamMarks];
     const markPlaces = [

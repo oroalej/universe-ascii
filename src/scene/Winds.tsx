@@ -3,7 +3,7 @@ import { useMemo } from 'react';
 import type { Simulation } from '@/app/Simulation.ts';
 import { useSimulation } from '@/app/SimulationContext.ts';
 import { WindClock } from '@/app/WindClock.ts';
-import { solarWindAxes, type WindView, windView } from '@/app/winds.ts';
+import { solarWindAxes, windView } from '@/app/winds.ts';
 import { sun } from '@/core/bodies/catalog/sun.ts';
 import { AU_KM, SECONDS_PER_DAY, TAU } from '@/core/constants.ts';
 import { ICRF_TO_ECLIPTIC } from '@/core/math/frames.ts';
@@ -41,7 +41,7 @@ import {
 import { useSettings } from '@/state/settings.ts';
 
 interface Stream {
-  part: keyof WindView;
+  part: 'inner' | 'outer' | 'heliosphere' | 'shield';
   count: number;
   color: Vec3;
   clock: WindClock;

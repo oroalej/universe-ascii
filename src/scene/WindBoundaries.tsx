@@ -13,7 +13,13 @@ import {
   Vector3,
 } from 'three';
 import { useSimulation } from '@/app/SimulationContext.ts';
-import { solarWindAxes, windView } from '@/app/winds.ts';
+import {
+  type ShieldedPlanet,
+  shields,
+  shieldStrength,
+  solarWindAxes,
+  windView,
+} from '@/app/winds.ts';
 import { AU_KM, TAU } from '@/core/constants.ts';
 import type { Mat3 } from '@/core/math/mat3.ts';
 import type { SkyFunction } from '@/core/math/sky.ts';
@@ -28,9 +34,10 @@ import {
 import {
   BOW_SHOCK_NOSE,
   bowShockAt,
-  EARTH_RADIUS_KM,
+  MAGNETOPAUSE_NOSE,
   magnetopauseAt,
 } from '@/core/physics/magnetosphere.ts';
+import { barePlanets } from '@/core/physics/planetFields.ts';
 import { boundaryFragment, boundaryVertex } from '@/render/shaders/winds.ts';
 import { useSettings } from '@/state/settings.ts';
 
@@ -44,6 +51,8 @@ interface Look {
 }
 
 const RINGS = 96;
+/** A shock right in front of a planet would outshine everything that is inside. */
+const BARE = 0.4;
 
 type Boundary = Mesh<BufferGeometry, ShaderMaterial>;
 
@@ -148,23 +157,25 @@ const heliosphere = () => {
   );
 };
 
-/** Sizes in radii of the Earth. */
-const shield = () => {
+/**
+ * Edge of a magnetic field and the shock in front of it, or only the shock. The shapes were measured
+ * at the Earth. For other planets they are made as large as was found there.
+ */
+const shield = ({ nose, shock }: { nose?: number; shock: number }) => {
   const bowShock = Array.from({ length: RINGS + 1 }, (_, i) => {
     const x = BOW_SHOCK_NOSE - 70 * (i / RINGS) ** 2;
     return new Vector2(Math.max(1e-6, bowShockAt(x)), x);
   });
-  return group(
-    boundary(turned(polar(magnetopauseAt, -110)), {
-      ...{ color: [0.35, 0.8, 1], strength: 0.75, sharpness: 2.4, tail: -110 },
-    }),
-    boundary(turned(bowShock), {
-      color: [1, 0.52, 0.3],
-      strength: 0.45,
-      sharpness: 2.6,
-      tail: -55,
-    }),
-  );
+  const front = boundary(turned(bowShock), {
+    ...{ color: [1, 0.52, 0.3], strength: 0.45, sharpness: 2.6, tail: -55 },
+  });
+  front.scale.setScalar(shock / BOW_SHOCK_NOSE);
+  if (nose === undefined) return group(front);
+  const edge = boundary(turned(polar(magnetopauseAt, -110)), {
+    ...{ color: [0.35, 0.8, 1], strength: 0.75, sharpness: 2.4, tail: -110 },
+  });
+  edge.scale.setScalar(nose / MAGNETOPAUSE_NOSE);
+  return group(edge, front);
 };
 
 /** @param axes the first column points along the axis of the shapes */
@@ -182,28 +193,38 @@ function setStrength(object: Group, strength: number): void {
   }
 }
 
-/** The edges of the heliosphere, and the ones where the solar wind meets the Earth's magnetism. */
+/** The edges of the heliosphere, and the ones where the solar wind meets the planets. */
 export function WindBoundaries() {
   const simulation = useSimulation();
   const edges = useMemo(() => heliosphere(), []);
-  const earthShield = useMemo(() => shield(), []);
+  const around = useMemo(
+    () =>
+      (Object.keys(shields) as ShieldedPlanet[]).map((id) => ({ id, object: shield(shields[id]) })),
+    [],
+  );
 
   useFrame(() => {
     const { toggles, motion } = useSettings.getState();
-    const view = windView(simulation, toggles.solarWind && motion === null);
+    const shown = toggles.solarWind && motion === null;
+    const view = windView(simulation, shown);
     const sun = simulation.views.get('sun');
-    const earth = simulation.views.get('earth');
     setStrength(edges, view.heliosphere);
     if (edges.visible && sun) place(edges, HELIOSPHERE_AXES, AU_KM, sun.local);
-    const axes = view.shield > 0 ? solarWindAxes(simulation) : null;
-    setStrength(earthShield, axes ? view.shield : 0);
-    if (axes && earth) place(earthShield, axes, EARTH_RADIUS_KM, earth.local);
+    for (const { id, object } of around) {
+      const planet = simulation.views.get(id);
+      const strength = shown ? shieldStrength(simulation, id) * (id in barePlanets ? BARE : 1) : 0;
+      const axes = strength > 0 ? solarWindAxes(simulation, id) : null;
+      setStrength(object, axes ? strength : 0);
+      if (axes && planet) place(object, axes, planet.body.radius.equatorial, planet.local);
+    }
   });
 
   return (
     <>
       <primitive object={edges} />
-      <primitive object={earthShield} />
+      {around.map(({ id, object }) => (
+        <primitive key={id} object={object} />
+      ))}
     </>
   );
 }

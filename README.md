@@ -11,6 +11,7 @@ browser. There is no backend: the build is a folder of static files.
 - Any moment from 1800 to 2200, from real time up to years per second, forwards or backwards
 - Real eclipses, ring shadows, lunar phases, day and night, axial tilt and comet tails
 - City lights on Earth's night side
+- Magnetic fields of the Sun and all eight planets, from the models that spacecraft measured
 - Auroras around both magnetic poles, as strong as they were measured on the date, back to 1957
 - 13 meteor showers: the streams of comet dust, the meteors over the Earth, and the date of each next peak
 - The curved paths of everything that moves: planets, moons, asteroids and comets coil around the moving
@@ -98,6 +99,29 @@ at the true speed of the wind for the date on the clock, up to a limit where the
 The Earth has a real bow shock. "Earth's magnetic shield" shows it, with the published formulas for an ordinary
 day (`src/core/physics/magnetosphere.ts`).
 
+### Magnetic fields
+
+"Magnetic fields" in the Go to panel shows the field of the Sun and of each planet (`F` switches them off). Lines
+leave a body where they are orange and return where they are blue, and the lights on them run the way a compass
+needle points. They turn with the body.
+
+- **Measured:** Mercury (MESSENGER), Earth (IGRF-14, back to 1800), Jupiter (Juno), Saturn (Cassini), Uranus and
+  Neptune (Voyager 2). The lines are traced through the published models (`src/core/physics/planetFields.ts`), as far
+  out as the planet's own field rules. The edge and the bow shock stand where spacecraft usually crossed them.
+- **Not certain:** which side the fields of Uranus and Neptune are turned to today. Voyager 2 measured them once, and
+  the length of a day was not known well enough to keep count since.
+- **No global field:** Venus and Mars. The Sun's field drapes around them, in a simple model of the flow, and how the
+  lines close behind the planet is a sketch. In the south of Mars, small loops stand on old magnetic ground: the
+  region is measured, each loop is an example.
+- **The Sun:** its poles swap about every 11 years. Their dates and strength are measured from 1981 to 2024. Before
+  that the count of sunspots gives the direction, and after that an average cycle is assumed. Up to 2.5 solar radii
+  the lines are a potential field, and the wind pulls them straight from there (`src/core/physics/solarField.ts`). The
+  number and latitude of the sunspot groups follow the cycle, their places are made up.
+- **Between the planets:** the spiral that the Sun's rotation winds, for a wind of 400 km/s (Parker 1958). Switch on
+  "Magnetic spiral of the Sun" in the View panel. While it is on, the streams of the meteor showers are hidden.
+
+[tools/magnetism](tools/magnetism/README.md) builds the coefficients.
+
 ### Auroras
 
 The ring of auroras follows the Earth's real magnetic field, which moved over the centuries, and the Sun. How far
@@ -162,4 +186,5 @@ Known limits:
 
 Sources and licences are in [public/credits.html](public/credits.html), which the app links to. The data
 pipelines are described in [tools/ephemeris](tools/ephemeris/README.md), [tools/assets](tools/assets/README.md),
-[tools/spacecraft](tools/spacecraft/README.md) and [tools/aurora](tools/aurora/README.md).
+[tools/spacecraft](tools/spacecraft/README.md), [tools/aurora](tools/aurora/README.md) and
+[tools/magnetism](tools/magnetism/README.md).

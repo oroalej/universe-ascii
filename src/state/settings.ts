@@ -7,6 +7,8 @@ export type ToggleId =
   | 'asteroids'
   | 'satellites'
   | 'solarWind'
+  | 'magnetism'
+  | 'solarSpiral'
   | 'auroras'
   | 'meteors'
   | 'milkyWay'
@@ -48,6 +50,8 @@ export const useSettings = create<Settings>()((set) => ({
     asteroids: true,
     satellites: true,
     solarWind: true,
+    magnetism: true,
+    solarSpiral: false,
     auroras: true,
     meteors: true,
     milkyWay: true,

@@ -3,8 +3,10 @@ import {
   focusBody,
   type OverviewId,
   showOverview,
+  visitField,
   visitMoment,
   visitShower,
+  visitSpiral,
 } from '@/app/actions.ts';
 import { upcomingShowers } from '@/app/meteors.ts';
 import { moments } from '@/app/moments.ts';
@@ -32,6 +34,8 @@ const GROUPS: readonly Group[] = [
   { title: 'Space telescopes', bodies: craft((role) => role === 'telescope') },
   { title: 'Probes', bodies: craft((role) => role === 'probe') },
 ];
+/** The Sun and all planets: those without a field of their own are worth a look too. */
+const FIELDS = GROUPS[0].bodies;
 const MORE_GROUPS: readonly Group[] = [
   { title: 'Dwarf planets', bodies: bodies.filter((b) => b.kind === 'dwarf-planet') },
   { title: 'Asteroids', bodies: bodies.filter((b) => b.kind === 'asteroid') },
@@ -135,7 +139,26 @@ export function Navigator({ onClose }: { onClose: () => void }) {
               </button>
             ))}
           </div>
-          {GROUPS.map(section)}
+          {section(GROUPS[0])}
+          <section>
+            <h3>Magnetic fields</h3>
+            <div className="button-row">
+              {FIELDS.map((body) => (
+                <button
+                  key={body.id}
+                  type="button"
+                  className="button"
+                  onClick={() => visitField(simulation, body.id)}
+                >
+                  {body.name}
+                </button>
+              ))}
+              <button type="button" className="button" onClick={() => visitSpiral(simulation)}>
+                Between the planets
+              </button>
+            </div>
+          </section>
+          {GROUPS.slice(1).map(section)}
           <section>
             <h3>Dates worth seeing</h3>
             <ul className="moment-list">

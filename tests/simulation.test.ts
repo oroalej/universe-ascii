@@ -1,12 +1,20 @@
 import { readFile } from 'node:fs/promises';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { focusBody, showOverview, visitMoment, visitShower } from '@/app/actions.ts';
+import {
+  focusBody,
+  showOverview,
+  visitField,
+  visitMoment,
+  visitShower,
+  visitSpiral,
+} from '@/app/actions.ts';
+import { fieldExtent, fieldStrength, spiralStrength } from '@/app/magnetism.ts';
 import { activeShowers, streamStrengths, upcomingShowers } from '@/app/meteors.ts';
 import { moments } from '@/app/moments.ts';
 import { currentOrbit, orbitalPeriodDays } from '@/app/orbits.ts';
 import { journeyOf, loopOf } from '@/app/ProbePath.ts';
 import { Simulation } from '@/app/Simulation.ts';
-import { windView } from '@/app/winds.ts';
+import { type ShieldedPlanet, shields, shieldStrength, windView } from '@/app/winds.ts';
 import { bodyById } from '@/core/bodies/index.ts';
 import { AU_KM } from '@/core/constants.ts';
 import { distance, dot, sub } from '@/core/math/vec3.ts';
@@ -207,6 +215,31 @@ describe('views of the solar wind', () => {
     expect(simulation.rig.focusId).toBe('earth');
     expect(windView(simulation, true)).toMatchObject({ inner: 0, outer: 0, shield: 1 });
     expect(windView(simulation, false).shield).toBe(0);
+  });
+
+  it('show the whole field of the Sun and of every planet', async () => {
+    const simulation = await start(calendarToTdb(2026, 12, 22));
+    for (const id of ['sun', ...Object.keys(shields)]) {
+      useSettings.getState().setToggle('magnetism', false);
+      visitField(simulation, id);
+      run(simulation, 4);
+      look(simulation);
+      expect(simulation.rig.focusId).toBe(id);
+      expect(useSettings.getState().toggles.magnetism).toBe(true);
+      expect(fieldStrength(simulation, { id, ...fieldExtent(id) }), id).toBeGreaterThan(0.9);
+    }
+  });
+
+  it('show the spiral of the Sun only when asked for, and one planet’s edge at a time', async () => {
+    const simulation = await start(calendarToTdb(2026, 12, 22));
+    expect(useSettings.getState().toggles.solarSpiral).toBe(false);
+    visitSpiral(simulation);
+    run(simulation, 4);
+    look(simulation);
+    expect(useSettings.getState().toggles.solarSpiral).toBe(true);
+    expect(spiralStrength(simulation)).toBeGreaterThan(0.9);
+    const ids = Object.keys(shields) as ShieldedPlanet[];
+    expect(ids.filter((id) => shieldStrength(simulation, id) > 0)).toEqual([]);
   });
 
   it('draw paths that pass exactly through their probe', async () => {

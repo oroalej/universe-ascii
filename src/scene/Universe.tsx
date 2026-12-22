@@ -6,6 +6,8 @@ import { AsteroidCloud } from '@/scene/AsteroidCloud.tsx';
 import { Auroras } from '@/scene/Auroras.tsx';
 import { BodyMesh } from '@/scene/BodyMesh.tsx';
 import { CometTail } from '@/scene/CometTail.tsx';
+import { DrapedFields } from '@/scene/DrapedFields.tsx';
+import { FieldLines } from '@/scene/FieldLines.tsx';
 import { GALAXY_VIEW_KM, GalaxyView } from '@/scene/GalaxyView.tsx';
 import { LabelProjector } from '@/scene/LabelProjector.tsx';
 import { MeteorStreams } from '@/scene/MeteorStreams.tsx';
@@ -16,6 +18,7 @@ import { OrbitLine } from '@/scene/OrbitLine.tsx';
 import { ProbeLine } from '@/scene/ProbeLine.tsx';
 import { SimulationDriver } from '@/scene/SimulationDriver.tsx';
 import { Sky } from '@/scene/Sky.tsx';
+import { SolarSpiral } from '@/scene/SolarSpiral.tsx';
 import { SpacecraftMesh } from '@/scene/SpacecraftMesh.tsx';
 import { SunMesh } from '@/scene/SunMesh.tsx';
 import { WindBoundaries } from '@/scene/WindBoundaries.tsx';
@@ -72,6 +75,9 @@ export function Universe({ onReady, onError }: UniverseProps) {
         <MeteorStreams />
         <Meteors />
         <MotionTrails />
+        <FieldLines />
+        <DrapedFields />
+        <SolarSpiral />
         <WindBoundaries />
         <Winds />
       </Nearby>

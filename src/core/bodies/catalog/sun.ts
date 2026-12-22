@@ -32,5 +32,10 @@ export const sun: BodyDefinition = {
     'Its direction and the gas outside: Bzowski et al. 2015, ApJS 220, 28 (IBEX)',
     'No bow shock: McComas et al. 2012, Science 336, 1291 (IBEX)',
     'Flow of both winds: potential flow model, Parker 1961, ApJ 134, 20',
+    'Swaps of the magnetic poles: Pishkalo 2019, Solar Physics, arXiv 1909.00055, and Li et al. 2026, arXiv 2606.15259',
+    'Strength at the poles: Wilcox Solar Observatory, listed in Wang et al. 2025, arXiv 2512.17359',
+    'Tilt of the dividing sheet: Wilcox Solar Observatory, listed in arXiv 1708.05656',
+    'Sunspot cycles: SILSO, Royal Observatory of Belgium',
+    'Spiral of the field: Parker 1958, ApJ 128, 664',
   ],
 };

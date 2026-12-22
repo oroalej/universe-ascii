@@ -1,4 +1,5 @@
 import type { CameraPose } from '@/app/CameraRig.ts';
+import { fieldExtent } from '@/app/magnetism.ts';
 import { earthVelocity, type UpcomingShower } from '@/app/meteors.ts';
 import type { Moment } from '@/app/moments.ts';
 import { currentOrbit } from '@/app/orbits.ts';
@@ -32,6 +33,10 @@ const OVERVIEW_DISTANCE = {
 const MAGNETOSPHERE_DISTANCE = 700_000;
 /** The solar wind needs a year to get to the edge. */
 const HELIOSPHERE_RATE = 30 * 86_400;
+/** Fast enough to see a field turn with its planet, or the Sun. */
+const FIELD_RATE = 3600;
+const SOLAR_FIELD_RATE = 86_400;
+const SPIRAL_DISTANCE = 7 * AU_KM;
 const PATH_DISTANCE = 11 * AU_KM;
 /** All of the Earth, km. */
 const SHOWER_DISTANCE = 19_000;
@@ -90,6 +95,46 @@ export function showOverview(simulation: Simulation, id: OverviewId): void {
   }
   simulation.notify();
 }
+
+/** The whole magnetic field of the Sun or a planet, with the Sun on the left. */
+export function visitField(simulation: Simulation, id: string): void {
+  const settings = useSettings.getState();
+  settings.setToggle('magnetism', true);
+  if (settings.motion !== null) settings.setMotion(null);
+  const { clock } = simulation;
+  clock.setRate(id === 'sun' ? SOLAR_FIELD_RATE : FIELD_RATE);
+  clock.playing = true;
+  const { radius, reach } = fieldExtent(id);
+  simulation.flyTo(id, () => ({
+    ...acrossWind(id === 'sun' ? null : solarWindAxes(simulation, id)),
+    ...FIELD_POSE[id],
+    distance: simulation.fitDistance(radius * Math.max(6, (id === 'sun' ? 2.1 : 2.9) * reach)),
+  }));
+  settings.setFocus(id);
+  simulation.notify();
+}
+
+/** The Sun's field between the planets, from above. */
+export function visitSpiral(simulation: Simulation): void {
+  const settings = useSettings.getState();
+  settings.setToggle('solarSpiral', true);
+  if (settings.motion !== null) settings.setMotion(null);
+  simulation.clock.setRate(SOLAR_FIELD_RATE);
+  simulation.clock.playing = true;
+  const distance = simulation.fitOverview(SPIRAL_DISTANCE);
+  simulation.flyTo('sun', { ...OVERVIEW, pitch: 1.05, distance });
+  settings.setFocus('sun');
+  simulation.notify();
+}
+
+/**
+ * The Sun's field drapes around Venus and Mars in the plane in which they move, so it is seen best
+ * from above or below. The magnetised ground of Mars is in the south.
+ */
+const FIELD_POSE: Record<string, Partial<CameraPose>> = {
+  venus: { pitch: 1.1 },
+  mars: { pitch: -0.85 },
+};
 
 /** From the side of a wind that then blows from left to right. */
 function acrossWind(axes: Readonly<Mat3> | null): Pick<CameraPose, 'yaw' | 'pitch'> {
@@ -242,6 +287,7 @@ export function visitShower(simulation: Simulation, { shower, tdb }: UpcomingSho
   const { clock } = simulation;
   const settings = useSettings.getState();
   settings.setToggle('meteors', true);
+  settings.setToggle('solarSpiral', false);
   if (settings.motion !== null) settings.setMotion(null);
   clock.set(tdb);
   clock.setRate(SATELLITE_RATE);
