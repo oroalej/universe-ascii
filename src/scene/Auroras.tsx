@@ -120,7 +120,7 @@ export function Auroras() {
     const sun = simulation.views.get('sun');
     const { aurora, snapshot } = simulation;
     mesh.visible = false;
-    if (!useSettings.getState().toggles.auroras || !view?.available || !sun?.available) return;
+    if (!useSettings.getState().toggles.skyLights || !view?.available || !sun?.available) return;
     if (view.pixels < DETAIL_PIXELS || view.presence === 0) return;
     aurora.load();
     const { data } = aurora;

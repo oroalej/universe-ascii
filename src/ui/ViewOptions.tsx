@@ -1,21 +1,17 @@
-import { useSettings, FONT_SIZES, type ToggleId } from '@/state/settings.ts';
+import { CHARACTER_SIZES, type ToggleId, useSettings } from '@/state/settings.ts';
 import { Panel } from '@/ui/Panel.tsx';
 
 const TOGGLES: readonly { id: ToggleId; label: string }[] = [
   { id: 'orbits', label: 'Orbits' },
   { id: 'labels', label: 'Names' },
   { id: 'asteroids', label: 'Asteroids' },
-  { id: 'satellites', label: 'Satellites and probes' },
-  { id: 'solarWind', label: 'Solar wind and its edges' },
+  { id: 'satellites', label: 'Spacecraft' },
+  { id: 'solarWind', label: 'Solar wind' },
   { id: 'magnetism', label: 'Magnetic fields' },
-  { id: 'solarSpiral', label: 'Magnetic spiral of the Sun' },
-  { id: 'auroras', label: 'Auroras' },
-  { id: 'meteors', label: 'Meteor showers' },
-  { id: 'constellations', label: 'Constellation lines' },
-  { id: 'milkyWay', label: 'Milky Way' },
+  { id: 'skyLights', label: 'Auroras and meteors' },
   { id: 'clouds', label: 'Clouds on Earth' },
+  { id: 'constellations', label: 'Constellations' },
   { id: 'strongColors', label: 'Stronger colours' },
-  { id: 'largeBodies', label: 'Enlarge small bodies' },
 ];
 
 interface ViewOptionsProps {
@@ -42,17 +38,17 @@ export function ViewOptions({ onClose, onCopyFrame, onCopyLink, onHide }: ViewOp
       </fieldset>
 
       <fieldset>
-        <legend>Character size</legend>
+        <legend>Characters</legend>
         <div className="button-row">
-          {FONT_SIZES.map((size) => (
+          {CHARACTER_SIZES.map(({ label, px }) => (
             <button
-              key={size}
+              key={label}
               type="button"
               className="button"
-              aria-pressed={fontPx === size}
-              onClick={() => setFontPx(size)}
+              aria-pressed={fontPx === px}
+              onClick={() => setFontPx(px)}
             >
-              {size}
+              {label}
             </button>
           ))}
         </div>
@@ -66,7 +62,7 @@ export function ViewOptions({ onClose, onCopyFrame, onCopyLink, onHide }: ViewOp
           Copy link
         </button>
         <button type="button" className="button" onClick={onHide}>
-          Hide controls
+          Hide menus
         </button>
       </div>
 
@@ -78,11 +74,11 @@ export function ViewOptions({ onClose, onCopyFrame, onCopyLink, onHide }: ViewOp
           <Shortcut keys="R" action="Reverse time" />
           <Shortcut keys="N" action="Jump to now" />
           <Shortcut keys="1 2 3 4" action="Inner, outer, Earth, heliosphere" />
-          <Shortcut keys="M" action="Motion through space" />
+          <Shortcut keys="M" action="Paths through space" />
           <Shortcut keys="O L A S" action="Orbits, names, asteroids, spacecraft" />
-          <Shortcut keys="W F U E" action="Solar wind, magnetic fields, auroras, meteors" />
+          <Shortcut keys="W F U" action="Solar wind, magnetic fields, auroras and meteors" />
           <Shortcut keys="+ − arrows" action="Move the camera" />
-          <Shortcut keys="H" action="Hide controls" />
+          <Shortcut keys="H" action="Hide menus" />
         </dl>
       </details>
 

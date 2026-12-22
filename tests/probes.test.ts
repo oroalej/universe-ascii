@@ -116,7 +116,7 @@ describe('telescopes and probes on screen', () => {
     for (const view of views.list) view.available = true;
     views.get('earth')!.position = [AU_KM, 0, 0];
     views.updateCamera(camera, 1e-3, {
-      ...{ sizeBoost: 1, focusId: 'sun', clockRate: 60, satellites },
+      ...{ focusId: 'sun', clockRate: 60, satellites },
     });
     return views.get(id)!.presence;
   };

@@ -159,7 +159,7 @@ describe('satellites on screen', () => {
     for (const view of views.list) view.available = true;
     views.get('iss')!.position = [6800, 0, 0];
     views.updateCamera([cameraKm, 0, 0], 1e-3, {
-      ...{ sizeBoost: 1, satellites: true, focusId: 'earth', clockRate: 60 },
+      ...{ satellites: true, focusId: 'earth', clockRate: 60 },
       ...settings,
     });
     const { presence, steady } = views.get('iss')!;

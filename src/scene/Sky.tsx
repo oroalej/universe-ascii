@@ -120,7 +120,7 @@ export function Sky() {
   useFrame(() => {
     const map = surfaceMap('milky-way.webp');
     if (map) milkyWay.material.uniforms.uMap.value = map.texture;
-    milkyWay.visible = map !== null && useSettings.getState().toggles.milkyWay;
+    milkyWay.visible = map !== null;
   });
 
   return (

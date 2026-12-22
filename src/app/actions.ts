@@ -63,6 +63,7 @@ const GALAXY_RATES: Partial<Record<GalaxyViewId, number>> = { stars: 365.25 * 86
 export function visitGalaxy(simulation: Simulation, id: GalaxyViewId): void {
   const settings = useSettings.getState();
   const { clock } = simulation;
+  settings.setMotion(null);
   settings.setFocus('sun');
   settings.setGalaxy(true);
   clock.playing = true;
@@ -73,13 +74,10 @@ export function visitGalaxy(simulation: Simulation, id: GalaxyViewId): void {
   simulation.notify();
 }
 
+/** A close-up of a body, standing still. */
 export function focusBody(simulation: Simulation, id: string): void {
   if (!bodyById(id)) return;
   const { clock } = simulation;
-  if (useSettings.getState().motion !== null) {
-    if (id === 'sun') return followPaths(simulation, 'wobble');
-    if (outerMoon(id)) return followPaths(simulation, { system: id });
-  }
   const limit = isSatellite(bodyById(id))
     ? SATELLITE_RATE
     : id === 'earth'
@@ -87,7 +85,9 @@ export function focusBody(simulation: Simulation, id: string): void {
       : CLOSE_UP_RATE;
   if (id !== 'sun' && Math.abs(clock.rate) > limit) clock.setRate(Math.sign(clock.rate) * limit);
   simulation.flyTo(id);
-  useSettings.getState().setFocus(id);
+  const settings = useSettings.getState();
+  settings.setMotion(null);
+  settings.setFocus(id);
   simulation.notify();
 }
 
@@ -95,9 +95,9 @@ export type OverviewId = 'inner' | 'outer' | 'heliosphere' | 'magnetosphere';
 
 export function showOverview(simulation: Simulation, id: OverviewId): void {
   const settings = useSettings.getState();
+  settings.setMotion(null);
   if (id === 'heliosphere' || id === 'magnetosphere') {
     settings.setToggle('solarWind', true);
-    if (settings.motion !== null) settings.setMotion(null);
     simulation.clock.setRate(id === 'heliosphere' ? HELIOSPHERE_RATE : EARTH_RATE);
   }
   if (id === 'magnetosphere') {
@@ -119,7 +119,7 @@ export function showOverview(simulation: Simulation, id: OverviewId): void {
 export function visitField(simulation: Simulation, id: string): void {
   const settings = useSettings.getState();
   settings.setToggle('magnetism', true);
-  if (settings.motion !== null) settings.setMotion(null);
+  settings.setMotion(null);
   const { clock } = simulation;
   clock.setRate(id === 'sun' ? SOLAR_FIELD_RATE : FIELD_RATE);
   clock.playing = true;
@@ -136,13 +136,13 @@ export function visitField(simulation: Simulation, id: string): void {
 /** The Sun's field between the planets, from above. */
 export function visitSpiral(simulation: Simulation): void {
   const settings = useSettings.getState();
-  settings.setToggle('solarSpiral', true);
-  if (settings.motion !== null) settings.setMotion(null);
+  settings.setMotion(null);
   simulation.clock.setRate(SOLAR_FIELD_RATE);
   simulation.clock.playing = true;
   const distance = simulation.fitOverview(SPIRAL_DISTANCE);
   simulation.flyTo('sun', { ...OVERVIEW, pitch: 1.05, distance });
   settings.setFocus('sun');
+  settings.setSpiral(true);
   simulation.notify();
 }
 
@@ -197,14 +197,13 @@ export function visitMoment(simulation: Simulation, moment: Moment): void {
 }
 
 /** What to follow while everything moves: the planets, one planet's moons, or the Sun. */
-export type PathTarget = 'planets' | 'wobble' | 'galaxy' | { system: string };
+export type PathTarget = 'planets' | 'wobble' | { system: string };
 
-/** Shows the paths of everything in one part of the solar system, or of the Sun in the Galaxy. */
+/** Shows the paths of everything in one part of the solar system. */
 export function followPaths(simulation: Simulation, target: PathTarget): void {
   const settings = useSettings.getState();
   const { clock } = simulation;
   clock.playing = true;
-  if (target === 'galaxy') return visitGalaxy(simulation, 'above');
   settings.setMotion(settings.motion ?? 'galaxy');
   if (typeof target === 'object') {
     const { system } = target;
@@ -247,22 +246,15 @@ function sideView(
 /** Changes what the motion is measured against, and turns the camera to match. */
 export function setMotionFrame(simulation: Simulation, id: MotionFrameId): void {
   useSettings.getState().setMotion(id);
-  const { subject } = describePaths(simulation, id, false) ?? { subject: 'planets' as const };
-  followPaths(simulation, useSettings.getState().galaxy ? 'planets' : subject);
+  followPaths(simulation, describePaths(simulation, id, false)?.subject ?? 'planets');
 }
 
-/** Back to still orbits around a still Sun. */
-export function stopMotion(simulation: Simulation): void {
-  const { galaxy, setMotion } = useSettings.getState();
-  setMotion(null);
-  if (galaxy) showOverview(simulation, 'inner');
-  simulation.notify();
-}
-
+/** Switches between the paths of the planets and still orbits around a still Sun. */
 export function toggleMotion(simulation: Simulation): void {
-  const { motion, galaxy } = useSettings.getState();
-  if (motion !== null || galaxy) stopMotion(simulation);
-  else followPaths(simulation, 'planets');
+  const { motion, setMotion } = useSettings.getState();
+  if (motion === null) return followPaths(simulation, 'planets');
+  setMotion(null);
+  simulation.notify();
 }
 
 /** Shows a view from a link, or the opening view when the link names no body. */
@@ -307,9 +299,8 @@ export function applyView(simulation: Simulation, view: SharedView): void {
 export function visitShower(simulation: Simulation, { shower, tdb }: UpcomingShower): void {
   const { clock } = simulation;
   const settings = useSettings.getState();
-  settings.setToggle('meteors', true);
-  settings.setToggle('solarSpiral', false);
-  if (settings.motion !== null) settings.setMotion(null);
+  settings.setToggle('skyLights', true);
+  settings.setMotion(null);
   clock.set(tdb);
   clock.setRate(SATELLITE_RATE);
   clock.playing = true;

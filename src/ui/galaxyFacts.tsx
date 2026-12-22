@@ -15,6 +15,7 @@ import { globularClusters, starFormingRegions } from '@/core/galaxy/structure.ts
 import { lapsOf, SUN_GALACTIC_RADIUS_KPC, turningPoints } from '@/core/physics/galacticOrbit.ts';
 import { lightYears, sunPath } from '@/scene/galaxyMarks.ts';
 import { type Fact, Facts } from '@/ui/Facts.tsx';
+import { GalacticPathNote } from '@/ui/motionFacts.tsx';
 import { Panel } from '@/ui/Panel.tsx';
 import * as format from '@/ui/format.ts';
 import { useLive } from '@/ui/useLive.ts';
@@ -90,6 +91,7 @@ function MilkyWay() {
           ['Up and down', `up to ${about(highest)}`],
         ]}
       />
+      <GalacticPathNote />
       <p>
         Distances are from the centre. The path is worked out from the Sun’s measured speed and the
         Galaxy’s gravity, with its bar and arms. The further back, the less certain it is. Published

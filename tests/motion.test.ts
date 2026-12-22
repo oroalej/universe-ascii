@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { focusBody, followPaths, stopMotion, toggleMotion } from '@/app/actions.ts';
+import { focusBody, followPaths, showOverview, toggleMotion, visitGalaxy } from '@/app/actions.ts';
 import { describePaths, moonReach, outerMoon } from '@/app/paths.ts';
 import { GALAXY_CENTER, Simulation } from '@/app/Simulation.ts';
 import { TrailBuffer } from '@/app/TrailBuffer.ts';
@@ -135,8 +135,7 @@ describe('following paths', () => {
       expect(paths(simulation).subject).toEqual({ system: id });
       expect(simulation.rig.distance).toBeGreaterThan(moonReach(simulation, id) * 2);
     }
-    // Going to the Sun while everything moves shows its own path.
-    focusBody(simulation, 'sun');
+    followPaths(simulation, 'wobble');
     arrive(simulation);
     expect(paths(simulation).subject).toBe('wobble');
     // Trails need to last for a few of Jupiter's years.
@@ -152,7 +151,7 @@ describe('following paths', () => {
 
   it('backs out to the Galaxy and returns to the solar system', async () => {
     const simulation = await start();
-    followPaths(simulation, 'galaxy');
+    visitGalaxy(simulation, 'above');
     arrive(simulation);
     expect(useSettings.getState().galaxy).toBe(true);
     expect(simulation.rig.focusId).toBe(GALAXY_CENTER);
@@ -167,7 +166,22 @@ describe('following paths', () => {
 
     toggleMotion(simulation);
     expect(useSettings.getState().motion).toBe('galaxy');
-    stopMotion(simulation);
+    toggleMotion(simulation);
     expect(useSettings.getState().motion).toBeNull();
+  });
+
+  it('stops when any other view is chosen', async () => {
+    const simulation = await start();
+    const others = [
+      () => focusBody(simulation, 'jupiter'),
+      () => showOverview(simulation, 'outer'),
+      () => visitGalaxy(simulation, 'side'),
+    ];
+    for (const choose of others) {
+      followPaths(simulation, { system: 'jupiter' });
+      expect(useSettings.getState().motion).toBe('galaxy');
+      choose();
+      expect(useSettings.getState().motion).toBeNull();
+    }
   });
 });

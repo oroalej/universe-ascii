@@ -8,12 +8,8 @@ export type ToggleId =
   | 'satellites'
   | 'solarWind'
   | 'magnetism'
-  | 'solarSpiral'
-  | 'auroras'
-  | 'meteors'
-  | 'milkyWay'
+  | 'skyLights'
   | 'constellations'
-  | 'largeBodies'
   | 'clouds'
   | 'strongColors';
 
@@ -25,6 +21,8 @@ export interface Settings {
   trueLength: boolean;
   /** Shows the Sun's path around the Milky Way instead of the solar system. */
   galaxy: boolean;
+  /** Shows how the Sun's field winds up between the planets. It hides the streams of meteors. */
+  spiral: boolean;
   /** Character size in CSS pixels. */
   fontPx: number;
   focusId: string;
@@ -33,15 +31,21 @@ export interface Settings {
   setMotion: (motion: MotionFrameId | null) => void;
   setTrueLength: (value: boolean) => void;
   setGalaxy: (value: boolean) => void;
+  setSpiral: (value: boolean) => void;
   setFontPx: (fontPx: number) => void;
-  /** Every trip to a body also leaves the view of the Galaxy. */
+  /** Every trip to a body also leaves the views of the Galaxy and of the spiral. */
   setFocus: (id: string) => void;
 }
 
-export const FONT_SIZES = [6, 7, 8, 10, 13, 18] as const;
-
 /** Small characters show more, but need a dense screen to stay readable. */
 const defaultFontPx = (): number => ((globalThis.devicePixelRatio ?? 1) >= 1.5 ? 7 : 8);
+
+/** Character sizes on offer, in CSS pixels. */
+export const CHARACTER_SIZES = [
+  { label: 'Small', px: 6 },
+  { label: 'Medium', px: defaultFontPx() },
+  { label: 'Large', px: 13 },
+] as const;
 
 export const useSettings = create<Settings>()((set) => ({
   toggles: {
@@ -51,25 +55,23 @@ export const useSettings = create<Settings>()((set) => ({
     satellites: true,
     solarWind: true,
     magnetism: true,
-    solarSpiral: false,
-    auroras: true,
-    meteors: true,
-    milkyWay: true,
+    skyLights: true,
     constellations: false,
-    largeBodies: false,
     clouds: true,
     strongColors: true,
   },
   motion: null,
   trueLength: false,
   galaxy: false,
-  fontPx: defaultFontPx(),
+  spiral: false,
+  fontPx: CHARACTER_SIZES[1].px,
   focusId: 'sun',
   toggle: (id) => set((s) => ({ toggles: { ...s.toggles, [id]: !s.toggles[id] } })),
   setToggle: (id, value) => set((s) => ({ toggles: { ...s.toggles, [id]: value } })),
   setMotion: (motion) => set({ motion }),
   setTrueLength: (trueLength) => set({ trueLength }),
   setGalaxy: (galaxy) => set({ galaxy }),
+  setSpiral: (spiral) => set({ spiral }),
   setFontPx: (fontPx) => set({ fontPx }),
-  setFocus: (focusId) => set({ focusId, galaxy: false }),
+  setFocus: (focusId) => set({ focusId, galaxy: false, spiral: false }),
 }));

@@ -375,6 +375,22 @@ summary {
   cursor: pointer;
 }
 
+.views {
+  padding: 4px 0 8px 2ch;
+}
+
+.fold > summary {
+  font-weight: 600;
+  color: var(--sun);
+}
+
+.fold-body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-top: 10px;
+}
+
 .time-bar {
   position: fixed;
   bottom: max(16px, env(safe-area-inset-bottom));
@@ -518,8 +534,8 @@ summary {
   }
 }
 
-/* Four buttons leave no room for the name. */
-@media (max-width: 379px) {
+/* The buttons leave no room for the name. */
+@media (max-width: 339px) {
   .masthead {
     justify-content: center;
   }

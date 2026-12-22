@@ -191,7 +191,7 @@ describe('views of the solar wind', () => {
   /** What the scene does every frame before it draws. */
   const look = ({ views, rig }: Simulation) =>
     views.updateCamera(rig.position, 1e-3, {
-      ...{ sizeBoost: 1, satellites: true, focusId: rig.focusId, clockRate: 0 },
+      ...{ satellites: true, focusId: rig.focusId, clockRate: 0 },
     });
 
   it('show the whole heliosphere from its side, whatever was switched off', async () => {
@@ -232,14 +232,16 @@ describe('views of the solar wind', () => {
 
   it('show the spiral of the Sun only when asked for, and one planet’s edge at a time', async () => {
     const simulation = await start(calendarToTdb(2026, 12, 22));
-    expect(useSettings.getState().toggles.solarSpiral).toBe(false);
+    expect(useSettings.getState().spiral).toBe(false);
     visitSpiral(simulation);
     run(simulation, 4);
     look(simulation);
-    expect(useSettings.getState().toggles.solarSpiral).toBe(true);
+    expect(useSettings.getState().spiral).toBe(true);
     expect(spiralStrength(simulation)).toBeGreaterThan(0.9);
     const ids = Object.keys(shields) as ShieldedPlanet[];
     expect(ids.filter((id) => shieldStrength(simulation, id) > 0)).toEqual([]);
+    focusBody(simulation, 'mars');
+    expect(useSettings.getState().spiral).toBe(false);
   });
 
   it('draw paths that pass exactly through their probe', async () => {

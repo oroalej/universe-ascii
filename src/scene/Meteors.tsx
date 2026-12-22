@@ -92,7 +92,7 @@ export function Meteors() {
     const sun = simulation.views.get('sun');
     const { snapshot, clock } = simulation;
     lines.visible = false;
-    if (!toggles.meteors || motion !== null || !earth?.available || !sun?.available) return;
+    if (!toggles.skyLights || motion !== null || !earth?.available || !sun?.available) return;
     if (earth.cameraDistance > FARTHEST_KM) return;
     const moving = earthVelocity(simulation);
     if (!moving) return;

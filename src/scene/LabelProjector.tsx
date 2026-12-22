@@ -55,7 +55,7 @@ export function LabelProjector() {
   const pixelRatio = useThree((state) => state.viewport.dpr);
 
   useFrame(({ camera }) => {
-    const { toggles, focusId, fontPx, galaxy, motion, trueLength } = useSettings.getState();
+    const { toggles, focusId, fontPx, galaxy, spiral, motion, trueLength } = useSettings.getState();
     const { rig } = simulation;
     const cell = cellSize(fontPx, pixelRatio);
     const cellWidth = cell.width / pixelRatio;
@@ -122,7 +122,7 @@ export function LabelProjector() {
     );
     const streams = streamStrengths(
       simulation,
-      toggles.meteors && !toggles.solarSpiral && toggles.labels && motion === null && !galaxy,
+      toggles.skyLights && toggles.labels && motion === null && !spiral && !galaxy,
     );
     const marks = [...windMarks, ...streamMarks];
     const markPlaces = [

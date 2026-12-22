@@ -5,20 +5,18 @@ import { useSimulation } from '@/app/SimulationContext.ts';
 import { SPEEDS, speedIndex } from '@/app/speeds.ts';
 import { useSettings } from '@/state/settings.ts';
 import { Inspector } from '@/ui/Inspector.tsx';
-import { MotionPanel } from '@/ui/MotionPanel.tsx';
 import { Navigator } from '@/ui/Navigator.tsx';
 import { TimeBar } from '@/ui/TimeBar.tsx';
 import { useKeyboard } from '@/ui/useKeyboard.ts';
 import { ViewOptions } from '@/ui/ViewOptions.tsx';
 
-type PanelId = 'go' | 'motion' | 'view' | 'info';
+type PanelId = 'go' | 'view' | 'info';
 /** These share the left edge. */
-const LEFT_PANELS: readonly PanelId[] = ['go', 'motion', 'view'];
+const LEFT_PANELS: readonly PanelId[] = ['go', 'view'];
 const WIDE_SCREEN = '(min-width: 1000px)';
 
 const PANELS: readonly { id: PanelId; label: string }[] = [
   { id: 'go', label: 'Go to' },
-  { id: 'motion', label: 'Motion' },
   { id: 'view', label: 'View' },
   { id: 'info', label: 'Info' },
 ];
@@ -115,8 +113,7 @@ export function Hud() {
     s: () => settings().toggle('satellites'),
     w: () => settings().toggle('solarWind'),
     f: () => settings().toggle('magnetism'),
-    u: () => settings().toggle('auroras'),
-    e: () => settings().toggle('meteors'),
+    u: () => settings().toggle('skyLights'),
     m: () => toggleMotion(simulation),
     h: () => setHidden((value) => !value),
     '1': () => showOverview(simulation, 'inner'),
@@ -163,7 +160,6 @@ export function Hud() {
       </header>
 
       {open.has('go') && <Navigator onClose={() => closePanel('go')} />}
-      {open.has('motion') && <MotionPanel onClose={() => closePanel('motion')} />}
       {open.has('view') && (
         <ViewOptions
           onClose={() => closePanel('view')}

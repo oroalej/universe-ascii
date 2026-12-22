@@ -70,12 +70,13 @@ see [tools/spacecraft](tools/spacecraft/README.md).
 
 ### Paths through space
 
-The Motion panel (or the `M` key) follows a body's path. The Sun covers 252 km/s through the Galaxy and
+"Paths in space" in the Go to panel (or the `M` key) follows the planets on their way, and "Moon paths" under a planet
+follows its moons. The Sun covers 252 km/s through the Galaxy and
 Earth only 30 km/s around the Sun, so at real length the coils are stretched until they look straight.
 The app therefore shortens the way forward, says by how much, and keeps the orbits themselves to scale.
-"Real length" turns that off. Two of these views rest on more than an ephemeris:
+"Real length" in the Info panel turns that off. Two of these views rest on more than an ephemeris:
 
-- **The Sun, up close** shows its path around the centre of mass of the solar system, straight from DE440.
+- **The Sun's own loops** (under the Sun in the list) show its path around the centre of mass of the solar system, straight from DE440.
 - **The Sun around the Galaxy** integrates its path back 450 million years, about two laps, through the gravity that
   Khalil et al. (2025) fitted to the stars that Gaia measured, with the pull of the bar and the spiral arms
   (`src/core/physics/galacticOrbit.ts`). It is a calculation, not a record.
@@ -92,7 +93,7 @@ black hole itself. You can also zoom all the way in from one to the other.
   and the bend at the edge of the disc (`src/core/galaxy/structure.ts`). The shader adds up starlight and dust along
   every line of sight, so the view from the side has real depth (`src/render/shaders/galaxy.ts`).
 - **The Sun's path is no circle.** It swings between 26,000 and 31,700 light-years from the centre and bobs up and down
-  by up to 400. The view draws the height 10 times larger, unless you tick "Real height" in the Motion panel. Between
+  by up to 400. The view draws the height 10 times larger, unless you tick "Real height" in the Info panel. Between
   published models the far point moves by about 5%.
 - **The black hole:** light is traced through the bent space around a mass of 4.3 million Suns that does not spin
   (`src/render/shaders/blackHole.ts`). Its shadow comes out 53 millionths of an arcsecond wide; the Event Horizon
@@ -120,12 +121,12 @@ at the true speed of the wind for the date on the clock, up to a limit where the
 - **Debated:** the bow shock of the Sun. It was expected about 230 au out until the IBEX satellite found in 2012
   that the Sun moves too slowly for one. The app draws a dim bow wave there and says so.
 
-The Earth has a real bow shock. "Earth's magnetic shield" shows it, with the published formulas for an ordinary
+The Earth has a real bow shock. "Magnetic shield" below the Earth in the list shows it, with the published formulas for an ordinary
 day (`src/core/physics/magnetosphere.ts`).
 
 ### Magnetic fields
 
-"Magnetic fields" in the Go to panel shows the field of the Sun and of each planet (`F` switches them off). Lines
+Pick the Sun or a planet in the Go to panel, and then "Magnetic field" below its name (`F` switches the fields off). Lines
 leave a body where they are orange and return where they are blue, and the lights on them run the way a compass
 needle points. They turn with the body.
 
@@ -141,8 +142,8 @@ needle points. They turn with the body.
   that the count of sunspots gives the direction, and after that an average cycle is assumed. Up to 2.5 solar radii
   the lines are a potential field, and the wind pulls them straight from there (`src/core/physics/solarField.ts`). The
   number and latitude of the sunspot groups follow the cycle, their places are made up.
-- **Between the planets:** the spiral that the Sun's rotation winds, for a wind of 400 km/s (Parker 1958). Switch on
-  "Magnetic spiral of the Sun" in the View panel. While it is on, the streams of the meteor showers are hidden.
+- **Between the planets:** the spiral that the Sun's rotation winds, for a wind of 400 km/s (Parker 1958). Pick
+  "Field spiral" below the Sun to see it. The streams of the meteor showers are hidden meanwhile.
 
 [tools/magnetism](tools/magnetism/README.md) builds the coefficients.
 

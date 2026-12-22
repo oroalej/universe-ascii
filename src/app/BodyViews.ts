@@ -69,8 +69,6 @@ const SPACECRAFT_FADE: Readonly<Record<SpacecraftRealm, { start: number; end: nu
 const FOLLOWED = { easily: 0.5, never: 1.5 };
 
 export interface ViewSettings {
-  /** Extra factor on the minimum drawn size. */
-  sizeBoost: number;
   /** Whether to show satellites and probes other than the one in focus. */
   satellites: boolean;
   focusId: string;
@@ -122,7 +120,7 @@ export class BodyViews {
       const { body } = view;
       sub(view.local, view.position, camera);
       view.cameraDistance = Math.max(1e-6, Math.hypot(...view.local));
-      const smallest = minimumPixels(body) * settings.sizeBoost * markAngle * view.cameraDistance;
+      const smallest = minimumPixels(body) * markAngle * view.cameraDistance;
       view.drawRadius = Math.max(body.radius.mean, smallest);
       view.enlargement = view.drawRadius / body.radius.mean;
       view.pixels = view.drawRadius / (view.cameraDistance * markAngle);

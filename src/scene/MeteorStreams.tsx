@@ -66,10 +66,10 @@ export function MeteorStreams() {
   const axes = useMemo(() => identity(), []);
 
   useFrame((_, delta) => {
-    const { toggles, motion } = useSettings.getState();
+    const { toggles, motion, spiral } = useSettings.getState();
     clock.update(simulation, delta);
     // The spiral fills the same space, and both together are a tangle.
-    const shown = toggles.meteors && !toggles.solarSpiral && motion === null;
+    const shown = toggles.skyLights && !spiral && motion === null;
     const strengths = streamStrengths(simulation, shown);
     const sun = simulation.views.get('sun');
     streams.forEach((stream, index) => {

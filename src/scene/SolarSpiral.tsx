@@ -29,8 +29,8 @@ export function SolarSpiral() {
   const threads = useMemo(() => createThreads(SHEET_LINES + 2 * SIDE_LINES, POINTS), []);
 
   useFrame(() => {
-    const { toggles, motion } = useSettings.getState();
-    const strength = toggles.solarSpiral && motion === null ? spiralStrength(simulation) : 0;
+    const { spiral, motion } = useSettings.getState();
+    const strength = spiral && motion === null ? spiralStrength(simulation) : 0;
     const view = simulation.views.get('sun');
     threads.visible = strength > 0 && view !== undefined && sunBody.rotation !== null;
     if (!threads.visible || !view || !sunBody.rotation) return;

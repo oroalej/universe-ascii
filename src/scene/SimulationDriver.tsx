@@ -39,7 +39,6 @@ export function SimulationDriver() {
     const markHeight = cell.height / pixelRatio / MARKS_PER_CHARACTER;
     const markAngle = (2 * Math.tan((FIELD_OF_VIEW * DEG) / 2) * markHeight) / size.height;
     simulation.views.updateCamera(simulation.rig.position, markAngle, {
-      sizeBoost: toggles.largeBodies ? 3 : 1,
       satellites: toggles.satellites,
       focusId,
       clockRate: simulation.clock.playing ? simulation.clock.rate : 0,

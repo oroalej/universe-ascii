@@ -27,6 +27,7 @@ import {
   spacecraftFacts,
   SatelliteAccuracy,
 } from '@/ui/satelliteFacts.tsx';
+import { MotionSection } from '@/ui/motionFacts.tsx';
 import { ProbeAccuracy, probeLiveFacts, probePathFacts } from '@/ui/probeFacts.tsx';
 import { GalaxyInspector } from '@/ui/galaxyFacts.tsx';
 import { MagneticSection } from '@/ui/magneticFacts.tsx';
@@ -63,6 +64,7 @@ function BodyInspector({ onClose }: { onClose: () => void }) {
         {parent && body.kind === 'moon' && ` of ${parent.name}`}
       </p>
       <p>{body.summary}</p>
+      <MotionSection simulation={simulation} />
       {body.spacecraft ? (
         <>
           {isSatellite(body) ? (

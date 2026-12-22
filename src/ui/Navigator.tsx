@@ -1,9 +1,9 @@
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import {
   focusBody,
-  type GalaxyViewId,
-  type OverviewId,
+  followPaths,
   showOverview,
+  toggleMotion,
   visitField,
   visitGalaxy,
   visitMoment,
@@ -12,53 +12,91 @@ import {
 } from '@/app/actions.ts';
 import { upcomingShowers } from '@/app/meteors.ts';
 import { moments } from '@/app/moments.ts';
+import { outerMoon } from '@/app/paths.ts';
+import type { Simulation } from '@/app/Simulation.ts';
 import { useSimulation } from '@/app/SimulationContext.ts';
-import { bodies, childrenOf } from '@/core/bodies/index.ts';
+import { bodies, bodyById, childrenOf } from '@/core/bodies/index.ts';
 import type { BodyDefinition, SpacecraftRole } from '@/core/bodies/types.ts';
 import { formatUtc, utcMsToTdb } from '@/core/time/index.ts';
 import { useSettings } from '@/state/settings.ts';
 import { Panel } from '@/ui/Panel.tsx';
-
-const craft = (wanted: (role: SpacecraftRole) => boolean): BodyDefinition[] =>
-  bodies.filter(({ spacecraft }) => spacecraft && wanted(spacecraft.role));
 
 interface Group {
   title: string;
   bodies: readonly BodyDefinition[];
 }
 
-const GROUPS: readonly Group[] = [
+const ofKind = (kind: BodyDefinition['kind']) => bodies.filter((body) => body.kind === kind);
+const craft = (wanted: (role: SpacecraftRole) => boolean): BodyDefinition[] =>
+  bodies.filter(({ spacecraft }) => spacecraft && wanted(spacecraft.role));
+
+const PLANETS = [...ofKind('star'), ...ofKind('planet')];
+/** Long lists stay folded until somebody wants them. */
+const FOLDED: readonly { title: string; groups: readonly Group[] }[] = [
   {
-    title: 'Sun and planets',
-    bodies: bodies.filter((b) => b.kind === 'star' || b.kind === 'planet'),
+    title: 'Dwarf planets, asteroids, comets',
+    groups: [
+      { title: 'Dwarf planets', bodies: ofKind('dwarf-planet') },
+      { title: 'Asteroids', bodies: ofKind('asteroid') },
+      { title: 'Comets', bodies: ofKind('comet') },
+    ],
   },
-  { title: 'Space stations', bodies: craft((role) => role === 'station') },
-  { title: 'Space telescopes', bodies: craft((role) => role === 'telescope') },
-  { title: 'Probes', bodies: craft((role) => role === 'probe') },
-];
-/** The Sun and all planets: those without a field of their own are worth a look too. */
-const FIELDS = GROUPS[0].bodies;
-const MORE_GROUPS: readonly Group[] = [
-  { title: 'Dwarf planets', bodies: bodies.filter((b) => b.kind === 'dwarf-planet') },
-  { title: 'Asteroids', bodies: bodies.filter((b) => b.kind === 'asteroid') },
-  { title: 'Comets', bodies: bodies.filter((b) => b.kind === 'comet') },
   {
-    title: 'Satellites',
-    bodies: craft((role) => !['station', 'telescope', 'probe'].includes(role)),
+    title: 'Spacecraft',
+    groups: [
+      { title: 'Space stations', bodies: craft((role) => role === 'station') },
+      { title: 'Space telescopes', bodies: craft((role) => role === 'telescope') },
+      { title: 'Probes', bodies: craft((role) => role === 'probe') },
+      {
+        title: 'Satellites',
+        bodies: craft((role) => !['station', 'telescope', 'probe'].includes(role)),
+      },
+    ],
   },
 ];
-const OVERVIEWS: readonly { id: OverviewId; label: string }[] = [
-  { id: 'inner', label: 'Inner system' },
-  { id: 'outer', label: 'Outer system' },
-  { id: 'heliosphere', label: 'Heliosphere' },
-  { id: 'magnetosphere', label: 'Earth’s magnetic shield' },
+
+interface Shortcut {
+  label: string;
+  go: (simulation: Simulation) => void;
+}
+const SOLAR_SYSTEM: readonly Shortcut[] = [
+  { label: 'Inner planets', go: (simulation) => showOverview(simulation, 'inner') },
+  { label: 'Outer planets', go: (simulation) => showOverview(simulation, 'outer') },
+  { label: 'Heliosphere', go: (simulation) => showOverview(simulation, 'heliosphere') },
 ];
-const GALAXY: readonly { id: GalaxyViewId; label: string }[] = [
-  { id: 'above', label: 'From above' },
-  { id: 'side', label: 'From the side' },
-  { id: 'stars', label: 'Stars around the black hole' },
-  { id: 'hole', label: 'The black hole' },
+const GALAXY: readonly Shortcut[] = [
+  { label: 'From above', go: (simulation) => visitGalaxy(simulation, 'above') },
+  { label: 'From the side', go: (simulation) => visitGalaxy(simulation, 'side') },
+  { label: 'Central stars', go: (simulation) => visitGalaxy(simulation, 'stars') },
+  { label: 'Black hole', go: (simulation) => visitGalaxy(simulation, 'hole') },
 ];
+
+/** Other ways to look at a body than its close-up, offered once it is chosen. */
+function viewsOf({ id, kind }: BodyDefinition): Shortcut[] {
+  const views: Shortcut[] = [];
+  if (kind === 'star' || kind === 'planet') {
+    views.push({ label: 'Magnetic field', go: (simulation) => visitField(simulation, id) });
+  }
+  if (id === 'sun') {
+    views.push(
+      { label: 'Field spiral', go: visitSpiral },
+      { label: 'Its own loops', go: (simulation) => followPaths(simulation, 'wobble') },
+    );
+  }
+  if (id === 'earth') {
+    views.push({
+      label: 'Magnetic shield',
+      go: (simulation) => showOverview(simulation, 'magnetosphere'),
+    });
+  }
+  if (outerMoon(id)) {
+    views.push({
+      label: id === 'earth' ? 'Moon path' : 'Moon paths',
+      go: (simulation) => followPaths(simulation, { system: id }),
+    });
+  }
+  return views;
+}
 
 const SWATCH: Partial<Record<BodyDefinition['kind'], string>> = {
   star: '@',
@@ -73,9 +111,25 @@ function matches(body: BodyDefinition, query: string): boolean {
 export function Navigator({ onClose }: { onClose: () => void }) {
   const simulation = useSimulation();
   const focusId = useSettings((state) => (state.galaxy ? null : state.focusId));
+  const motion = useSettings((state) => state.motion);
   const [query, setQuery] = useState('');
+  const parentId = focusId && bodyById(focusId)?.parent;
   const needle = query.trim().toLowerCase();
   const found = needle ? bodies.filter((body) => matches(body, needle)) : [];
+
+  const button = ({ label, go }: Shortcut, pressed?: boolean) => (
+    <button
+      key={label}
+      type="button"
+      className="button"
+      aria-pressed={pressed}
+      onClick={() => go(simulation)}
+    >
+      {label}
+    </button>
+  );
+  const buttons = (views: readonly Shortcut[]) =>
+    views.length > 0 && <div className="button-row views">{views.map((view) => button(view))}</div>;
 
   const entry = (body: BodyDefinition) => {
     const moons = childrenOf(body.id).filter((child) => child.kind === 'moon');
@@ -100,6 +154,7 @@ export function Navigator({ onClose }: { onClose: () => void }) {
             </span>
           )}
         </button>
+        {body.id === focusId && buttons(viewsOf(body))}
         {showMoons && <ul className="moons">{moons.map(entry)}</ul>}
       </li>
     );
@@ -135,55 +190,30 @@ export function Navigator({ onClose }: { onClose: () => void }) {
         )
       ) : (
         <>
-          <div className="button-row">
-            {OVERVIEWS.map(({ id, label }) => (
-              <button
-                key={id}
-                type="button"
-                className="button"
-                onClick={() => showOverview(simulation, id)}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
+          <section>
+            <h3>Solar system</h3>
+            <div className="button-row">
+              {SOLAR_SYSTEM.map((view) => button(view))}
+              {button({ label: 'Paths in space', go: toggleMotion }, motion !== null)}
+            </div>
+          </section>
           <section>
             <h3>Milky Way</h3>
-            <div className="button-row">
-              {GALAXY.map(({ id, label }) => (
-                <button
-                  key={id}
-                  type="button"
-                  className="button"
-                  onClick={() => visitGalaxy(simulation, id)}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
+            <div className="button-row">{GALAXY.map((view) => button(view))}</div>
           </section>
-          {section(GROUPS[0])}
-          <section>
-            <h3>Magnetic fields</h3>
-            <div className="button-row">
-              {FIELDS.map((body) => (
-                <button
-                  key={body.id}
-                  type="button"
-                  className="button"
-                  onClick={() => visitField(simulation, body.id)}
-                >
-                  {body.name}
-                </button>
-              ))}
-              <button type="button" className="button" onClick={() => visitSpiral(simulation)}>
-                Between the planets
-              </button>
-            </div>
-          </section>
-          {GROUPS.slice(1).map(section)}
-          <section>
-            <h3>Dates worth seeing</h3>
+          {section({ title: 'Sun and planets', bodies: PLANETS })}
+          {FOLDED.map(({ title, groups }) => (
+            <Fold
+              key={title}
+              title={title}
+              startsOpen={groups.some((group) =>
+                group.bodies.some(({ id }) => id === focusId || id === parentId),
+              )}
+            >
+              {groups.map(section)}
+            </Fold>
+          ))}
+          <Fold title="Dates worth seeing">
             <ul className="moment-list">
               {moments.map((moment) => (
                 <li key={moment.id}>
@@ -198,12 +228,28 @@ export function Navigator({ onClose }: { onClose: () => void }) {
                 </li>
               ))}
             </ul>
-          </section>
-          <ShowerList />
-          {MORE_GROUPS.map(section)}
+            <ShowerList />
+          </Fold>
         </>
       )}
     </Panel>
+  );
+}
+
+interface FoldProps {
+  title: string;
+  startsOpen?: boolean;
+  children: ReactNode;
+}
+
+/** A list that unfolds. What is in it is only made when it is open. */
+function Fold({ title, startsOpen = false, children }: FoldProps) {
+  const [open, setOpen] = useState(startsOpen);
+  return (
+    <details className="fold" open={open} onToggle={(event) => setOpen(event.currentTarget.open)}>
+      <summary>{title}</summary>
+      {open && <div className="fold-body">{children}</div>}
+    </details>
   );
 }
 
@@ -222,7 +268,7 @@ function ShowerList() {
   return (
     <section>
       <h3>Meteor showers</h3>
-      <p className="muted">Next peaks. Press 1 there to see the stream of dust.</p>
+      <p className="muted">Next peaks. “Inner planets” then shows the stream of dust.</p>
       <ul className="moment-list">
         {upcoming.map((next) => (
           <li key={next.shower.id}>

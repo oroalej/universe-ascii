@@ -131,7 +131,7 @@ function SolarSection({ tdb }: { tdb: number }) {
       </p>
       <p>
         Between the planets the Sun’s rotation winds the field into a spiral, with a wavy sheet
-        between its two halves. Switch on “Magnetic spiral of the Sun” in the View panel to see it.
+        between its two halves. Pick “Field spiral” below the Sun in the Go to panel to see it.
       </p>
     </>
   );
