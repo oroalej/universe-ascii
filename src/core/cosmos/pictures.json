@@ -1,0 +1,122 @@
+{
+  "pillars": {
+    "file": "pillarsofcreation_composite",
+    "ra": 274.72766,
+    "dec": -13.83775,
+    "width": 3.955,
+    "around": [
+      1.0,
+      0.73,
+      0.83
+    ],
+    "outside": 0.3,
+    "closer": 0.8,
+    "shows": "The gas and dust in the middle are a real picture in infrared light, shown in colours that we can see.",
+    "credit": "NASA, ESA, CSA, STScI, J. DePasquale (STScI), A. Pagan (STScI), A. M. Koekemoer (STScI)"
+  },
+  "tarantula": {
+    "file": "weic2212a",
+    "ra": 84.69836,
+    "dec": -69.09527,
+    "width": 8.061,
+    "around": [
+      1.0,
+      0.65,
+      0.57
+    ],
+    "outside": 0.1,
+    "closer": 0.4,
+    "shows": "The gas and dust in the middle are a real picture in infrared light, shown in colours that we can see.",
+    "credit": "NASA, ESA, CSA, and STScI"
+  },
+  "crab": {
+    "file": "weic2326a",
+    "ra": 83.63573,
+    "dec": 22.01666,
+    "width": 5.639,
+    "around": [
+      1.0,
+      0.93,
+      0.92
+    ],
+    "outside": 0.3,
+    "closer": 1,
+    "shows": "The gas and dust in the middle are a real picture in infrared light, shown in colours that we can see.",
+    "credit": "NASA, ESA, CSA, STScI, T. Temim (Princeton University)"
+  },
+  "cassiopeia-a": {
+    "file": "weic2330a",
+    "ra": 350.84977,
+    "dec": 58.81505,
+    "width": 8.979,
+    "around": [
+      1.0,
+      0.72,
+      0.97
+    ],
+    "outside": 0.3,
+    "closer": 1,
+    "shows": "The gas and dust in the middle are a real picture in infrared light, shown in colours that we can see.",
+    "credit": "NASA, ESA, CSA, STScI, D. Milisavljevic (Purdue University), T. Temim (Princeton University), I. De Looze (University of Gent)"
+  },
+  "ring": {
+    "file": "weic2320b",
+    "ra": 283.39505,
+    "dec": 33.02928,
+    "width": 3.043,
+    "around": [
+      0.99,
+      0.93,
+      1.0
+    ],
+    "outside": 0.3,
+    "closer": 1,
+    "shows": "The gas and dust in the middle are a real picture in infrared light, shown in colours that we can see.",
+    "credit": "ESA/Webb, NASA, CSA, M. Barlow, N. Cox, R. Wesson"
+  },
+  "butterfly": {
+    "file": "weic2517d",
+    "ra": 258.43467,
+    "dec": -37.10295,
+    "width": 2.981,
+    "around": [
+      1.0,
+      0.55,
+      0.47
+    ],
+    "outside": 0.3,
+    "closer": 1,
+    "shows": "The gas and dust in the middle are a real picture in infrared light, shown in colours that we can see.",
+    "credit": "ESA/Webb, NASA & CSA, K. Noll, J. Kastner, M. Zamani (ESA/Webb)"
+  },
+  "ngc-628": {
+    "file": "weic2403c",
+    "ra": 24.17437,
+    "dec": 15.78061,
+    "width": 3.783,
+    "around": [
+      1.0,
+      0.21,
+      0.11
+    ],
+    "outside": 0.17,
+    "closer": 0.6,
+    "shows": "The inner part is a real picture in infrared light, shown in colours that we can see.",
+    "credit": "NASA, ESA, CSA, STScI, J. Lee (STScI), T. Williams (Oxford), PHANGS Team"
+  },
+  "ngc-1300": {
+    "file": "weic2403e",
+    "ra": 49.92079,
+    "dec": -19.41007,
+    "width": 4.219,
+    "around": [
+      1.0,
+      0.15,
+      0.09
+    ],
+    "outside": 0.17,
+    "closer": 0.7,
+    "shows": "The inner part is a real picture in infrared light, shown in colours that we can see.",
+    "credit": "NASA, ESA, CSA, STScI, J. Lee (STScI), T. Williams (Oxford), PHANGS Team"
+  }
+}

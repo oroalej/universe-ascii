@@ -1,0 +1,74 @@
+import { GALAXY_POSITION } from '@/app/galaxy.ts';
+import { mergerView } from '@/app/merger.ts';
+import { GALAXY_CENTER, type Simulation } from '@/app/Simulation.ts';
+import { ramp } from '@/app/winds.ts';
+import { MPC_KM } from '@/core/cosmos/cosmology.ts';
+import { distance, length } from '@/core/math/vec3.ts';
+
+/** How strongly each part of the universe is drawn from where the camera is, 0 to 1. */
+export interface CosmosParts {
+  /** The map of nebulae and star clusters around the Sun. */
+  nebulae: number;
+  /** The path of the Sun and the names inside the Milky Way. */
+  milkyWay: number;
+  /** Single stars of the Milky Way, which would run into one bright spot from afar. */
+  stars: number;
+  /** Other galaxies. */
+  galaxies: number;
+  /** Superclusters, and what lies beyond them. */
+  web: number;
+  /** The oldest light, all around. */
+  edge: number;
+}
+
+const PC_KM = MPC_KM / 1e6;
+const KPC_KM = MPC_KM / 1e3;
+const NEBULAE = { near: [50 * PC_KM, 200 * PC_KM], far: [9 * KPC_KM, 20 * KPC_KM] };
+const MILKY_WAY = [70 * KPC_KM, 130 * KPC_KM];
+const STARS = [45 * KPC_KM, 300 * KPC_KM];
+const GALAXIES = [14 * KPC_KM, 40 * KPC_KM];
+const WEB = [70 * MPC_KM, 250 * MPC_KM];
+const EDGE = [1500 * MPC_KM, 9000 * MPC_KM];
+
+const NOTHING: CosmosParts = {
+  ...{ nebulae: 0, milkyWay: 0, stars: 0 },
+  ...{ galaxies: 0, web: 0, edge: 0 },
+};
+
+export function cosmosParts(simulation: Simulation): CosmosParts {
+  const { rig, life } = simulation;
+  if (life.active) return NOTHING;
+  const fromSun = length(rig.position);
+  const away = distance(rig.position, GALAXY_POSITION);
+  // Around the centre the Galaxy turns, while these are only known where they are today.
+  const map = rig.focusId === GALAXY_CENTER ? 0 : 1;
+  // The colliding black holes have a sky of their own.
+  const open = 1 - (mergerView(simulation)?.strength ?? 0);
+  return {
+    nebulae: map * ramp(fromSun, NEBULAE.near) * (1 - ramp(fromSun, NEBULAE.far)),
+    milkyWay: 1 - ramp(away, MILKY_WAY),
+    stars: 1 - ramp(away, STARS),
+    galaxies: open * ramp(away, GALAXIES),
+    web: open * ramp(away, WEB),
+    edge: open * ramp(away, EDGE),
+  };
+}
+
+/** What the view of the Milky Way becomes when you zoom out of it. */
+export type CosmicScale = 'milky-way' | 'local-group' | 'galaxies' | 'superclusters' | 'universe';
+const SCALES: readonly (readonly [upTo: number, scale: CosmicScale])[] = [
+  [0.17 * MPC_KM, 'milky-way'],
+  [5 * MPC_KM, 'local-group'],
+  [130 * MPC_KM, 'galaxies'],
+  [2200 * MPC_KM, 'superclusters'],
+  [Infinity, 'universe'],
+];
+export const scaleOf = ({ rig }: Simulation): CosmicScale =>
+  SCALES.find(([upTo]) => rig.distance < upTo)![1];
+
+/** How much larger galaxies are drawn between which distances: at true size they would be specks. */
+const MAGNIFIED = { by: 2.2, between: [0.35 * MPC_KM, 1.2 * MPC_KM] };
+
+/** How many times larger than they are galaxies are drawn, in the view of our group of galaxies. */
+export const magnification = ({ rig, cosmos }: Simulation): number =>
+  cosmos.place(rig.focusId) ? 1 : 1 + (MAGNIFIED.by - 1) * ramp(rig.distance, MAGNIFIED.between);

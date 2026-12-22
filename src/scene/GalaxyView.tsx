@@ -24,14 +24,16 @@ import {
   Vector2,
   Vector3,
 } from 'three';
+import { cosmosParts, magnification } from '@/app/cosmosParts.ts';
 import { GALACTIC_TO_ECLIPTIC, GALAXY_POSITION, galaxyParts, HEIGHT_FACTOR } from '@/app/galaxy.ts';
+import { GALAXY_CENTER } from '@/app/Simulation.ts';
 import { useSimulation } from '@/app/SimulationContext.ts';
 import { TAU } from '@/core/constants.ts';
 import { createMilkyWay, type MilkyWay } from '@/core/galaxy/milkyWay.ts';
 import { TURNING } from '@/core/galaxy/rotation.ts';
 import { type BarMap, drawBarMap, drawGalaxyMap, type GalaxyMap } from '@/core/galaxy/structure.ts';
 import { applyTranspose } from '@/core/math/mat3.ts';
-import { sub, type Vec3 } from '@/core/math/vec3.ts';
+import { distance, sub, type Vec3 } from '@/core/math/vec3.ts';
 import { KPC_KM, SUN_GALACTIC_RADIUS_KPC } from '@/core/physics/galacticOrbit.ts';
 import {
   discFragment,
@@ -52,6 +54,9 @@ const DOTS = 96;
 const MAP_SIZE = 448;
 /** Time for working on the map in one frame: milliseconds, or a share of a slow frame. */
 const BUDGET = { least: 10, share: 0.6 };
+/** From further away the Milky Way is a dot among the other galaxies, km. */
+const FARTHEST_KM = 2500 * KPC_KM;
+const BACKDROP = 0.45;
 const OVERLAY = {
   blending: AdditiveBlending,
   transparent: true,
@@ -225,28 +230,37 @@ export function GalaxyView() {
   useFrame((_, delta) => {
     const { galaxy, trueLength } = useSettings.getState();
     const parts = galaxyParts(simulation);
-    const drawn = galaxy ? prepare(delta * 1000) : null;
-    group.visible = parts.sky < 1;
+    const { milkyWay, stars, nebulae } = cosmosParts(simulation);
+    const { rig, cosmos } = simulation;
+    const visiting = cosmos.place(rig.focusId);
+    const drawn = galaxy || visiting ? prepare(delta * 1000) : null;
+    group.visible = parts.sky < 1 && distance(rig.position, GALAXY_POSITION) < FARTHEST_KM;
     if (!group.visible) return;
     // The scene works in km around the camera; here one unit is a kiloparsec, which looks the same.
-    const eye = sub([0, 0, 0], simulation.rig.position, GALAXY_POSITION).map(
-      (km) => km / KPC_KM,
-    ) as Vec3;
+    // From closer by, everything looks larger.
+    const unit = KPC_KM * magnification(simulation);
+    const eye = sub([0, 0, 0], rig.position, GALAXY_POSITION).map((km) => km / unit) as Vec3;
     group.matrix.copy(turn).setPosition(-eye[0], -eye[1], -eye[2]);
     group.matrixWorldNeedsUpdate = true;
     const height = trueLength ? 1 : HEIGHT_FACTOR;
-    const myr = simulation.galaxyTime.years / 1e6;
+    // Seen from the Sun or a nebula, everything stands where it is today.
+    const myr = rig.focusId === GALAXY_CENTER ? simulation.galaxyTime.years / 1e6 : 0;
     path.material.uniforms.uNow.value = myr;
     path.material.uniforms.uHeight.value = height;
     const [x, y, z] = sunPlaceAt(myr);
     sun.position.set(x, y, z * height);
-    for (const object of [path, circle, sun]) object.visible = parts.disc > 0.5;
+    for (const object of [path, circle, sun]) {
+      object.visible = parts.disc > 0.5 && milkyWay > 0.5 && nebulae < 0.5 && !visiting;
+    }
     if (!drawn) return;
     if (parts.disc > 0) drawn.moveTo(myr);
-    for (const object of [drawn.disc, drawn.stars]) {
-      object.visible = parts.disc > 0;
-      object.material.uniforms.uStrength.value = parts.disc;
-    }
+    // The glow of the whole Galaxy would drown the nebulae in front of it.
+    const behind = visiting && milkyWay > 0 ? 1 : nebulae;
+    const strength = parts.disc * (1 + (BACKDROP - 1) * behind);
+    drawn.disc.visible = strength > 0;
+    drawn.disc.material.uniforms.uStrength.value = strength;
+    drawn.stars.visible = strength * stars > 0;
+    drawn.stars.material.uniforms.uStrength.value = strength * stars;
     drawn.eye.set(...applyTranspose([0, 0, 0], GALACTIC_TO_ECLIPTIC, eye));
   });
 

@@ -22,6 +22,7 @@ import { axialTilt, rotationPeriodDays } from '@/core/physics/spin.ts';
 import { starPlace } from '@/core/stars/catalogue.ts';
 import { formatUtc } from '@/core/time/index.ts';
 import { useSettings } from '@/state/settings.ts';
+import { CosmosInspector } from '@/ui/cosmosFacts.tsx';
 import { type Fact, Facts } from '@/ui/Facts.tsx';
 import { Panel } from '@/ui/Panel.tsx';
 import {
@@ -64,8 +65,11 @@ export function Inspector({ onClose }: { onClose: () => void }) {
   const merger = useSettings((state) => state.merger);
   const life = useSettings((state) => state.life);
   const star = useSettings((state) => state.star);
+  const cosmos = useSettings((state) => state.cosmos);
   if (merger) return <MergerInspector onClose={onClose} />;
   if (galaxy) return <GalaxyInspector onClose={onClose} />;
+  const distant = cosmos && simulation.cosmos.place(cosmos);
+  if (distant) return <CosmosInspector key={distant.id} place={distant} onClose={onClose} />;
   if (life) return <LifeInspector onClose={onClose} />;
   const place = star && starPlace(star);
   if (place) return <StarInspector place={place} onClose={onClose} />;

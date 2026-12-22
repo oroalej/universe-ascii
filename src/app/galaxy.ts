@@ -61,7 +61,7 @@ const ONLY_SKY: GalaxyParts = {
   ...{ disc: 0, crowd: 0, stars: 0, hole: 0 },
 };
 
-export function galaxyParts({ rig, life }: Simulation): GalaxyParts {
+export function galaxyParts({ rig, cosmos, life }: Simulation): GalaxyParts {
   // The dying Sun throws its gas out over light-years, where a map of today's stars would only confuse.
   if (life.active) return ONLY_SKY;
   const fromSun = length(rig.position);
@@ -69,7 +69,8 @@ export function galaxyParts({ rig, life }: Simulation): GalaxyParts {
   const outside = ramp(fromSun, NEIGHBOURHOOD_FADES);
   const sky = 1 - outside;
   // On the way between two stars the camera is far from both, so the map shows then too.
-  const neighbours = home ? 0 : sky * ramp(rig.distance, MAP_FADES);
+  const visiting = rig.focusId !== 'sun' && cosmos.place(rig.focusId);
+  const neighbours = home || visiting ? 0 : sky * ramp(rig.distance, MAP_FADES);
   if (home || fromSun > LOST_KM)
     return { home, sky, neighbours, disc: 0, crowd: 0, stars: 0, hole: 0 };
   const away = distance(rig.position, GALAXY_POSITION);

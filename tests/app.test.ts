@@ -106,6 +106,7 @@ describe('links and dates', () => {
     expect(parseView('#t=soon&focus=__proto__&d=-4&yaw=&pitch=x&motion=warp')).toEqual({
       tdb: null,
       focus: null,
+      place: null,
       site: null,
       weather: null,
       distance: null,

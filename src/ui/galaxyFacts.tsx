@@ -16,7 +16,8 @@ import { LIFETIMES, orbitRate, TURNING } from '@/core/galaxy/rotation.ts';
 import { starFormingRegions } from '@/core/galaxy/structure.ts';
 import { lapsOf, SUN_GALACTIC_RADIUS_KPC, turningPoints } from '@/core/physics/galacticOrbit.ts';
 import { lightYears, sunPath } from '@/scene/galaxyMarks.ts';
-import { type Fact, Facts } from '@/ui/Facts.tsx';
+import { type Fact, Facts, Sources } from '@/ui/Facts.tsx';
+import { wideView } from '@/ui/cosmosFacts.tsx';
 import { GalacticPathNote } from '@/ui/motionFacts.tsx';
 import { Panel } from '@/ui/Panel.tsx';
 import * as format from '@/ui/format.ts';
@@ -39,19 +40,6 @@ const CENTER_SOURCES = [
   'Ring and tilt: Event Horizon Telescope Collaboration 2022, ApJL 930, L12',
 ];
 
-function Sources({ sources }: { sources: readonly string[] }) {
-  return (
-    <details>
-      <summary>Sources</summary>
-      <ul className="sources">
-        {sources.map((text) => (
-          <li key={text}>{text}</li>
-        ))}
-      </ul>
-    </details>
-  );
-}
-
 const about = (kpc: number): string => `${lightYears(kpc)} light-years`;
 const ago = (myr: number): string => `${Math.round(-myr)} million years ago`;
 
@@ -59,6 +47,14 @@ const ago = (myr: number): string => `${Math.round(-myr)} million years ago`;
 export function GalaxyInspector({ onClose }: { onClose: () => void }) {
   const simulation = useLive();
   const { hole, stars } = galaxyParts(simulation);
+  const wide = wideView(simulation);
+  if (wide) {
+    return (
+      <Panel title={wide.title} side="right" onClose={onClose}>
+        <wide.Content simulation={simulation} />
+      </Panel>
+    );
+  }
   const [title, Content] =
     hole > 0.5
       ? ['Sagittarius A*', BlackHole]

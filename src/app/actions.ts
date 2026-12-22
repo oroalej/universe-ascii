@@ -4,19 +4,22 @@ import { fieldExtent } from '@/app/magnetism.ts';
 import { earthVelocity, type UpcomingShower } from '@/app/meteors.ts';
 import type { Moment } from '@/app/moments.ts';
 import { headingOf, nextCloud } from '@/app/eruptions.ts';
-import { CLOSE, LIFE_POSES, shotDistance } from '@/app/life.ts';
+import { cosmosParts } from '@/app/cosmosParts.ts';
+import { CLOSE, FARTHEST, LIFE_POSES, shotDistance } from '@/app/life.ts';
 import { currentOrbit } from '@/app/orbits.ts';
 import { MERGER_VIEWS, type MergerViewId } from '@/app/merger.ts';
 import { type ActiveMoon, enceladusPose, ioPose, tritonPose } from '@/app/plumes.ts';
 import { describePaths, moonReach, outerMoon } from '@/app/paths.ts';
 import type { SharedView } from '@/app/shareLink.ts';
-import { OVERVIEW, type Simulation } from '@/app/Simulation.ts';
+import { EVERYTHING_KM, OVERVIEW, type Simulation } from '@/app/Simulation.ts';
 import type { SimulationClock } from '@/app/SimulationClock.ts';
 import { SPEEDS, speedIndex } from '@/app/speeds.ts';
 import { shieldScale, solarWindAxes } from '@/app/winds.ts';
 import { weatherById, type WeatherView } from '@/app/weather.ts';
 import { bodyById, isSatellite } from '@/core/bodies/index.ts';
 import { AU_KM, DAYS_PER_JULIAN_YEAR, SECONDS_PER_DAY } from '@/core/constants.ts';
+import { MPC_KM } from '@/core/cosmos/cosmology.ts';
+import type { CosmicPlace } from '@/core/cosmos/places.ts';
 import { landingById, type LandingSite, touchdownTdb } from '@/core/landings/index.ts';
 import { VOYAGER_2 } from '@/core/plumes/triton.ts';
 import { GRAVITATIONAL_RADIUS_KM } from '@/core/galaxy/sagittariusA.ts';
@@ -113,6 +116,17 @@ export type GalaxyViewId = keyof typeof GALAXY_VIEWS;
 /** The shortest orbit there takes 12 years; the gas next to the black hole needs half an hour. */
 const GALAXY_RATES: Partial<Record<GalaxyViewId, number>> = { stars: 365.25 * 86_400, hole: 600 };
 
+/** Views from further and further out. The Milky Way is always in the middle. */
+const COSMIC_VIEWS = {
+  'local-group': { yaw: Math.PI + 1.2, pitch: 0.5, distance: 1.75 * MPC_KM },
+  galaxies: { yaw: Math.PI + 0.6, pitch: 0.55, distance: 42 * MPC_KM },
+  superclusters: { yaw: Math.PI + 0.9, pitch: 0.4, distance: 620 * MPC_KM },
+  universe: { yaw: Math.PI + 0.9, pitch: 0.35, distance: 37_000 * MPC_KM },
+} satisfies Record<string, CameraPose>;
+export type CosmicViewId = keyof typeof COSMIC_VIEWS;
+/** Most nebulae with a name are within this view around the Sun. */
+const NEBULA_MAP = { yaw: -1.75, pitch: 0.75, distance: 3.4 * KPC_KM };
+
 /** Shows the Milky Way, the stars at its centre, or the black hole. */
 export function visitGalaxy(simulation: Simulation, id: GalaxyViewId): void {
   const settings = useSettings.getState();
@@ -126,6 +140,58 @@ export function visitGalaxy(simulation: Simulation, id: GalaxyViewId): void {
   const { distance, ...pose } = GALAXY_VIEWS[id];
   simulation.flyToGalaxy({ ...pose, distance: simulation.fitDistance(distance) });
   simulation.notify();
+}
+
+/** Shows our group of galaxies, or what is around it. */
+export function visitCosmicView(simulation: Simulation, id: CosmicViewId): void {
+  const settings = useSettings.getState();
+  settings.setMotion(null);
+  settings.setFocus('sun');
+  settings.setGalaxy(true);
+  const { distance, ...pose } = COSMIC_VIEWS[id];
+  simulation.flyToGalaxy({ ...pose, distance: simulation.fitDistance(distance) });
+  simulation.notify();
+}
+
+/** Shows the nebulae and star clusters around the Sun. */
+export function showNebulaMap(simulation: Simulation): void {
+  const settings = useSettings.getState();
+  settings.setMotion(null);
+  settings.setFocus('sun');
+  settings.setGalaxy(true);
+  const { distance, ...pose } = NEBULA_MAP;
+  simulation.flyTo('sun', { ...pose, distance: simulation.fitDistance(distance) });
+  simulation.notify();
+}
+
+/** Zooming out from the Sun any further than this shows the Milky Way, km. */
+const NEIGHBOURHOOD_KM = 150 * LIGHT_YEAR_KM;
+
+/** Zooming out from the Sun goes on through the Milky Way to everything there is, and back. */
+export function followZoom(simulation: Simulation): void {
+  const { rig, cosmos, life } = simulation;
+  const { galaxy, setGalaxy } = useSettings.getState();
+  if (rig.focusId === 'sun') {
+    // The story of a star's life stays among the closest stars.
+    rig.maxDistance = life.active ? FARTHEST : EVERYTHING_KM;
+    const outside = rig.distance > NEIGHBOURHOOD_KM;
+    if (outside !== galaxy && !rig.flying && !life.active) setGalaxy(outside);
+  }
+  if (cosmos.galaxies.length === 0 && cosmosParts(simulation).galaxies > 0) {
+    void cosmos.load().then(() => simulation.notify());
+  }
+}
+
+/** Flies to a nebula, a star cluster, a galaxy or something even further away. */
+export function visitCosmos(
+  simulation: Simulation,
+  place: CosmicPlace,
+  pose?: Partial<CameraPose>,
+  instant?: boolean,
+): void {
+  void simulation.cosmos.load();
+  simulation.flyToCosmos(place, pose, instant);
+  useSettings.getState().setCosmos(place.id);
 }
 
 /** Two black holes that collide, from close by or from where their waves show. */
@@ -231,6 +297,8 @@ function slowTo(clock: SimulationClock, limit: number): void {
 export function focusBody(simulation: Simulation, id: string): void {
   const place = starPlace(id);
   if (place) return visitStar(simulation, place);
+  const cosmic = simulation.cosmos.place(id);
+  if (cosmic) return visitCosmos(simulation, cosmic);
   if (!bodyById(id)) return;
   const { clock } = simulation;
   const limit = isSatellite(bodyById(id))
@@ -571,12 +639,35 @@ export function toggleMotion(simulation: Simulation): void {
   simulation.notify();
 }
 
+function poseOf({ distance, yaw, pitch }: SharedView): Partial<CameraPose> {
+  return {
+    ...(distance !== null && { distance }),
+    ...(yaw !== null && { yaw }),
+    ...(pitch !== null && { pitch }),
+  };
+}
+
+/** Most galaxies are only known once their list has been loaded. */
+function showSharedPlace(simulation: Simulation, id: string, pose: Partial<CameraPose>): void {
+  const show = (): boolean => {
+    const place = simulation.cosmos.place(id);
+    if (place) visitCosmos(simulation, place, pose, true);
+    return place !== undefined;
+  };
+  if (show()) return;
+  visitCosmicView(simulation, 'local-group');
+  simulation.rig.settle();
+  void simulation.cosmos.load().then(show);
+}
+
 /** Shows a view from a link, or the planets on their paths when the link names no body. */
 export function applyView(simulation: Simulation, view: SharedView): void {
   const settings = useSettings.getState();
   settings.setMotion(view.motion);
   settings.setTrueLength(view.trueLength);
-  if (view.galaxy) {
+  if (view.place) {
+    showSharedPlace(simulation, view.place, poseOf(view));
+  } else if (view.galaxy) {
     settings.setFocus('sun');
     settings.setGalaxy(true);
     const { above } = GALAXY_VIEWS;
@@ -624,10 +715,7 @@ export function applyView(simulation: Simulation, view: SharedView): void {
     settings.setLife(true);
     life.active = true;
   } else if (view.focus) {
-    const pose: Partial<CameraPose> = {};
-    if (view.distance !== null) pose.distance = view.distance;
-    if (view.yaw !== null) pose.yaw = view.yaw;
-    if (view.pitch !== null) pose.pitch = view.pitch;
+    const pose = poseOf(view);
     const place = starPlace(view.focus);
     if (place) return visitStar(simulation, place, pose, true);
     const site = view.site ? landingById(view.site) : undefined;

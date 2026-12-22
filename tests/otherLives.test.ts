@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { shotDistance } from '@/app/life.ts';
+import { FARTHEST, shotDistance } from '@/app/life.ts';
 import { lives } from '@/core/stars/lives.ts';
 import {
   fireballStrength,
@@ -101,6 +101,12 @@ describe('every life', () => {
     });
     // At a ninth of the view and less, it is still far from filling it.
     expect(shares.filter(({ share }) => share > 0.39)).toEqual([]);
+  });
+
+  it.each(lives)('lets the camera go as far as the story needs: $title', (life) => {
+    const shots = Array.from({ length: Math.ceil(life.seconds) }, (_, s) => shotDistance(life, s));
+    // With some room to zoom out by hand.
+    expect(Math.max(...shots)).toBeLessThan(FARTHEST / 1.5);
   });
 
   it.each(lives)('has numbers for every moment: $title', (life) => {

@@ -26,6 +26,8 @@ const startIn =
 
 /** Where the story opens when it comes from elsewhere, and the usual view of a star like today's. */
 export const CLOSE = 10 * SUN_RADIUS_KM;
+/** How far one can zoom out: enough for a whole cloud of wreckage before it fades. */
+export const FARTHEST = 600 * LIGHT_YEAR_KM;
 const GIANT = 4.4 * AU_KM;
 const BEYOND_SHELL = 6 * LIGHT_YEAR_KM;
 const DWARF_VIEW = 8 * 9470;

@@ -28,6 +28,22 @@ export function lightTime(km: number): string {
 /** "4.25 light-years" */
 export const lightYears = (km: number): string => `${plain(km / LIGHT_YEAR_KM, 2)} light-years`;
 
+const UNITS = [
+  { size: 1e9, name: 'billion ' },
+  { size: 1e6, name: 'million ' },
+] as const;
+
+/** "33.8 billion", "2.54 million" or "7,200": three significant figures. */
+export function large(value: number, digits = 3): string {
+  const unit = UNITS.find(({ size }) => value >= 0.9995 * size);
+  if (unit)
+    return `${Number((value / unit.size).toPrecision(digits)).toLocaleString('en-US')} ${unit.name}`.trim();
+  return plain(Number(value.toPrecision(digits)), value < 10 ? 1 : 0);
+}
+
+/** "2.54 million light-years" */
+export const farAway = (km: number): string => `${large(km / LIGHT_YEAR_KM)} light-years`;
+
 export function duration(days: number): string {
   const size = Math.abs(days);
   if (size < 2) return `${plain(size * 24, 2)} h`;
