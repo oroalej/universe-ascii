@@ -29,7 +29,7 @@ export type OverviewId = 'inner' | 'outer';
 
 export function showOverview(simulation: Simulation, id: OverviewId): void {
   const distance = id === 'inner' ? OVERVIEW.distance : 88 * AU_KM;
-  simulation.flyTo('sun', { ...OVERVIEW, distance: simulation.fitDistance(distance) });
+  simulation.flyTo('sun', { ...OVERVIEW, distance: simulation.fitOverview(distance) });
   useSettings.getState().setFocus('sun');
   simulation.notify();
 }
@@ -92,7 +92,7 @@ export function applyView(simulation: Simulation, view: SharedView): void {
   } else {
     simulation.flyTo(
       'sun',
-      () => ({ ...OVERVIEW, distance: simulation.fitDistance(OVERVIEW.distance) }),
+      () => ({ ...OVERVIEW, distance: simulation.fitOverview(OVERVIEW.distance) }),
       true,
     );
     settings.setFocus('sun');

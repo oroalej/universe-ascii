@@ -153,7 +153,16 @@ export class Simulation {
 
   /** The field of view is vertical, so a tall, narrow screen has to step back to fit the same width. */
   fitDistance(distance: number): number {
-    return distance * Math.max(1, 1.15 / this.aspect);
+    return distance * this.narrowness;
+  }
+
+  /** Same for the overviews, where the orbits may run off the sides: half way keeps planets apart. */
+  fitOverview(distance: number): number {
+    return distance * Math.sqrt(this.narrowness);
+  }
+
+  private get narrowness(): number {
+    return Math.max(1, 1.15 / this.aspect);
   }
 
   /** 1 when the Sun lights the ecliptic-north face of a body's rings, -1 for the south face. */
