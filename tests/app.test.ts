@@ -168,6 +168,7 @@ describe('shipped data', () => {
       'cities-at-night',
       'station-over-manila',
       'iss-aurora',
+      'encke-2027',
       'apophis-2029',
       'lunar-eclipse-2029',
     ]);

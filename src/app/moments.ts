@@ -1,4 +1,5 @@
 import type { SurfacePoint } from '@/core/orientation/index.ts';
+import type { CometId } from '@/core/physics/cometTails.ts';
 import type { MotionFrameId } from '@/core/physics/solarMotion.ts';
 import { calendarToTdb } from '@/core/time/index.ts';
 
@@ -29,6 +30,8 @@ export interface Moment {
   eclipse?: boolean;
   /** What the Sun throws out, from up close. */
   eruptions?: boolean;
+  /** The tails of this comet, from the side. */
+  tails?: CometId;
 }
 
 const AU = 149_597_870.7;
@@ -63,6 +66,15 @@ export const moments: readonly Moment[] = [
     yaw: -1.6,
     pitch: 0.36,
     rate: 10,
+  },
+  {
+    id: 'encke-2027',
+    title: 'Comet Encke grows a tail, Feb 2027',
+    detail: 'It passes the Sun on 10 February, closer than Mercury, and wakes up on the way in.',
+    tdb: calendarToTdb(2027, 1, 18),
+    focus: 'encke',
+    rate: 86_400,
+    tails: 'encke',
   },
   {
     id: 'storm-2024',
@@ -151,6 +163,16 @@ export const moments: readonly Moment[] = [
     focus: 'sun',
     distance: 3.6 * AU,
     rate: 5 * 86_400,
+  },
+  {
+    id: 'hale-bopp-1997',
+    title: 'The two tails of Hale-Bopp, Mar 1997',
+    detail:
+      'A blue tail of gas and a bent one of dust, each about as long as from the Sun to the Earth.',
+    tdb: calendarToTdb(1997, 3, 10),
+    focus: 'hale-bopp',
+    rate: 86_400,
+    tails: 'hale-bopp',
   },
   {
     id: 'conjunction-2020',

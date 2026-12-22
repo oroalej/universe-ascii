@@ -1,4 +1,5 @@
 import type { CameraPose } from '@/app/CameraRig.ts';
+import { tailPose } from '@/app/comets.ts';
 import { fieldExtent } from '@/app/magnetism.ts';
 import { earthVelocity, type UpcomingShower } from '@/app/meteors.ts';
 import type { Moment } from '@/app/moments.ts';
@@ -19,6 +20,7 @@ import { apply, identity, type Mat3 } from '@/core/math/mat3.ts';
 import { add, cross, normalize, sub, type Vec3 } from '@/core/math/vec3.ts';
 import { bodyToIcrf } from '@/core/orientation/index.ts';
 import { KPC_KM } from '@/core/physics/galacticOrbit.ts';
+import { cometActivity, type CometId, nearestPerihelion } from '@/core/physics/cometTails.ts';
 import { HELIOSPHERE_AXES } from '@/core/physics/heliosphere.ts';
 import { arrivalVelocity } from '@/core/physics/meteors.ts';
 import { motionFrames, type MotionFrameId } from '@/core/physics/solarMotion.ts';
@@ -52,6 +54,10 @@ const ERUPTION_VIEW = { pitch: 0.2, distance: 2.9e6 };
 const ERUPTION_RATE = 600;
 /** Time on the clock before the next eruption, for the camera to get there. */
 const ERUPTION_LEAD_DAYS = 25 / 1440;
+/** Fast enough to see the tails swing around, slow enough to see them wave. */
+const TAIL_RATE = 86_400;
+/** Days before and after its closest point to the Sun between which a comet is worth a visit. */
+const TAIL_SEASON = { before: 25, after: 60 };
 const SPIRAL_DISTANCE = 7 * AU_KM;
 const PATH_DISTANCE = 11 * AU_KM;
 /** Earth takes two seconds to go around the Sun, and Jupiter 24. */
@@ -246,6 +252,23 @@ export function visitField(simulation: Simulation, id: string): void {
   simulation.notify();
 }
 
+/** The tails of a comet from the side. If it is asleep, the clock goes to its closest passage in time. */
+export function visitTails(simulation: Simulation, id: CometId): void {
+  const settings = useSettings.getState();
+  const { clock } = simulation;
+  const perihelion = nearestPerihelion(cometActivity[id], clock.tdb);
+  const past = clock.tdb - perihelion;
+  if (past < -TAIL_SEASON.before || past > TAIL_SEASON.after) {
+    clock.set(perihelion - TAIL_SEASON.before);
+  }
+  settings.setMotion(null);
+  clock.setRate(TAIL_RATE);
+  clock.playing = true;
+  simulation.flyTo(id, () => tailPose(simulation, id));
+  settings.setFocus(id);
+  simulation.notify();
+}
+
 /** The Sun's field between the planets, from above. */
 export function visitSpiral(simulation: Simulation): void {
   const settings = useSettings.getState();
@@ -335,6 +358,7 @@ export function visitMoment(simulation: Simulation, moment: Moment): void {
   const { clock, views } = simulation;
   clock.set(moment.tdb);
   if (moment.eruptions) return visitEruptions(simulation);
+  if (moment.tails) return visitTails(simulation, moment.tails);
   clock.setRate(moment.rate);
   clock.playing = true;
 

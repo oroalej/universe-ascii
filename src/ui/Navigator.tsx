@@ -13,6 +13,7 @@ import {
   visitMoment,
   visitShower,
   visitSpiral,
+  visitTails,
 } from '@/app/actions.ts';
 import { upcomingEclipses } from '@/app/eclipseDates.ts';
 import { upcomingShowers } from '@/app/meteors.ts';
@@ -33,6 +34,7 @@ import {
   stars,
 } from '@/core/stars/catalogue.ts';
 import { LIGHT_YEAR_KM, starDistanceKm } from '@/core/stars/position.ts';
+import { isComet } from '@/core/physics/cometTails.ts';
 import { formatUtc, utcMsToTdb } from '@/core/time/index.ts';
 import { drawnStarColor } from '@/scene/starMaterials.ts';
 import { useSettings } from '@/state/settings.ts';
@@ -118,6 +120,9 @@ function viewsOf({ id, kind }: BodyDefinition): Shortcut[] {
   const views: Shortcut[] = [];
   if (kind === 'star' || kind === 'planet') {
     views.push({ label: 'Magnetic field', go: (simulation) => visitField(simulation, id) });
+  }
+  if (isComet(id)) {
+    views.push({ label: 'Tails', go: (simulation) => visitTails(simulation, id) });
   }
   if (id === 'sun') {
     views.unshift({ label: 'Plasma bursts', go: visitEruptions });
