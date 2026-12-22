@@ -48,15 +48,14 @@ export function formatView(view: {
   trueLength: boolean;
   galaxy: boolean;
 }): string {
-  if (view.galaxy) return '#view=galaxy';
   const params = new URLSearchParams({
     t: `${formatUtc(view.tdb).replace(' ', 'T')}Z`,
-    focus: view.focus,
+    ...(view.galaxy ? { view: 'galaxy' } : { focus: view.focus }),
     d: view.distance.toPrecision(5),
     yaw: view.yaw.toFixed(3),
     pitch: view.pitch.toFixed(3),
   });
   if (view.motion) params.set('motion', view.motion);
-  if (view.motion && view.trueLength) params.set('length', 'true');
+  if ((view.motion || view.galaxy) && view.trueLength) params.set('length', 'true');
   return `#${params.toString()}`;
 }

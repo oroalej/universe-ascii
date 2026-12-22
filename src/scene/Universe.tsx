@@ -8,7 +8,7 @@ import { BodyMesh } from '@/scene/BodyMesh.tsx';
 import { CometTail } from '@/scene/CometTail.tsx';
 import { DrapedFields } from '@/scene/DrapedFields.tsx';
 import { FieldLines } from '@/scene/FieldLines.tsx';
-import { GALAXY_VIEW_KM, GalaxyView } from '@/scene/GalaxyView.tsx';
+import { GalaxyView } from '@/scene/GalaxyView.tsx';
 import { LabelProjector } from '@/scene/LabelProjector.tsx';
 import { MeteorStreams } from '@/scene/MeteorStreams.tsx';
 import { Meteors } from '@/scene/Meteors.tsx';
@@ -16,6 +16,7 @@ import { MotionTrails } from '@/scene/MotionTrails.tsx';
 import { Nearby } from '@/scene/Nearby.tsx';
 import { OrbitLine } from '@/scene/OrbitLine.tsx';
 import { ProbeLine } from '@/scene/ProbeLine.tsx';
+import { SagittariusA } from '@/scene/SagittariusA.tsx';
 import { SimulationDriver } from '@/scene/SimulationDriver.tsx';
 import { Sky } from '@/scene/Sky.tsx';
 import { SolarSpiral } from '@/scene/SolarSpiral.tsx';
@@ -52,7 +53,7 @@ export function Universe({ onReady, onError }: UniverseProps) {
       gl={{ antialias: false, logarithmicDepthBuffer: true, powerPreference: 'high-performance' }}
     >
       <SimulationDriver />
-      <Nearby within={GALAXY_VIEW_KM}>
+      <Nearby>
         <Sky />
         <SunMesh />
         {natural.map(({ id }) => (
@@ -82,6 +83,7 @@ export function Universe({ onReady, onError }: UniverseProps) {
         <Winds />
       </Nearby>
       <GalaxyView />
+      <SagittariusA />
       <LabelProjector />
       <AsciiRenderer onReady={onReady} onError={onError} />
     </Canvas>

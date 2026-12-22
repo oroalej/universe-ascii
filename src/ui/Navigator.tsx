@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import {
   focusBody,
+  type GalaxyViewId,
   type OverviewId,
   showOverview,
   visitField,
+  visitGalaxy,
   visitMoment,
   visitShower,
   visitSpiral,
@@ -51,6 +53,12 @@ const OVERVIEWS: readonly { id: OverviewId; label: string }[] = [
   { id: 'heliosphere', label: 'Heliosphere' },
   { id: 'magnetosphere', label: 'Earth’s magnetic shield' },
 ];
+const GALAXY: readonly { id: GalaxyViewId; label: string }[] = [
+  { id: 'above', label: 'From above' },
+  { id: 'side', label: 'From the side' },
+  { id: 'stars', label: 'Stars around the black hole' },
+  { id: 'hole', label: 'The black hole' },
+];
 
 const SWATCH: Partial<Record<BodyDefinition['kind'], string>> = {
   star: '@',
@@ -64,7 +72,7 @@ function matches(body: BodyDefinition, query: string): boolean {
 
 export function Navigator({ onClose }: { onClose: () => void }) {
   const simulation = useSimulation();
-  const focusId = useSettings((state) => state.focusId);
+  const focusId = useSettings((state) => (state.galaxy ? null : state.focusId));
   const [query, setQuery] = useState('');
   const needle = query.trim().toLowerCase();
   const found = needle ? bodies.filter((body) => matches(body, needle)) : [];
@@ -139,6 +147,21 @@ export function Navigator({ onClose }: { onClose: () => void }) {
               </button>
             ))}
           </div>
+          <section>
+            <h3>Milky Way</h3>
+            <div className="button-row">
+              {GALAXY.map(({ id, label }) => (
+                <button
+                  key={id}
+                  type="button"
+                  className="button"
+                  onClick={() => visitGalaxy(simulation, id)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </section>
           {section(GROUPS[0])}
           <section>
             <h3>Magnetic fields</h3>

@@ -1,6 +1,7 @@
 import { useFrame, useThree } from '@react-three/fiber';
 import { Vector3 } from 'three';
 import { type BodyView, MARKS_PER_CHARACTER } from '@/app/BodyViews.ts';
+import { galaxyParts, HEIGHT_FACTOR } from '@/app/galaxy.ts';
 import { streamStrengths } from '@/app/meteors.ts';
 import type { Simulation } from '@/app/Simulation.ts';
 import { useSimulation } from '@/app/SimulationContext.ts';
@@ -18,6 +19,8 @@ export const APEX_LABEL = 'solar-apex';
 /** Label text metrics in CSS pixels; keep in step with `.label` in styles.css. */
 const LETTER_WIDTH = 7.3;
 const LINE_HEIGHT = 16;
+/** Camera heights over the plane of the Galaxy that still count as from the side, radians. */
+const SIDE_VIEW = 0.3;
 /** Bodies smaller than this, in marks, are dots that hide nothing. */
 const COVERING_PIXELS = 2;
 
@@ -52,7 +55,7 @@ export function LabelProjector() {
   const pixelRatio = useThree((state) => state.viewport.dpr);
 
   useFrame(({ camera }) => {
-    const { toggles, focusId, fontPx, galaxy, motion } = useSettings.getState();
+    const { toggles, focusId, fontPx, galaxy, motion, trueLength } = useSettings.getState();
     const { rig } = simulation;
     const cell = cellSize(fontPx, pixelRatio);
     const cellWidth = cell.width / pixelRatio;
@@ -91,11 +94,27 @@ export function LabelProjector() {
       return true;
     };
 
-    for (const { id, position } of galaxyMarks) {
+    const parts = galaxyParts(simulation);
+    if (galaxy) {
+      for (const { body, screen } of simulation.views.list) {
+        const element = simulation.labels.get(body.id);
+        if (element) element.hidden = true;
+        if (body.id !== 'sun' || !screen || parts.disc < 0.5) continue;
+        place('sun', screen.x + 16, screen.y, true);
+      }
+    }
+    const seenFrom = Math.abs(rig.pitch) > SIDE_VIEW ? 'above' : 'side';
+    for (const { id, part, only = seenFrom, position } of galaxyMarks) {
       const element = simulation.labels.get(id);
       if (element) element.hidden = true;
-      const at = galaxy && toggles.labels ? project(...sub(point3, position, rig.position)) : null;
-      if (at) place(id, at.x + 8, at.y, false);
+      if (!galaxy || !toggles.labels || parts[part] < 0.6 || only !== seenFrom) continue;
+      const absolute = position(simulation.snapshot.tdb, trueLength ? 1 : HEIGHT_FACTOR);
+      const at = project(...sub(point3, absolute, rig.position));
+      if (!at) continue;
+      // Long names slide back in from the edge of a narrow screen.
+      const room = size.width - (element?.textContent?.length ?? 0) * LETTER_WIDTH - 12;
+      const offset = id.startsWith('galaxy-center') ? 26 : 10;
+      place(id, at.x < size.width ? Math.min(at.x + offset, Math.max(4, room)) : at.x, at.y, false);
     }
     const winds = windView(
       simulation,
@@ -122,11 +141,6 @@ export function LabelProjector() {
 
     if (galaxy) {
       placeMarks();
-      for (const { body, screen } of simulation.views.list) {
-        const element = simulation.labels.get(body.id);
-        if (element) element.hidden = true;
-        if (body.id === 'sun' && screen) place('sun', screen.x + 14, screen.y, true);
-      }
       placeApex(simulation, project, place);
       return;
     }

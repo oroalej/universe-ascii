@@ -1,65 +1,27 @@
-import { DEG } from '@/core/constants.ts';
+import { TAU } from '@/core/constants.ts';
+import {
+  type BarMap,
+  barDensity,
+  BAR_ANGLE,
+  DISC,
+  type GalaxyMap,
+  globularClusters,
+  starFormingRegions,
+  warpAt,
+} from '@/core/galaxy/structure.ts';
+import type { Vec3 } from '@/core/math/vec3.ts';
 
 /**
- * A sketch of the Milky Way as points, in galactic axes centred on the galactic centre, kpc.
- *
- * The arms follow the fits of Reid et al. 2019 (ApJ 885, 131, table 2) to stars with measured
- * distances. Dust hides the far side, so the arms are continued there with a typical pitch, and
- * drawn fainter. The bar follows Wegg, Gerhard & Portail 2015 (MNRAS 450, 4050).
+ * Points for the Milky Way, on the axes of `structure.ts`: measured regions and clusters at their
+ * real places, and between them example stars that are spread like the measured disc and bar.
  */
 export interface MilkyWayPoints {
-  /** x, y, z per point. */
+  /** x, y, z per point, kpc. */
   positions: Float32Array;
   /** Red, green, blue per point, already scaled by brightness. */
   colors: Float32Array;
-}
-
-interface Arm {
-  /** Range of measured azimuths: 0 towards the Sun, growing with the rotation, degrees. */
-  from: number;
-  to: number;
-  kink: number;
-  /** Distance from the centre at the kink, kpc. */
-  radius: number;
-  /** Pitch angles before and after the kink, degrees. */
-  pitch: readonly [number, number];
-  width: number;
-  /** Whether the arm goes on beyond the measured part. The Local Arm is only a spur. */
-  continues: boolean;
-}
-
-const ARMS: readonly Arm[] = [
-  // 3-kpc
-  { from: 15, to: 18, kink: 15, radius: 3.52, pitch: [-4.2, -4.2], width: 0.18, continues: false },
-  // Norma, which becomes the Outer Arm
-  { from: 5, to: 54, kink: 18, radius: 4.46, pitch: [-1, 19.5], width: 0.14, continues: true },
-  // Scutum-Centaurus
-  { from: 0, to: 104, kink: 23, radius: 4.91, pitch: [14.1, 12.1], width: 0.23, continues: true },
-  // Sagittarius-Carina
-  { from: 2, to: 97, kink: 24, radius: 6.04, pitch: [17.1, 1], width: 0.27, continues: true },
-  // Local
-  { from: -8, to: 34, kink: 9, radius: 8.26, pitch: [11.4, 11.4], width: 0.31, continues: false },
-  // Perseus
-  { from: -23, to: 115, kink: 40, radius: 8.87, pitch: [10.3, 8.7], width: 0.35, continues: true },
-  // Outer
-  { from: -16, to: 71, kink: 18, radius: 12.24, pitch: [3, 9.4], width: 0.65, continues: false },
-];
-
-const TYPICAL_PITCH = Math.tan(10 * DEG);
-const ARM_EDGE_KPC = { inner: 3.3, outer: 13.5 };
-const BAR = { angle: 30 * DEG, halfLength: 5, width: 0.55, height: 0.35 };
-/** Exponential scale length of the disc, kpc (Bland-Hawthorn & Gerhard 2016, ARA&A 54, 529). */
-const DISC_SCALE = 2.6;
-const DISC_EDGE = 16;
-
-const COUNT = { armPerKpc: 260, disc: 9000, bar: 6000 };
-
-/** Distance of an arm from the centre at an azimuth in degrees. */
-export function armRadius(arm: Arm, azimuth: number): number {
-  const measured = Math.min(arm.to, Math.max(arm.from, azimuth));
-  const pitch = Math.tan(arm.pitch[measured <= arm.kink ? 0 : 1] * DEG);
-  const radius = arm.radius * Math.exp(-(measured - arm.kink) * DEG * pitch);
-  return radius * Math.exp(-(azimuth - measured) * DEG * TYPICAL_PITCH);
+  /** Width in samples of the picture. */
+  sizes: Float32Array;
 }
 
 /** Small seeded generator (mulberry32), so the Galaxy looks the same on every visit. */
@@ -74,75 +36,115 @@ function createRandom(seed: number): () => number {
 }
 
 type Color = readonly [number, number, number];
-const YOUNG: Color = [0.5, 0.72, 1];
-const WARM: Color = [0.95, 0.86, 0.74];
-const NEBULA: Color = [1, 0.36, 0.5];
-const DISC: Color = [0.95, 0.8, 0.62];
-const OLD: Color = [1, 0.72, 0.38];
+const YOUNG: Color = [0.55, 0.75, 1];
+const WHITE: Color = [0.95, 0.95, 1];
+const NEBULA: Color = [1, 0.34, 0.5];
+const DISC_STAR: Color = [1, 0.86, 0.68];
+const OLD: Color = [1, 0.74, 0.42];
+const CLUSTER: Color = [1, 0.83, 0.5];
 
-export function createMilkyWay(): MilkyWayPoints {
+/** Example stars of each kind. */
+const COUNT = { young: 2600, nebula: 350, thin: 500, thick: 900, bar: 2200 };
+
+export function createMilkyWay(map: GalaxyMap, bar: BarMap): MilkyWayPoints {
   const random = createRandom(8178);
-  const normal = () => Math.sqrt(-2 * Math.log(1 - random())) * Math.cos(2 * Math.PI * random());
+  /** Distance from the middle of a layer that thins out exponentially. */
+  const layer = (height: number) =>
+    -height * Math.log(1 - 0.995 * random()) * (random() < 0.5 ? 1 : -1);
   const positions: number[] = [];
   const colors: number[] = [];
-  const add = (x: number, y: number, z: number, color: Color, light: number) => {
+  const sizes: number[] = [];
+  const add = ([x, y, z]: Readonly<Vec3>, [r, g, b]: Color, light: number, size = 1) => {
     positions.push(x, y, z);
-    colors.push(color[0] * light, color[1] * light, color[2] * light);
+    colors.push(r * light, g * light, b * light);
+    sizes.push(size);
   };
 
-  for (const arm of ARMS) {
-    const { inner, outer } = ARM_EDGE_KPC;
-    const reach = (ratio: number) => Math.max(0, Math.log(ratio)) / TYPICAL_PITCH / DEG;
-    // Radius falls as azimuth grows, so the outer end lies at the smaller azimuths.
-    const from = arm.continues ? arm.from - reach(outer / armRadius(arm, arm.from)) : arm.from;
-    const to = arm.continues ? arm.to + reach(armRadius(arm, arm.to) / inner) : arm.to;
-    const stepDegrees = 1;
-    for (let azimuth = from; azimuth < to; azimuth += stepDegrees) {
-      const middle = armRadius(arm, azimuth);
-      const count = Math.round(COUNT.armPerKpc * middle * stepDegrees * DEG + random() - 0.5);
-      const measured = azimuth >= arm.from && azimuth <= arm.to;
-      for (let i = 0; i < count; i++) {
-        const angle = (azimuth + random() * stepDegrees) * DEG;
-        const radius = middle + normal() * (measured ? arm.width : 0.4);
-        const nebula = random() < 0.09;
-        // The arms thin out with distance from the centre, like the disc they belong to.
-        const light =
-          (measured ? 0.55 : 0.32) * (0.3 + random()) * Math.min(1, Math.exp((8 - middle) / 5));
-        add(
-          -radius * Math.cos(angle),
-          radius * Math.sin(angle),
-          normal() * 0.06,
-          nebula ? NEBULA : random() < 0.4 ? WARM : YOUNG,
-          nebula ? light * 1.3 : light,
-        );
+  /** Picks places as often as a layer of the map is dense. */
+  const spread = (channel: number, count: number, place: (x: number, y: number) => void) => {
+    const sums = new Float64Array(map.size * map.size);
+    let sum = 0;
+    for (let i = 0; i < sums.length; i++) sums[i] = sum += map.values[i * 4 + channel];
+    for (let n = 0; n < count; n++) {
+      const wanted = random() * sum;
+      let [low, high] = [0, sums.length - 1];
+      while (low < high) {
+        const middle = (low + high) >> 1;
+        if (sums[middle] < wanted) low = middle + 1;
+        else high = middle;
       }
+      const cell = (2 * map.reach) / map.size;
+      place(
+        ((low % map.size) + random()) * cell - map.reach,
+        (Math.floor(low / map.size) + random()) * cell - map.reach,
+      );
     }
-  }
-
-  for (let i = 0; i < COUNT.disc; i++) {
-    const radius = -DISC_SCALE * Math.log((1 - random()) * (1 - random()));
-    if (radius > DISC_EDGE) continue;
-    const angle = random() * 2 * Math.PI;
-    const light = 0.2 * (0.4 + random());
-    add(radius * Math.cos(angle), radius * Math.sin(angle), normal() * 0.25, DISC, light);
-  }
-
-  const cos = Math.cos(BAR.angle);
-  const sin = Math.sin(BAR.angle);
-  for (let i = 0; i < COUNT.bar; i++) {
-    // Half of the stars form the round bulge, half the long bar.
-    const round = i % 2 === 0;
-    const along = round ? normal() * 0.8 : (random() * 2 - 1) * BAR.halfLength * random() ** 0.3;
-    const across = normal() * (round ? 0.75 : BAR.width);
-    // The near end of the bar points to positive galactic longitudes.
+  };
+  const inDisc = (x: number, y: number, height: number): Vec3 => [
+    x,
+    y,
+    warpAt(Math.hypot(x, y), Math.atan2(y, -x)) + layer(height),
+  ];
+  spread(1, COUNT.young, (x, y) =>
     add(
-      -along * cos + across * sin,
-      along * sin + across * cos,
-      normal() * (round ? 0.6 : BAR.height),
-      OLD,
-      0.3 * (0.4 + random()),
-    );
+      inDisc(x, y, DISC.young.height),
+      random() < 0.35 ? WHITE : YOUNG,
+      0.35 + 1.1 * random() ** 4,
+    ),
+  );
+  spread(2, COUNT.nebula, (x, y) => add(inDisc(x, y, 0.05), NEBULA, 0.5 + 0.5 * random()));
+  spread(0, COUNT.thin, (x, y) =>
+    add(inDisc(x, y, DISC.thin.height), DISC_STAR, 0.2 + 0.4 * random() ** 3),
+  );
+  spread(0, COUNT.thick, (x, y) =>
+    add(inDisc(x, y, DISC.thick.height), DISC_STAR, 0.15 + 0.25 * random()),
+  );
+
+  const [cos, sin] = [Math.cos(BAR_ANGLE), Math.sin(BAR_ANGLE)];
+  for (let i = 0; i < COUNT.bar;) {
+    // The faint outer parts get more stars than their share, or nearly all would be in the middle.
+    const [x, y, z] = bar.reach.map((reach) => reach * (2 * random() - 1));
+    if (random() > Math.sqrt(barDensity(x, y, z) / 0.7)) continue;
+    add([-x * cos + y * sin, x * sin + y * cos, z], OLD, 0.25 + 0.35 * random());
+    i++;
   }
 
-  return { positions: new Float32Array(positions), colors: new Float32Array(colors) };
+  for (const place of starFormingRegions) add(place, NEBULA, 1.5, 2);
+  for (const { position } of globularClusters) add(position, CLUSTER, 1.25, 2);
+  return {
+    positions: new Float32Array(positions),
+    colors: new Float32Array(colors),
+    sizes: new Float32Array(sizes),
+  };
+}
+
+/** Example stars around the black hole, parsecs from it on any axes. */
+const CROWD = { count: 2600, from: 0.15, to: 90 };
+
+/**
+ * The crowd of stars at the centre: as many for each doubling of the distance, so that there is
+ * something to pass at every zoom. The real number of stars grows faster with the distance.
+ */
+export function createCrowd(): MilkyWayPoints {
+  const random = createRandom(4297);
+  const { count, from, to } = CROWD;
+  const positions = new Float32Array(count * 3);
+  const colors = new Float32Array(count * 3);
+  const sizes = new Float32Array(count);
+  for (let i = 0; i < count; i++) {
+    const radius = from * (to / from) ** random();
+    const height = 2 * random() - 1;
+    const turn = TAU * random();
+    const flat = Math.sqrt(1 - height * height) * radius;
+    positions.set([flat * Math.cos(turn), flat * Math.sin(turn), height * radius], i * 3);
+    const light = 0.25 + 0.9 * random() ** 3;
+    // Young stars are found in the innermost half parsec only.
+    const color = radius < 0.5 && random() < 0.6 ? YOUNG : random() < 0.3 ? DISC_STAR : OLD;
+    colors.set(
+      color.map((part) => part * light),
+      i * 3,
+    );
+    sizes[i] = random() < 0.12 ? 3 : 2;
+  }
+  return { positions, colors, sizes };
 }

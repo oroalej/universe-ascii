@@ -28,6 +28,7 @@ import {
   SatelliteAccuracy,
 } from '@/ui/satelliteFacts.tsx';
 import { ProbeAccuracy, probeLiveFacts, probePathFacts } from '@/ui/probeFacts.tsx';
+import { GalaxyInspector } from '@/ui/galaxyFacts.tsx';
 import { MagneticSection } from '@/ui/magneticFacts.tsx';
 import { AuroraSection, MeteorSection } from '@/ui/skyFacts.tsx';
 import { MagneticShieldSection, SolarWindSection } from '@/ui/windFacts.tsx';
@@ -44,6 +45,11 @@ const KIND_LABEL: Record<Exclude<BodyDefinition['kind'], 'spacecraft'>, string> 
 };
 
 export function Inspector({ onClose }: { onClose: () => void }) {
+  const galaxy = useSettings((state) => state.galaxy);
+  return galaxy ? <GalaxyInspector onClose={onClose} /> : <BodyInspector onClose={onClose} />;
+}
+
+function BodyInspector({ onClose }: { onClose: () => void }) {
   const simulation = useLive();
   const focusId = useSettings((state) => state.focusId);
   const body = bodyById(focusId);
@@ -179,9 +185,7 @@ function Accuracy({ simulation, body }: { simulation: Simulation; body: BodyDefi
   const year = Number(formatUtc(simulation.snapshot.tdb).slice(0, 4));
   const outside = source !== null && (year < source.fromYear || year >= source.toYear);
   const missing = simulation.snapshot.get(body.id) === undefined;
-  // From outside the Galaxy the Sun is a mark on a map, not a body with a size.
-  const galaxy = useSettings((state) => state.galaxy);
-  const enlargement = galaxy ? 1 : (simulation.views.get(body.id)?.enlargement ?? 1);
+  const enlargement = simulation.views.get(body.id)?.enlargement ?? 1;
   return (
     <section>
       <h3>Accuracy</h3>

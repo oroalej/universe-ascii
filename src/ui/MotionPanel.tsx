@@ -1,8 +1,10 @@
 import { followPaths, type PathTarget, setMotionFrame, stopMotion } from '@/app/actions.ts';
+import { HEIGHT_FACTOR } from '@/app/galaxy.ts';
 import { outerMoon } from '@/app/paths.ts';
 import { bodies, bodyById } from '@/core/bodies/index.ts';
 import { length } from '@/core/math/vec3.ts';
 import { motionFrames } from '@/core/physics/solarMotion.ts';
+import { SUN_PATH_MYR } from '@/scene/galaxyMarks.ts';
 import { useSettings } from '@/state/settings.ts';
 import { Panel } from '@/ui/Panel.tsx';
 import * as format from '@/ui/format.ts';
@@ -41,7 +43,7 @@ export function MotionPanel({ onClose }: { onClose: () => void }) {
         <ul className="moment-list">
           {choice('planets', 'Planets, asteroids and comets', 'They coil around the moving Sun.')}
           {choice('wobble', 'The Sun, up close', 'The planets pull it around in small loops.')}
-          {choice('galaxy', 'The Sun around the Galaxy', 'One lap takes about 230 million years.')}
+          {choice('galaxy', 'The Sun around the Galaxy', 'One lap takes about 220 million years.')}
         </ul>
       </section>
       <section>
@@ -62,11 +64,25 @@ export function MotionPanel({ onClose }: { onClose: () => void }) {
       </section>
 
       {galaxy && (
-        <p className="note">
-          The line is the Sun’s path over the last 280 million years, worked out from its speed
-          today and the Galaxy’s gravity. The arms are drawn from measured star distances on our
-          side. The far side is hidden by dust, so it is a guess and fainter.
-        </p>
+        <section>
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={trueLength}
+              onChange={(event) => setTrueLength(event.target.checked)}
+            />
+            <span className="mark" aria-hidden="true" />
+            Real height
+          </label>
+          <p className="note">
+            The yellow line is the Sun’s path over the last {SUN_PATH_MYR} million years, about two
+            laps. It is no circle: the Sun swings in and out, and the bar and the arms pull it off
+            its course. The dotted line is a perfect circle, to compare.{' '}
+            {trueLength
+              ? 'Its way up and down is drawn at its real height, about 1% of its distance from the centre.'
+              : `Its way up and down is drawn ${HEIGHT_FACTOR} times higher than it is, so that you can see it from the side.`}
+          </p>
+        </section>
       )}
 
       {paths && (

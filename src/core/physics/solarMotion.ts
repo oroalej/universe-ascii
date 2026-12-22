@@ -44,8 +44,8 @@ export const motionFrames: readonly MotionFrame[] = [
     'galaxy',
     'Milky Way',
     'the centre of the Milky Way',
-    [12.9, 245.6, 7.78],
-    'Drimmel & Poggio 2018, RNAAS 2, 210; GRAVITY Collaboration 2018',
+    [9.3, 251.5, 8.59],
+    'GRAVITY Collaboration 2021; Reid & Brunthaler 2020, as listed in arXiv 2411.12800',
   ),
   frame(
     'cmb',

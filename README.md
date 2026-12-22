@@ -15,7 +15,9 @@ browser. There is no backend: the build is a folder of static files.
 - Auroras around both magnetic poles, as strong as they were measured on the date, back to 1957
 - 13 meteor showers: the streams of comet dust, the meteors over the Earth, and the date of each next peak
 - The curved paths of everything that moves: planets, moons, asteroids and comets coil around the moving
-  Sun, the Sun loops around the centre of mass, and the whole system circles the Galaxy
+  Sun, the Sun loops around the centre of mass, and the whole system goes around the Galaxy
+- The Milky Way from outside, built from measured star-forming regions and star clusters, with the black hole at its
+  centre and the stars that orbit it
 - Works on phones, and a link reproduces the exact view
 
 ## Run it
@@ -68,16 +70,38 @@ see [tools/spacecraft](tools/spacecraft/README.md).
 
 ### Paths through space
 
-The Motion panel (or the `M` key) follows a body's path. The Sun covers 246 km/s through the Galaxy and
+The Motion panel (or the `M` key) follows a body's path. The Sun covers 252 km/s through the Galaxy and
 Earth only 30 km/s around the Sun, so at real length the coils are stretched until they look straight.
 The app therefore shortens the way forward, says by how much, and keeps the orbits themselves to scale.
 "Real length" turns that off. Two of these views rest on more than an ephemeris:
 
 - **The Sun, up close** shows its path around the centre of mass of the solar system, straight from DE440.
-- **The Sun around the Galaxy** integrates its path back 280 million years in a smooth, symmetric model of
-  the Galaxy's gravity (`src/core/physics/galacticOrbit.ts`). It is a calculation, not a record, and it
-  leaves out the pull of the spiral arms and the bar. The spiral arms are a sketch
-  (`src/core/galaxy/milkyWay.ts`): measured on our side, a guess on the far side.
+- **The Sun around the Galaxy** integrates its path back 450 million years, about two laps, through the gravity that
+  Khalil et al. (2025) fitted to the stars that Gaia measured, with the pull of the bar and the spiral arms
+  (`src/core/physics/galacticOrbit.ts`). It is a calculation, not a record.
+
+### Milky Way
+
+"Milky Way" in the Go to panel shows the Galaxy from above and from the side, the stars around its black hole, and the
+black hole itself. You can also zoom all the way in from one to the other.
+
+- **Measured, each at its own place:** 198 regions where stars form (Reid et al. 2019), 157 globular star clusters
+  (Harris 2010), and 39 stars that orbit Sagittarius A\* (GRAVITY 2022, Gillessen et al. 2017). Those move with the
+  clock.
+- **Fitted to measurements:** the spiral arms, the bar and its peanut-shaped bulge, the thickness of the disc, the dust,
+  and the bend at the edge of the disc (`src/core/galaxy/structure.ts`). The shader adds up starlight and dust along
+  every line of sight, so the view from the side has real depth (`src/render/shaders/galaxy.ts`).
+- **The Sun's path is no circle.** It swings between 26,000 and 31,700 light-years from the centre and bobs up and down
+  by up to 400. The view draws the height 10 times larger, unless you tick "Real height" in the Motion panel. Between
+  published models the far point moves by about 5%.
+- **The black hole:** light is traced through the bent space around a mass of 4.3 million Suns that does not spin
+  (`src/render/shaders/blackHole.ts`). Its shadow comes out 53 millionths of an arcsecond wide; the Event Horizon
+  Telescope measured a ring of 51.8 ± 2.3.
+- **Not known:** most of the far side is hidden by dust. The arms go on there by their shape, through the one region
+  that was measured. The tilt and the clumps of the gas around the black hole are assumed. All other single stars and
+  small clouds are examples, and the brightness is stretched so that faint arms and the bright middle show together.
+
+[tools/galaxy](tools/galaxy/README.md) builds the table of gravity and explains the lists.
 
 ### Solar wind and heliosphere
 

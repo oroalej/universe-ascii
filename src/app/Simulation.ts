@@ -1,4 +1,5 @@
 import { AuroraModel } from '@/app/AuroraModel.ts';
+import { GALACTIC_TO_ECLIPTIC, GALAXY_POSITION } from '@/app/galaxy.ts';
 import { BodyViews } from '@/app/BodyViews.ts';
 import { type CameraPose, CameraRig, MAX_DISTANCE_KM, sunlitYaw } from '@/app/CameraRig.ts';
 import { attitudeOf } from '@/app/attitude.ts';
@@ -10,11 +11,11 @@ import { longestRadius } from '@/core/bodies/shape.ts';
 import type { BodyDefinition } from '@/core/bodies/types.ts';
 import { AU_KM } from '@/core/constants.ts';
 import { EphemerisStore } from '@/core/ephemeris/EphemerisStore.ts';
+import { GRAVITATIONAL_RADIUS_KM } from '@/core/galaxy/sagittariusA.ts';
 import type { EphemerisManifest } from '@/core/ephemeris/manifest.ts';
 import { SolarSystem, SystemSnapshot } from '@/core/ephemeris/SolarSystem.ts';
 import { addScaled, copy, distance, dot, length, sub, type Vec3 } from '@/core/math/vec3.ts';
-import { KPC_KM, SUN_GALACTIC_RADIUS_KPC } from '@/core/physics/galacticOrbit.ts';
-import { GALACTIC_TO_ICRF, ICRF_TO_ECLIPTIC } from '@/core/math/frames.ts';
+import { KPC_KM } from '@/core/physics/galacticOrbit.ts';
 import { apply, applyTranspose, identity } from '@/core/math/mat3.ts';
 import { bodyToIcrf } from '@/core/orientation/index.ts';
 import { dataUrl, fetchBinary, fetchJson } from '@/app/data.ts';
@@ -41,12 +42,8 @@ const MINUTE = 1 / 1440;
 
 /** A place the camera can circle that is not a body. */
 export const GALAXY_CENTER = 'galaxy-center';
-const GALAXY_POSITION: Readonly<Vec3> = apply(
-  [0, 0, 0],
-  ICRF_TO_ECLIPTIC,
-  apply([0, 0, 0], GALACTIC_TO_ICRF, [SUN_GALACTIC_RADIUS_KPC * KPC_KM, 0, 0]),
-);
-const GALAXY_ZOOM_KPC = { min: 2, max: 60 };
+/** From just outside the black hole to far outside the Galaxy, km. */
+const GALAXY_ZOOM = { min: 9 * GRAVITATIONAL_RADIUS_KM, max: 60 * KPC_KM };
 
 export type PoseRequest = Partial<CameraPose> | (() => Partial<CameraPose>);
 
@@ -240,12 +237,12 @@ export class Simulation {
     return { yaw: Math.atan2(y, x), pitch: Math.asin(z / length(WEBB_VIEW)) };
   }
 
-  /** Backs out of the solar system to see the whole Milky Way. */
+  /** Flies to a view of the Milky Way or of its centre. Yaw and pitch are on galactic axes. */
   flyToGalaxy(pose: CameraPose, instant = prefersReducedMotion()): void {
     this.waiting = null;
-    this.rig.setAxes(identity());
-    this.rig.maxDistance = GALAXY_ZOOM_KPC.max * KPC_KM;
-    this.rig.flyTo(GALAXY_CENTER, GALAXY_ZOOM_KPC.min * KPC_KM, pose);
+    this.rig.setAxes(GALACTIC_TO_ECLIPTIC);
+    this.rig.maxDistance = GALAXY_ZOOM.max;
+    this.rig.flyTo(GALAXY_CENTER, GALAXY_ZOOM.min, pose);
     if (instant) this.rig.settle();
   }
 

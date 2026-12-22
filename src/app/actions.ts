@@ -10,7 +10,8 @@ import { SPEEDS, speedIndex } from '@/app/speeds.ts';
 import { solarWindAxes } from '@/app/winds.ts';
 import { bodyById, isSatellite } from '@/core/bodies/index.ts';
 import { AU_KM } from '@/core/constants.ts';
-import { direction, GALACTIC_TO_ICRF, ICRF_TO_ECLIPTIC } from '@/core/math/frames.ts';
+import { GRAVITATIONAL_RADIUS_KM } from '@/core/galaxy/sagittariusA.ts';
+import { direction, ICRF_TO_ECLIPTIC } from '@/core/math/frames.ts';
 import { apply, identity, type Mat3 } from '@/core/math/mat3.ts';
 import { add, cross, normalize, sub, type Vec3 } from '@/core/math/vec3.ts';
 import { bodyToIcrf } from '@/core/orientation/index.ts';
@@ -44,14 +45,32 @@ const SHOWER_DISTANCE = 19_000;
 const WOBBLE_DISTANCE = 7e6;
 /** View of a planet's moons, in distances of the outermost large one. */
 const MOON_PATH_VIEW = 4.8;
-/** From 55 degrees above the disc, with the Sun on the near side. */
-const GALAXY_POSE = galaxyPose(200, 55, 30);
+/**
+ * Views of the Galaxy, with the direction from its centre on galactic axes: the Sun is at a yaw of
+ * half a turn. Distances in km.
+ */
+const GALAXY_VIEWS = {
+  above: { yaw: Math.PI + 0.35, pitch: 1.05, distance: 33 * KPC_KM },
+  side: { yaw: Math.PI + 0.9, pitch: 0.035, distance: 27 * KPC_KM },
+  stars: { yaw: Math.PI + 0.25, pitch: 0.2, distance: 5200 * AU_KM },
+  hole: { yaw: Math.PI, pitch: 0, distance: 48 * GRAVITATIONAL_RADIUS_KM },
+} satisfies Record<string, CameraPose>;
+export type GalaxyViewId = keyof typeof GALAXY_VIEWS;
+/** The shortest orbit there takes 12 years; the gas next to the black hole needs half an hour. */
+const GALAXY_RATES: Partial<Record<GalaxyViewId, number>> = { stars: 365.25 * 86_400, hole: 600 };
 
-/** @param longitude, latitude direction from the galactic centre to the camera, galactic degrees */
-function galaxyPose(longitude: number, latitude: number, distanceKpc: number): CameraPose {
-  const icrf = apply([0, 0, 0], GALACTIC_TO_ICRF, direction(longitude, latitude));
-  const [x, y, z] = apply([0, 0, 0], ICRF_TO_ECLIPTIC, icrf);
-  return { yaw: Math.atan2(y, x), pitch: Math.asin(z), distance: distanceKpc * KPC_KM };
+/** Shows the Milky Way, the stars at its centre, or the black hole. */
+export function visitGalaxy(simulation: Simulation, id: GalaxyViewId): void {
+  const settings = useSettings.getState();
+  const { clock } = simulation;
+  settings.setFocus('sun');
+  settings.setGalaxy(true);
+  clock.playing = true;
+  const rate = GALAXY_RATES[id];
+  if (rate) clock.setRate(rate);
+  const { distance, ...pose } = GALAXY_VIEWS[id];
+  simulation.flyToGalaxy({ ...pose, distance: simulation.fitDistance(distance) });
+  simulation.notify();
 }
 
 export function focusBody(simulation: Simulation, id: string): void {
@@ -185,13 +204,7 @@ export function followPaths(simulation: Simulation, target: PathTarget): void {
   const settings = useSettings.getState();
   const { clock } = simulation;
   clock.playing = true;
-  if (target === 'galaxy') {
-    settings.setFocus('sun');
-    settings.setGalaxy(true);
-    simulation.flyToGalaxy(GALAXY_POSE);
-    simulation.notify();
-    return;
-  }
+  if (target === 'galaxy') return visitGalaxy(simulation, 'above');
   settings.setMotion(settings.motion ?? 'galaxy');
   if (typeof target === 'object') {
     const { system } = target;
@@ -260,7 +273,15 @@ export function applyView(simulation: Simulation, view: SharedView): void {
   if (view.galaxy) {
     settings.setFocus('sun');
     settings.setGalaxy(true);
-    simulation.flyToGalaxy(GALAXY_POSE, true);
+    const { above } = GALAXY_VIEWS;
+    simulation.flyToGalaxy(
+      {
+        yaw: view.yaw ?? above.yaw,
+        pitch: view.pitch ?? above.pitch,
+        distance: view.distance ?? simulation.fitDistance(above.distance),
+      },
+      true,
+    );
   } else if (view.focus) {
     const pose: Partial<CameraPose> = {};
     if (view.distance !== null) pose.distance = view.distance;
