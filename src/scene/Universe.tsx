@@ -23,6 +23,7 @@ import { OrbitLine } from '@/scene/OrbitLine.tsx';
 import { ProbeLine } from '@/scene/ProbeLine.tsx';
 import { SagittariusA } from '@/scene/SagittariusA.tsx';
 import { SimulationDriver } from '@/scene/SimulationDriver.tsx';
+import { SizeLine } from '@/scene/SizeLine.tsx';
 import { Sky } from '@/scene/Sky.tsx';
 import { SolarSpiral } from '@/scene/SolarSpiral.tsx';
 import { SpacecraftMesh } from '@/scene/SpacecraftMesh.tsx';
@@ -95,6 +96,7 @@ export function Universe({ onReady, onError }: UniverseProps) {
       </Nearby>
       <StarSystem />
       <StarMap />
+      <SizeLine />
       <GalaxyView />
       <SagittariusA />
       <LabelProjector />

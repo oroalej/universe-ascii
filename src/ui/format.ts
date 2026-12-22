@@ -42,6 +42,13 @@ export function rough(value: number): string {
   return plain(Math.round(value / unit) * unit, 0);
 }
 
+/** "450 million", for counts and distances that grow beyond everyday numbers. */
+export function magnitude(value: number): string {
+  if (value >= 1e9) return `${rough(value / 1e9)} billion`;
+  if (value >= 1e6) return `${rough(value / 1e6)} million`;
+  return value < 1000 ? rough(value) : plain(Number(value.toPrecision(3)), 0);
+}
+
 export function roughDuration(days: number): string {
   if (days < 2) return `${rough(days * 24)} hours`;
   if (days < 700) return `${rough(days)} days`;

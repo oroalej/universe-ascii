@@ -33,6 +33,8 @@ export interface Settings {
   focusId: string;
   /** Id of another star or of one of its planets, while the camera is there. */
   star: string | null;
+  /** Id of what the camera looks at in the line-up of sizes, while it is there. */
+  size: string | null;
   /** A landing site on the body in focus that the camera stays above. */
   siteId: string | null;
   /** A storm that the camera turns with, see app/weather.ts. */
@@ -46,9 +48,13 @@ export interface Settings {
   setEruptions: (value: boolean) => void;
   setWeather: (id: string | null) => void;
   setFontPx: (fontPx: number) => void;
-  /** Every trip to a body also leaves the other stars, the Galaxy, the spiral, the eruptions and the storms. */
+  /**
+   * Every trip to a body also leaves the other stars, the line-up of sizes, the Galaxy, the spiral, the
+   * eruptions and the storms.
+   */
   setFocus: (id: string, siteId?: string) => void;
   setStar: (id: string) => void;
+  setSize: (id: string) => void;
 }
 
 /** Small characters show more, but need a dense screen to stay readable. */
@@ -60,6 +66,19 @@ export const CHARACTER_SIZES = [
   { label: 'Medium', px: defaultFontPx() },
   { label: 'Large', px: 13 },
 ] as const;
+
+/** Somewhere outside the solar system. */
+const AWAY = {
+  star: null,
+  size: null,
+  focusId: 'sun',
+  siteId: null,
+  weatherId: null,
+  galaxy: false,
+  spiral: false,
+  eruptions: false,
+  motion: null,
+} as const;
 
 export const useSettings = create<Settings>()((set) => ({
   toggles: {
@@ -82,6 +101,7 @@ export const useSettings = create<Settings>()((set) => ({
   fontPx: CHARACTER_SIZES[1].px,
   focusId: 'sun',
   star: null,
+  size: null,
   siteId: null,
   weatherId: null,
   toggle: (id) => set((s) => ({ toggles: { ...s.toggles, [id]: !s.toggles[id] } })),
@@ -99,19 +119,11 @@ export const useSettings = create<Settings>()((set) => ({
       siteId: siteId ?? null,
       weatherId: null,
       star: null,
+      size: null,
       galaxy: false,
       spiral: false,
       eruptions: false,
     }),
-  setStar: (star) =>
-    set({
-      star,
-      focusId: 'sun',
-      siteId: null,
-      weatherId: null,
-      galaxy: false,
-      spiral: false,
-      eruptions: false,
-      motion: null,
-    }),
+  setStar: (star) => set({ ...AWAY, star }),
+  setSize: (size) => set({ ...AWAY, size }),
 }));

@@ -6,6 +6,7 @@ import { landingMarks } from '@/app/landings.ts';
 import { streamStrengths } from '@/app/meteors.ts';
 import { FIELD_OF_VIEW, type Simulation } from '@/app/Simulation.ts';
 import { useSimulation } from '@/app/SimulationContext.ts';
+import { LINE_SUN } from '@/app/sizes.ts';
 import { starAxes } from '@/app/StarViews.ts';
 import type { PathView } from '@/app/paths.ts';
 import { locateWeather } from '@/app/weather.ts';
@@ -15,6 +16,7 @@ import { AU_KM, DEG } from '@/core/constants.ts';
 import { landingSites, type LandingSite } from '@/core/landings/index.ts';
 import { apply } from '@/core/math/mat3.ts';
 import { distance, dot, length, scale, sub, type Vec3 } from '@/core/math/vec3.ts';
+import { SHADOW_TO_HORIZON } from '@/core/sizes/index.ts';
 import { habitableZone } from '@/core/stars/light.ts';
 import { LIGHT_YEAR_KM } from '@/core/stars/position.ts';
 import { cellSize } from '@/render/ascii/glyphAtlas.ts';
@@ -164,7 +166,8 @@ export function LabelProjector() {
     }
 
     if (outside) {
-      const sunShown = parts.disc > 0.5 || (toggles.labels && parts.sky > 0);
+      const sunShown =
+        !simulation.sizeViews.active && (parts.disc > 0.5 || (toggles.labels && parts.sky > 0));
       for (const { body, screen } of simulation.views.list) {
         const element = simulation.labels.get(body.id);
         if (element) element.hidden = true;
@@ -172,6 +175,7 @@ export function LabelProjector() {
         place('sun', screen.x + 16, screen.y, true);
       }
     }
+    placeSizes(simulation, { project, place, markPx, shown: toggles.labels });
     placeStars(simulation, { project, place, markPx, shown: toggles.labels && !galaxy });
     const seenFrom = Math.abs(rig.pitch) > SIDE_VIEW ? 'above' : 'side';
     for (const { id, part, only = seenFrom, labelAt, position } of galaxyMarks) {
@@ -280,6 +284,44 @@ interface Placing {
   place: (id: string, x: number, y: number, required: boolean) => boolean;
   markPx: number;
   shown: boolean;
+}
+
+/** Gap between something in the line-up of sizes and the name below it, CSS pixels. */
+const BELOW = 14;
+
+/** Names in the line-up of sizes, below each one. What the camera looks at and the Sun come first. */
+function placeSizes(simulation: Simulation, { project, place, markPx, shown }: Placing): void {
+  const { sizeViews, rig, labels } = simulation;
+  for (const view of sizeViews.list) {
+    view.screen = null;
+    const element = labels.get(view.entry.id);
+    if (element) element.hidden = true;
+  }
+  if (!sizeViews.active) return;
+  const rank = (id: string) => (id === rig.focusId ? 0 : id === LINE_SUN ? 1 : 2);
+  const ordered = [...sizeViews.list].sort(
+    (a, b) => rank(a.entry.id) - rank(b.entry.id) || b.pixels - a.pixels,
+  );
+  for (const view of ordered) {
+    const { id, kind } = view.entry;
+    const isSun = id === LINE_SUN;
+    if (view.pixels < 1 && !isSun) continue;
+    view.screen = project(...view.local);
+    const element = labels.get(id);
+    if (!view.screen || !element || !shown) continue;
+    const tiny = isSun && view.drawRadius > view.entry.radius;
+    const sunName = tiny ? 'Sun, smaller than this dot' : 'Sun';
+    if (isSun && element.textContent !== sunName) element.textContent = sunName;
+    const dark = kind === 'black-hole' ? SHADOW_TO_HORIZON : kind === 'orbits' ? 0.62 : 1;
+    const down = Math.max(view.pixels * dark, 1) * markPx + BELOW;
+    const width = (element.textContent?.length ?? 0) * LETTER_WIDTH + 8;
+    place(
+      id,
+      view.screen.x - (tiny ? LETTER_WIDTH : width / 2),
+      view.screen.y + down,
+      rank(id) < 2,
+    );
+  }
 }
 
 /** Most names on the map of nearby stars at once. */

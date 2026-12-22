@@ -3,6 +3,7 @@ import {
   focusBody,
   followPaths,
   showOverview,
+  showSizes,
   showStarMap,
   toggleMotion,
   visitEclipse,
@@ -33,6 +34,7 @@ import { isBare } from '@/core/physics/planetFields.ts';
 import { landingSites, landingsOn, type LandingSite } from '@/core/landings/index.ts';
 import { plumes } from '@/core/plumes/io.ts';
 import { darkPlumes } from '@/core/plumes/triton.ts';
+import { type SizeEntry, sizes } from '@/core/sizes/index.ts';
 import {
   allStarPlaces,
   type NearbyStar,
@@ -51,6 +53,7 @@ import { useSettings } from '@/state/settings.ts';
 import { ECLIPSE_NAMES } from '@/ui/eclipseFacts.tsx';
 import { roughDuration, timeUntil } from '@/ui/format.ts';
 import { landingDay } from '@/ui/landingFacts.tsx';
+import { SizeList } from '@/ui/sizeFacts.tsx';
 import { Panel } from '@/ui/Panel.tsx';
 
 interface Group {
@@ -208,10 +211,19 @@ const siteMatches = ({ name, also = '' }: LandingSite, query: string): boolean =
 const stormMatches = ({ name }: WeatherView, query: string): boolean =>
   plain(name).includes(plain(query));
 
+/** Those that are nowhere else in the lists, and all of them for words such as "biggest". */
+const sizeMatches = ({ id, name, type }: SizeEntry, query: string): boolean =>
+  SIZE_WORDS.some((word) => query.length > 3 && word.startsWith(query)) ||
+  (!bodyById(id.replace('size-', '')) && plain(`${name} ${type}`).includes(plain(query)));
+const SIZE_WORDS = ['biggest', 'largest', 'sizes', 'size comparison'];
+
 export function Navigator({ onClose }: { onClose: () => void }) {
   const simulation = useSimulation();
   const star = useSettings((state) => state.star);
-  const focusId = useSettings((state) => (state.galaxy || state.star ? null : state.focusId));
+  const focusId = useSettings((state) =>
+    state.galaxy || state.star || state.size ? null : state.focusId,
+  );
+  const sizeId = useSettings((state) => state.size);
   const siteId = useSettings((state) => state.siteId);
   const weatherId = useSettings((state) => state.weatherId);
   const motion = useSettings((state) => state.motion);
@@ -223,6 +235,7 @@ export function Navigator({ onClose }: { onClose: () => void }) {
     ? allStarPlaces.filter((place) => starMatches(place, needle)).slice(0, MOST_FOUND)
     : [];
   const foundStorms = needle ? weatherViews.filter((view) => stormMatches(view, needle)) : [];
+  const foundSizes = needle ? sizes.filter((entry) => sizeMatches(entry, needle)) : [];
   const foundSites = needle ? landingSites.filter((site) => siteMatches(site, needle)) : [];
 
   const button = ({ label, go }: Shortcut, pressed?: boolean) => (
@@ -386,12 +399,15 @@ export function Navigator({ onClose }: { onClose: () => void }) {
             else if (foundStorms[0]) visitWeather(simulation, foundStorms[0]);
             else if (foundSites[0]) visitLanding(simulation, foundSites[0]);
             else if (foundStars[0]) focusBody(simulation, foundStars[0].id);
+            else if (foundSizes[0]) focusBody(simulation, foundSizes[0].id);
           }}
         />
       </label>
 
       {needle ? (
-        found.length + foundStorms.length + foundSites.length + foundStars.length > 0 ? (
+        [found, foundStorms, foundSites, foundStars, foundSizes].some(
+          ({ length }) => length > 0,
+        ) ? (
           <>
             {found.length > 0 && <ul className="body-list">{found.map(entry)}</ul>}
             {foundStorms.length > 0 && (
@@ -420,6 +436,12 @@ export function Navigator({ onClose }: { onClose: () => void }) {
                 </ul>
               </section>
             )}
+            {foundSizes.length > 0 && (
+              <section>
+                <h3>Size comparison</h3>
+                <SizeList entries={foundSizes} chosen={sizeId} />
+              </section>
+            )}
           </>
         ) : (
           <p className="muted">Nothing here is called “{query.trim()}”.</p>
@@ -443,6 +465,15 @@ export function Navigator({ onClose }: { onClose: () => void }) {
                   <ul className="body-list">{listed.map(starWithPlanets)}</ul>
                 </section>
               ))}
+            </Fold>
+          </section>
+          <section>
+            <h3>Biggest stars and black holes</h3>
+            <div className="button-row">
+              {button({ label: 'Compare with the Sun', go: showSizes })}
+            </div>
+            <Fold title="From small to big" startsOpen={sizeId !== null}>
+              <SizeList entries={sizes} chosen={sizeId} />
             </Fold>
           </section>
           <section>

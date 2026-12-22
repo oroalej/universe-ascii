@@ -30,6 +30,8 @@ browser. There is no backend: the build is a folder of static files.
   centre and the stars that orbit it
 - 413 stars near the Sun and 237 planets that circle them: fly to Proxima Centauri or TRAPPIST-1, stand next to a
   planet, and look back at the Sun as one star among the others
+- The biggest stars and black holes next to the Sun, all at their true size, with a tour that zooms out from the Sun to
+  TON 618, 173,000 times as wide
 - Works on phones, and a link reproduces the exact view
 
 ## Run it
@@ -135,6 +137,30 @@ those with planets. A click flies there.
 - The solar system disappears about one light-year out, and the map gives way to the whole Galaxy further away.
 
 [tools/stars](tools/stars/README.md) builds the lists and says where each number comes from.
+
+### Biggest stars and black holes
+
+"Compare with the Sun" in the Go to panel (or the `6` key) flies to a line of planets, stars and black holes, from small on the
+left to big on the right. A tour goes from the Sun to ever bigger ones until you take the camera. "Smaller" and "Bigger" in the
+Info panel go one step at a time.
+
+- **True to scale:** the width of everything in the line, from the 193 km of the black hole Gaia BH3 to the 1,600 au of TON 618.
+  The Sun stays as a dot when it gets too small to see, and its name says so. The line itself is made up: it stands in an empty
+  place 2.6 light-years from the Sun.
+- **Stars** have the radius from the paper named in the Info panel, with its range where one is given. Only the width of a few
+  was measured directly. The largest, WOH G64, is worked out from its light and is disputed. UY Scuti and Stephenson 2-18 are left
+  out, because their distances turned out to be wrong or are not known.
+- **Black holes** have the size that follows from their mass if they do not spin. The dark disc that you see is 2.6 times as wide
+  as the point of no return, because the hole bends light. Those two agree with the rings that the Event Horizon Telescope
+  photographed.
+- **Which one is the biggest is not settled.** The mass of TON 618 is an estimate from the light of its gas and can be off by a
+  factor of two or more. That of the Cosmic Horseshoe was measured from its pull. Phoenix A is left out: its 100 billion Suns come from
+  a model.
+- **Examples:** the patterns on the stars, and the gas around the black holes with its colours and tilt. It moves at the same
+  pace around all of them; the Info panel has the real time for one lap. Light from the stars behind is not bent here. The gas of
+  a much larger neighbour stays dark until you back away, or it would fill the sky.
+
+The list with all sources is `src/core/sizes/index.ts`.
 
 ### Milky Way
 

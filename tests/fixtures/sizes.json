@@ -1,0 +1,14 @@
+{
+  "comment": "Published values that the line-up of sizes does not use itself. Luminosity: log10 of the light compared with the Sun, from the paper named for each star in src/core/sizes, and for VY Canis Majoris from Wittkowski et al. 2012 (270,000 Suns). Horizons, au: Wikipedia, TON 618 (radius for 40.7 billion Suns), read on 22 December 2026. Rings: width that the Event Horizon Telescope measured, millionths of an arcsecond (ApJL 875, L6 and ApJL 930, L12), and the distance in parsecs.",
+  "luminosity": {
+    "size-r136a1": 6.79,
+    "size-antares": 4.88,
+    "size-vy-canis-majoris": 5.431,
+    "size-woh-g64": 5.45
+  },
+  "horizonAu": { "size-ton-618": 800 },
+  "rings": {
+    "size-m87": { "width": 42, "error": 3, "parsecs": 16.8e6 },
+    "size-sagittarius-a": { "width": 51.8, "error": 2.3, "parsecs": 8277 }
+  }
+}

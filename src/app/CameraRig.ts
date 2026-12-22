@@ -50,6 +50,8 @@ export class CameraRig {
   distance: number;
   minDistance = 1;
   maxDistance = MAX_DISTANCE_KM;
+  /** Whether somebody turned or zoomed since the last flight began. */
+  steered = false;
 
   /** Columns are the axes that yaw and pitch refer to: the ecliptic, or an orbit to ride along. */
   private axes: Mat3 = identity();
@@ -73,11 +75,13 @@ export class CameraRig {
   }
 
   rotate(deltaYaw: number, deltaPitch: number): void {
+    this.steered = true;
     this.targetYaw += deltaYaw;
     this.targetPitch = Math.min(MAX_PITCH, Math.max(-MAX_PITCH, this.targetPitch + deltaPitch));
   }
 
   zoom(factor: number): void {
+    this.steered = true;
     this.targetDistance = this.clampDistance(this.targetDistance * factor);
   }
 
@@ -110,6 +114,7 @@ export class CameraRig {
       seconds,
       far,
     };
+    this.steered = false;
     this.focusId = id;
     this.minDistance = minDistance;
     this.targetDistance = this.clampDistance(pose.distance ?? this.targetDistance);

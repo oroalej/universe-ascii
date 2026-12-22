@@ -19,6 +19,7 @@ import {
 } from '@/core/physics/properties.ts';
 import { isComet } from '@/core/physics/cometTails.ts';
 import { axialTilt, rotationPeriodDays } from '@/core/physics/spin.ts';
+import { sizeEntry } from '@/core/sizes/index.ts';
 import { starPlace } from '@/core/stars/catalogue.ts';
 import { formatUtc } from '@/core/time/index.ts';
 import { useSettings } from '@/state/settings.ts';
@@ -37,6 +38,7 @@ import { ProbeAccuracy, probeLiveFacts, probePathFacts } from '@/ui/probeFacts.t
 import { GalaxyInspector } from '@/ui/galaxyFacts.tsx';
 import { LandingInspector } from '@/ui/landingFacts.tsx';
 import { MagneticSection } from '@/ui/magneticFacts.tsx';
+import { SizeInspector } from '@/ui/sizeFacts.tsx';
 import { StarInspector, StarMapInspector } from '@/ui/starFacts.tsx';
 import { EruptionSection } from '@/ui/eruptionFacts.tsx';
 import { EclipseSection } from '@/ui/eclipseFacts.tsx';
@@ -60,7 +62,10 @@ export function Inspector({ onClose }: { onClose: () => void }) {
   const simulation = useLive();
   const galaxy = useSettings((state) => state.galaxy);
   const star = useSettings((state) => state.star);
+  const sizeId = useSettings((state) => state.size);
   if (galaxy) return <GalaxyInspector onClose={onClose} />;
+  const size = sizeId && sizeEntry(sizeId);
+  if (size) return <SizeInspector entry={size} onClose={onClose} />;
   const place = star && starPlace(star);
   if (place) return <StarInspector place={place} onClose={onClose} />;
   // Zoomed out from the Sun as far as this, its neighbours are what is in view.

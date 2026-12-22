@@ -8,9 +8,10 @@ import { currentOrbit } from '@/app/orbits.ts';
 import { type ActiveMoon, enceladusPose, ioPose, tritonPose } from '@/app/plumes.ts';
 import { describePaths, moonReach, outerMoon } from '@/app/paths.ts';
 import type { SharedView } from '@/app/shareLink.ts';
-import { OVERVIEW, type Simulation } from '@/app/Simulation.ts';
+import { OVERVIEW, prefersReducedMotion, type Simulation } from '@/app/Simulation.ts';
 import type { SimulationClock } from '@/app/SimulationClock.ts';
 import { SPEEDS, speedIndex } from '@/app/speeds.ts';
+import { LINE_SUN } from '@/app/sizes.ts';
 import { shieldScale, solarWindAxes } from '@/app/winds.ts';
 import { weatherById, type WeatherView } from '@/app/weather.ts';
 import { bodyById, isSatellite } from '@/core/bodies/index.ts';
@@ -28,6 +29,7 @@ import { HELIOSPHERE_AXES } from '@/core/physics/heliosphere.ts';
 import { arrivalVelocity } from '@/core/physics/meteors.ts';
 import type { ShieldedPlanet } from '@/core/physics/planetShields.ts';
 import { motionFrames, type MotionFrameId } from '@/core/physics/solarMotion.ts';
+import { sizeEntry, type SizeEntry } from '@/core/sizes/index.ts';
 import { type StarPlace, starPlace } from '@/core/stars/catalogue.ts';
 import type { Pass } from '@/core/stars/drift.ts';
 import { LIGHT_YEAR_KM } from '@/core/stars/position.ts';
@@ -176,6 +178,48 @@ export function visitStar(
   simulation.notify();
 }
 
+/** Flies to something in the line-up of sizes, which ends the tour along it. */
+export function visitSize(
+  simulation: Simulation,
+  entry: SizeEntry,
+  pose?: Partial<CameraPose>,
+  instant?: boolean,
+): void {
+  simulation.sizeTour.stop();
+  goToSize(simulation, entry, pose, instant);
+}
+
+function goToSize(
+  simulation: Simulation,
+  entry: SizeEntry,
+  pose?: Partial<CameraPose>,
+  instant?: boolean,
+): void {
+  useSettings.getState().setSize(entry.id);
+  simulation.flyToSize(entry, pose, instant);
+  simulation.notify();
+}
+
+/** Starts at the Sun, or at another entry, and goes on to ever larger ones. */
+export function playSizes(simulation: Simulation, from = LINE_SUN): void {
+  simulation.clock.playing = true;
+  goToSize(simulation, sizeEntry(from)!);
+  simulation.sizeTour.start();
+  simulation.notify();
+}
+
+/** Opens the line-up at the Sun. The tour waits for a click where people prefer less motion. */
+export function showSizes(simulation: Simulation): void {
+  if (prefersReducedMotion()) visitSize(simulation, sizeEntry(LINE_SUN)!);
+  else playSizes(simulation);
+}
+
+/** Call once per frame. */
+export function advanceTour(simulation: Simulation, seconds: number): void {
+  const next = simulation.sizeTour.advance(simulation, seconds);
+  if (next) goToSize(simulation, next);
+}
+
 /** Keeps a slower clock, and the direction of time, as they are. */
 function slowTo(clock: SimulationClock, limit: number): void {
   if (Math.abs(clock.rate) > limit) clock.setRate(Math.sign(clock.rate) * limit);
@@ -185,6 +229,8 @@ function slowTo(clock: SimulationClock, limit: number): void {
 export function focusBody(simulation: Simulation, id: string): void {
   const place = starPlace(id);
   if (place) return visitStar(simulation, place);
+  const size = sizeEntry(id);
+  if (size) return visitSize(simulation, size);
   if (!bodyById(id)) return;
   const { clock } = simulation;
   const limit = isSatellite(bodyById(id))
@@ -549,6 +595,8 @@ export function applyView(simulation: Simulation, view: SharedView): void {
     if (view.pitch !== null) pose.pitch = view.pitch;
     const place = starPlace(view.focus);
     if (place) return visitStar(simulation, place, pose, true);
+    const size = sizeEntry(view.focus);
+    if (size) return visitSize(simulation, size, pose, true);
     const site = view.site ? landingById(view.site) : undefined;
     const storm = view.weather ? weatherById(view.weather) : undefined;
     if (site) simulation.flyToSite(site, pose, true);

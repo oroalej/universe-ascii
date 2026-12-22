@@ -1,9 +1,11 @@
 import { memo } from 'react';
 import { focusBody, visitLanding, visitWeather } from '@/app/actions.ts';
 import { useSimulation } from '@/app/SimulationContext.ts';
+import { LINE_SUN, timesSun, widthInSuns } from '@/app/sizes.ts';
 import { weatherById } from '@/app/weather.ts';
 import { bodies } from '@/core/bodies/index.ts';
 import { landingSites } from '@/core/landings/index.ts';
+import { sizes } from '@/core/sizes/index.ts';
 import { cometMarks } from '@/scene/cometMarks.ts';
 import { galaxyMarks } from '@/scene/galaxyMarks.ts';
 import { APEX_LABEL, ECLIPSE_LABEL, FLARE_LABEL, WEATHER_LABEL } from '@/scene/LabelProjector.tsx';
@@ -38,6 +40,19 @@ export const Labels = memo(function Labels() {
         </button>
       ))}
       <StarLabels register={register} />
+      {sizes.map((entry) => (
+        <button
+          key={entry.id}
+          ref={register(entry.id)}
+          type="button"
+          hidden
+          tabIndex={-1}
+          className="label label-star"
+          onClick={() => focusBody(simulation, entry.id)}
+        >
+          {entry.id === LINE_SUN ? entry.name : `${entry.name}, ${timesSun(widthInSuns(entry))}`}
+        </button>
+      ))}
       {landingSites.map((site) => (
         <button
           key={site.id}

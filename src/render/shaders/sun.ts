@@ -11,6 +11,7 @@ uniform float uMapLod;
 uniform vec3 uCool;
 uniform vec3 uHot;
 uniform float uFlat;
+uniform float uCells;
 varying vec3 vSurface;
 varying vec3 vNormalWorld;
 varying vec3 vRelative;
@@ -20,8 +21,8 @@ ${noiseGlsl}
 void main() {
   vec3 p = normalize(vSurface);
   float facing = max(dot(normalize(vNormalWorld), normalize(vToCamera)), 0.0);
-  float cells = fractalNoise(p * 9.0 + vec3(0.0, 0.0, uTime * 0.05));
-  float fine = fractalNoise(p * 38.0 + vec3(uTime * 0.11));
+  float cells = fractalNoise(p * uCells + vec3(0.0, 0.0, uTime * 0.05));
+  float fine = fractalNoise(p * uCells * 4.2 + vec3(uTime * 0.11));
   float heat = 0.1 + 0.9 * cells + 0.6 * fine;
   // Limb darkening: linear law with a coefficient of 0.6, close to the visible-light value.
   float limb = 1.0 - 0.6 * (1.0 - facing);
