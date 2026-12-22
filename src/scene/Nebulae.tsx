@@ -5,21 +5,29 @@ import {
   BoxGeometry,
   BufferGeometry,
   CustomBlending,
+  ClampToEdgeWrapping,
   Data3DTexture,
+  DataTexture,
+  DataUtils,
   Float32BufferAttribute,
   Group,
+  HalfFloatType,
   LinearFilter,
   Mesh,
   OneFactor,
   OneMinusSrcAlphaFactor,
   Points,
+  RedFormat,
   RGBAFormat,
   ShaderMaterial,
+  TextureLoader,
   UnsignedByteType,
   Vector3,
+  Vector4,
   type WebGLRenderer,
 } from 'three';
 import { cosmosParts } from '@/app/cosmosParts.ts';
+import { dataUrl } from '@/app/data.ts';
 import { useSimulation } from '@/app/SimulationContext.ts';
 import { MPC_KM } from '@/core/cosmos/cosmology.ts';
 import {
@@ -28,7 +36,9 @@ import {
   together,
   youngStars,
 } from '@/core/cosmos/exampleStars.ts';
+import type { Nebula } from '@/core/cosmos/nebulae.ts';
 import { drawNebula, FULLEST, type NebulaVolume } from '@/core/cosmos/nebulaShapes.ts';
+import { columnsOf, frameOf, pictures, pictureUrl, stopAt } from '@/core/cosmos/pictures.ts';
 import { type CosmicPlace, fixedPlaces } from '@/core/cosmos/places.ts';
 import { skyAxesOf } from '@/core/cosmos/sky.ts';
 import { applyTranspose, type Mat3 } from '@/core/math/mat3.ts';
@@ -148,6 +158,11 @@ function createCloud({ size, values }: NebulaVolume, grain: Data3DTexture) {
         uEye: { value: new Vector3() },
         uExposure: { value: 1 / fullestColumn(size, values) },
         uStrength: { value: 1 },
+        uPicture: { value: null },
+        uFrame: { value: new Vector4() },
+        uColumn: { value: null },
+        uMeet: { value: 1 },
+        uAround: { value: new Vector4() },
       },
       ...OVERLAY,
       // The dust in it hides the stars behind.
@@ -155,6 +170,42 @@ function createCloud({ size, values }: NebulaVolume, grain: Data3DTexture) {
       blendSrc: OneFactor,
       blendDst: OneMinusSrcAlphaFactor,
     }),
+  );
+}
+
+const loader = new TextureLoader();
+
+/** Lays the picture of a telescope over a nebula, once it has loaded. Without one, the shape stays. */
+function addPicture(cloud: ReturnType<typeof createCloud>, nebula: Nebula, volume: NebulaVolume) {
+  const picture = pictures[nebula.id];
+  if (!picture) return;
+  const { size, values, shape } = volume;
+  const meet = (stopAt(nebula.id) * nebula.radius) / shape.reach;
+  loader.load(
+    dataUrl(pictureUrl(picture)),
+    (texture) => {
+      texture.wrapS = ClampToEdgeWrapping;
+      texture.wrapT = ClampToEdgeWrapping;
+      texture.generateMipmaps = false;
+      texture.minFilter = LinearFilter;
+      const columns = Uint16Array.from(
+        columnsOf(size, values, FULLEST, meet),
+        DataUtils.toHalfFloat,
+      );
+      const column = new DataTexture(columns, size, size, RedFormat, HalfFloatType);
+      column.minFilter = LinearFilter;
+      column.magFilter = LinearFilter;
+      column.needsUpdate = true;
+      const { east, north, half } = frameOf(picture, nebula);
+      const { uPicture, uColumn, uFrame, uMeet, uAround } = cloud.material.uniforms;
+      uPicture.value = texture;
+      uColumn.value = column;
+      uMeet.value = meet;
+      uAround.value.set(...picture.around, picture.outside);
+      uFrame.value.set(east / shape.reach, north / shape.reach, half / shape.reach, 1);
+    },
+    undefined,
+    () => console.warn(`Could not load the picture of ${nebula.name}; using its shape alone`),
   );
 }
 
@@ -220,6 +271,7 @@ class NebulaModels {
     if (place.kind === 'nebula') {
       this.workshop.add(drawNebula(place.nebula.id, VOLUME_SIZE), (volume) => {
         const cloud = createCloud(volume, this.grain);
+        addPicture(cloud, place.nebula, volume);
         this.add(place, volume.shape.reach * PC_KM, cloud, nebulaStars(volume));
       });
       return;
@@ -259,10 +311,14 @@ class NebulaModels {
     const { axes, reach, cloud, stars } = model;
     const middle = offset.map((km) => km / PC_KM) as Vec3;
     stars.matrix.copy(toMatrix(axes, 1, middle));
-    stars.material.uniforms.uStrength.value = strength;
+    // The stars of a pictured cluster would hide the picture.
+    const pictured = (cloud?.material.uniforms.uFrame.value as Vector4 | undefined)?.w === 1;
+    stars.material.uniforms.uStrength.value = strength * (pictured ? 0.4 : 1);
     if (!cloud) return;
     cloud.matrix.copy(toMatrix(axes, reach / PC_KM, middle));
-    cloud.material.uniforms.uStrength.value = strength;
+    // Gas is thin: from inside a large cloud you hardly see it, only the smaller ones in it.
+    const inside = smooth(0.25, 1.3, length(middle) / (reach / PC_KM));
+    cloud.material.uniforms.uStrength.value = strength * (0.1 + 0.9 * inside);
     const [x, y, z] = applyTranspose([0, 0, 0], axes, offset);
     cloud.material.uniforms.uEye.value.set(-x / reach, -y / reach, -z / reach);
   }

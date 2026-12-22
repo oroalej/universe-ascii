@@ -63,11 +63,17 @@ export const knownGalaxies: Readonly<Record<string, KnownGalaxy>> = {
     sources: [wikipedia('Triangulum Galaxy')],
   },
   'NGC 5194': {
-    pose: { inclination: 22, positionAngle: 28 },
+    pose: { inclination: 22, positionAngle: 28, winding: 'S' },
     look: { arms: 2, pitch: 10.2, young: 1.5, dust: 1.2, ragged: 0.15 },
     story:
       'The first galaxy in which anybody saw spiral arms: Lord Rosse. Its small companion went through its disc 500 to 600 million years ago, and again 50 to 100 million years ago. That made the arms so clear.',
     sources: ['Distance: McQuinn et al. 2016, ApJ 826, 21', PITCH, wikipedia('Whirlpool Galaxy')],
+  },
+  'NGC 5195': {
+    look: { arms: 0, bar: 0.15, young: 0.02, dust: 0.3 },
+    story:
+      'The small companion of the Whirlpool Galaxy, seen just behind the end of one of its arms. Its stars are old. A last burst of new ones came about 400 million years ago, and none form now.',
+    sources: ['Stars and dust: Mentuch Cooper et al. 2012, arXiv 1206.2989', wikipedia('NGC 5195')],
   },
   'NGC 5457': {
     name: 'Pinwheel Galaxy',
@@ -126,7 +132,7 @@ export const knownGalaxies: Readonly<Record<string, KnownGalaxy>> = {
   },
   'NGC 628': {
     name: 'Phantom Galaxy',
-    pose: { inclination: 7, positionAngle: 20 },
+    pose: { inclination: 7, positionAngle: 20, winding: 'Z' },
     look: { arms: 2, pitch: 13.9, young: 1.4 },
     sources: [PITCH],
   },
@@ -156,6 +162,7 @@ export const knownGalaxies: Readonly<Record<string, KnownGalaxy>> = {
     sources: [wikipedia('IC 1101')],
   },
   'NGC 1300': {
+    pose: { winding: 'Z' },
     look: { arms: 2, pitch: 15, bar: 0.42, young: 1.2 },
     story:
       'The bar in its middle is huge. In the core sits a second, small spiral, 3,300 light-years wide.',

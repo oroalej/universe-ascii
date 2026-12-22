@@ -27,6 +27,7 @@ import { AU_KM, DEG } from '@/core/constants.ts';
 import { MPC_KM } from '@/core/cosmos/cosmology.ts';
 import { isDisc, poseOf } from '@/core/cosmos/galaxies.ts';
 import type { CosmicPlace } from '@/core/cosmos/places.ts';
+import { pictures, stopAt } from '@/core/cosmos/pictures.ts';
 import { bestView, viewAxes } from '@/core/cosmos/sky.ts';
 import { EphemerisStore } from '@/core/ephemeris/EphemerisStore.ts';
 import { GRAVITATIONAL_RADIUS_KM } from '@/core/galaxy/sagittariusA.ts';
@@ -417,11 +418,13 @@ export class Simulation {
   ): void {
     this.waiting = null;
     this.anchor = null;
-    const distance = this.fitDistance(place.radius * 3.1);
+    const distance = this.fitDistance(place.radius * stopAt(place.id));
     const usual =
       place.kind === 'galaxy' && isDisc(place.galaxy)
         ? bestView(place.position, poseOf(place.galaxy))
-        : COSMIC_POSE;
+        : pictures[place.id]
+          ? { yaw: 0, pitch: 0 }
+          : COSMIC_POSE;
     const full = { ...usual, distance, ...pose };
     const pace = this.pace(place.id, full.distance);
     this.rig.setAxes(viewAxes(place.position));

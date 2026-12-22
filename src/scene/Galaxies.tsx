@@ -11,20 +11,24 @@ import {
   InstancedBufferAttribute,
   InstancedBufferGeometry,
   LinearFilter,
+  LinearMipmapLinearFilter,
   Mesh,
   Points,
   RGBAFormat,
   ShaderMaterial,
   UnsignedByteType,
 } from 'three';
+import { dataUrl } from '@/app/data.ts';
 import { cosmosParts, magnification } from '@/app/cosmosParts.ts';
 import { GALAXY_POSITION } from '@/app/galaxy.ts';
 import { useSimulation } from '@/app/SimulationContext.ts';
 import { MPC_KM } from '@/core/cosmos/cosmology.ts';
 import { galaxyStars } from '@/core/cosmos/exampleStars.ts';
 import { bulgeOf, type Galaxy, isDisc, lookOf, poseOf } from '@/core/cosmos/galaxies.ts';
-import { drawOtherGalaxy, MAP_REACH } from '@/core/cosmos/galaxyMaps.ts';
-import { discAxes } from '@/core/cosmos/sky.ts';
+import { clearUnder, drawOtherGalaxy, layPicture, MAP_REACH } from '@/core/cosmos/galaxyMaps.ts';
+import type { MapPicture } from '@/core/cosmos/galaxyMaps.ts';
+import { discToPicture, frameOf, pictures, pictureUrl } from '@/core/cosmos/pictures.ts';
+import { discAxes, placeOnSky, skyAt } from '@/core/cosmos/sky.ts';
 import type { Mat3 } from '@/core/math/mat3.ts';
 import type { Vec3 } from '@/core/math/vec3.ts';
 import {
@@ -42,7 +46,11 @@ const KPC = 1e-3;
 /** Galaxies that are drawn as more than a dot at the same time, and different discs among them. */
 const MOST = 48;
 const LAYERS = 24;
+/** Galaxies with a picture; each has a layer of its own for it. */
+const PICTURED = Object.keys(pictures).filter((id) => /^(ngc|ic|eso)/.test(id));
 const MAP_SIZE = 320;
+/** Pictures show more detail than the maps. */
+const LAID_SIZE = 1024;
 /** Width of a galaxy, over its distance, from which on it is more than a dot. */
 const LEAST_WIDTH = 0.012;
 /** Width from which on single stars show. */
@@ -53,7 +61,7 @@ const CROWDED = 170;
 const VERY_CROWDED = 1200;
 
 type Attributes = Record<
-  'aCenter' | 'aAlong' | 'aAcross' | 'aPole' | 'aLook' | 'aTint',
+  'aCenter' | 'aAlong' | 'aAcross' | 'aPole' | 'aLook' | 'aTint' | 'aPicture',
   InstancedBufferAttribute
 >;
 
@@ -105,19 +113,22 @@ function createDots(galaxies: readonly Galaxy[]) {
   return dots;
 }
 
+function createLayers(size: number, count: number): DataArrayTexture {
+  const texture = new DataArrayTexture(new Uint8Array(size * size * 4 * count), size, size, count);
+  texture.format = RGBAFormat;
+  texture.type = UnsignedByteType;
+  texture.minFilter = LinearFilter;
+  texture.magFilter = LinearFilter;
+  texture.needsUpdate = true;
+  return texture;
+}
+
 /** Boxes in which the discs are drawn, all in one go. */
 function createDiscs() {
-  const maps = new DataArrayTexture(
-    new Uint8Array(MAP_SIZE * MAP_SIZE * 4 * LAYERS),
-    MAP_SIZE,
-    MAP_SIZE,
-    LAYERS,
-  );
-  maps.format = RGBAFormat;
-  maps.type = UnsignedByteType;
-  maps.minFilter = LinearFilter;
-  maps.magFilter = LinearFilter;
-  maps.needsUpdate = true;
+  const maps = createLayers(MAP_SIZE, LAYERS);
+  const laid = createLayers(LAID_SIZE, PICTURED.length);
+  laid.minFilter = LinearMipmapLinearFilter;
+  laid.generateMipmaps = true;
   const box = new BoxGeometry(2 * MAP_REACH, 2 * MAP_REACH, 2 * GALAXY_HEIGHT);
   const geometry = new InstancedBufferGeometry();
   geometry.index = box.index;
@@ -135,6 +146,7 @@ function createDiscs() {
     aPole: attribute('aPole', 4),
     aLook: attribute('aLook', 4),
     aTint: attribute('aTint', 3),
+    aPicture: attribute('aPicture', 4),
   };
   const mesh = new Mesh(
     geometry,
@@ -142,13 +154,13 @@ function createDiscs() {
       vertexShader: galaxiesVertex,
       fragmentShader: galaxiesFragment,
       side: BackSide,
-      uniforms: { uMaps: { value: maps } },
+      uniforms: { uMaps: { value: maps }, uLaid: { value: laid } },
       ...OVERLAY,
     }),
   );
   mesh.frustumCulled = false;
   mesh.renderOrder = 8;
-  return { mesh, geometry, attributes, maps };
+  return { mesh, geometry, attributes, maps, laid };
 }
 
 interface Layer {
@@ -158,6 +170,34 @@ interface Layer {
 }
 
 const NO_DISC: Readonly<Layer> = { index: -1, ready: true, used: 0 };
+
+/** Loads the picture of a galaxy and finds where it lies on the disc. */
+async function loadPicture(galaxy: Galaxy): Promise<MapPicture> {
+  const picture = pictures[galaxy.id]!;
+  const image = new Image();
+  image.src = dataUrl(pictureUrl(picture));
+  await image.decode();
+  const radius = (galaxy.width * KPC) / 2;
+  const frame = frameOf(picture, placeOnSky(galaxy.position));
+  // About one pixel for each cell of the layer, so that shrinking it evens out what is smaller.
+  const wanted = Math.ceil((frame.half / radius / MAP_REACH) * LAID_SIZE);
+  const size = Math.min(image.width, wanted);
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const context = canvas.getContext('2d', { willReadFrequently: true })!;
+  context.imageSmoothingQuality = 'high';
+  context.drawImage(image, 0, 0, size, size);
+  const axes = discAxes(galaxy.position, poseOf(galaxy));
+  const { east, north } = skyAt(galaxy.position);
+  const onSky = (axis: number): [number, number] => {
+    const [x, y, z] = [axes[axis], axes[3 + axis], axes[6 + axis]];
+    return [x * east[0] + y * east[1] + z * east[2], x * north[0] + y * north[1] + z * north[2]];
+  };
+  const toPicture = discToPicture(frame, radius, { along: onSky(0), across: onSky(1) });
+  const { data: pixels } = context.getImageData(0, 0, size, size);
+  return { size, pixels, toPicture };
+}
 
 /** What does not change about a galaxy while it is in view. */
 interface Model {
@@ -175,6 +215,8 @@ class GalaxyModels {
   private readonly models = new Map<Galaxy, Model>();
   private readonly workshop = new Workshop();
   private stars: { galaxy: Galaxy; points: ReturnType<typeof createPoints> } | null = null;
+  /** Galaxies whose picture is there. */
+  private readonly laid = new Set<string>();
   private frame = 0;
 
   constructor(private readonly galaxies: readonly Galaxy[]) {
@@ -226,6 +268,9 @@ class GalaxyModels {
       const round = Math.max(0.35, galaxy.stage <= -4 ? galaxy.ratio : 0.75);
       attributes.aLook.setXYZW(count, layer.index, bulge.light, bulge.radius, round);
       attributes.aTint.setXYZ(count, 1, 0.74, 0.46);
+      const { around = [1, 1, 1], outside = 1 } = pictures[galaxy.id] ?? {};
+      const laid = this.laid.has(galaxy.id) ? PICTURED.indexOf(galaxy.id) : -1;
+      attributes.aPicture.setXYZW(count, ...(around.map((v) => v * outside) as Vec3), laid);
       count++;
       if (!closest && width > STARS_FROM) closest = galaxy;
     }
@@ -241,7 +286,8 @@ class GalaxyModels {
     if (!model) {
       model = {
         axes: discAxes(galaxy.position, poseOf(galaxy)),
-        look: isDisc(galaxy) ? JSON.stringify(lookOf(galaxy)) : null,
+        // A galaxy with a picture has a map of its own.
+        look: isDisc(galaxy) ? JSON.stringify([lookOf(galaxy), pictures[galaxy.id]?.file]) : null,
         bulge: bulgeOf(galaxy),
       };
       this.models.set(galaxy, model);
@@ -264,11 +310,32 @@ class GalaxyModels {
       const added: Layer = { index, ready: false, used: 0 };
       layer = added;
       this.layers.set(key, added);
-      this.workshop.add(drawOtherGalaxy(lookOf(galaxy), MAP_SIZE), (values) => {
+      const place = (values: Uint8Array): void => {
+        // It may have had to make room for another one while its picture was loading.
+        if (this.layers.get(key) !== added) return;
         maps.image.data!.set(values, index * values.length);
         maps.addLayerUpdate(index);
         maps.needsUpdate = true;
         added.ready = true;
+      };
+      this.workshop.add(drawOtherGalaxy(lookOf(galaxy), MAP_SIZE), (values) => {
+        if (!pictures[galaxy.id]) return place(values);
+        loadPicture(galaxy)
+          .then((picture) =>
+            this.workshop.add(layPicture(LAID_SIZE, picture), (laid) => {
+              const own = PICTURED.indexOf(galaxy.id);
+              this.discs.laid.image.data!.set(laid, own * laid.length);
+              this.discs.laid.addLayerUpdate(own);
+              this.discs.laid.needsUpdate = true;
+              this.laid.add(galaxy.id);
+              clearUnder(values, MAP_SIZE, laid, LAID_SIZE);
+              place(values);
+            }),
+          )
+          .catch(() => {
+            console.warn(`Could not load the picture of ${galaxy.name}`);
+            place(values);
+          });
       });
     }
     layer.used = this.frame;

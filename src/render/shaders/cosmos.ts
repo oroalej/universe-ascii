@@ -1,4 +1,5 @@
 import { FULLEST } from '@/core/cosmos/nebulaShapes.ts';
+import { PICTURE_DEPTH, PICTURE_FLOOR } from '@/core/cosmos/pictures.ts';
 import { MAP_FULLEST, MAP_REACH } from '@/core/cosmos/galaxyMaps.ts';
 import { noiseGlsl } from '@/render/shaders/common.ts';
 
@@ -19,12 +20,16 @@ attribute vec3 aAcross;
 attribute vec4 aPole;
 attribute vec4 aLook;
 attribute vec3 aTint;
+// The light around the picture of the galaxy, and the layer of the picture; -1 if there is none.
+attribute vec4 aPicture;
 varying vec3 vPlace;
 flat varying vec3 vEye;
 flat varying vec4 vLook;
 flat varying vec4 vTint;
+flat varying vec4 vPicture;
 void main() {
   vPlace = position;
+  vPicture = aPicture;
   vLook = aLook;
   vTint = vec4(aTint, aPole.w);
   float size2 = dot(aAlong, aAlong);
@@ -38,11 +43,13 @@ export const galaxiesFragment = /* glsl */ `
 precision highp float;
 precision highp sampler2DArray;
 uniform sampler2DArray uMaps;
+uniform sampler2DArray uLaid;
 varying vec3 vPlace;
 flat varying vec3 vEye;
 // Layer of the map, light and radius of the round middle, and how flat that is.
 flat varying vec4 vLook;
 flat varying vec4 vTint;
+flat varying vec4 vPicture;
 // A usual galaxy has a radius of 15 kpc. All are lit like one, or small ones would be too dim to see.
 const float KPC = 15.0;
 
@@ -51,6 +58,11 @@ vec4 mapAt(vec2 p) {
   if (vLook.x < 0.0) return vec4(0.0);
   vec4 root = texture(uMaps, vec3(p / ${f(2 * MAP_REACH)} + 0.5, vLook.x));
   return root * root * ${f(MAP_FULLEST)};
+}
+
+vec4 pictureAt(vec2 p, float level) {
+  if (vPicture.a < 0.0) return vec4(0.0);
+  return textureLod(uLaid, vec3(p / ${f(2 * MAP_REACH)} + 0.5, vPicture.a), level);
 }
 
 // Light of a ball whose density falls with the third power of the distance, between two places on a ray.
@@ -81,6 +93,10 @@ void main() {
   vec3 b = (wall - eye) / safe;
   vec3 low = min(a, b);
   vec3 high = max(a, b);
+  // How many cells of the picture share a pixel of the screen, as powers of two.
+  vec2 middle = (eye + ray * clamp(-eye.z / safe.z, 0.0, 9.0)).xy;
+  float cells = length(fwidth(middle)) * float(textureSize(uLaid, 0).x) / ${f(2 * MAP_REACH)};
+  float level = clamp(log2(max(cells, 1.0)), 0.0, 6.0);
   float near = max(max(low.x, max(low.y, low.z)), 0.0);
   float far = min(high.x, min(high.y, high.z));
   if (near >= far) discard;
@@ -90,6 +106,7 @@ void main() {
   float light2 = ball(eye, ray, crossing, far);
   vec3 light = vec3(0.0);
   vec3 depth = vec3(0.0);
+  vec3 seen = vec3(0.0);
   float jitter = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);
   float scale = 0.015 / max(abs(ray.z), 0.012);
   vec2 u = asinh((vec2(near, far) - crossing) / scale);
@@ -109,15 +126,28 @@ void main() {
       + vec3(0.36, 0.62, 1.15) * here.g * young * lift
       + vec3(1.3, 0.28, 0.5) * here.b * young * lift * 0.55;
     vec3 dust = vec3(0.75, 1.0, 1.35) * 0.8 * here.a * exp(-height / 0.008) * along;
+    if (vPicture.a >= 0.0) {
+      // What lies around the picture takes on its colours, and the picture is a thin sheet.
+      glow = vPicture.rgb * max(max(glow.r, glow.g), glow.b);
+      vec4 picture = pictureAt(p.xy, level);
+      picture.a *= 1.0 - smoothstep(0.9, 1.1, length(p.xy));
+      seen += picture.rgb * picture.a * exp(-height / 0.012) / 0.024 * along / KPC;
+    }
     light += glow * exp(-depth - 0.5 * dust) * along;
     depth += dust;
   }
+  // Seen at a slant there is more of the sheet on the way, but its colours should not burn out.
+  seen *= 1.2 * max(abs(ray.z), 0.15);
+  // The picture shows the round middle as well.
+  float covered = pictureAt((eye + ray * crossing).xy, level).a;
+  light1 *= 1.0 - 0.9 * covered;
+  light2 *= 1.0 - 0.9 * covered;
   // Half of the round middle shines through the dust of the disc.
   float edge = 1.0 - smoothstep(0.75, ${f(MAP_REACH)}, length(cross(eye, ray)));
   light += vTint.rgb * vLook.y * 7.0 * KPC * edge * (light1 + light2 * exp(-depth));
   float bright = max(max(light.r, light.g), light.b) + 1e-6;
   float shown = pow(asinh(bright * 2.4) / asinh(170.0), 1.35) * 1.45;
-  gl_FragColor = vec4(light / bright * shown * vTint.a, 1.0);
+  gl_FragColor = vec4((light / bright * shown + min(seen, 1.0)) * vTint.a, 1.0);
 }
 `;
 
@@ -190,10 +220,30 @@ uniform sampler3D uGrain;
 uniform vec3 uEye;
 uniform float uExposure;
 uniform float uStrength;
+// A real picture: its middle and half its width on the sky, and 1 if there is one.
+uniform sampler2D uPicture;
+uniform vec4 uFrame;
+// The gas along each line of sight, added up in the way of gasAt.
+uniform sampler2D uColumn;
+// The lines of sight meet here in front of the nebula, where the camera first stops.
+uniform float uMeet;
+// The colour of the picture as a whole. What lies around it takes on some of it, and is dimmer.
+uniform vec4 uAround;
 varying vec3 vPlace;
 const int STEPS = 60;
 // Turns the grain, so that its rows of cells do not line up with anything.
 const mat3 TURN = mat3(0.36, 0.48, -0.8, -0.8, 0.6, 0.0, 0.48, 0.64, 0.6);
+
+// Share of a picture's light that comes from one place along the line of sight.
+float gasAt(vec4 here, float z) {
+  float gas = here.r + here.g + here.b + 0.5 * here.a;
+  return gas * gas + ${f(PICTURE_FLOOR)} * exp(-z * z * ${f(1 / PICTURE_DEPTH ** 2)});
+}
+
+// How much light it takes to look as bright as the picture does.
+float lightFor(float shown) {
+  return pow(-log(1.0 - min(shown, 0.97) / 1.15) / 1.15, 1.0 / 0.9);
+}
 
 void main() {
   vec3 ray = vPlace - uEye;
@@ -220,7 +270,27 @@ void main() {
     vec3 pull = vec3(wide.g, middling.g, fine.g) - 0.5;
     vec4 root = texture(uVolume, (p + 0.13 * pull + 0.05 * pull.zxy) * 0.5 + 0.5);
     vec4 here = root * root * ${f(FULLEST)};
-    if (here.r + here.g + here.b + here.a < 0.001) continue;
+    float covered = 0.0;
+    vec3 seen = vec3(0.0);
+    vec2 sight = p.xy * uMeet / max(uMeet - p.z, 0.1);
+    vec2 onPicture = (sight - uFrame.xy) / uFrame.z;
+    if (uFrame.w > 0.0 && max(abs(onPicture.x), abs(onPicture.y)) < 1.0) {
+      vec4 picture = textureLod(uPicture, onPicture * vec2(-0.5, 0.5) + 0.5, 0.0);
+      covered = picture.a;
+      if (covered > 0.0) {
+        // The picture gives the light of a whole line of sight, and the shape spreads it over the depth.
+        // Each line is pushed a little to the front or back, so that threads do not lie in one sheet.
+        float push = 0.16 * (texture(uGrain, vec3(sight * 1.7, 0.31)).g - 0.5);
+        float z = p.z + push;
+        vec2 across = sight * (uMeet - z) / uMeet;
+        vec4 deep = texture(uVolume, vec3(across, z) * 0.5 + 0.5);
+        deep *= deep * ${f(FULLEST)};
+        float share = gasAt(deep, z) / max(texture(uColumn, sight * 0.5 + 0.5).r, 1e-5);
+        float level = max(max(picture.r, picture.g), picture.b);
+        seen = picture.rgb / max(level, 1e-3) * lightFor(level) * share * covered;
+      }
+    }
+    if (here.r + here.g + here.b + here.a + covered < 0.001) continue;
     float cloud = exp2(7.0 * (0.6 * wide.g + 0.4 * middling.g - 0.58));
     float threads = 1.1 * wide.r + 1.2 * middling.r + 0.8 * fine.r;
     float thread = 0.1 + 2.6 * threads * threads;
@@ -229,10 +299,15 @@ void main() {
       + vec3(0.12, 0.95, 0.82) * here.g * mix(1.0, thread, 0.55)
       + vec3(0.34, 0.52, 1.35) * here.b * mix(1.0, thread, 0.4);
     vec3 dust = vec3(0.7, 1.0, 1.4) * here.a * 9.0 * cloud * (0.35 + thread) * stepSize;
-    light += glow * cloud * exp(-depth - 0.5 * dust) * stepSize;
+    if (uFrame.w > 0.0) {
+      glow = mix(glow, uAround.rgb * max(max(glow.r, glow.g), glow.b), 0.7) * uAround.a;
+    }
+    // The picture shows what the dust hides, and what glows in it.
+    dust *= 1.0 - 0.9 * covered;
+    vec3 emitted = glow * cloud * (1.0 - covered) * uExposure + seen;
+    light += emitted * exp(-depth - 0.5 * dust) * stepSize;
     depth += dust;
   }
-  light *= uExposure;
   float bright = max(max(light.r, light.g), light.b) + 1e-6;
   float shown = 1.15 * (1.0 - exp(-1.15 * pow(bright, 0.9)));
   gl_FragColor = vec4(light / bright * shown * uStrength, 1.0 - exp(-depth.g));

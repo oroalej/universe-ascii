@@ -1,4 +1,4 @@
-# Nebulae, star clusters and galaxies
+# Nebulae, star clusters, galaxies and pictures of them
 
 Two scripts read the catalogue [OpenNGC](https://github.com/mattiaverga/OpenNGC) by Mattia Verga (CC BY-SA 4.0). They
 need Python 3.10 and nothing else. The catalogue comes as a database in the package `pyongc`; version 1.2.2 was used.
@@ -50,6 +50,33 @@ Keys in the lists:
 distance [parsecs], width [arcminutes], and whether it is a ball of old stars. Distances are the parallaxes in OpenNGC, or
 those in `globulars.psv`. Clusters with less than 0.15 milliarcseconds are left out, because that is mostly error.
 
+## Pictures
+
+`build_pictures.py` takes pictures of the Webb telescope from [esawebb.org](https://esawebb.org) (ESA/Webb,
+[CC BY 4.0](https://esawebb.org/copyright/)). It needs Pillow and NumPy. Save the size "Large JPEG" of each as
+`<name>.jpg` in a folder, and pass the folder:
+
+| Place               | Picture                                                                                |
+| ------------------- | -------------------------------------------------------------------------------------- |
+| Pillars of Creation | [pillarsofcreation_composite](https://esawebb.org/images/pillarsofcreation_composite/) |
+| Tarantula Nebula    | [weic2212a](https://esawebb.org/images/weic2212a/)                                     |
+| Crab Nebula         | [weic2326a](https://esawebb.org/images/weic2326a/)                                     |
+| Cassiopeia A        | [weic2330a](https://esawebb.org/images/weic2330a/)                                     |
+| Ring Nebula         | [weic2320b](https://esawebb.org/images/weic2320b/)                                     |
+| Butterfly Nebula    | [weic2517d](https://esawebb.org/images/weic2517d/)                                     |
+| Phantom Galaxy      | [weic2403c](https://esawebb.org/images/weic2403c/)                                     |
+| NGC 1300            | [weic2403e](https://esawebb.org/images/weic2403e/)                                     |
+
+It reads the place, scale and turn on the sky from the tags in each file (Astronomy Visualization Metadata), takes the
+stars out, turns north up, fades the edges, and writes `public/data/cosmos/pictures` and `src/core/cosmos/pictures.json`.
+Bright stars with spikes are listed in the script by hand. Every credit has to be shown word for word, as in the Info panel.
+
+Left out, because they show a small part only and did not blend with the rest: Orion, Horsehead, Helix and the Whirlpool
+Galaxy. The picture of M83 has no place on the sky in its file.
+
+Which way NGC 5194, NGC 628 and NGC 1300 wind was measured on these pictures: with the tilt taken out, the dust follows a
+spiral of the one sense two to three times more closely than one of the other.
+
 ## Lists without a script
 
 They were typed in, or read page by page, in December 2026. All are in `src/core/cosmos`.
@@ -59,6 +86,6 @@ They were typed in, or read page by page, in December 2026. All are in `src/core
 | `galaxyClusters.json` | 9    | name, direction [degrees], distance [Mpc], redshift against the cosmic background | [Atlas of the Universe](https://www.icc.dur.ac.uk/~tt/Lectures/Galaxies/LocalGroup/Back/nearsc.html) of R. Powell. Fornax: NGC 1399 in OpenNGC. Distances of Virgo and Fornax: Blakeslee et al. 2009, ApJ 694, 556; others from the redshift |
 | `superclusters.json`  | 44   | name, direction [degrees], distance [millions of light-years], rich clusters      | [Atlas of the Universe](https://www.icc.dur.ac.uk/~tt/Lectures/Galaxies/LocalGroup/Back/superc.html) of R. Powell, after Zucca et al. 1993                                                                                                   |
 | `quasars.json`        | 470  | direction [degrees], redshift                                                     | Véron-Cetty & Véron 1998, table `veronqsos.data` of the [German Virtual Observatory](https://dc.g-vo.org)                                                                                                                                    |
-| `nebulae.ts`          | 17   | place, size, facts                                                                | Named with each nebula                                                                                                                                                                                                                       |
-| `galaxyLooks.ts`      | 31   | tilt, winding and rings of galaxies                                               | Named with each galaxy                                                                                                                                                                                                                       |
+| `nebulae.ts`          | 18   | place, size, facts                                                                | Named with each nebula                                                                                                                                                                                                                       |
+| `galaxyLooks.ts`      | 32   | tilt, winding and rings of galaxies                                               | Named with each galaxy                                                                                                                                                                                                                       |
 | `landmarks.ts`        | 9    | a void, quasars, first galaxies                                                   | Named with each of them                                                                                                                                                                                                                      |

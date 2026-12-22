@@ -14,6 +14,7 @@ import {
 import type { DistanceMethod, Galaxy } from '@/core/cosmos/galaxies.ts';
 import { type Landmark, quasars, superclusterList } from '@/core/cosmos/landmarks.ts';
 import type { Nebula } from '@/core/cosmos/nebulae.ts';
+import { pageOf, pictures } from '@/core/cosmos/pictures.ts';
 import { type CosmicPlace, fixedPlaces, type StarCluster } from '@/core/cosmos/places.ts';
 import { length } from '@/core/math/vec3.ts';
 import { LIGHT_YEAR_KM } from '@/core/stars/position.ts';
@@ -66,7 +67,28 @@ const whereFacts = (place: CosmicPlace): Fact[] => [
   ['Width', format.farAway(2 * place.radius)],
 ];
 
+/** Says what a picture adds, with the credit that its licence asks for. */
+function PictureNote({ place, depth }: { place: CosmicPlace; depth: string }) {
+  const picture = pictures[place.id];
+  if (!picture) return null;
+  const { shows, credit } = picture;
+  return (
+    <>
+      <p>
+        {shows} {depth}
+      </p>
+      <p className="muted">
+        <a href={pageOf(picture)} target="_blank" rel="noreferrer">
+          Picture by the Webb telescope
+        </a>
+        : {credit}, CC BY 4.0. Changed: turned, cut, and most stars taken out.
+      </p>
+    </>
+  );
+}
+
 function NebulaFacts({ place, nebula }: { place: CosmicPlace; nebula: Nebula }) {
+  const picture = pictures[place.id];
   return (
     <>
       <p className="muted">{nebula.kind}</p>
@@ -81,14 +103,20 @@ function NebulaFacts({ place, nebula }: { place: CosmicPlace; nebula: Nebula }) 
       </section>
       <section>
         <h3>What is real here</h3>
+        <PictureNote
+          place={place}
+          depth="It is flat: how deep each part lies follows from the shape above, and is an estimate."
+        />
         <p>
-          Measured: where it is, how large it is, and the parts named above. The small clouds and
-          threads are examples, and so are most of its stars.
+          Measured: where it is, how large it is, and the parts named above.{' '}
+          {picture
+            ? 'Around the picture, the small clouds and threads are examples, and so are most of the stars.'
+            : 'The small clouds and threads are examples, and so are most of its stars.'}
         </p>
         <p>
-          The colours are the real ones of the gas, but much stronger: red from hydrogen, blue-green
-          from oxygen, blue from dust that reflects starlight or from fast electrons. From close by
-          your eye would only see a faint grey glow.
+          The colours {picture && 'outside the picture '}are the real ones of the gas, but much
+          stronger: red from hydrogen, blue-green from oxygen, blue from dust that reflects
+          starlight or from fast electrons. From close by your eye would only see a faint grey glow.
         </p>
         <Sources sources={nebula.sources} />
       </section>
@@ -181,6 +209,10 @@ function GalaxyFacts({ place, galaxy }: { place: CosmicPlace; galaxy: Galaxy }) 
       />
       <section>
         <h3>What is real here</h3>
+        <PictureNote
+          place={place}
+          depth="It lies on the disc as a thin sheet. Orange is warm dust, blue is mostly older stars."
+        />
         <p>
           Measured: its place, its width, its brightness{galaxy.typed ? ', its type' : ''}
           {tilted ? ' and how much it is tilted' : ''}. The distance is {METHODS[method]}
@@ -189,9 +221,13 @@ function GalaxyFacts({ place, galaxy }: { place: CosmicPlace; galaxy: Galaxy }) 
           {measuredArms
             ? 'How tightly the arms are wound is measured as well.'
             : 'What its arms and clouds look like is an example for a galaxy of this type.'}{' '}
-          {known?.pose?.nearSide === undefined && galaxy.stage > -4
-            ? 'Which side is closer to us, and which way it turns, was not looked up. '
-            : ''}
+          {pictures[place.id] && 'Around the picture the arms are drawn, in similar colours. '}
+          {known?.pose?.winding && 'Which way the arms wind is known from pictures. '}
+          {known?.pose?.nearSide === undefined &&
+            galaxy.stage > -4 &&
+            (known?.pose?.winding
+              ? 'Which side is closer to us was not looked up. '
+              : 'Which side is closer to us, and which way it turns, was not looked up. ')}
           The single stars and clouds are examples, and the colours are stretched.
         </p>
         <Sources

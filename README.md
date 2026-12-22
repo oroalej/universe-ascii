@@ -194,17 +194,23 @@ galaxies, superclusters, and the shell from which the oldest light comes. "Milky
 Go to panel have a button for each step and lists of the best known places. The search finds every galaxy by any of its
 names, and a click on a dot flies there.
 
-- **Nebulae, shaped after measurements:** 17 of them, as clouds with depth that you can circle (`src/core/cosmos/nebulaShapes.ts`).
+- **Nebulae, shaped after measurements:** 18 of them, as clouds with depth that you can circle (`src/core/cosmos/nebulaShapes.ts`).
   Size, tilt and the order of the layers follow the papers named under Info: the Ring Nebula is an egg that we look into
   from its end, the Crab is heart-shaped, Orion is a hollow in the front of a dark cloud. The fine clouds and threads are
-  examples. The pillars in the Eagle Nebula are drawn three times larger.
+  examples.
+- **Real pictures from the Webb telescope:** the Pillars of Creation, the Tarantula, the Ring, the Crab, the Butterfly and
+  Cassiopeia A, and the inner parts of the Phantom Galaxy and NGC 1300. Their place, size and turn on the sky come from the
+  files. From where you arrive, a nebula looks like its picture. A picture is flat, so the depth of each thread follows
+  from the shape and is an estimate. The colours stand for infrared light, and most stars were taken out. What lies around
+  a picture is an example (`src/core/cosmos/pictures.ts`).
 - **Star clusters, measured:** place, distance and width of 352. Their single stars are examples.
 - **Galaxies, measured:** direction, brightness, outline and type of 9,984 from the OpenNGC catalogue. The distances of 84
   were measured one by one, 903 have that of their group, and the rest follow from the redshift, which can be 10 to 20
   percent off close by. The catalogue ends with what amateur telescopes show, so dim galaxies are missing.
 - **How galaxies look:** the tilt follows from the outline, the arms, bars and rings from measurements for the best known,
   and from the type for all others (`src/core/cosmos/galaxyLooks.ts`). Which side is nearer to us was only looked up for
-  Andromeda and the Large Magellanic Cloud. Andromeda is shown from a little further above than we see it.
+  Andromeda and the Large Magellanic Cloud, and which way the arms wind also for the Whirlpool, the Phantom Galaxy and
+  NGC 1300, from Webb's pictures. Andromeda is shown from a little further above than we see it.
 - **Drawn larger:** galaxies in the view of the Local Group, 2.2 times. The Info panel says so.
 - **Superclusters:** 44 at their measured places. Their dots are examples.
 - **Far away:** 470 quasars, and eight named objects up to MoM-z14, whose light left 280 million years after the
@@ -213,7 +219,7 @@ names, and a click on a dot flies there.
 - **Oldest light:** the distance of the shell is computed, 45 billion light-years. The spots on it are an example with about
   the measured size, in made-up colours.
 
-[tools/cosmos](tools/cosmos/README.md) builds the lists.
+[tools/cosmos](tools/cosmos/README.md) builds the lists and the pictures.
 
 ### Solar wind and heliosphere
 

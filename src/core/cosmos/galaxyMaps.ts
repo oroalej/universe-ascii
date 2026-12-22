@@ -38,6 +38,46 @@ const smooth = (from: number, to: number, value: number): number => {
   return t * t * (3 - 2 * t);
 };
 
+/** A picture as red, green, blue and cover from 0 to 255, and where a place on the map lies on it. */
+export interface MapPicture {
+  size: number;
+  pixels: Uint8ClampedArray;
+  /** From the axes of the map, in radii, to shares of the width and height of the picture. */
+  toPicture: (x: number, y: number) => readonly [number, number];
+}
+
+/** A picture laid on the disc of a galaxy: red, green, blue and cover for every place. Works row by row. */
+export function* layPicture(
+  size: number,
+  { pixels, size: width, toPicture }: MapPicture,
+): Generator<void, Uint8Array> {
+  const laid = new Uint8Array(size * size * 4);
+  const place = (cell: number): number => ((cell + 0.5) / size - 0.5) * 2 * MAP_REACH;
+  for (let j = 0; j < size; j++) {
+    for (let i = 0; i < size; i++) {
+      const [u, v] = toPicture(place(i), place(j));
+      if (u < 0 || v < 0 || u >= 1 || v >= 1) continue;
+      const pixel = 4 * (Math.floor(v * width) * width + Math.floor(u * width));
+      for (let k = 0; k < 4; k++) laid[4 * (j * size + i) + k] = pixels[pixel + k];
+    }
+    yield;
+  }
+  return laid;
+}
+
+/** Takes out of a map what a picture on the disc shows in its place. */
+export function clearUnder(values: Uint8Array, size: number, laid: Uint8Array, wide: number): void {
+  const step = wide / size;
+  for (let j = 0; j < size; j++) {
+    for (let i = 0; i < size; i++) {
+      const cell = Math.floor((j + 0.5) * step) * wide + Math.floor((i + 0.5) * step);
+      // The map holds square roots.
+      const left = Math.sqrt(1 - laid[4 * cell + 3] / 255);
+      for (let k = 0; k < 4; k++) values[4 * (j * size + i) + k] *= left;
+    }
+  }
+}
+
 /**
  * Old stars, young stars, glowing gas and dust for every place, as square roots from 0 to 255. Works row
  * by row, so that it can be spread over several frames.

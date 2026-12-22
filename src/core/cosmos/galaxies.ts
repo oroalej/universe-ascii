@@ -94,7 +94,7 @@ const DISC_THICKNESS = 0.2;
 
 /**
  * How a galaxy faces us. The tilt follows from its outline. Which of its sides is nearer, and which way
- * the arms wind, was looked up for the Andromeda Galaxy and the Large Magellanic Cloud only.
+ * the arms wind, was looked up for a few only.
  */
 export function poseOf(galaxy: Galaxy): DiscPose {
   const { ratio, positionAngle, index, known } = galaxy;

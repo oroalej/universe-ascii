@@ -35,12 +35,20 @@ import {
   poseOf,
 } from '@/core/cosmos/galaxies.ts';
 import { LISTED } from '@/core/cosmos/galaxyLooks.ts';
-import { drawOtherGalaxy, MAP_REACH } from '@/core/cosmos/galaxyMaps.ts';
+import { clearUnder, drawOtherGalaxy, layPicture, MAP_REACH } from '@/core/cosmos/galaxyMaps.ts';
 import { farObjects, MLY_PER_MPC, quasars, superclusters } from '@/core/cosmos/landmarks.ts';
-import { drawNebula } from '@/core/cosmos/nebulaShapes.ts';
+import { drawNebula, FULLEST } from '@/core/cosmos/nebulaShapes.ts';
 import { nebulae } from '@/core/cosmos/nebulae.ts';
+import {
+  columnsOf,
+  discToPicture,
+  frameOf,
+  pictures,
+  pictureUrl,
+  stopAt,
+} from '@/core/cosmos/pictures.ts';
 import { fixedPlaces, galaxyPlace } from '@/core/cosmos/places.ts';
-import { bestView, discAxes, skyAt, viewAxes } from '@/core/cosmos/sky.ts';
+import { bestView, discAxes, placeOnSky, skyAt, viewAxes } from '@/core/cosmos/sky.ts';
 import { globularClusters } from '@/core/galaxy/globularClusters.ts';
 import { ECLIPTIC_TO_ICRF } from '@/core/math/frames.ts';
 import { apply, applyTranspose, type Mat3 } from '@/core/math/mat3.ts';
@@ -287,6 +295,81 @@ describe('drawing', () => {
     const look = lookOf(galaxy('NGC 5194'));
     const stars = galaxyStars(finish(drawOtherGalaxy(look, 48)), 48, { light: 1, radius: 0.04 }, 5);
     expect(farthest(stars.positions)).toBeLessThan(MAP_REACH * Math.SQRT2 + 0.2);
+  });
+});
+
+describe('pictures', () => {
+  const entries = Object.entries(pictures).map(([id, picture]) => ({ id, picture: picture! }));
+  const placeOf = (id: string) =>
+    fixedPlaces.find((place) => place.id === id) ??
+    galaxyPlace(galaxies.find((candidate) => candidate.id === id)!);
+
+  it('have a file, a credit on the credits page, and lie on the place that they show', async () => {
+    const page = (await readFile('public/credits.html', 'utf8')).replaceAll('&amp;', '&');
+    for (const { id, picture } of entries) {
+      expect((await readFile(`public/data/${pictureUrl(picture)}`)).length).toBeGreaterThan(20_000);
+      expect(page).toContain(
+        `${picture.credit}: <a href="https://esawebb.org/images/${picture.file}/`,
+      );
+      const place = placeOf(id);
+      const { east, north, half } = frameOf(picture, placeOnSky(place.position));
+      expect(Math.hypot(east, north), id).toBeLessThan(0.5 * Math.min(half, place.radius));
+      expect(stopAt(id)).toBeGreaterThan(1.1);
+    }
+  });
+
+  it('have east on the left and north at the top', () => {
+    const ring = { ...pictures.ring!, ra: 10, dec: 60, width: 60 };
+    const frame = frameOf(ring, { ra: 10 - 0.2, dec: 60 - 0.1, distance: 1000 });
+    // A fifth of a degree of right ascension is half as wide at this declination.
+    expect(frame.east).toBeCloseTo(1000 * 0.1 * DEG, 2);
+    expect(frame.north).toBeCloseTo(1000 * 0.1 * DEG, 2);
+    expect(frame.half).toBeCloseTo(1000 * 0.5 * DEG, 2);
+    const axes = { along: [1, 0], across: [0, 1] } as const;
+    const toPicture = discToPicture({ east: 0, north: 0, half: 2 }, 1, axes);
+    expect(toPicture(1, 1)).toEqual([0.25, 0.25]);
+  });
+
+  it('puts a place on the disc of a galaxy where we see it', () => {
+    const { position, width } = galaxy('NGC 1300');
+    const picture = pictures['ngc-1300']!;
+    const [axes, radius] = [discAxes(position, poseOf(galaxy('NGC 1300'))), width / 2000];
+    const { east, north } = skyAt(position);
+    const onSky = (axis: number): [number, number] => {
+      const direction: Vec3 = [axes[axis], axes[axis + 3], axes[axis + 6]];
+      return [dot(direction, east), dot(direction, north)];
+    };
+    const frame = frameOf(picture, placeOnSky(position));
+    const toPicture = discToPicture(frame, radius, { along: onSky(0), across: onSky(1) });
+    const at = position.map(
+      (value, i) => value + radius * (0.3 * axes[3 * i] - 0.2 * axes[3 * i + 1]),
+    ) as Vec3;
+    const seen = placeOnSky(at);
+    const [u, v] = toPicture(0.3, -0.2);
+    const perWidth = 60 / picture.width;
+    const cos = Math.cos(picture.dec * DEG);
+    expect(u).toBeCloseTo(0.5 - (seen.ra - picture.ra) * cos * perWidth, 2);
+    expect(v).toBeCloseTo(0.5 - (seen.dec - picture.dec) * perWidth, 2);
+  });
+
+  it('take the place of the drawn arms where they cover them', () => {
+    // Covers the half of the disc with x above zero.
+    const pixels = new Uint8ClampedArray([9, 8, 7, 255]);
+    const toPicture = (x: number): [number, number] => [x > 0 ? 0.5 : -1, 0.5];
+    const laid = finish(layPicture(8, { size: 1, pixels, toPicture }));
+    expect([...laid.slice(0, 4)]).toEqual([0, 0, 0, 0]);
+    expect([...laid.slice(28, 32)]).toEqual([9, 8, 7, 255]);
+    const values = new Uint8Array(4 * 4 * 4).fill(100);
+    clearUnder(values, 4, laid, 8);
+    expect([values[0], values[12]]).toEqual([100, 0]);
+  });
+
+  it('find some depth for every line of sight', () => {
+    const size = 24;
+    const { values } = finish(drawNebula('ring', size));
+    const columns = columnsOf(size, values, FULLEST, 3);
+    expect(Math.min(...columns)).toBeGreaterThan(0);
+    expect(Math.max(...columns)).toBeGreaterThan(20 * Math.min(...columns));
   });
 });
 

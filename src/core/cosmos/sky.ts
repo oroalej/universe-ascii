@@ -1,11 +1,18 @@
 import { DEG } from '@/core/constants.ts';
 import { direction, ICRF_TO_ECLIPTIC } from '@/core/math/frames.ts';
-import { apply, type Mat3 } from '@/core/math/mat3.ts';
+import { apply, applyTranspose, type Mat3 } from '@/core/math/mat3.ts';
 import { cross, dot, normalize, scale, type Vec3 } from '@/core/math/vec3.ts';
 
 /** Where something is: right ascension and declination in degrees, and a distance in any unit. */
 export const placeFrom = (ra: number, dec: number, distance: number): Vec3 =>
   scale([0, 0, 0], apply([0, 0, 0], ICRF_TO_ECLIPTIC, direction(ra, dec)), distance);
+
+/** The other way round: right ascension and declination in degrees, and the distance. */
+export function placeOnSky(place: Readonly<Vec3>): { ra: number; dec: number; distance: number } {
+  const [x, y, z] = applyTranspose([0, 0, 0], ICRF_TO_ECLIPTIC, place);
+  const ra = (Math.atan2(y, x) / DEG + 360) % 360;
+  return { ra, dec: Math.atan2(z, Math.hypot(x, y)) / DEG, distance: Math.hypot(x, y, z) };
+}
 
 const NORTH: Readonly<Vec3> = apply([0, 0, 0], ICRF_TO_ECLIPTIC, [0, 0, 1]);
 

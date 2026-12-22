@@ -140,14 +140,6 @@ function orion(): NebulaShape {
   };
 }
 
-/** Three columns of dust and gas that the stars north-west of them have not worn away yet. */
-const PILLARS: readonly { foot: Vec3; tip: Vec3; width: number }[] = [
-  // The eastern one is the longest. Its tip is behind the cluster and bent towards us.
-  { foot: [1.35, -1.55, -0.7], tip: [0.75, -0.35, -0.55], width: 0.13 },
-  { foot: [0.75, -1.65, 0.35], tip: [0.42, -0.72, 0.5], width: 0.11 },
-  { foot: [0.35, -1.75, 0.45], tip: [0.12, -1.15, 0.6], width: 0.1 },
-];
-
 function eagle(): NebulaShape {
   const gas: Bubble = { inner: 3.6, outer: 15, clump: 4.2, ragged: 0.55 };
   return {
@@ -156,28 +148,70 @@ function eagle(): NebulaShape {
     cluster: { count: 420, radius: 2.4, middle: [-0.6, 1.2, 0] },
     fill: (x, y, z, out) => {
       const n = glowAround(gas, x * 1.15, y * 0.95, z, out);
+      out.green *= 0.4;
       out.dust = 0.5 * step(0.62, 0.78, n) * step(3, 6, Math.hypot(x, y, z));
-      for (const { foot, tip, width } of PILLARS) {
-        // Drawn three times larger, or they would be thinner than a character.
-        const side: Vec3 = [0, 0, 0];
-        let [length2, share] = [0, 0];
-        for (let i = 0; i < 3; i++) {
-          side[i] = (tip[i] - foot[i]) * PILLAR_SCALE;
-          length2 += side[i] ** 2;
-          share += ([x, y, z][i] - foot[i] * PILLAR_SCALE) * side[i];
-        }
-        const t = Math.min(1, Math.max(-0.6, share / length2));
-        const gap = Math.hypot(
-          ...([x, y, z].map((v, i) => v - foot[i] * PILLAR_SCALE - side[i] * t) as Vec3),
-        );
-        const wide = width * PILLAR_SCALE * (1.7 - 0.8 * Math.max(0, t)) * (0.75 + 0.6 * n);
-        out.dust += 3 * step(wide, wide * 0.55, gap);
-        out.red += 0.9 * bell((gap - wide * 1.12) / (0.16 * wide)) * (0.4 + 0.6 * t);
-      }
     },
   };
 }
-const PILLAR_SCALE = 3;
+
+/**
+ * Columns of dust and gas in the Eagle, from the tip to the foot, with their radius. Where they lie on the
+ * sky is from the picture. The eastern one is behind the star cluster, with its tip towards us; the others
+ * are in front of it, with their tips away from us. How far apart they are is an estimate.
+ */
+const PILLARS: readonly (readonly [...Vec3, radius: number])[][] = [
+  [
+    [-0.5, 0.7, -0.25, 0.11],
+    [-0.24, 0.6, -0.3, 0.1],
+    [0, 0.34, -0.38, 0.09],
+    [0.16, 0.08, -0.45, 0.17],
+    [0, -0.36, -0.55, 0.16],
+  ],
+  [
+    [-0.68, 0.2, 0.15, 0.06],
+    [-0.38, -0.04, 0.27, 0.09],
+    [-0.08, -0.36, 0.42, 0.12],
+  ],
+  [
+    [-0.69, -0.21, 0.3, 0.03],
+    [-0.54, -0.38, 0.38, 0.035],
+    [-0.46, -0.58, 0.46, 0.05],
+  ],
+  [
+    [0.54, -0.33, 0.35, 0.04],
+    [0.5, -0.5, 0.4, 0.09],
+    [0.45, -0.85, 0.5, 0.25],
+  ],
+];
+
+function pillars(): NebulaShape {
+  return {
+    reach: 1.35,
+    stars: [],
+    fill: (x, y, z, out) => {
+      const n = clouds(x * 3.4, y * 3.4, z * 3.4);
+      let deepest = 9;
+      for (const pillar of PILLARS) {
+        for (let i = 1; i < pillar.length; i++) {
+          const [a, b] = [pillar[i - 1], pillar[i]];
+          const side = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+          const off = (x - a[0]) * side[0] + (y - a[1]) * side[1] + (z - a[2]) * side[2];
+          const t = Math.min(1, Math.max(0, off / (side[0] ** 2 + side[1] ** 2 + side[2] ** 2)));
+          const gap = Math.hypot(
+            x - a[0] - side[0] * t,
+            y - a[1] - side[1] * t,
+            z - a[2] - side[2] * t,
+          );
+          deepest = Math.min(deepest, gap / (a[3] + (b[3] - a[3]) * t) + 0.9 * (n - 0.5));
+        }
+      }
+      out.dust = 2.2 * step(1.1, 0.7, deepest);
+      out.red = 0.8 * bell((deepest - 1.1) / 0.2);
+      // The glowing wall of the hollow is far behind them.
+      out.red += 0.16 * bell((z + 0.8) / 0.22) * (0.4 + n);
+    },
+  };
+}
 
 function lagoon(): NebulaShape {
   const gas: Bubble = { inner: 2.8, outer: 17, clump: 4.5, ragged: 0.5 };
@@ -583,6 +617,7 @@ function dumbbell(): NebulaShape {
 export const nebulaShapes = {
   orion,
   eagle,
+  pillars,
   lagoon,
   trifid,
   carina,

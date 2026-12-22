@@ -71,18 +71,27 @@ export const nebulae: readonly Nebula[] = [
     ],
   },
   {
-    ...{ id: 'eagle', name: 'Eagle Nebula', also: 'M16 Pillars of Creation', kind: 'Star nursery' },
+    ...{ id: 'eagle', name: 'Eagle Nebula', also: 'M16', kind: 'Star nursery' },
     ...{ ...at(18, 18, 45.1, -13, 47, 13), distance: 1740, radius: 12 },
+    facts: [['In it', 'the Pillars of Creation']],
+    story:
+      'A young star cluster lights a cloud of gas and wears it away. The Pillars of Creation stand in its south-east.',
+    shape: 'The outline and the hollow around the cluster are measured. The depth is a guess.',
+    sources: [wikipedia('Eagle Nebula')],
+  },
+  {
+    ...{ id: 'pillars', name: 'Pillars of Creation', also: 'in the Eagle Nebula M16' },
+    ...{ kind: 'Star nursery', ra: 274.72766, dec: -13.83775, distance: 1740, radius: 1 },
     facts: [
       ['Longest pillar', '4 light-years'],
-      ['Mass of the pillars', '200 Suns'],
+      ['Mass', '200 Suns'],
       ['They lose', '70 Suns every million years'],
     ],
     story:
-      'Home of the Pillars of Creation, which the Hubble telescope made famous. In about three million years they will be gone.',
+      'Columns of cold gas and dust that the light of young stars has not worn away yet. New stars form in their tips. The Hubble telescope made them famous in 1995. In about three million years they will be gone.',
     shape:
-      'The left pillar is the longest. Its tip is behind the cluster and faces us; the other two point away. They are drawn three times larger than they are, or they would be thinner than a character.',
-    sources: ['Pillars: McLeod et al. 2015, MNRAS 450, 1057, ESO release 1518'],
+      'Measured: the tip of the longest pillar is behind the star cluster and leans towards us. The others are in front of the cluster and lean away.',
+    sources: ['Shape: McLeod et al. 2015, MNRAS 450, 1057, ESO release 1518'],
   },
   {
     ...{ id: 'lagoon', name: 'Lagoon Nebula', also: 'M8 NGC 6523', kind: 'Star nursery' },
