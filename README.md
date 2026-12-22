@@ -49,6 +49,9 @@ tools        Offline scripts that build public/data.
 3. `Simulation` subtracts the camera position in double precision, so the view stays stable at any scale.
 4. The scene renders with 3x5 samples per character cell. A shader compares the light pattern in
    each cell with the ink of all 95 printable characters, and draws the closest one with a glow.
+   Each pixel of a character takes the colour of the scene behind it, so one character can hold several
+   colours. "Stronger colours" in the View panel spreads faint colour differences, as NASA's
+   enhanced-colour pictures do. Switch it off for calmer colours.
 
 To add a body, add an entry to `src/core/bodies/catalog` and a source for its position: a row in
 `tools/ephemeris/small_bodies.json`, or a satellite model in `src/core/ephemeris/satellites`.

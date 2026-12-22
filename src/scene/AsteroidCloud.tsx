@@ -22,11 +22,13 @@ interface AsteroidIndex {
 }
 
 const GROUP_COLORS: Readonly<Record<string, [number, number, number]>> = {
-  'main belt': [0.78, 0.68, 0.55],
-  'jupiter trojans': [0.66, 0.5, 0.4],
-  'trans-neptunian': [0.45, 0.62, 0.8],
-  centaurs: [0.72, 0.55, 0.62],
+  'main belt': [0.95, 0.62, 0.36],
+  'jupiter trojans': [0.72, 0.42, 0.34],
+  'trans-neptunian': [0.38, 0.6, 0.95],
+  centaurs: [0.85, 0.45, 0.62],
 };
+/** The main belt shifts towards this with distance from the Sun. */
+const OUTER_BELT_COLOR: [number, number, number] = [0.45, 0.62, 0.78];
 const DEFAULT_COLOR: [number, number, number] = [0.8, 0.6, 0.5];
 
 export function AsteroidCloud() {
@@ -60,6 +62,7 @@ export function AsteroidCloud() {
       geometry.setAttribute('position', new InterleavedBufferAttribute(buffer, 3, 0));
       geometry.setAttribute('aShape', new InterleavedBufferAttribute(buffer, 4, 0));
       geometry.setAttribute('aPhase', new InterleavedBufferAttribute(buffer, 4, 4));
+      const color = GROUP_COLORS[group.name] ?? DEFAULT_COLOR;
       const material = new ShaderMaterial({
         vertexShader: asteroidVertex,
         fragmentShader: asteroidFragment,
@@ -70,8 +73,11 @@ export function AsteroidCloud() {
           uDays: { value: 0 },
           uSun: { value: new Vector3() },
           uKmPerAu: { value: AU_KM },
-          uColor: { value: new Vector3(...(GROUP_COLORS[group.name] ?? DEFAULT_COLOR)) },
-          uStrength: { value: 0.42 },
+          uColor: { value: new Vector3(...color) },
+          uOuterColor: {
+            value: new Vector3(...(group.name === 'main belt' ? OUTER_BELT_COLOR : color)),
+          },
+          uStrength: { value: 0.6 },
         },
       });
       const points = new Points(geometry, material);

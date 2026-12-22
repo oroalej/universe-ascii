@@ -6,7 +6,7 @@ varying vec3 vColor;
 void main() {
   // Pogson's law, compressed so that the faintest naked-eye stars still register.
   float light = pow(10.0, -0.4 * (aMagnitude - 0.5) * 0.52);
-  vColor = aColor * clamp(light, 0.045, 1.3);
+  vColor = aColor * clamp(light, 0.06, 1.4);
   gl_PointSize = aMagnitude < 0.8 ? 2.0 : 1.0;
   vec4 clip = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.0);
   gl_Position = clip.xyww;
@@ -42,7 +42,7 @@ void main() {
   vec2 uv = vec2(fract(0.5 + 0.74 - ra), 0.5 + asin(clamp(d.z, -1.0, 1.0)) / 3.14159265359);
   vec3 color = textureLod(uMap, uv, 1.0).rgb;
   float light = dot(color, vec3(0.33));
-  gl_FragColor = vec4(color * smoothstep(0.05, 0.6, light) * 0.2, 1.0);
+  gl_FragColor = vec4(color * smoothstep(0.04, 0.5, light) * 0.55, 1.0);
 }
 `;
 
@@ -58,6 +58,9 @@ attribute vec4 aPhase; // argument of perihelion, mean anomaly at epoch, mean mo
 uniform float uDays;
 uniform vec3 uSun;
 uniform float uKmPerAu;
+uniform vec3 uColor;
+uniform vec3 uOuterColor;
+varying vec3 vTone;
 varying float vLight;
 
 void main() {
@@ -78,6 +81,8 @@ void main() {
   vec2 q = vec2(cw * plane.x - sw * plane.y, sw * plane.x + cw * plane.y);
   vec3 position_ = vec3(cn * q.x - sn * ci * q.y, sn * q.x + cn * ci * q.y, si * q.y) * uKmPerAu;
 
+  // Stony asteroids dominate the inner main belt and darker, bluer carbon-rich ones the outer belt.
+  vTone = mix(uColor, uOuterColor, smoothstep(2.3, 3.2, aShape.x));
   vLight = clamp(1.05 - aPhase.w * 0.055, 0.22, 0.8);
   gl_PointSize = 1.0;
   gl_Position = projectionMatrix * viewMatrix * vec4(uSun + position_, 1.0);
@@ -89,11 +94,11 @@ export const asteroidFragment = /* glsl */ `
 precision highp float;
 #include <common>
 #include <logdepthbuf_pars_fragment>
-uniform vec3 uColor;
 uniform float uStrength;
+varying vec3 vTone;
 varying float vLight;
 void main() {
-  gl_FragColor = vec4(uColor * vLight * uStrength, 1.0);
+  gl_FragColor = vec4(vTone * vLight * uStrength, 1.0);
   #include <logdepthbuf_fragment>
 }
 `;

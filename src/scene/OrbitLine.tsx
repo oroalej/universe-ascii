@@ -54,11 +54,11 @@ function strength(view: BodyView, focusId: string): number {
   const focused = id === focusId ? 1.35 : 1;
   switch (kind) {
     case 'planet':
-      return 0.8 * focused;
+      return focused;
     case 'moon':
       return (parent === focusId || id === focusId ? 0.5 : 0.3) * focused * view.presence;
     default:
-      return (id === focusId ? 0.7 : 0.17) * focused;
+      return (id === focusId ? 0.7 : 0.26) * focused;
   }
 }
 

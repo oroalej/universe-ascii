@@ -171,6 +171,7 @@ function Accuracy({ simulation, body }: { simulation: Simulation; body: BodyDefi
           scale.
         </p>
       )}
+      {body.appearance.note && <p>{body.appearance.note}</p>}
       <details>
         <summary>Sources</summary>
         <ul className="sources">

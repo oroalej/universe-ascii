@@ -11,6 +11,8 @@ const TOGGLES: readonly { id: ToggleId; label: string }[] = [
   { id: 'asteroids', label: 'Asteroids' },
   { id: 'constellations', label: 'Constellation lines' },
   { id: 'milkyWay', label: 'Milky Way' },
+  { id: 'clouds', label: 'Clouds on Earth' },
+  { id: 'strongColors', label: 'Stronger colours' },
   { id: 'largeBodies', label: 'Enlarge small bodies' },
 ];
 

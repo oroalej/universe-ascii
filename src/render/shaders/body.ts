@@ -33,15 +33,20 @@ precision highp float;
 uniform sampler2D uMap;
 uniform sampler2D uNightMap;
 uniform sampler2D uReliefMap;
+uniform sampler2D uCloudMap;
 uniform sampler2D uRingMap;
 uniform bool uHasMap;
 uniform bool uHasNightMap;
 uniform bool uHasReliefMap;
+uniform bool uHasCloudMap;
+uniform float uCloudCover;
 uniform bool uHasRingMap;
 uniform float uMapLod;
 uniform float uMapGain;
 uniform float uMapMean;
 uniform float uMapContrast;
+uniform vec3 uMapTint;
+uniform float uMapChroma;
 uniform int uPattern;
 uniform vec3 uColor;
 uniform vec3 uSunPosition;
@@ -71,11 +76,6 @@ vec3 patternColor(vec3 p) {
     float n = valueNoise(vec3(0.0, 0.0, p.z * 9.0)) + 0.25 * fractalNoise(p * vec3(3.0, 3.0, 14.0));
     return uColor * (0.65 + 0.5 * n);
   }
-  if (uPattern == 3) { // clouds, swept back from the equator like those of Venus
-    float swirl = atan(p.y, p.x) + 2.2 * abs(p.z);
-    float n = fractalNoise(vec3(cos(swirl) * 1.6, sin(swirl) * 1.6, p.z * 5.0));
-    return uColor * (0.72 + 0.5 * n);
-  }
   return uColor * (0.85 + 0.25 * fractalNoise(p * 3.0));
 }
 
@@ -104,6 +104,10 @@ void main() {
   vec3 surface;
   if (uHasMap) {
     vec3 map = textureLod(uMap, uv, uMapLod).rgb;
+    // Keep the overall colour of the body and spread the differences around it.
+    float grey = dot(map, vec3(0.3333));
+    vec3 shade = uMapTint * grey;
+    map = max(vec3(grey) + shade * min(uMapChroma, 1.0) + (map - grey - shade) * uMapChroma, 0.0);
     // Dark areas such as deep ocean keep some of their light, or the stretch would turn them black.
     vec3 stretched = map + (dot(map, vec3(0.3333)) - uMapMean) * (uMapContrast - 1.0);
     surface = max(stretched, map * 0.6) * uMapGain;
@@ -117,6 +121,15 @@ void main() {
   float sunHeight = dot(normal, toSun);
   float facing = clamp(dot(normal, toCamera), 0.0, 1.0);
   float lit = uHasReliefMap ? sunHeight + relief(p, uv) : sunHeight;
+  float glint = 0.0;
+  if (uHasCloudMap) {
+    vec2 weather = textureLod(uCloudMap, uv, uMapLod).rg;
+    float cloud = smoothstep(0.12, 0.85, weather.r) * 0.85 * uCloudCover;
+    // Sunlight mirrored by the sea, as photographed from orbit.
+    float mirror = max(dot(reflect(-toSun, normal), toCamera), 0.0);
+    glint = weather.g * (1.0 - cloud) * pow(mirror, 40.0) * 0.8;
+    surface = mix(surface, vec3(0.9, 0.93, 0.98), cloud);
+  }
   float light = smoothstep(-0.02, 0.06, sunHeight) * pow(max(lit, 0.0), 0.8);
 
   // Eclipse geometry uses true sizes even when the body is drawn enlarged.
@@ -130,6 +143,7 @@ void main() {
 
   // A trace of light keeps the night side readable against space.
   vec3 color = surface * (light * tint * 1.08 + 0.022);
+  color += vec3(1.0, 0.9, 0.7) * glint * light * tint;
   if (uHasNightMap) {
     float city = textureLod(uNightMap, uv, uMapLod).r;
     color += vec3(1.0, 0.72, 0.35) * smoothstep(0.16, 0.65, city) * (1.0 - smoothstep(-0.12, 0.08, sunHeight)) * 0.75;

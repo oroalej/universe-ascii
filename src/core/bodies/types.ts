@@ -56,12 +56,16 @@ export interface BodyAppearance {
   texture?: string;
   /** Night-side emission map (Earth's city lights). */
   nightTexture?: string;
+  /** Clouds and water: red = cloud cover, green = open water, which reflects the Sun. */
+  cloudTexture?: string;
   /** Surface slopes, for shading mountains and craters: red = east, green = north, 0.5 = flat. */
   reliefTexture?: string;
   /** Procedural surface style when there is no freely licensed map. */
-  pattern?: 'smooth' | 'cratered' | 'banded' | 'clouds';
+  pattern?: 'smooth' | 'cratered' | 'banded';
   rings?: RingSystem;
   atmosphere?: Atmosphere;
+  /** What the picture shows, where that differs from what an eye or the given date would show. */
+  note?: string;
 }
 
 export interface BodyDefinition {

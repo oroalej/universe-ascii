@@ -1,14 +1,26 @@
 import { useFrame } from '@react-three/fiber';
 import { useMemo, useRef } from 'react';
-import { AdditiveBlending, type Mesh, PlaneGeometry, ShaderMaterial, Vector3 } from 'three';
+import {
+  AdditiveBlending,
+  Matrix4,
+  type Mesh,
+  PlaneGeometry,
+  ShaderMaterial,
+  Vector3,
+} from 'three';
 import { useSimulation } from '@/app/SimulationContext.ts';
+import { ICRF_TO_ECLIPTIC } from '@/core/math/frames.ts';
+import { identity, multiply } from '@/core/math/mat3.ts';
+import { bodyToIcrf } from '@/core/orientation/index.ts';
 import { bodyVertex } from '@/render/shaders/body.ts';
 import { coronaFragment, coronaVertex, sunFragment } from '@/render/shaders/sun.ts';
 import { unitSphere } from '@/scene/BodyMesh.tsx';
+import { surfaceMap } from '@/scene/textures.ts';
 
 const quad = new PlaneGeometry(2, 2);
 /** Corona half-size in drawn solar radii. */
 const CORONA_RADII = 6;
+const turn = new Matrix4();
 
 export function SunMesh() {
   const simulation = useSimulation();
@@ -19,7 +31,13 @@ export function SunMesh() {
       new ShaderMaterial({
         vertexShader: bodyVertex,
         fragmentShader: sunFragment,
-        uniforms: { uTime: { value: 0 }, uRadii: { value: new Vector3(1, 1, 1) } },
+        uniforms: {
+          uTime: { value: 0 },
+          uRadii: { value: new Vector3(1, 1, 1) },
+          uMap: { value: null },
+          uHasMap: { value: false },
+          uMapLod: { value: 0 },
+        },
       }),
     [],
   );
@@ -45,6 +63,24 @@ export function SunMesh() {
     disc.current.scale.setScalar(r);
     corona.current.position.set(...view.local);
     discMaterial.uniforms.uRadii.value.setScalar(r);
+    const { rotation, appearance } = view.body;
+    if (rotation && !Number.isNaN(simulation.snapshot.tdb)) {
+      const m = multiply(
+        ICRF_TO_ECLIPTIC,
+        bodyToIcrf(rotation, simulation.snapshot.tdb, identity()),
+      );
+      turn.set(m[0], m[1], m[2], 0, m[3], m[4], m[5], 0, m[6], m[7], m[8], 0, 0, 0, 0, 1);
+      disc.current.quaternion.setFromRotationMatrix(turn);
+    }
+    const map = appearance.texture ? surfaceMap(appearance.texture) : null;
+    if (map) {
+      discMaterial.uniforms.uMap.value = map.texture;
+      discMaterial.uniforms.uHasMap.value = true;
+      discMaterial.uniforms.uMapLod.value = Math.max(
+        0,
+        Math.log2(map.width / (2 * Math.PI * view.pixels * simulation.views.samplesPerMark)),
+      );
+    }
     // Surface texture and corona shimmer in real time; they are decoration, not measured data.
     discMaterial.uniforms.uTime.value = clock.elapsedTime;
     coronaMaterial.uniforms.uTime.value = clock.elapsedTime;

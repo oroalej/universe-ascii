@@ -71,6 +71,7 @@ export function AsciiRenderer({ onReady, onError }: AsciiRendererProps) {
       pipeline.gridWidth,
       pipeline.gridHeight,
     );
+    pipeline.vividness = useSettings.getState().toggles.strongColors ? 1 : 0;
     pipeline.render(gl, scene, camera);
     if (!announced.current) {
       announced.current = true;

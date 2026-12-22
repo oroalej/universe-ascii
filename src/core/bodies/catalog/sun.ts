@@ -16,7 +16,11 @@ export const sun: BodyDefinition = {
   temperatureK: 5772,
   summary:
     'A middle-aged yellow dwarf star that holds about 99.86 percent of the mass of the solar system.',
-  appearance: { color: [1, 0.86, 0.55] },
+  appearance: {
+    color: [1, 0.86, 0.55],
+    texture: 'sun.webp',
+    note: 'The surface is one snapshot in false colour, not the active regions on this date.',
+  },
   sources: [
     SOURCE.gm,
     'Radius, effective temperature: IAU 2015 Resolution B3 nominal values',

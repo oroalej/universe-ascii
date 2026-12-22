@@ -57,7 +57,8 @@ export const planets: readonly BodyDefinition[] = [
     summary: 'Venus spins backwards, and one rotation takes longer than its year.',
     appearance: {
       color: [0.91, 0.82, 0.62],
-      pattern: 'clouds',
+      texture: 'venus.webp',
+      note: 'Drawn as radar sees the ground, in false colour. To the eye, Venus is covered in pale clouds.',
       atmosphere: { color: [0.96, 0.87, 0.66], height: 90 },
     },
     sources: COMMON_SOURCES,
@@ -80,6 +81,8 @@ export const planets: readonly BodyDefinition[] = [
       texture: 'earth.webp',
       reliefTexture: 'earth-relief.webp',
       nightTexture: 'earth-night.webp',
+      cloudTexture: 'earth-clouds.webp',
+      note: 'The clouds are from one satellite picture, not the weather on this date.',
       atmosphere: { color: [0.42, 0.65, 1], height: 100 },
     },
     sources: [

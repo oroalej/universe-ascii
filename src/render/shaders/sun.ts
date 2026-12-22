@@ -5,6 +5,9 @@ precision highp float;
 #include <common>
 #include <logdepthbuf_pars_fragment>
 uniform float uTime;
+uniform sampler2D uMap;
+uniform bool uHasMap;
+uniform float uMapLod;
 varying vec3 vSurface;
 varying vec3 vNormalWorld;
 varying vec3 vRelative;
@@ -21,7 +24,14 @@ void main() {
   float limb = 1.0 - 0.6 * (1.0 - facing);
   float glow = heat * limb;
   vec3 color = mix(vec3(0.95, 0.32, 0.05), vec3(1.0, 0.86, 0.5), smoothstep(0.35, 0.95, glow));
-  gl_FragColor = vec4(color * (0.12 + 0.75 * glow), 1.0);
+  color *= 0.12 + 0.75 * glow;
+  if (uHasMap) {
+    vec2 uv = vec2(atan(p.y, p.x) / 6.28318530718 + 0.5, 0.5 + asin(clamp(p.z, -1.0, 1.0)) / 3.14159265359);
+    // The poles of the map are smeared, so the drawn texture takes over there.
+    vec3 map = textureLod(uMap, uv, uMapLod).rgb;
+    color = mix(map * (0.35 + 0.75 * dot(map, vec3(0.3333))) * (0.85 + 0.6 * fine) * (0.45 + 0.55 * limb), color, smoothstep(0.75, 0.92, abs(p.z)));
+  }
+  gl_FragColor = vec4(color, 1.0);
   #include <logdepthbuf_fragment>
 }
 `;

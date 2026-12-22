@@ -5,6 +5,7 @@ import { FIELD_OF_VIEW } from '@/app/Simulation.ts';
 import { useSimulation } from '@/app/SimulationContext.ts';
 import { DEG } from '@/core/constants.ts';
 import { cellSize } from '@/render/ascii/glyphAtlas.ts';
+import { SUB_Y, sceneScale } from '@/render/ascii/shapeTable.ts';
 import { FRAME } from '@/scene/priorities.ts';
 import { useSettings } from '@/state/settings.ts';
 
@@ -33,7 +34,9 @@ export function SimulationDriver() {
     camera.lookAt(target.set(-x, -y, -z));
     camera.updateMatrixWorld();
 
-    const markHeight = cellSize(fontPx, pixelRatio).height / pixelRatio / MARKS_PER_CHARACTER;
+    const cell = cellSize(fontPx, pixelRatio);
+    simulation.views.samplesPerMark = (SUB_Y * sceneScale(cell.width)) / MARKS_PER_CHARACTER;
+    const markHeight = cell.height / pixelRatio / MARKS_PER_CHARACTER;
     const markAngle = (2 * Math.tan((FIELD_OF_VIEW * DEG) / 2) * markHeight) / size.height;
     simulation.views.updateCamera(simulation.rig.position, markAngle, toggles.largeBodies ? 3 : 1);
   }, FRAME.simulate);

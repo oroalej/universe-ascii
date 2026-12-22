@@ -20,11 +20,19 @@ import {
   WebGLRenderTarget,
 } from 'three';
 import type { GlyphAtlas } from '@/render/ascii/glyphAtlas.ts';
-import { CHAR_COUNT, FIRST_CHAR, SHAPE_TEXELS, SUB_X, SUB_Y } from '@/render/ascii/shapeTable.ts';
+import {
+  CHAR_COUNT,
+  FIRST_CHAR,
+  SHAPE_TEXELS,
+  SUB_X,
+  SUB_Y,
+  sceneScale,
+} from '@/render/ascii/shapeTable.ts';
 import { cellFragment, fullscreenVertex, glyphFragment } from '@/render/shaders/ascii.ts';
 
 /**
- * Scene -> small colour buffer (3x5 samples per character) -> one texel per character -> glyphs.
+ * Scene -> small colour buffer (3x5 samples per character, or 6x10 pixels for large characters)
+ * -> one texel per character -> glyphs, coloured pixel by pixel from the scene.
  * The 3D scene is rendered at under a thousand pixels across on most screens, and the character
  * search runs once per cell, not once per pixel.
  */
@@ -32,6 +40,7 @@ export class AsciiPipeline {
   columns = 0;
   rows = 0;
   private atlas: GlyphAtlas | null = null;
+  private scale = 1;
   private readonly sceneTarget: WebGLRenderTarget;
   private readonly cellTarget: WebGLRenderTarget;
   private readonly cellMaterial: ShaderMaterial;
@@ -58,7 +67,11 @@ export class AsciiPipeline {
     this.cellMaterial = new ShaderMaterial({
       ...shared,
       fragmentShader: cellFragment,
-      uniforms: { uScene: { value: this.sceneTarget.texture }, uShapes: { value: null } },
+      uniforms: {
+        uScene: { value: this.sceneTarget.texture },
+        uShapes: { value: null },
+        uScale: { value: 1 },
+      },
     });
     this.glyphMaterial = new ShaderMaterial({
       ...shared,
@@ -70,6 +83,8 @@ export class AsciiPipeline {
         uCellSize: { value: new Vector2(1, 1) },
         uGrid: { value: new Vector2(1, 1) },
         uCanvasHeight: { value: 1 },
+        uSceneLod: { value: 0 },
+        uVividness: { value: 1 },
       },
     });
     this.quad = new Mesh(new PlaneGeometry(2, 2), this.cellMaterial);
@@ -102,12 +117,21 @@ export class AsciiPipeline {
     const columns = Math.max(1, Math.ceil(width / this.atlas.cellWidth));
     const rows = Math.max(1, Math.ceil(height / this.atlas.cellHeight));
     this.glyphMaterial.uniforms.uCanvasHeight.value = height;
-    if (columns === this.columns && rows === this.rows) return;
+    const scale = sceneScale(this.atlas.cellWidth);
+    if (columns === this.columns && rows === this.rows && scale === this.scale) return;
+    this.scale = scale;
     this.columns = columns;
     this.rows = rows;
-    this.sceneTarget.setSize(columns * SUB_X, rows * SUB_Y);
+    this.sceneTarget.setSize(columns * SUB_X * scale, rows * SUB_Y * scale);
     this.cellTarget.setSize(columns, rows);
+    this.cellMaterial.uniforms.uScale.value = scale;
+    this.glyphMaterial.uniforms.uSceneLod.value = Math.log2(scale);
     this.glyphMaterial.uniforms.uGrid.value.set(columns, rows);
+  }
+
+  /** 1 strengthens weak colours, 0 leaves them as they are. */
+  set vividness(value: number) {
+    this.glyphMaterial.uniforms.uVividness.value = value;
   }
 
   get ready(): boolean {

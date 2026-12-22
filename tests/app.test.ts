@@ -6,7 +6,14 @@ import { SPEEDS, speedIndex } from '@/app/speeds.ts';
 import { TrailBuffer } from '@/app/TrailBuffer.ts';
 import { bodies, bodyById } from '@/core/bodies/index.ts';
 import { formatUtc } from '@/core/time/index.ts';
-import { CHAR_COUNT, packShapes, SAMPLES, SHAPE_TEXELS } from '@/render/ascii/shapeTable.ts';
+import {
+  CHAR_COUNT,
+  packShapes,
+  SAMPLES,
+  SHAPE_TEXELS,
+  SUB_X,
+  sceneScale,
+} from '@/render/ascii/shapeTable.ts';
 import { parseUtc } from '@/ui/parseUtc.ts';
 
 describe('character shapes', () => {
@@ -124,12 +131,20 @@ describe('links and dates', () => {
   });
 });
 
+describe('scene resolution', () => {
+  it('renders finer only when a character has a pixel for every extra sample', () => {
+    expect(sceneScale(SUB_X * 2 - 1)).toBe(1);
+    expect(sceneScale(SUB_X * 2)).toBe(2);
+  });
+});
+
 describe('shipped data', () => {
   it('includes every map the catalogue refers to', () => {
     const files = bodies.flatMap(({ appearance }) => [
       appearance.texture,
       appearance.nightTexture,
       appearance.reliefTexture,
+      appearance.cloudTexture,
       appearance.rings?.texture,
     ]);
     for (const file of files.filter((name) => name !== undefined)) {

@@ -68,13 +68,14 @@ describe.each(bodies.map((b) => [b.id, b] as const))('%s', (_id, body) => {
     expect(mean).toBeGreaterThanOrEqual(polar);
     expect(mean).toBeLessThanOrEqual(equatorial);
 
-    const { color, texture, pattern, rings } = body.appearance;
+    const { color, texture, pattern, rings, note } = body.appearance;
     for (const channel of color) {
       expect(channel).toBeGreaterThanOrEqual(0);
       expect(channel).toBeLessThanOrEqual(1);
     }
     if (texture) expect(texture).toMatch(/^[a-z-]+\.webp$/);
     else if (body.kind !== 'star') expect(pattern).toBeDefined();
+    if (note) expect(note).toMatch(/^[A-Z].*\.$/);
     if (rings) expect(rings.outerRadius).toBeGreaterThan(rings.innerRadius);
   });
 });

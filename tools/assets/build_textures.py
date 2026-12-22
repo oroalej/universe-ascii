@@ -21,12 +21,13 @@ STELLARIUM = ("deimos uranus io europa ganymede callisto titan miranda ariel umb
 
 # Name: (file, colour saturation). Solar System Scope's colours are stronger than photographs.
 SOLAR_SYSTEM_SCOPE = {
-    "mercury": ("mercurymap.jpg", 0.5),
-    "mars": ("marsmap2k.jpg", 0.72),
+    "mercury": ("mercurymap.jpg", 0.75),
+    "mars": ("marsmap2k.jpg", 0.85),
     "jupiter": ("jupitermap.jpg", 1.0),
     "saturn": ("saturnmap.jpg", 1.0),
-    "neptune": ("neptunemap.jpg", 0.6),
-    "moon": ("moonmap2k.jpg", 0.6),
+    "neptune": ("neptunemap.jpg", 0.5),
+    "moon": ("moonmap2k.jpg", 1.0),
+    "sun": ("sunmap.jpg", 1.0),
 }
 RELIEF = {
     "mercury": "mercurynormal.jpg",
@@ -36,8 +37,8 @@ RELIEF = {
 }
 
 # Triton's published map has strongly enhanced colours.
-WAKUSEI = {"phobos": 1.0, "mimas": 1.0, "enceladus": 0.6, "tethys": 0.7, "dione": 0.7, "rhea": 0.7,
-           "iapetus": 0.8, "vesta": 1.0, "triton": 0.4}
+WAKUSEI = {"phobos": 1.0, "mimas": 1.0, "enceladus": 1.0, "tethys": 1.0, "dione": 1.0, "rhea": 1.0,
+           "iapetus": 1.0, "vesta": 1.0, "triton": 0.7}
 
 
 def save(image, name, width=None, saturation=1.0, quality=82):
@@ -60,6 +61,14 @@ def main():
         east, north, up = Image.open(scope / file).convert("RGB").split()
         # A constant third channel compresses to nothing; the shader does not need it.
         save(Image.merge("RGB", (east, north, up.point(lambda _: 128))), f"{name}-relief", quality=80)
+
+    # This map has south at the top: Maxwell Montes, at 65 N 3 E, is near the bottom.
+    venus = Image.open(scope / "venusmap.jpg").convert("RGB").transpose(Image.Transpose.ROTATE_180)
+    save(venus, "venus")
+    # Red = cloud cover, green = open water, which reflects the Sun.
+    clouds = Image.open(scope / "earthcloudmapspec.jpg").convert("L")
+    water = Image.open(scope / "earthspec2k.jpg").convert("L").resize(clouds.size)
+    save(Image.merge("RGB", (clouds, water, Image.new("L", clouds.size))), "earth-clouds", quality=78)
 
     save(Image.open(globe / "earth-blue-marble.jpg").convert("RGB"), "earth", 2048)
     save(Image.open(globe / "earth-night.jpg").convert("L"), "earth-night", 2048)

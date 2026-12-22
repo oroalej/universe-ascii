@@ -53,6 +53,8 @@ const MOON_FADE_START = 5;
 const MOON_FADE_END = 12;
 
 export class BodyViews {
+  /** Rendered pixels per mark, which sets how fine a surface map has to be. */
+  samplesPerMark = 1;
   readonly list: readonly BodyView[];
   private readonly byId: ReadonlyMap<string, BodyView>;
 

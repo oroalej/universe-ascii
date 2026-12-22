@@ -2,7 +2,14 @@ import { create } from 'zustand';
 import type { MotionFrameId } from '@/core/physics/solarMotion.ts';
 
 export type ToggleId =
-  'orbits' | 'labels' | 'asteroids' | 'milkyWay' | 'constellations' | 'largeBodies';
+  | 'orbits'
+  | 'labels'
+  | 'asteroids'
+  | 'milkyWay'
+  | 'constellations'
+  | 'largeBodies'
+  | 'clouds'
+  | 'strongColors';
 
 export interface Settings {
   toggles: Record<ToggleId, boolean>;
@@ -31,6 +38,8 @@ export const useSettings = create<Settings>()((set) => ({
     milkyWay: true,
     constellations: false,
     largeBodies: false,
+    clouds: true,
+    strongColors: true,
   },
   motion: null,
   fontPx: defaultFontPx(),

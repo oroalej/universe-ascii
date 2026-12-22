@@ -17,7 +17,7 @@ export function starColor(bv: number): [number, number, number] {
   const clamp = (v: number) => Math.min(1, Math.max(0, v / 255));
   const rgb: [number, number, number] = [clamp(red), clamp(green), clamp(blue)];
   const mean = (rgb[0] + rgb[1] + rgb[2]) / 3;
-  return rgb.map((v) => Math.min(1, Math.max(0, mean + (v - mean) * 1.35))) as [
+  return rgb.map((v) => Math.min(1, Math.max(0, mean + (v - mean) * 1.5))) as [
     number,
     number,
     number,

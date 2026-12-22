@@ -1,7 +1,7 @@
 import { useFrame } from '@react-three/fiber';
 import { useMemo, useRef } from 'react';
 import { type Mesh, ShaderMaterial, SphereGeometry, Vector2, Vector3, Vector4 } from 'three';
-import { type BodyView, MARKS_PER_CHARACTER } from '@/app/BodyViews.ts';
+import type { BodyView } from '@/app/BodyViews.ts';
 import type { Simulation } from '@/app/Simulation.ts';
 import { useSimulation } from '@/app/SimulationContext.ts';
 import { childrenOf } from '@/core/bodies/index.ts';
@@ -10,10 +10,10 @@ import { ICRF_TO_ECLIPTIC } from '@/core/math/frames.ts';
 import { applyTranspose, identity, multiply, type Mat3 } from '@/core/math/mat3.ts';
 import { distance, sub, type Vec3 } from '@/core/math/vec3.ts';
 import { bodyToIcrf } from '@/core/orientation/index.ts';
-import { SUB_Y } from '@/render/ascii/shapeTable.ts';
 import { MAX_OCCLUDERS, bodyFragment, bodyVertex } from '@/render/shaders/body.ts';
 import { RingMesh } from '@/scene/RingMesh.tsx';
 import { surfaceMap } from '@/scene/textures.ts';
+import { useSettings } from '@/state/settings.ts';
 
 const sphere = new SphereGeometry(1, 96, 64);
 /** Three.js builds spheres around y; the body-fixed frame has its pole on z. */
@@ -24,12 +24,12 @@ const PATTERNS: Record<NonNullable<BodyAppearance['pattern']>, number> = {
   smooth: 0,
   cratered: 1,
   banded: 2,
-  clouds: 3,
 };
 
 /** Below this size on screen a body is a dot, and eclipses and maps cannot be seen. */
 const DETAIL_PIXELS = 3;
-const SAMPLES_PER_MARK = SUB_Y / MARKS_PER_CHARACTER;
+/** The published maps are more colourful than what an eye would see. */
+const NATURAL_CHROMA = 0.65;
 
 function createMaterial(view: BodyView): ShaderMaterial {
   const { appearance } = view.body;
@@ -40,15 +40,20 @@ function createMaterial(view: BodyView): ShaderMaterial {
       uMap: { value: null },
       uNightMap: { value: null },
       uReliefMap: { value: null },
+      uCloudMap: { value: null },
       uRingMap: { value: null },
       uHasMap: { value: false },
       uHasNightMap: { value: false },
       uHasReliefMap: { value: false },
+      uHasCloudMap: { value: false },
+      uCloudCover: { value: 1 },
       uHasRingMap: { value: false },
       uMapLod: { value: 0 },
       uMapGain: { value: 1 },
       uMapMean: { value: 0.5 },
       uMapContrast: { value: 1 },
+      uMapTint: { value: new Vector3() },
+      uMapChroma: { value: 1 },
       uPattern: { value: PATTERNS[appearance.pattern ?? 'smooth'] },
       uColor: { value: new Vector3(...appearance.color) },
       uSunPosition: { value: new Vector3(1, 0, 0) },
@@ -161,6 +166,7 @@ export function BodyMesh({ id }: { id: string }) {
       return;
     }
 
+    const { toggles } = useSettings.getState();
     updateOccluders(simulation, view, sun.position, uniforms.uOccluders.value);
     const map = appearance.texture ? surfaceMap(appearance.texture) : null;
     if (map) {
@@ -169,9 +175,11 @@ export function BodyMesh({ id }: { id: string }) {
       uniforms.uMapGain.value = map.gain;
       uniforms.uMapMean.value = map.mean;
       uniforms.uMapContrast.value = map.contrast;
+      uniforms.uMapTint.value.set(...map.tint);
+      uniforms.uMapChroma.value = toggles.strongColors ? map.chroma : NATURAL_CHROMA;
       uniforms.uMapLod.value = Math.max(
         0,
-        Math.log2(map.width / (2 * Math.PI * view.pixels * SAMPLES_PER_MARK)),
+        Math.log2(map.width / (2 * Math.PI * view.pixels * simulation.views.samplesPerMark)),
       );
     }
     const night = appearance.nightTexture ? surfaceMap(appearance.nightTexture) : null;
@@ -183,6 +191,12 @@ export function BodyMesh({ id }: { id: string }) {
     if (relief) {
       uniforms.uReliefMap.value = relief.texture;
       uniforms.uHasReliefMap.value = true;
+    }
+    const clouds = appearance.cloudTexture ? surfaceMap(appearance.cloudTexture) : null;
+    if (clouds) {
+      uniforms.uCloudMap.value = clouds.texture;
+      uniforms.uHasCloudMap.value = true;
+      uniforms.uCloudCover.value = toggles.clouds ? 1 : 0;
     }
     const ringMap = rings?.texture ? surfaceMap(rings.texture) : null;
     if (ringMap && rings) {
