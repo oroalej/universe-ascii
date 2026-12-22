@@ -18,6 +18,7 @@ import { distance, dot, length, scale, sub, type Vec3 } from '@/core/math/vec3.t
 import { habitableZone } from '@/core/stars/light.ts';
 import { LIGHT_YEAR_KM } from '@/core/stars/position.ts';
 import { cellSize } from '@/render/ascii/glyphAtlas.ts';
+import { cometMarks, locateCometMarks } from '@/scene/cometMarks.ts';
 import { locateFlare } from '@/scene/flareMark.ts';
 import { galaxyMarks, sunPlaceAt } from '@/scene/galaxyMarks.ts';
 import { locateEclipse } from '@/scene/eclipseMark.ts';
@@ -195,8 +196,9 @@ export function LabelProjector() {
       simulation,
       toggles.skyLights && toggles.labels && motion === null && !spiral && !outside,
     );
-    const marks = [...windMarks, ...streamMarks];
+    const marks = [...cometMarks, ...windMarks, ...streamMarks];
     const markPlaces = [
+      ...locateCometMarks(simulation, toggles.labels && motion === null && !outside),
       ...locateWindMarks(simulation, winds).map((position) => (position ? [position] : [])),
       ...locateStreamMarks(simulation, streams),
     ];

@@ -1,6 +1,7 @@
 import { Canvas } from '@react-three/fiber';
 import { FIELD_OF_VIEW } from '@/app/Simulation.ts';
 import { bodies } from '@/core/bodies/index.ts';
+import { cometActivity, type CometId } from '@/core/physics/cometTails.ts';
 import { AsciiRenderer } from '@/scene/AsciiRenderer.tsx';
 import { AsteroidCloud } from '@/scene/AsteroidCloud.tsx';
 import { Auroras } from '@/scene/Auroras.tsx';
@@ -42,7 +43,7 @@ const wayward = spacecraft.filter(
   ({ spacecraft: details }) => details?.realm === 'outbound' || details?.lagrangePoint,
 );
 const elliptic = orbiting.filter((body) => !wayward.includes(body));
-const comets = bodies.filter((body) => body.kind === 'comet');
+const comets = Object.keys(cometActivity) as CometId[];
 
 interface UniverseProps {
   onReady: () => void;
@@ -74,7 +75,7 @@ export function Universe({ onReady, onError }: UniverseProps) {
         {wayward.map(({ id }) => (
           <ProbeLine key={id} id={id} />
         ))}
-        {comets.map(({ id }) => (
+        {comets.map((id) => (
           <CometTail key={id} id={id} />
         ))}
         <EclipseShadow />
