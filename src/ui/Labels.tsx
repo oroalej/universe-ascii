@@ -1,7 +1,8 @@
 import { memo } from 'react';
-import { focusBody } from '@/app/actions.ts';
+import { focusBody, visitLanding } from '@/app/actions.ts';
 import { useSimulation } from '@/app/SimulationContext.ts';
 import { bodies } from '@/core/bodies/index.ts';
+import { landingSites } from '@/core/landings/index.ts';
 import { galaxyMarks } from '@/scene/galaxyMarks.ts';
 import { APEX_LABEL } from '@/scene/LabelProjector.tsx';
 import { streamMarks } from '@/scene/streamMarks.ts';
@@ -28,6 +29,19 @@ export const Labels = memo(function Labels() {
           onClick={() => focusBody(simulation, body.id)}
         >
           {body.name}
+        </button>
+      ))}
+      {landingSites.map((site) => (
+        <button
+          key={site.id}
+          ref={register(site.id)}
+          type="button"
+          hidden
+          tabIndex={-1}
+          className={`label label-${site.crewed ? 'crewed' : 'landing'}`}
+          onClick={() => visitLanding(simulation, site, 'now')}
+        >
+          {site.name}
         </button>
       ))}
       <span ref={register(APEX_LABEL)} hidden className="label label-apex">

@@ -1,0 +1,103 @@
+import { sunAltitude } from '@/app/landings.ts';
+import type { Simulation } from '@/app/Simulation.ts';
+import { bodyById } from '@/core/bodies/index.ts';
+import { hasTimeOfDay, type LandingSite, touchdownTdb } from '@/core/landings/index.ts';
+import { type Fact, Facts } from '@/ui/Facts.tsx';
+import * as format from '@/ui/format.ts';
+import { Panel } from '@/ui/Panel.tsx';
+import { coordinate, day } from '@/ui/satelliteFacts.tsx';
+
+export const landingDay = ({ landed }: LandingSite): string => day(Date.parse(landed));
+
+function touchdownFacts(site: LandingSite): Fact[] {
+  const time = hasTimeOfDay(site)
+    ? `, ${site.landed.slice(11, 16)} UTC${site.timeNote ? ` ${site.timeNote}` : ''}`
+    : '';
+  // As many digits as the place was published with, up to about 3 m on the Moon.
+  const digits = Math.min(4, Math.max(...[site.lat, site.lon].map(decimals)));
+  return [
+    ['Date', `${landingDay(site)}${time}`],
+    ['Region', site.place],
+    ['Latitude', coordinate(site.lat, 'N', 'S', digits)],
+    ['Longitude', coordinate(site.lon, 'E', 'W', digits)],
+    ['Sent by', site.from],
+  ];
+}
+
+const decimals = (value: number): number => String(value).split('.')[1]?.length ?? 0;
+
+function shortDistance(km: number): string {
+  if (km < 0.01) return `${(km * 1000).toFixed(1)} m`;
+  return km < 1 ? `${Math.round(km * 1000)} m` : `${format.number(km)} km`;
+}
+
+const errorSize = (km: number): string => (km < 1 ? shortDistance(km) : `${format.rough(km)} km`);
+
+function missionFacts({ travelled, samplesKg, crewed }: LandingSite): Fact[] {
+  return [
+    travelled !== undefined && [
+      crewed ? 'Way covered' : 'Driven',
+      `${shortDistance(travelled[0])}${travelled[1] ? ` by ${travelled[1]}` : ''}`,
+    ],
+    samplesKg !== undefined && [
+      'Brought back',
+      samplesKg < 1 ? `${Math.round(samplesKg * 1000)} g` : `${format.number(samplesKg)} kg`,
+    ],
+  ];
+}
+
+function sunText(altitude: number): string {
+  const degrees = `${Math.abs(altitude).toFixed(1)}°`;
+  return altitude < 0 ? `${degrees} below the horizon` : `${degrees} high`;
+}
+
+export function LandingInspector({
+  simulation,
+  site,
+  onClose,
+}: {
+  simulation: Simulation;
+  site: LandingSite;
+  onClose: () => void;
+}) {
+  const body = bodyById(site.body);
+  const altitude = sunAltitude(simulation, site);
+  const elapsed = simulation.snapshot.tdb - touchdownTdb(site);
+  return (
+    <Panel title={site.name} side="right" onClose={onClose}>
+      <p className="muted">
+        Landing on {site.body === 'moon' ? 'the Moon' : body?.name}
+        {site.also && ` (${site.also})`}
+      </p>
+      <p>{site.summary}</p>
+      <Facts title="Touchdown" facts={touchdownFacts(site)} />
+      <Facts
+        title="At this moment"
+        facts={[
+          altitude !== null && ['Sun', sunText(altitude)],
+          elapsed >= 1 && ['On the ground for', format.duration(elapsed)],
+        ]}
+      />
+      <Facts title="Mission" facts={missionFacts(site)} />
+      <section>
+        <h3>Accuracy</h3>
+        {elapsed < 0 && <p className="warning">On this date it had not landed yet.</p>}
+        <p>
+          {site.errorKm === null
+            ? 'The source gives no error for the place.'
+            : `The place is known to about ${errorSize(site.errorKm)}.`}{' '}
+          The mark is far larger than what stands there.
+        </p>
+        {site.note && <p>{site.note}</p>}
+        <details>
+          <summary>Sources</summary>
+          <ul className="sources">
+            {site.sources.map((text) => (
+              <li key={text}>{text}</li>
+            ))}
+          </ul>
+        </details>
+      </section>
+    </Panel>
+  );
+}

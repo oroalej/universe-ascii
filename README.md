@@ -11,6 +11,7 @@ browser. There is no backend: the build is a folder of static files.
 - Any moment from 1800 to 2200, from real time up to years per second, forwards or backwards
 - Real eclipses, ring shadows, lunar phases, day and night, axial tilt and comet tails
 - City lights on Earth's night side
+- 54 landing sites on the Moon, Mars, Venus, Titan, Eros and comet 67P, from Luna 9 to Blue Ghost
 - Magnetic fields of the Sun and all eight planets, from the models that spacecraft measured
 - Auroras around both magnetic poles, as strong as they were measured on the date, back to 1957
 - 13 meteor showers: the streams of comet dust, the meteors over the Earth, and the date of each next peak
@@ -67,6 +68,21 @@ tools        Offline scripts that build public/data.
 To add a body, add an entry to `src/core/bodies/catalog` and a source for its position: a row in
 `tools/ephemeris/small_bodies.json`, or a satellite model in `src/core/ephemeris/satellites`. For spacecraft
 see [tools/spacecraft](tools/spacecraft/README.md).
+
+### Landing sites
+
+Pick the Moon, Mars or Venus in the Go to panel and open the list below its name, or type a name such as "Apollo" or
+"Curiosity". The clock goes to the moment of touchdown and the camera stays above the place while the ground turns, so you
+see the light the lander had. A click on a name on the ground goes there without changing the date. Marks appear on the
+date of the landing. `S` hides them together with the spacecraft.
+
+- **Included:** everything that came down in one piece on a body in the app, up to December 2026 (`src/core/landings`). Yellow
+  marks are the six Apollo crews. Crashes are left out, and so are Hayabusa, Hayabusa2 and OSIRIS-REx, whose asteroids are not in the app.
+- **Measured in pictures from orbit:** most sites, on the Moon usually to within 15 m and on Mars to about 300 m.
+- **Rough:** Venus, to 100 or 150 km. Luna 9, Luna 13 and Mars 3 have not been found for certain; the Info panel says so.
+- **Checked:** the places on the turning bodies against JPL Horizons, the height of the Sun at touchdown against the values
+  NASA wrote down for Apollo, and the time of day on Mars against NASA's Mars24.
+- Eros and 67P have simpler shapes here than in reality, so only the direction of the place is right.
 
 ### Paths through space
 

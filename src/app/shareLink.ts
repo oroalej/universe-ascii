@@ -1,4 +1,5 @@
 import { bodyById } from '@/core/bodies/index.ts';
+import { landingById } from '@/core/landings/index.ts';
 import { motionFrames, type MotionFrameId } from '@/core/physics/solarMotion.ts';
 import { formatUtc, utcMsToTdb } from '@/core/time/index.ts';
 
@@ -6,6 +7,8 @@ import { formatUtc, utcMsToTdb } from '@/core/time/index.ts';
 export interface SharedView {
   tdb: number | null;
   focus: string | null;
+  /** A landing site on the body in focus. Yaw and pitch are then on the axes of that body. */
+  site: string | null;
   distance: number | null;
   yaw: number | null;
   pitch: number | null;
@@ -24,11 +27,13 @@ function finite(value: string | null): number | null {
 export function parseView(hash: string): SharedView {
   const params = new URLSearchParams(hash.replace(/^#/, ''));
   const time = Date.parse(params.get('t') ?? '');
-  const focus = params.get('focus');
+  const site = landingById(params.get('site') ?? '');
+  const focus = site?.body ?? params.get('focus');
   const distance = finite(params.get('d'));
   return {
     tdb: Number.isNaN(time) ? null : utcMsToTdb(time),
     focus: focus && bodyById(focus) ? focus : null,
+    site: site?.id ?? null,
     distance: distance !== null && distance > 0 ? distance : null,
     yaw: finite(params.get('yaw')),
     pitch: finite(params.get('pitch')),
@@ -41,6 +46,7 @@ export function parseView(hash: string): SharedView {
 export function formatView(view: {
   tdb: number;
   focus: string;
+  site: string | null;
   distance: number;
   yaw: number;
   pitch: number;
@@ -50,7 +56,7 @@ export function formatView(view: {
 }): string {
   const params = new URLSearchParams({
     t: `${formatUtc(view.tdb).replace(' ', 'T')}Z`,
-    ...(view.galaxy ? { view: 'galaxy' } : { focus: view.focus }),
+    ...(view.galaxy ? { view: 'galaxy' } : view.site ? { site: view.site } : { focus: view.focus }),
     d: view.distance.toPrecision(5),
     yaw: view.yaw.toFixed(3),
     pitch: view.pitch.toFixed(3),

@@ -10,6 +10,7 @@ import { SPEEDS, speedIndex } from '@/app/speeds.ts';
 import { solarWindAxes } from '@/app/winds.ts';
 import { bodyById, isSatellite } from '@/core/bodies/index.ts';
 import { AU_KM } from '@/core/constants.ts';
+import { landingById, type LandingSite, touchdownTdb } from '@/core/landings/index.ts';
 import { GRAVITATIONAL_RADIUS_KM } from '@/core/galaxy/sagittariusA.ts';
 import { direction, ICRF_TO_ECLIPTIC } from '@/core/math/frames.ts';
 import { apply, identity, type Mat3 } from '@/core/math/mat3.ts';
@@ -26,6 +27,7 @@ const CLOSE_UP_RATE = 1800;
 /** Slow enough for satellites to glide over the Earth, and for the Earth to pass below one. */
 const EARTH_RATE = 600;
 const SATELLITE_RATE = 60;
+const TOUCHDOWN_RATE = 60;
 const OVERVIEW_DISTANCE = {
   inner: OVERVIEW.distance,
   outer: 88 * AU_KM,
@@ -88,6 +90,31 @@ export function focusBody(simulation: Simulation, id: string): void {
   const settings = useSettings.getState();
   settings.setMotion(null);
   settings.setFocus(id);
+  simulation.notify();
+}
+
+/**
+ * Above a landing site, turning with the ground. From the list that is at the moment of touchdown;
+ * a click on a name on the ground stays on the date it was made.
+ */
+export function visitLanding(
+  simulation: Simulation,
+  site: LandingSite,
+  when: 'touchdown' | 'now' = 'touchdown',
+): void {
+  const { clock } = simulation;
+  const settings = useSettings.getState();
+  if (when === 'touchdown') {
+    clock.set(touchdownTdb(site));
+    clock.playing = true;
+    clock.setRate(TOUCHDOWN_RATE);
+  } else if (Math.abs(clock.rate) > CLOSE_UP_RATE) {
+    clock.setRate(Math.sign(clock.rate) * CLOSE_UP_RATE);
+  }
+  settings.setToggle('satellites', true);
+  settings.setMotion(null);
+  simulation.flyToSite(site);
+  settings.setFocus(site.body, site.id);
   simulation.notify();
 }
 
@@ -279,8 +306,10 @@ export function applyView(simulation: Simulation, view: SharedView): void {
     if (view.distance !== null) pose.distance = view.distance;
     if (view.yaw !== null) pose.yaw = view.yaw;
     if (view.pitch !== null) pose.pitch = view.pitch;
-    simulation.flyTo(view.focus, pose, true);
-    settings.setFocus(view.focus);
+    const site = view.site ? landingById(view.site) : undefined;
+    if (site) simulation.flyToSite(site, pose, true);
+    else simulation.flyTo(view.focus, pose, true);
+    settings.setFocus(view.focus, site?.id);
     simulation.clock.setRate(1);
   } else {
     simulation.flyTo(

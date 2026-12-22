@@ -1,0 +1,98 @@
+{
+  "description": "Vectors from a landing site to the centre of its body: ICRF axes, km, JD TDB. The site is given to Horizons as east longitude and distances from the axis and from the equator, so that no convention for latitude comes in.",
+  "source": "JPL Horizons API (ssd.jpl.nasa.gov/api/horizons.api), EPHEM_TYPE=V, REF_PLANE=FRAME, COORD_TYPE=C, CENTER=coord@body",
+  "retrieved": "2026-12-22",
+  "sites": [
+    {
+      "body": "moon",
+      "site": "apollo-11",
+      "lon": 23.47314,
+      "fromAxis": 1737.2797,
+      "fromEquator": 20.4425,
+      "jdTdb": 2440423.3458,
+      "toCentre": [
+        -1352.11705513989,
+        -1005.466789019195,
+        -423.5264539761383
+      ]
+    },
+    {
+      "body": "moon",
+      "site": "change-6",
+      "lon": -153.9852,
+      "fromAxis": 1298.449,
+      "fromEquator": -1154.3782,
+      "jdTdb": 2460463.4342,
+      "toCentre": [
+        -1045.748985969432,
+        -1151.184124397749,
+        774.4307614724073
+      ]
+    },
+    {
+      "body": "mars",
+      "site": "viking-2",
+      "lon": 134.29,
+      "fromAxis": 2280.9238,
+      "fromEquator": 2501.4352,
+      "jdTdb": 2443025.4427,
+      "toCentre": [
+        -3111.401454021066,
+        993.2705407384449,
+        -890.1606967408957
+      ]
+    },
+    {
+      "body": "mars",
+      "site": "perseverance",
+      "lon": 77.4508,
+      "fromAxis": 3219.8125,
+      "fromEquator": 1073.8797,
+      "jdTdb": 2459264.3637,
+      "toCentre": [
+        -2623.861439034182,
+        1866.618424363679,
+        1073.078259869183
+      ]
+    },
+    {
+      "body": "venus",
+      "site": "venera-13",
+      "lon": -56.31,
+      "fromAxis": 5999.3344,
+      "fromEquator": -795.1541,
+      "jdTdb": 2445029.6648,
+      "toCentre": [
+        -4708.745174495997,
+        -3750.74391946449,
+        -619.6145721583532
+      ]
+    },
+    {
+      "body": "titan",
+      "site": "huygens",
+      "lon": 167.665,
+      "fromAxis": 2531.0455,
+      "fromEquator": -472.4379,
+      "jdTdb": 2453385.0299,
+      "toCentre": [
+        207.4563144202354,
+        2552.129717334919,
+        270.1567617695712
+      ]
+    },
+    {
+      "body": "eros",
+      "site": null,
+      "lon": 80.42,
+      "fromAxis": 5,
+      "fromEquator": -3.6,
+      "jdTdb": 2451953.323,
+      "toCentre": [
+        1.842000395984148,
+        4.930457920071315,
+        3.202751822979778
+      ]
+    }
+  ]
+}
