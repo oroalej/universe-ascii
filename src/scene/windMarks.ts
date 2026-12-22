@@ -14,15 +14,15 @@ import { add, scale, type Vec3 } from '@/core/math/vec3.ts';
 import {
   BOW_WAVE_NOSE_AU,
   bowWaveAt,
-  heliopauseAt,
+  edgeAt,
   HELIOSPHERE_AXES,
-  terminationShockAt,
 } from '@/core/physics/heliosphere.ts';
 import {
   BOW_SHOCK_NOSE,
   bowShockAt,
   MAGNETOPAUSE_NOSE,
   magnetopauseAt,
+  shieldAt,
 } from '@/core/physics/magnetosphere.ts';
 
 interface WindMark {
@@ -31,7 +31,7 @@ interface WindMark {
   /** What has to be shown for it: a part of the solar wind, or the shield of a planet. */
   part: 'inner' | 'outer' | 'heliosphere' | ShieldedPlanet;
   /** Position on the axes of the wind, given the way off its axis that is up on the screen. */
-  at: (up: readonly [y: number, z: number]) => Vec3;
+  at: (up: readonly [y: number, z: number], tdb: number) => Vec3;
 }
 
 /** A place by its distance along the axis of the wind and off it. */
@@ -41,28 +41,33 @@ const place =
 
 /** A place on an edge, by its angle from the front in degrees; positive is up on the screen. */
 const onEdge =
-  (edge: SkyFunction, angle: number): WindMark['at'] =>
-  ([y, z]) => {
+  (edgeOf: (tdb: number) => SkyFunction, angle: number): WindMark['at'] =>
+  ([y, z], tdb) => {
     const off = Math.sin(angle * DEG);
     const toward: Vec3 = [Math.cos(angle * DEG), off * y, off * z];
-    return scale(toward, toward, edge(toward));
+    return scale(toward, toward, edgeOf(tdb)(toward));
   };
 
 /** The edge of a planet's magnetism and the shock in front of it, in radii of the planet. */
 function shieldMarks(id: ShieldedPlanet): WindMark[] {
   const sizes = shields[id];
   const shock = sizes.shock / BOW_SHOCK_NOSE;
+  // Only the Earth's moves with the wind.
+  const sizeAt = (tdb: number) => (id === 'earth' ? shieldAt(tdb).size : 1);
   const marks: WindMark[] = [
     {
       ...{ id: `bow-shock-${id}`, label: 'Bow shock', part: id },
-      at: place(2 * shock, bowShockAt(2) * shock),
+      at: (up, tdb) => {
+        const size = shock * sizeAt(tdb);
+        return place(2 * size, bowShockAt(2) * size)(up, tdb);
+      },
     },
   ];
   if ('nose' in sizes) {
     const edge = (sizes.nose / MAGNETOPAUSE_NOSE) * magnetopauseAt(105 * DEG);
     marks.push({
       ...{ id: `magnetopause-${id}`, label: `Edge of ${nameOf(id)}’s magnetism`, part: id },
-      at: onEdge(() => edge, -105),
+      at: onEdge((tdb) => () => edge * sizeAt(tdb), -105),
     });
   }
   return marks;
@@ -74,15 +79,15 @@ const nameOf = (id: string): string => bodyById(id)?.name ?? id;
 export const windMarks: readonly WindMark[] = [
   {
     ...{ id: 'heliopause', label: 'Heliopause', part: 'heliosphere' },
-    at: onEdge(heliopauseAt, -80),
+    at: onEdge((tdb) => edgeAt('heliopause', tdb), -80),
   },
   {
     ...{ id: 'termination-shock', label: 'Termination shock', part: 'heliosphere' },
-    at: onEdge(terminationShockAt, 100),
+    at: onEdge((tdb) => edgeAt('termination-shock', tdb), 100),
   },
   {
     ...{ id: 'bow-wave', label: 'Bow wave (debated)', part: 'heliosphere' },
-    at: onEdge(bowWaveAt, 38),
+    at: onEdge(() => bowWaveAt, 38),
   },
   {
     ...{ id: 'interstellar-wind', label: 'Wind between the stars', part: 'heliosphere' },
@@ -115,7 +120,7 @@ export function locateWindMarks(simulation: Simulation, view: WindView): (Vec3 |
 }
 
 function locate(
-  { rig }: Simulation,
+  { rig, snapshot }: Simulation,
   axes: Readonly<Mat3>,
   at: WindMark['at'],
   unit: number,
@@ -124,6 +129,6 @@ function locate(
   // Off the axis, go the way that is up on the screen.
   const [, y, z] = applyTranspose([0, 0, 0], axes, rig.up);
   const size = Math.hypot(y, z) || 1;
-  const position = apply([0, 0, 0], axes, at([y / size, z / size]));
+  const position = apply([0, 0, 0], axes, at([y / size, z / size], snapshot.tdb));
   return add(position, scale(position, position, unit), center);
 }

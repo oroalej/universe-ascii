@@ -8,12 +8,13 @@ import {
   bendFlow,
   bowWaveAt,
   crossings,
+  edgeAt,
   HELIOSPHERE_AXES,
   HELIOSPHERE_NOSE,
-  heliopauseAt,
   regionOf,
   RIPPLE_AU,
-  terminationShockAt,
+  sizeOf,
+  usualEdges,
 } from '@/core/physics/heliosphere.ts';
 import {
   BOW_SHOCK_NOSE,
@@ -23,11 +24,26 @@ import {
   MAGNETOPAUSE_NOSE,
   magnetopauseAt,
   QUIET_WIND,
+  shieldAt,
+  wavesUntil,
+  WAVES,
   windwardOf,
 } from '@/core/physics/magnetosphere.ts';
+import {
+  HOURLY,
+  pressureIsMeasured,
+  windAtEarth,
+  yearlyPressure,
+} from '@/core/physics/solarWind.ts';
 import { flowAround, meetingSurface, traceWind } from '@/core/physics/windFlow.ts';
 import { flattening, longestRadius, semiAxes } from '@/core/bodies/shape.ts';
 import { bodyById } from '@/core/bodies/index.ts';
+import { calendarToTdb } from '@/core/time/index.ts';
+
+const { 'termination-shock': terminationShockAt, heliopause: heliopauseAt } = usualEdges;
+/** Steps of a quarter of a year through a span of years. */
+const quarters = (from: number, to: number): number[] =>
+  Array.from({ length: (to - from) * 4 }, (_, i) => calendarToTdb(from, 1, 1) + i * 91.3125);
 
 describe('the heliosphere', () => {
   const ecliptic = (longitude: number, latitude: number): Vec3 =>
@@ -39,9 +55,42 @@ describe('the heliosphere', () => {
     }
   }
 
-  it.each(crossings)('has its $edge where $probe crossed it', ({ edge, toward, au }) => {
-    const surface = edge === 'heliopause' ? heliopauseAt : terminationShockAt;
-    expect(Math.abs(surface(ecliptic(...toward)) - au)).toBeLessThan(1);
+  it.each(crossings)('has its $edge where $probe crossed it', ({ edge, toward, au, tdb }) => {
+    expect(Math.abs(edgeAt(edge, tdb)(ecliptic(...toward)) - au)).toBeLessThan(0.3);
+  });
+
+  it('swells and shrinks as much as with the measured wind in a published model', () => {
+    // Onubogu et al. 2026, from 2011 to 2023: 6.4 to 7.8 au for the shock at 75 au, and 6.4 to 9.3 au
+    // for the heliopause at 113 au. The shock was furthest late in 2016 and closest in 2021.
+    const days = quarters(2011, 2024);
+    const swing = (edge: 'termination-shock' | 'heliopause') => {
+      const sizes = days.map((tdb) => sizeOf(edge, tdb));
+      return Math.max(...sizes) - Math.min(...sizes);
+    };
+    expect(Math.abs(swing('termination-shock') * 75 - 7.1)).toBeLessThan(0.7);
+    expect(Math.abs(swing('heliopause') * 113 - 7.9)).toBeLessThan(1.5);
+    const shock = days.map((tdb) => sizeOf('termination-shock', tdb));
+    const yearOf = (size: number) => 2011 + shock.indexOf(size) / 4;
+    expect(Math.abs(yearOf(Math.max(...shock)) - 2016.8)).toBeLessThan(0.5);
+    expect(Math.abs(yearOf(Math.min(...shock.slice(24))) - 2021.2)).toBeLessThan(0.7);
+  });
+
+  it('ripples at the published pace, and never lets its edges touch', () => {
+    const toward = everywhere.filter(([x], i) => x > 0 && i % 7 === 0);
+    let [sum, count] = [0, 0];
+    for (const tdb of quarters(1990, 2060)) {
+      const shock = edgeAt('termination-shock', tdb);
+      const later = edgeAt('termination-shock', tdb + 36.525);
+      const heliopause = edgeAt('heliopause', tdb);
+      for (const way of toward) {
+        sum += Math.abs(later(way) - shock(way)) * 10;
+        count++;
+        expect(heliopause(way) - shock(way)).toBeGreaterThan(10);
+      }
+    }
+    // Averages for three directions: 2.2, 3.6 and 6.1 au per year.
+    expect(sum / count).toBeGreaterThan(3);
+    expect(sum / count).toBeLessThan(5);
   });
 
   it('is lopsided the way that IBEX found', () => {
@@ -63,8 +112,8 @@ describe('the heliosphere', () => {
   it('has a termination shock with the Sun off its centre', () => {
     // McComas et al. 2019: between 74 and 161 au away, closest on the south side of the nose.
     const distances = everywhere.map(terminationShockAt);
-    expect(Math.abs(Math.min(...distances) - 74)).toBeLessThan(2 * RIPPLE_AU);
-    expect(Math.abs(Math.max(...distances) - 161)).toBeLessThan(2 * RIPPLE_AU);
+    expect(Math.abs(Math.min(...distances) - 74)).toBeLessThan(2 * RIPPLE_AU['termination-shock']);
+    expect(Math.abs(Math.max(...distances) - 161)).toBeLessThan(2 * RIPPLE_AU['termination-shock']);
     const closest = everywhere[distances.indexOf(Math.min(...distances))];
     expect(closest[0]).toBeGreaterThan(0.5);
     expect(closest[2]).toBeLessThan(0);
@@ -185,12 +234,79 @@ describe('the magnetic shield of the Earth', () => {
     }
   });
 
+  it('answers to every gust of the measured wind', () => {
+    const hours = Array.from({ length: 27 * 24 }, (_, i) => shieldAt(HOURLY.start + i / 24));
+    const noses = hours.map(({ nose }) => nose);
+    // The tightest hour, 4.67 nPa with the field 9.6 nT to the south on 31 October 2026, and the
+    // calmest one, 0.74 nPa.
+    expect(Math.min(...noses)).toBeCloseTo(7.82, 1);
+    expect(Math.max(...noses)).toBeGreaterThan(11.4);
+    expect(Math.max(...noses)).toBeLessThan(12.2);
+    for (const { nose, size } of hours) expect(size).toBeCloseTo(nose / MAGNETOPAUSE_NOSE, 12);
+  });
+
+  it('is as large as published for years of strong and weak wind', () => {
+    // Samsonov et al. 2019, JGR 124: 9.59 Earth radii in 1991 and 11.04 in 2009, with this formula.
+    const average = (year: number) => {
+      const days = Array.from({ length: 27 * 24 }, (_, i) => calendarToTdb(year, 6, 18) + i / 24);
+      return days.reduce((sum, tdb) => sum + shieldAt(tdb).nose, 0) / days.length;
+    };
+    expect(Math.abs(average(1991) - 9.59)).toBeLessThan(0.3);
+    expect(Math.abs(average(2009) - 11.04)).toBeLessThan(0.3);
+  });
+
+  it('turns with the wind like a windsock', () => {
+    const still = windwardOf([1, 0, 0], [0, 1e-6, 0]);
+    expect(dot(still, [-1, 0, 0])).toBeCloseTo(1, 9);
+    // Blowing 8 degrees to the side the Earth comes from, it arrives from the side it goes to.
+    const aside = windwardOf([1, 0, 0], [0, 1e-6, 0], { longitude: 8 * DEG, latitude: 0 });
+    expect(aside[1]).toBeCloseTo(Math.sin(8 * DEG), 6);
+    const north = windwardOf([1, 0, 0], [0, 1e-6, 0], { longitude: 0, latitude: 5 * DEG });
+    expect(north[2]).toBeCloseTo(-Math.sin(5 * DEG), 6);
+  });
+
+  it('has waves as long as the ones that satellites met', () => {
+    const { run, length: measured } = WAVES.measured;
+    const long = 0.01 / (wavesUntil(run + 0.01) - wavesUntil(run));
+    expect(long).toBeCloseTo(measured, 1);
+    // 200 km/s down the tail (Hasegawa 2012).
+    expect((long * EARTH_RADIUS_KM) / WAVES.periodSeconds).toBeCloseTo(200, -1);
+    expect(wavesUntil(5)).toBe(0);
+  });
+
   it('is tilted by the motion of the Earth, by about four degrees', () => {
     const windward = windwardOf([1, 0, 0], [0, 29.8, 0]);
     expect(length(windward)).toBeCloseTo(1, 12);
     expect(Math.acos(dot(windward, [-1, 0, 0])) / DEG).toBeCloseTo(4.26, 1);
     // The Earth meets the wind from ahead, so it seems to come from there.
     expect(windward[1]).toBeGreaterThan(0);
+  });
+});
+
+describe('the record of the solar wind', () => {
+  it('gives the hours and years as they were measured', () => {
+    // 30 October 2026, 11:00: 7.02 nPa, 0.1 nT to the south, 6.3 degrees aside and 1.6 to the south.
+    const gust = windAtEarth(calendarToTdb(2026, 10, 30) + 11 / 24);
+    expect(gust.pressure).toBeCloseTo(7.02, 1);
+    expect(gust.fieldNorth).toBeCloseTo(-0.1, 2);
+    expect(gust.longitude / DEG).toBeCloseTo(-6.3, 2);
+    expect(gust.latitude / DEG).toBeCloseTo(-1.6, 2);
+    expect(yearlyPressure(calendarToTdb(2009, 7, 2))).toBeCloseTo(1.31, 2);
+    expect(yearlyPressure(calendarToTdb(1991, 7, 2))).toBeCloseTo(3.69, 2);
+  });
+
+  it('goes on without jumps outside the record, and says so', () => {
+    for (const year of [1800, 1964, 2027, 2199]) {
+      const start = calendarToTdb(year, 1, 1);
+      for (let hour = 0; hour < 700; hour++) {
+        const [a, b] = [0, 0.01].map((part) => windAtEarth(start + (hour + part) / 24));
+        expect(a.pressure).toBeGreaterThan(0.5);
+        expect(Math.abs(b.pressure - a.pressure)).toBeLessThan(0.15);
+      }
+    }
+    expect(pressureIsMeasured(calendarToTdb(1963, 6, 1))).toBe(false);
+    expect(pressureIsMeasured(calendarToTdb(1975, 6, 1))).toBe(true);
+    expect(pressureIsMeasured(calendarToTdb(2030, 6, 1))).toBe(false);
   });
 });
 

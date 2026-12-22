@@ -29,6 +29,8 @@ export const sun: BodyDefinition = {
     'Shape of the termination shock: McComas et al. 2019, ApJ 884, 145 (Voyager and IBEX)',
     'Distances in other directions: Reisenfeld et al. 2021, ApJS 254, 40 (IBEX)',
     'The same, and ripples: Zirnstein et al. 2022, Nature Astronomy 6, 1398 (IBEX)',
+    'How the edges answer to the solar wind: Onubogu et al. 2026, arXiv 2603.14714',
+    'Pressure of the solar wind since 1964: OMNI 2, King & Papitashvili 2005, JGR 110, A02104 (NASA)',
     'Its direction and the gas outside: Bzowski et al. 2015, ApJS 220, 28 (IBEX)',
     'No bow shock: McComas et al. 2012, Science 336, 1291 (IBEX)',
     'Flow of both winds: potential flow model, Parker 1961, ApJ 134, 20',

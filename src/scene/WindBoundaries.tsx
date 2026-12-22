@@ -11,8 +11,10 @@ import {
   ShaderMaterial,
   Vector2,
   Vector3,
+  Vector4,
 } from 'three';
 import { useSimulation } from '@/app/SimulationContext.ts';
+import { WindClock } from '@/app/WindClock.ts';
 import {
   type ShieldedPlanet,
   shields,
@@ -20,25 +22,38 @@ import {
   solarWindAxes,
   windView,
 } from '@/app/winds.ts';
-import { AU_KM, TAU } from '@/core/constants.ts';
+import { AU_KM, SECONDS_PER_DAY, TAU } from '@/core/constants.ts';
 import type { Mat3 } from '@/core/math/mat3.ts';
 import type { SkyFunction } from '@/core/math/sky.ts';
 import type { Vec3 } from '@/core/math/vec3.ts';
 import {
   bowWaveAt,
-  heliopauseAt,
   HELIOSPHERE_AXES,
+  type HeliosphereEdge,
+  RIPPLE_WAVES,
+  ripplesAt,
+  sizeOf,
   TAIL_SEEN_AU,
-  terminationShockAt,
+  usualEdges,
 } from '@/core/physics/heliosphere.ts';
 import {
   BOW_SHOCK_NOSE,
   bowShockAt,
+  MAGNETOPAUSE_FLARE,
   MAGNETOPAUSE_NOSE,
   magnetopauseAt,
+  shieldAt,
+  waveGrowth,
+  wavePhase,
+  wavesUntil,
 } from '@/core/physics/magnetosphere.ts';
 import { barePlanets } from '@/core/physics/planetFields.ts';
-import { boundaryFragment, boundaryVertex } from '@/render/shaders/winds.ts';
+import {
+  boundaryFragment,
+  magnetopauseVertex,
+  rippledVertex,
+  steadyVertex,
+} from '@/render/shaders/winds.ts';
 import { useSettings } from '@/state/settings.ts';
 
 interface Look {
@@ -56,9 +71,15 @@ const BARE = 0.4;
 
 type Boundary = Mesh<BufferGeometry, ShaderMaterial>;
 
-function boundary(geometry: BufferGeometry, look: Look): Boundary {
+/** Shape of a boundary that moves: how to draw it, and what changes from frame to frame. */
+interface Moving {
+  vertexShader: string;
+  uniforms: Record<string, { value: unknown }>;
+}
+
+function boundary(geometry: BufferGeometry, look: Look, moving?: Moving): Boundary {
   const material = new ShaderMaterial({
-    vertexShader: boundaryVertex,
+    vertexShader: moving?.vertexShader ?? steadyVertex,
     fragmentShader: boundaryFragment,
     blending: AdditiveBlending,
     side: DoubleSide,
@@ -69,6 +90,7 @@ function boundary(geometry: BufferGeometry, look: Look): Boundary {
       uStrength: { value: 0 },
       uSharpness: { value: look.sharpness },
       uTail: { value: look.tail },
+      ...moving?.uniforms,
     },
   });
   const mesh = new Mesh(geometry, material);
@@ -117,17 +139,41 @@ function around(edge: SkyFunction, tail: number): BufferGeometry {
   return geometry;
 }
 
-/** An outline given as the distance at each angle from the nose, down to `tail` on the axis. */
-function polar(at: (angle: number) => number, tail: number): Vector2[] {
-  const points: Vector2[] = [];
-  for (let i = 0; i <= RINGS; i++) {
-    const angle = (Math.PI * i) / RINGS;
-    const r = at(angle);
-    const along = r * Math.cos(angle);
-    if (!Number.isFinite(r) || along < tail * 1.3) break;
-    points.push(new Vector2(Math.max(1e-6, r * Math.sin(angle)), along));
+/**
+ * A grid over the magnetopause down to `tail` on the axis. The shader puts it in place, so it only
+ * holds where each point is by angle, and what the waves have done on their way there.
+ */
+function magnetopauseGrid(tail: number): BufferGeometry {
+  const sectors = 128;
+  const places: number[] = [];
+  const crests: number[] = [];
+  const faces: number[] = [];
+  let [angle, run] = [1e-4, 0];
+  for (let row = 0; magnetopauseAt(angle) * Math.cos(angle) > tail * 1.6; row++) {
+    const r = magnetopauseAt(angle);
+    // Distance along the edge for each radian: across, and outwards.
+    const pace = r * Math.hypot(1, MAGNETOPAUSE_FLARE * Math.tan(angle / 2));
+    const more = ((wavesUntil(run + 0.01) - wavesUntil(run)) / 0.01) * pace;
+    for (let sector = 0; sector < sectors; sector++) {
+      places.push(angle, (TAU * sector) / sectors);
+      crests.push(wavesUntil(run), more, waveGrowth(run));
+      if (row === 0) continue;
+      const next = (sector + 1) % sectors;
+      const [a, b] = [(row - 1) * sectors + sector, (row - 1) * sectors + next];
+      faces.push(a, a + sectors, b, b, a + sectors, b + sectors);
+    }
+    // Enough points for every wave.
+    const step = Math.max(0.5, Math.min(2, run / 40));
+    angle += step / pace;
+    run += step;
   }
-  return points;
+  const geometry = new BufferGeometry();
+  // Not used by the shader, but three.js counts the points by it.
+  geometry.setAttribute('position', new Float32BufferAttribute((places.length / 2) * 3, 3));
+  geometry.setAttribute('aPlace', new Float32BufferAttribute(places, 2));
+  geometry.setAttribute('aCrests', new Float32BufferAttribute(crests, 3));
+  geometry.setIndex(faces);
+  return geometry;
 }
 
 function group(...meshes: Mesh[]): Group {
@@ -138,23 +184,45 @@ function group(...meshes: Mesh[]): Group {
   return object;
 }
 
+/** An edge of the heliosphere that swells, shrinks and ripples with the date. */
+const rippled = (edge: HeliosphereEdge, tail: number, look: Omit<Look, 'tail'>) =>
+  boundary(
+    around(usualEdges[edge], tail),
+    { ...look, tail },
+    {
+      vertexShader: rippledVertex(RIPPLE_WAVES.length),
+      uniforms: {
+        uSize: { value: 1 },
+        uHeight: { value: 0 },
+        // On the axes of the geometry.
+        uWaves: { value: RIPPLE_WAVES.map(([x, y, z]) => new Vector4(z, x, y, 0)) },
+      },
+    },
+  );
+
+function moveEdge({ material }: Boundary, edge: HeliosphereEdge, tdb: number): void {
+  const { height, phases } = ripplesAt(edge, tdb);
+  material.uniforms.uSize.value = sizeOf(edge, tdb);
+  material.uniforms.uHeight.value = height;
+  (material.uniforms.uWaves.value as Vector4[]).forEach((wave, i) => (wave.w = phases[i]));
+}
+
 /** Sizes in au. */
 const heliosphere = () => {
   const everywhere = -1e4;
   // Gone where IBEX lost sight of it.
   const tail = -TAIL_SEEN_AU - 50;
-  return group(
-    boundary(around(terminationShockAt, everywhere), {
-      ...{ color: [1, 0.72, 0.3], strength: 0.5, sharpness: 3.2, tail: everywhere },
-    }),
-    boundary(around(heliopauseAt, tail), {
-      ...{ color: [0.42, 0.68, 1], strength: 0.75, sharpness: 2.6, tail },
-    }),
-    // Dim, because it may not be there at all.
-    boundary(around(bowWaveAt, -160), {
-      ...{ color: [0.62, 0.42, 0.95], strength: 0.16, sharpness: 2.2, tail: -160 },
-    }),
-  );
+  const shock = rippled('termination-shock', everywhere, {
+    ...{ color: [1, 0.72, 0.3], strength: 0.5, sharpness: 3.2 },
+  });
+  const heliopause = rippled('heliopause', tail, {
+    ...{ color: [0.42, 0.68, 1], strength: 0.75, sharpness: 2.6 },
+  });
+  // Dim, because it may not be there at all.
+  const bowWave = boundary(around(bowWaveAt, -160), {
+    ...{ color: [0.62, 0.42, 0.95], strength: 0.16, sharpness: 2.2, tail: -160 },
+  });
+  return { object: group(shock, heliopause, bowWave), shock, heliopause };
 };
 
 /**
@@ -170,13 +238,38 @@ const shield = ({ nose, shock }: { nose?: number; shock: number }) => {
     ...{ color: [1, 0.52, 0.3], strength: 0.45, sharpness: 2.6, tail: -55 },
   });
   front.scale.setScalar(shock / BOW_SHOCK_NOSE);
-  if (nose === undefined) return group(front);
-  const edge = boundary(turned(polar(magnetopauseAt, -110)), {
-    ...{ color: [0.35, 0.8, 1], strength: 0.75, sharpness: 2.4, tail: -110 },
-  });
+  if (nose === undefined) return { object: group(front), front };
+  const edge = boundary(
+    magnetopauseGrid(-110),
+    { color: [0.35, 0.8, 1], strength: 0.75, sharpness: 2.4, tail: -110 },
+    {
+      vertexShader: magnetopauseVertex,
+      uniforms: {
+        uNose: { value: MAGNETOPAUSE_NOSE },
+        uFlare: { value: MAGNETOPAUSE_FLARE },
+        uWaves: { value: 0 },
+        uPhase: { value: 0 },
+      },
+    },
+  );
   edge.scale.setScalar(nose / MAGNETOPAUSE_NOSE);
-  return group(edge, front);
+  return { object: group(edge, front), front, edge };
 };
+
+/** The shield of the Earth in the wind of the moment. No other planet has a record of its wind. */
+function moveShield({ front, edge }: ReturnType<typeof shield>, tdb: number, days: number): void {
+  const { nose, flare, size, waves } = shieldAt(tdb);
+  front.scale.setScalar(size);
+  if (!edge) return;
+  const { uniforms } = edge.material;
+  uniforms.uNose.value = nose;
+  uniforms.uFlare.value = flare;
+  uniforms.uWaves.value = waves;
+  uniforms.uPhase.value = wavePhase(days);
+}
+
+/** Seconds of flight per second at most, so that the waves can be followed by eye. */
+const WAVE_PACE = 60;
 
 /** @param axes the first column points along the axis of the shapes */
 function place(object: Group, axes: Readonly<Mat3>, scale: number, at: Readonly<Vec3>): void {
@@ -199,31 +292,41 @@ export function WindBoundaries() {
   const edges = useMemo(() => heliosphere(), []);
   const around = useMemo(
     () =>
-      (Object.keys(shields) as ShieldedPlanet[]).map((id) => ({ id, object: shield(shields[id]) })),
+      (Object.keys(shields) as ShieldedPlanet[]).map((id) => ({ id, parts: shield(shields[id]) })),
     [],
   );
+  const waveClock = useMemo(() => new WindClock(WAVE_PACE / SECONDS_PER_DAY), []);
 
-  useFrame(() => {
+  useFrame((_, delta) => {
+    const { tdb } = simulation.snapshot;
+    waveClock.update(simulation, delta);
     const { toggles, motion } = useSettings.getState();
     const shown = toggles.solarWind && motion === null;
     const view = windView(simulation, shown);
     const sun = simulation.views.get('sun');
-    setStrength(edges, view.heliosphere);
-    if (edges.visible && sun) place(edges, HELIOSPHERE_AXES, AU_KM, sun.local);
-    for (const { id, object } of around) {
+    setStrength(edges.object, view.heliosphere);
+    if (edges.object.visible && sun) {
+      moveEdge(edges.shock, 'termination-shock', tdb);
+      moveEdge(edges.heliopause, 'heliopause', tdb);
+      place(edges.object, HELIOSPHERE_AXES, AU_KM, sun.local);
+    }
+    for (const { id, parts } of around) {
+      const { object } = parts;
       const planet = simulation.views.get(id);
       const strength = shown ? shieldStrength(simulation, id) * (id in barePlanets ? BARE : 1) : 0;
       const axes = strength > 0 ? solarWindAxes(simulation, id) : null;
       setStrength(object, axes ? strength : 0);
-      if (axes && planet) place(object, axes, planet.body.radius.equatorial, planet.local);
+      if (!axes || !planet) continue;
+      if (id === 'earth') moveShield(parts, tdb, waveClock.days);
+      place(object, axes, planet.body.radius.equatorial, planet.local);
     }
   });
 
   return (
     <>
-      <primitive object={edges} />
-      {around.map(({ id, object }) => (
-        <primitive key={id} object={object} />
+      <primitive object={edges.object} />
+      {around.map(({ id, parts }) => (
+        <primitive key={id} object={parts.object} />
       ))}
     </>
   );
