@@ -38,7 +38,12 @@ export const jupiterMoons: readonly BodyDefinition[] = [
       texture: 'io.webp',
       note: 'The map joins pictures from Voyager and Galileo, taken between 1979 and 1999, so the lava is not that of this date. To the eye the colours are paler. Within 5 degrees of the poles the ground was never photographed and is filled in.',
     },
-    sources: [...SOURCES, SOURCE.satelliteShape],
+    sources: [
+      ...SOURCES,
+      SOURCE.satelliteShape,
+      'Hot spots: de Kleer et al. 2019, AJ 158, 29',
+      'Plumes: McEwen et al. 1998, Icarus 135, 181; Geissler et al. 2004, Icarus 169, 29; Spencer et al. 2007, Science 318, 240',
+    ],
   },
   {
     id: 'europa',

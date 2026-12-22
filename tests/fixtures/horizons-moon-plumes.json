@@ -1,0 +1,19 @@
+{
+  "description": "Where the Sun is overhead on moons with plumes: degrees, longitude as Horizons gives it, and UT. Horizons gives the place that the Sun sees, so it is as old as the light. Below that, when Enceladus is closest to Saturn and farthest from it: TDB, from distances and speeds at steps of two hours.",
+  "source": "JPL Horizons API (ssd.jpl.nasa.gov/api/horizons.api), EPHEM_TYPE=O, CENTER=500@10, quantity 15, and EPHEM_TYPE=V, CENTER=500@699",
+  "retrieved": "2026-12-22",
+  "subsolar": [
+    { "body": "io", "ut": [1979, 3, 5, 12], "lon": 304.533515, "lat": 0.500724 },
+    { "body": "io", "ut": [2007, 3, 1, 0], "lon": 270.721461, "lat": -2.983102 },
+    { "body": "io", "ut": [2026, 12, 22, 0], "lon": 66.28763, "lat": -0.00144 },
+    { "body": "enceladus", "ut": [2009, 11, 21, 2], "lon": 42.72312, "lat": 1.674969 },
+    { "body": "enceladus", "ut": [2026, 12, 22, 0], "lon": 193.050589, "lat": -9.466363 },
+    { "body": "triton", "ut": [1989, 8, 25, 4], "lon": 328.619944, "lat": -45.415657 },
+    { "body": "triton", "ut": [2001, 1, 1, 0], "lon": 226.502522, "lat": -49.967557 },
+    { "body": "triton", "ut": [2026, 12, 22, 0], "lon": 339.623287, "lat": -28.753677 }
+  ],
+  "enceladus": [
+    { "closest": [2009, 11, 21, 21, 20], "farthest": [2009, 11, 22, 13, 50] },
+    { "closest": [2026, 12, 22, 16, 0], "farthest": [2026, 12, 23, 8, 30] }
+  ]
+}

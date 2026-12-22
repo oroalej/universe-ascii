@@ -61,7 +61,10 @@ export const saturnMoons: readonly BodyDefinition[] = [
     summary:
       'Jets of water vapour and ice from a buried ocean spray out near the south pole of Enceladus and feed the E ring.',
     appearance: { color: [0.93, 0.95, 0.96], texture: 'enceladus.webp' },
-    sources: SOURCES,
+    sources: [
+      ...SOURCES,
+      'Geysers: Porco et al. 2014, AJ 148, 45; Helfenstein & Porco 2015, AJ 150, 96; Hedman et al. 2013, Nature 500, 182',
+    ],
   },
   {
     id: 'tethys',

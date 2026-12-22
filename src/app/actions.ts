@@ -4,6 +4,7 @@ import { earthVelocity, type UpcomingShower } from '@/app/meteors.ts';
 import type { Moment } from '@/app/moments.ts';
 import { headingOf, nextCloud } from '@/app/eruptions.ts';
 import { currentOrbit } from '@/app/orbits.ts';
+import { type ActiveMoon, enceladusPose, ioPose, tritonPose } from '@/app/plumes.ts';
 import { describePaths, moonReach, outerMoon } from '@/app/paths.ts';
 import type { SharedView } from '@/app/shareLink.ts';
 import { OVERVIEW, type Simulation } from '@/app/Simulation.ts';
@@ -13,6 +14,7 @@ import { solarWindAxes } from '@/app/winds.ts';
 import { bodyById, isSatellite } from '@/core/bodies/index.ts';
 import { AU_KM, DAYS_PER_JULIAN_YEAR, SECONDS_PER_DAY } from '@/core/constants.ts';
 import { landingById, type LandingSite, touchdownTdb } from '@/core/landings/index.ts';
+import { VOYAGER_2 } from '@/core/plumes/triton.ts';
 import { GRAVITATIONAL_RADIUS_KM } from '@/core/galaxy/sagittariusA.ts';
 import { direction, ICRF_TO_ECLIPTIC } from '@/core/math/frames.ts';
 import { apply, identity, type Mat3 } from '@/core/math/mat3.ts';
@@ -52,6 +54,16 @@ const ERUPTION_VIEW = { pitch: 0.2, distance: 2.9e6 };
 const ERUPTION_RATE = 600;
 /** Time on the clock before the next eruption, for the camera to get there. */
 const ERUPTION_LEAD_DAYS = 25 / 1440;
+/**
+ * Views of the plumes on a moon: how far away in its radii, and seconds on the clock per second. At
+ * these speeds the grains fly as fast as they really do, and take ten seconds or so.
+ */
+const PLUME_VIEWS: Record<ActiveMoon, { radii: number; rate: number; pose: PlumePose }> = {
+  io: { radii: 3.3, rate: 60, pose: ioPose },
+  enceladus: { radii: 4.6, rate: 600, pose: enceladusPose },
+  triton: { radii: 1.42, rate: 600, pose: tritonPose },
+};
+type PlumePose = (simulation: Simulation) => Partial<CameraPose>;
 const SPIRAL_DISTANCE = 7 * AU_KM;
 const PATH_DISTANCE = 11 * AU_KM;
 /** Earth takes two seconds to go around the Sun, and Jupiter 24. */
@@ -284,6 +296,28 @@ export function visitEruptions(simulation: Simulation): void {
 }
 
 /**
+ * Volcanoes on Io, or geysers on Enceladus or Triton. Those of Triton were only seen when Voyager 2 flew
+ * past in 1989, so the clock goes there.
+ */
+export function visitPlumes(simulation: Simulation, id: ActiveMoon): void {
+  const settings = useSettings.getState();
+  const { clock } = simulation;
+  const { radii, rate, pose } = PLUME_VIEWS[id];
+  if (id === 'triton') clock.set(VOYAGER_2);
+  settings.setToggle('skyLights', true);
+  settings.setMotion(null);
+  clock.setRate(rate);
+  clock.playing = true;
+  simulation.flyTo(id, () => ({
+    ...pose(simulation),
+    distance: simulation.fitDistance(radii * bodyById(id)!.radius.mean),
+  }));
+  settings.setFocus(id);
+  settings.setEruptions(true);
+  simulation.notify();
+}
+
+/**
  * The Sun's field drapes around Venus and Mars in the plane in which they move, so it is seen best
  * from above or below. The magnetised ground of Mars is in the south.
  */
@@ -335,6 +369,7 @@ export function visitMoment(simulation: Simulation, moment: Moment): void {
   const { clock, views } = simulation;
   clock.set(moment.tdb);
   if (moment.eruptions) return visitEruptions(simulation);
+  if (moment.plumes) return visitPlumes(simulation, moment.plumes);
   clock.setRate(moment.rate);
   clock.playing = true;
 

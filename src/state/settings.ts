@@ -23,7 +23,10 @@ export interface Settings {
   galaxy: boolean;
   /** Shows how the Sun's field winds up between the planets. It hides the streams of meteors. */
   spiral: boolean;
-  /** Clears the lines of the magnetic field away from the Sun, to watch what it throws out. */
+  /**
+   * Clears the lines of the magnetic field away from the Sun, or from the planet of a moon, to watch what
+   * is thrown out.
+   */
   eruptions: boolean;
   /** Character size in CSS pixels. */
   fontPx: number;
