@@ -46,7 +46,7 @@ void main() {
   float lit = sunSide * viewSide > 0.0 ? 1.0 : 0.28 * (1.1 - alpha);
   lit *= 0.6 + 0.4 * sqrt(min(1.0, abs(sunSide) * 3.0));
   float shadow = sunVisible(vRelative, uSunPosition, uSunRadius, uPlanet);
-  vec3 color = uColor * (0.5 + 0.8 * ring.a) * (lit * shadow + 0.02);
+  vec3 color = (uHasRingMap ? ring.rgb : uColor) * (0.35 + 0.85 * ring.a) * (lit * shadow + 0.02);
   gl_FragColor = vec4(color, alpha * uPresence);
   #include <logdepthbuf_fragment>
 }

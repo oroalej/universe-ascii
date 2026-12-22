@@ -60,7 +60,7 @@ export const outerMoons: readonly BodyDefinition[] = [
     temperatureK: 38,
     summary:
       'Triton orbits Neptune backwards, which suggests it was captured from the Kuiper belt.',
-    appearance: { color: [0.8, 0.72, 0.68], pattern: 'smooth' },
+    appearance: { color: [0.8, 0.72, 0.68], texture: 'triton.webp' },
     sources: [
       SOURCE.gm,
       SOURCE.satellitePhysical,

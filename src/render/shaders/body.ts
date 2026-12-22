@@ -32,9 +32,11 @@ precision highp float;
 #include <logdepthbuf_pars_fragment>
 uniform sampler2D uMap;
 uniform sampler2D uNightMap;
+uniform sampler2D uReliefMap;
 uniform sampler2D uRingMap;
 uniform bool uHasMap;
 uniform bool uHasNightMap;
+uniform bool uHasReliefMap;
 uniform bool uHasRingMap;
 uniform float uMapLod;
 uniform float uMapGain;
@@ -74,10 +76,6 @@ vec3 patternColor(vec3 p) {
     float n = fractalNoise(vec3(cos(swirl) * 1.6, sin(swirl) * 1.6, p.z * 5.0));
     return uColor * (0.72 + 0.5 * n);
   }
-  if (uPattern == 4) { // two-tone: the hemisphere facing forward along the orbit (90 W) is dark
-    float edge = smoothstep(-0.25, 0.3, -p.y + 0.35 * (fractalNoise(p * 4.0) - 0.5));
-    return mix(uColor * 1.15, uColor * 0.16, edge) * (0.75 + 0.5 * fractalNoise(p * 9.0));
-  }
   return uColor * (0.85 + 0.25 * fractalNoise(p * 3.0));
 }
 
@@ -91,13 +89,24 @@ float ringShadow(vec3 p) {
   return 1.0 - 0.85 * texture2D(uRingMap, vec2(across, 0.5)).a;
 }
 
+/** How much more or less a slope faces the Sun than level ground. */
+float relief(vec3 p, vec2 uv) {
+  vec2 slope = textureLod(uReliefMap, uv, uMapLod).rg * 2.0 - 1.0;
+  vec3 east = normalize(vec3(-p.y, p.x, 1e-6));
+  vec3 north = cross(p, east);
+  // The maps exaggerate heights. Half of that is still plenty along the terminator.
+  return 0.55 * (slope.x * dot(east, uSunBody) + slope.y * dot(north, uSunBody));
+}
+
 void main() {
   vec3 p = normalize(vSurface);
   vec2 uv = vec2(atan(p.y, p.x) / 6.28318530718 + 0.5, 0.5 + asin(clamp(p.z, -1.0, 1.0)) / 3.14159265359);
   vec3 surface;
   if (uHasMap) {
     vec3 map = textureLod(uMap, uv, uMapLod).rgb;
-    surface = max(map + (dot(map, vec3(0.3333)) - uMapMean) * (uMapContrast - 1.0), 0.0) * uMapGain;
+    // Dark areas such as deep ocean keep some of their light, or the stretch would turn them black.
+    vec3 stretched = map + (dot(map, vec3(0.3333)) - uMapMean) * (uMapContrast - 1.0);
+    surface = max(stretched, map * 0.6) * uMapGain;
   } else {
     surface = patternColor(p);
   }
@@ -107,7 +116,8 @@ void main() {
   vec3 toCamera = normalize(vToCamera);
   float sunHeight = dot(normal, toSun);
   float facing = clamp(dot(normal, toCamera), 0.0, 1.0);
-  float light = smoothstep(-0.02, 0.06, sunHeight) * pow(max(sunHeight, 0.0), 0.8);
+  float lit = uHasReliefMap ? sunHeight + relief(p, uv) : sunHeight;
+  float light = smoothstep(-0.02, 0.06, sunHeight) * pow(max(lit, 0.0), 0.8);
 
   // Eclipse geometry uses true sizes even when the body is drawn enlarged.
   vec3 truePoint = vRelative * uShadowScale;

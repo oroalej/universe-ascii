@@ -38,7 +38,11 @@ export const innerMoons: readonly BodyDefinition[] = [
     albedo: 0.12,
     temperatureK: 253,
     summary: 'The Moon keeps one face towards Earth and drifts away by about 3.8 cm each year.',
-    appearance: { color: [0.57, 0.56, 0.54], texture: 'moon.webp' },
+    appearance: {
+      color: [0.57, 0.56, 0.54],
+      texture: 'moon.webp',
+      reliefTexture: 'moon-relief.webp',
+    },
     sources: [
       SOURCE.gm,
       SOURCE.satellitePhysical,

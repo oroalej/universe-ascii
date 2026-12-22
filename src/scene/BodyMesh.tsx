@@ -1,7 +1,7 @@
 import { useFrame } from '@react-three/fiber';
 import { useMemo, useRef } from 'react';
 import { type Mesh, ShaderMaterial, SphereGeometry, Vector2, Vector3, Vector4 } from 'three';
-import type { BodyView } from '@/app/BodyViews.ts';
+import { type BodyView, MARKS_PER_CHARACTER } from '@/app/BodyViews.ts';
 import type { Simulation } from '@/app/Simulation.ts';
 import { useSimulation } from '@/app/SimulationContext.ts';
 import { childrenOf } from '@/core/bodies/index.ts';
@@ -10,6 +10,7 @@ import { ICRF_TO_ECLIPTIC } from '@/core/math/frames.ts';
 import { applyTranspose, identity, multiply, type Mat3 } from '@/core/math/mat3.ts';
 import { distance, sub, type Vec3 } from '@/core/math/vec3.ts';
 import { bodyToIcrf } from '@/core/orientation/index.ts';
+import { SUB_Y } from '@/render/ascii/shapeTable.ts';
 import { MAX_OCCLUDERS, bodyFragment, bodyVertex } from '@/render/shaders/body.ts';
 import { RingMesh } from '@/scene/RingMesh.tsx';
 import { surfaceMap } from '@/scene/textures.ts';
@@ -24,11 +25,11 @@ const PATTERNS: Record<NonNullable<BodyAppearance['pattern']>, number> = {
   cratered: 1,
   banded: 2,
   clouds: 3,
-  'two-tone': 4,
 };
 
 /** Below this size on screen a body is a dot, and eclipses and maps cannot be seen. */
 const DETAIL_PIXELS = 3;
+const SAMPLES_PER_MARK = SUB_Y / MARKS_PER_CHARACTER;
 
 function createMaterial(view: BodyView): ShaderMaterial {
   const { appearance } = view.body;
@@ -38,9 +39,11 @@ function createMaterial(view: BodyView): ShaderMaterial {
     uniforms: {
       uMap: { value: null },
       uNightMap: { value: null },
+      uReliefMap: { value: null },
       uRingMap: { value: null },
       uHasMap: { value: false },
       uHasNightMap: { value: false },
+      uHasReliefMap: { value: false },
       uHasRingMap: { value: false },
       uMapLod: { value: 0 },
       uMapGain: { value: 1 },
@@ -166,12 +169,20 @@ export function BodyMesh({ id }: { id: string }) {
       uniforms.uMapGain.value = map.gain;
       uniforms.uMapMean.value = map.mean;
       uniforms.uMapContrast.value = map.contrast;
-      uniforms.uMapLod.value = Math.max(0, Math.log2(map.width / (2 * Math.PI * view.pixels)));
+      uniforms.uMapLod.value = Math.max(
+        0,
+        Math.log2(map.width / (2 * Math.PI * view.pixels * SAMPLES_PER_MARK)),
+      );
     }
     const night = appearance.nightTexture ? surfaceMap(appearance.nightTexture) : null;
     if (night) {
       uniforms.uNightMap.value = night.texture;
       uniforms.uHasNightMap.value = true;
+    }
+    const relief = appearance.reliefTexture ? surfaceMap(appearance.reliefTexture) : null;
+    if (relief) {
+      uniforms.uReliefMap.value = relief.texture;
+      uniforms.uHasReliefMap.value = true;
     }
     const ringMap = rings?.texture ? surfaceMap(rings.texture) : null;
     if (ringMap && rings) {

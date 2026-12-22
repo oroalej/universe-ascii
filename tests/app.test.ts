@@ -6,36 +6,28 @@ import { SPEEDS, speedIndex } from '@/app/speeds.ts';
 import { TrailBuffer } from '@/app/TrailBuffer.ts';
 import { bodies, bodyById } from '@/core/bodies/index.ts';
 import { formatUtc } from '@/core/time/index.ts';
-import {
-  buildShapeTable,
-  CHAR_COUNT,
-  patternIndex,
-  SAMPLES,
-  VARIANTS,
-} from '@/render/ascii/shapeTable.ts';
+import { CHAR_COUNT, packShapes, SAMPLES, SHAPE_TEXELS } from '@/render/ascii/shapeTable.ts';
 import { parseUtc } from '@/ui/parseUtc.ts';
 
-describe('shape table', () => {
-  /** A font of blanks, except for a few characters with known ink. */
+describe('character shapes', () => {
+  /** Coverage of a font of blanks, except for two characters with known ink. */
   const coverage = new Float32Array(CHAR_COUNT * SAMPLES);
-  const draw = (char: string, ink: number[]) =>
-    coverage.set(ink, (char.charCodeAt(0) - 32) * SAMPLES);
-  draw('@', [1, 1, 1, 1, 1, 1]);
-  draw('_', [0, 0, 0, 0, 1, 1]);
-  draw('/', [0, 1, 0.5, 0.5, 1, 0]);
-  const table = buildShapeTable(coverage);
-  const best = (levels: number[]) =>
-    String.fromCharCode(32 + table[patternIndex(levels) * VARIANTS]);
+  const row = (char: string) => char.charCodeAt(0) - 32;
+  coverage.fill(0.8, row('@') * SAMPLES, (row('@') + 1) * SAMPLES);
+  coverage.fill(0.4, row('_') * SAMPLES + SAMPLES - 3, (row('_') + 1) * SAMPLES);
+  const packed = packShapes(coverage);
+  const stride = SHAPE_TEXELS * 4;
+  const shape = (char: string) => [
+    ...packed.subarray(row(char) * stride, row(char) * stride + SAMPLES),
+  ];
 
-  it('matches light to characters of the same shape', () => {
-    expect(best([3, 3, 3, 3, 3, 3])).toBe('@');
-    expect(best([0, 0, 0, 0, 3, 3])).toBe('_');
-    expect(best([0, 3, 1, 2, 3, 0])).toBe('/');
+  it('give the fullest character the full range', () => {
+    expect(shape('@')).toEqual(Array(SAMPLES).fill(255));
+    expect(shape(' ')).toEqual(Array(SAMPLES).fill(0));
   });
 
-  it('leaves only darkness blank', () => {
-    expect(best([0, 0, 0, 0, 0, 0])).toBe(' ');
-    for (let i = VARIANTS; i < table.length; i++) expect(table[i]).toBeGreaterThan(0);
+  it('keep the place of the ink', () => {
+    expect(shape('_')).toEqual([...Array(SAMPLES - 3).fill(0), 128, 128, 128]);
   });
 });
 
@@ -137,6 +129,7 @@ describe('shipped data', () => {
     const files = bodies.flatMap(({ appearance }) => [
       appearance.texture,
       appearance.nightTexture,
+      appearance.reliefTexture,
       appearance.rings?.texture,
     ]);
     for (const file of files.filter((name) => name !== undefined)) {

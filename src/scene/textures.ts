@@ -11,7 +11,7 @@ import { dataUrl } from '@/app/data.ts';
 export interface SurfaceMap {
   texture: Texture;
   width: number;
-  /** Brings dark maps up to a similar mean brightness, so every body uses the full character range. */
+  /** Brings all maps to a similar mean brightness, so every body uses the full range of characters. */
   gain: number;
   /** Mean colour level before the gain, 0..1. */
   mean: number;
@@ -66,7 +66,7 @@ function measure(image: HTMLImageElement): Pick<SurfaceMap, 'gain' | 'mean' | 'c
   const deviation = Math.sqrt(Math.max(0, squares / count - mean * mean));
   return {
     mean,
-    gain: Math.min(2, Math.max(1, 0.62 / Math.max(mean, 0.01))),
-    contrast: Math.min(2.2, Math.max(1, 0.17 / Math.max(deviation, 0.01))),
+    gain: Math.min(2, Math.max(0.55, 0.54 / Math.max(mean, 0.01))),
+    contrast: Math.min(2.4, Math.max(1, 0.19 / Math.max(deviation, 0.01))),
   };
 }

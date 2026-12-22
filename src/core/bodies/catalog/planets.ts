@@ -36,7 +36,11 @@ export const planets: readonly BodyDefinition[] = [
     albedo: 0.106,
     temperatureK: 440,
     summary: 'Mercury turns exactly three times on its axis for every two trips around the Sun.',
-    appearance: { color: [0.55, 0.52, 0.49], texture: 'mercury.webp' },
+    appearance: {
+      color: [0.55, 0.52, 0.49],
+      texture: 'mercury.webp',
+      reliefTexture: 'mercury-relief.webp',
+    },
     sources: COMMON_SOURCES,
   },
   {
@@ -74,6 +78,7 @@ export const planets: readonly BodyDefinition[] = [
     appearance: {
       color: [0.27, 0.45, 0.7],
       texture: 'earth.webp',
+      reliefTexture: 'earth-relief.webp',
       nightTexture: 'earth-night.webp',
       atmosphere: { color: [0.42, 0.65, 1], height: 100 },
     },
@@ -112,6 +117,7 @@ export const planets: readonly BodyDefinition[] = [
     appearance: {
       color: [0.76, 0.42, 0.26],
       texture: 'mars.webp',
+      reliefTexture: 'mars-relief.webp',
       atmosphere: { color: [0.85, 0.62, 0.47], height: 60 },
     },
     sources: COMMON_SOURCES,
@@ -168,12 +174,10 @@ export const planets: readonly BodyDefinition[] = [
     appearance: {
       color: [0.88, 0.79, 0.6],
       texture: 'saturn.webp',
-      // The span of the texture strip, calibrated on the B ring's inner edge (92,000 km),
-      // the Cassini Division (117,580 km) and the A ring's outer edge (136,775 km). The strip
-      // is transparent beyond the A ring. The faint D ring, inwards to 66,900 km, is not drawn.
+      // The span of the texture strip, from the C ring's inner part to just beyond the A ring.
       rings: {
-        innerRadius: 73_750,
-        outerRadius: 139_550,
+        innerRadius: 74_794,
+        outerRadius: 137_035,
         texture: 'saturn-rings.webp',
         color: [0.85, 0.77, 0.63],
         opacity: 0.9,

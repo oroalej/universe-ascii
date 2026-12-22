@@ -143,7 +143,7 @@ export class Simulation {
     const extent = Math.max(radius, rings?.texture ? rings.outerRadius * 0.75 : 0);
     const sunlit = view && sun && id !== 'sun' ? sunlitYaw(view.position, sun.position) : undefined;
     this.rig.flyTo(id, radius * 1.15, {
-      distance: this.fitDistance(extent * (id === 'sun' ? 6 : 4.2)),
+      distance: this.fitDistance(extent * (id === 'sun' ? 5 : 3.5)),
       yaw: sunlit,
       pitch: rings?.texture ? RINGED_PITCH * this.litRingSide(body) : DEFAULT_PITCH,
       ...(typeof pose === 'function' ? pose() : pose),

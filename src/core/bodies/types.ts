@@ -56,8 +56,10 @@ export interface BodyAppearance {
   texture?: string;
   /** Night-side emission map (Earth's city lights). */
   nightTexture?: string;
+  /** Surface slopes, for shading mountains and craters: red = east, green = north, 0.5 = flat. */
+  reliefTexture?: string;
   /** Procedural surface style when there is no freely licensed map. */
-  pattern?: 'smooth' | 'cratered' | 'banded' | 'clouds' | 'two-tone';
+  pattern?: 'smooth' | 'cratered' | 'banded' | 'clouds';
   rings?: RingSystem;
   atmosphere?: Atmosphere;
 }

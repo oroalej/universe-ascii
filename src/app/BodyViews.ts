@@ -21,13 +21,19 @@ export interface BodyView {
   enlargement: number;
   /** 0 when hidden (for example a moon that merges with its planet), 1 when fully shown. */
   presence: number;
-  /** Radius on screen, in scene samples. */
+  /** Radius on screen, in marks. */
   pixels: number;
   /** Position on the canvas in CSS pixels; null when off screen or behind the camera. */
   screen: { x: number; y: number } | null;
 }
 
-/** Smallest drawn radius in scene samples, growing gently with real size. */
+/**
+ * Sizes on screen are counted in marks: a third of the height of a character, about the smallest
+ * dot that still reads as a dot.
+ */
+export const MARKS_PER_CHARACTER = 3;
+
+/** Smallest drawn radius in marks, growing gently with real size. */
 function minimumPixels(body: BodyDefinition): number {
   const size = Math.log10(Math.max(1, body.radius.mean));
   switch (body.kind) {
@@ -42,7 +48,7 @@ function minimumPixels(body: BodyDefinition): number {
   }
 }
 
-/** Moons fade in once they are this many scene samples away from their planet. */
+/** Moons fade in once they are this many marks away from their planet. */
 const MOON_FADE_START = 5;
 const MOON_FADE_END = 12;
 
@@ -79,25 +85,25 @@ export class BodyViews {
   }
 
   /**
-   * @param sampleAngle angle covered by one scene sample at the centre of the view, radians
+   * @param markAngle angle covered by one mark at the centre of the view, radians
    * @param sizeBoost extra factor on the minimum drawn size
    */
-  updateCamera(camera: Readonly<Vec3>, sampleAngle: number, sizeBoost: number): void {
+  updateCamera(camera: Readonly<Vec3>, markAngle: number, sizeBoost: number): void {
     for (const view of this.list) {
       const { body } = view;
       sub(view.local, view.position, camera);
       view.cameraDistance = Math.max(1e-6, Math.hypot(...view.local));
-      const smallest = minimumPixels(body) * sizeBoost * sampleAngle * view.cameraDistance;
+      const smallest = minimumPixels(body) * sizeBoost * markAngle * view.cameraDistance;
       view.drawRadius = Math.max(body.radius.mean, smallest);
       view.enlargement = view.drawRadius / body.radius.mean;
-      view.pixels = view.drawRadius / (view.cameraDistance * sampleAngle);
+      view.pixels = view.drawRadius / (view.cameraDistance * markAngle);
       view.presence = view.available ? 1 : 0;
 
       // Parents come first in the catalogue, so the parent's values are already current.
       const parent = body.kind === 'moon' && body.parent ? this.byId.get(body.parent) : undefined;
       if (parent && view.available) {
         const separation = distance(view.position, parent.position);
-        const gap = separation / (view.cameraDistance * sampleAngle) - parent.pixels;
+        const gap = separation / (view.cameraDistance * markAngle) - parent.pixels;
         const fade = (gap - MOON_FADE_START) / (MOON_FADE_END - MOON_FADE_START);
         view.presence = Math.min(1, Math.max(0, fade));
       }

@@ -2,8 +2,11 @@
 
 Offline scripts for everything in `public/data` except the ephemeris. The outputs are committed.
 
-- `build_textures.py <stellarium-textures-dir> <three-globe-img-dir>`: shrinks the surface maps. The ASCII grid has far fewer
-  cells than a map has pixels, so 512x256 is plenty.
+- `build_textures.py <stellarium-textures-dir> <three-globe-img-dir> <solar-system-scope-dir> <wakusei-textures-dir>`:
+  shrinks the surface maps. Bodies with a good public map get up to 2048x1024, and the ones with relief data also
+  get a normal map. The rest stay at 512x256. The last two folders come from the Ubuntu package `qt3d5-examples`
+  and the npm package `@johnmorrisdotca/wakusei-planets`. Do not use the maps in that npm package whose gaps were
+  painted by an image model (Io, Europa, Ganymede, Callisto, Titan, Ceres, Pluto, Charon, Phoebe, Uranus's moons).
 - `build_stars.py <d3-celestial-data-dir>`: packs naked-eye stars and constellation lines.
 - `build_asteroids.py <kstars-asteroids.dat>`: packs real orbits from a JPL Small-Body Database export.
 

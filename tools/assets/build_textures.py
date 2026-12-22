@@ -1,37 +1,71 @@
 """Shrink surface maps to compact WebP files.
 
-All maps are equirectangular with longitude 0 in the middle and north up.
+All maps are equirectangular with longitude 0 in the middle and north up. Relief maps hold surface
+slopes: red = east, green = north, 0.5 = flat.
+
+    build_textures.py <stellarium-textures> <three-globe-img> <qt3d-solarsystemscope> <wakusei-textures>
 """
 
 import sys
 from pathlib import Path
 
-from PIL import Image
+from PIL import Image, ImageEnhance
 
-SIZE = (512, 256)
-MAPS = ("moon mercury mars phobos deimos jupiter saturn uranus neptune io europa ganymede callisto mimas "
-        "enceladus tethys dione rhea titan miranda ariel umbriel titania oberon pluto charon ceres vesta").split()
 OUT = Path(__file__).resolve().parents[2] / "public" / "data" / "textures"
 
+# Stellarium's maps are 512 pixels wide. They stay in use where the sharper maps we found are not
+# observations: wakusei-planets fills gaps in Io, Europa, Ganymede, Callisto, Titan, Ceres, Pluto,
+# Charon and the moons of Uranus with generated terrain.
+STELLARIUM = ("deimos uranus io europa ganymede callisto titan miranda ariel umbriel titania oberon "
+              "pluto charon ceres").split()
 
-def save(image, name, quality=82, size=SIZE):
-    image = image.resize(size, Image.Resampling.LANCZOS)
+# Name: (file, colour saturation). Solar System Scope's colours are stronger than photographs.
+SOLAR_SYSTEM_SCOPE = {
+    "mercury": ("mercurymap.jpg", 0.5),
+    "mars": ("marsmap2k.jpg", 0.72),
+    "jupiter": ("jupitermap.jpg", 1.0),
+    "saturn": ("saturnmap.jpg", 1.0),
+    "neptune": ("neptunemap.jpg", 0.6),
+    "moon": ("moonmap2k.jpg", 0.6),
+}
+RELIEF = {
+    "mercury": "mercurynormal.jpg",
+    "earth": "earthnormal2k.jpg",
+    "moon": "moonnormal2k.jpg",
+    "mars": "marsnormal2k.jpg",
+}
+
+# Triton's published map has strongly enhanced colours.
+WAKUSEI = {"phobos": 1.0, "mimas": 1.0, "enceladus": 0.6, "tethys": 0.7, "dione": 0.7, "rhea": 0.7,
+           "iapetus": 0.8, "vesta": 1.0, "triton": 0.4}
+
+
+def save(image, name, width=None, saturation=1.0, quality=82):
+    if width and width < image.width:
+        image = image.resize((width, width // 2), Image.Resampling.LANCZOS)
+    if saturation != 1.0:
+        image = ImageEnhance.Color(image).enhance(saturation)
     image.save(OUT / f"{name}.webp", quality=quality, method=6)
 
 
-def find(directory, name):
-    return next(p for p in (directory / f"{name}.png", directory / f"{name}.webp", directory / f"{name}.jpg") if p.exists())
-
-
 def main():
-    maps, globe = Path(sys.argv[1]), Path(sys.argv[2])
-    for name in MAPS:
-        save(Image.open(find(maps, name)).convert("RGB"), name)
-    save(Image.open(globe / "earth-blue-marble.jpg").convert("RGB"), "earth", size=(1024, 512))
-    save(Image.open(globe / "earth-night.jpg").convert("L"), "earth-night", size=(1024, 512))
-    save(Image.open(maps / "milkyway.png").convert("RGB"), "milky-way", size=(1024, 512), quality=75)
-    rings = Image.open(maps / "saturn_rings_radial.png").convert("RGBA")
-    rings.resize((512, 1), Image.Resampling.LANCZOS).save(OUT / "saturn-rings.webp", lossless=True)
+    stellarium, globe, scope, wakusei = map(Path, sys.argv[1:5])
+    for name in STELLARIUM:
+        save(Image.open(stellarium / f"{name}.png").convert("RGB"), name)
+    for name, (file, saturation) in SOLAR_SYSTEM_SCOPE.items():
+        save(Image.open(scope / file).convert("RGB"), name, saturation=saturation)
+    for name, saturation in WAKUSEI.items():
+        save(Image.open(wakusei / f"{name}-1024.webp").convert("RGB"), name, saturation=saturation, quality=86)
+    for name, file in RELIEF.items():
+        east, north, up = Image.open(scope / file).convert("RGB").split()
+        # A constant third channel compresses to nothing; the shader does not need it.
+        save(Image.merge("RGB", (east, north, up.point(lambda _: 128))), f"{name}-relief", quality=80)
+
+    save(Image.open(globe / "earth-blue-marble.jpg").convert("RGB"), "earth", 2048)
+    save(Image.open(globe / "earth-night.jpg").convert("L"), "earth-night", 2048)
+    save(Image.open(stellarium / "milkyway.png").convert("RGB"), "milky-way", quality=75)
+    # One row of pixels from 74,794 to 137,035 km, with opacity as alpha.
+    Image.open(wakusei / "saturn-ring-2048.webp").convert("RGBA").save(OUT / "saturn-rings.webp", lossless=True)
 
 
 if __name__ == "__main__":

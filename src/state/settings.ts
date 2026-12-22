@@ -18,7 +18,10 @@ export interface Settings {
   setFocus: (id: string) => void;
 }
 
-export const FONT_SIZES = [7, 9, 11, 14, 18] as const;
+export const FONT_SIZES = [6, 7, 8, 10, 13, 18] as const;
+
+/** Small characters show more, but need a dense screen to stay readable. */
+const defaultFontPx = (): number => ((globalThis.devicePixelRatio ?? 1) >= 1.5 ? 7 : 8);
 
 export const useSettings = create<Settings>()((set) => ({
   toggles: {
@@ -30,7 +33,7 @@ export const useSettings = create<Settings>()((set) => ({
     largeBodies: false,
   },
   motion: null,
-  fontPx: 9,
+  fontPx: defaultFontPx(),
   focusId: 'sun',
   toggle: (id) => set((s) => ({ toggles: { ...s.toggles, [id]: !s.toggles[id] } })),
   setToggle: (id, value) => set((s) => ({ toggles: { ...s.toggles, [id]: value } })),

@@ -181,7 +181,7 @@ export const saturnMoons: readonly BodyDefinition[] = [
     albedo: null,
     temperatureK: null,
     summary: 'One half of Iapetus is as dark as coal and the other as bright as snow.',
-    appearance: { color: [0.55, 0.49, 0.42], pattern: 'two-tone' },
+    appearance: { color: [0.55, 0.49, 0.42], texture: 'iapetus.webp' },
     sources: SOURCES,
   },
 ];

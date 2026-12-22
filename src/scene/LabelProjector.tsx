@@ -1,13 +1,12 @@
 import { useFrame, useThree } from '@react-three/fiber';
 import { Vector3 } from 'three';
-import type { BodyView } from '@/app/BodyViews.ts';
+import { type BodyView, MARKS_PER_CHARACTER } from '@/app/BodyViews.ts';
 import type { Simulation } from '@/app/Simulation.ts';
 import { useSimulation } from '@/app/SimulationContext.ts';
 import { ICRF_TO_ECLIPTIC } from '@/core/math/frames.ts';
 import { apply } from '@/core/math/mat3.ts';
 import { motionFrames } from '@/core/physics/solarMotion.ts';
 import { cellSize } from '@/render/ascii/glyphAtlas.ts';
-import { SUB_Y } from '@/render/ascii/shapeTable.ts';
 import { useSettings } from '@/state/settings.ts';
 
 export const APEX_LABEL = 'solar-apex';
@@ -47,7 +46,7 @@ export function LabelProjector() {
     const cell = cellSize(fontPx, pixelRatio);
     const cellWidth = cell.width / pixelRatio;
     const cellHeight = cell.height / pixelRatio;
-    const samplePx = cellHeight / SUB_Y;
+    const markPx = cellHeight / MARKS_PER_CHARACTER;
 
     const project = (x: number, y: number, z: number) => {
       point.set(x, y, z).applyMatrix4(camera.matrixWorldInverse);
@@ -86,12 +85,12 @@ export function LabelProjector() {
       const { id } = view.body;
       const visible =
         toggles.labels && view.presence > 0.5 && isRelevant(view, focusId, simulation.rig.distance);
-      if (!visible || !view.screen || isCovered(simulation, view, samplePx)) {
+      if (!visible || !view.screen || isCovered(simulation, view, markPx)) {
         const element = simulation.labels.get(id);
         if (element) element.hidden = true;
         continue;
       }
-      const offset = Math.min(view.pixels * samplePx, size.width / 3) + 8;
+      const offset = Math.min(view.pixels * markPx, size.width / 3) + 8;
       place(id, view.screen.x + offset, view.screen.y, id === focusId);
     }
 
@@ -110,13 +109,13 @@ function isRelevant(view: BodyView, focusId: string, zoom: number): boolean {
 }
 
 /** True when a nearer body's disc hides this one. */
-function isCovered(simulation: Simulation, view: BodyView, samplePx: number): boolean {
+function isCovered(simulation: Simulation, view: BodyView, markPx: number): boolean {
   const own = view.screen;
   if (!own) return true;
   return simulation.views.list.some((other) => {
     if (other === view || !other.screen || other.presence === 0) return false;
     if (other.cameraDistance >= view.cameraDistance) return false;
-    const reach = other.pixels * samplePx;
+    const reach = other.pixels * markPx;
     return reach > 6 && Math.hypot(other.screen.x - own.x, other.screen.y - own.y) < reach;
   });
 }

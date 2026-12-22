@@ -1,4 +1,4 @@
-import { LEVELS, SUB_X, SUB_Y, TABLE_SIDE } from '@/render/ascii/shapeTable.ts';
+import { CHAR_COUNT, SAMPLES, SHAPE_TEXELS, SUB_X, SUB_Y } from '@/render/ascii/shapeTable.ts';
 import { ATLAS_COLUMNS } from '@/render/ascii/glyphAtlas.ts';
 
 export const fullscreenVertex = /* glsl */ `
@@ -14,62 +14,88 @@ void main() {
 export const cellFragment = /* glsl */ `
 precision highp float;
 uniform sampler2D uScene;
-uniform sampler2D uShapeTable;
+uniform sampler2D uShapes;
 
-float hash(ivec2 p) {
-  uint h = uint(p.x) * 374761393u + uint(p.y) * 668265263u;
+uint scramble(uint h) {
   h = (h ^ (h >> 13)) * 1274126177u;
-  return float((h ^ (h >> 16)) & 1023u) / 1023.0;
+  return h ^ (h >> 16);
+}
+
+/** Brightness as drawn. The shoulder keeps detail in areas that would otherwise be all white. */
+float toneOf(float light) {
+  return pow(1.12 * (1.0 - exp(-1.9 * light)), 0.85);
+}
+
+float lightOf(vec3 color) {
+  return max(dot(color, vec3(0.3, 0.55, 0.15)), max(color.r, max(color.g, color.b)) * 0.75);
 }
 
 void main() {
   ivec2 cell = ivec2(gl_FragCoord.xy);
-  // A fixed random value per cell: dithers brightness steps and varies the letters.
-  float noise = hash(cell);
+  ivec2 corner = cell * ivec2(${SUB_X}, ${SUB_Y});
 
+  // The surroundings, from a blurred copy. Pushing every sample away from them brings out craters,
+  // cloud bands and coastlines that differ too little in brightness to change the character.
+  vec2 middle = (vec2(corner) + vec2(${SUB_X}.0, ${SUB_Y}.0) * 0.5) / vec2(textureSize(uScene, 0));
+  float around = lightOf(textureLod(uScene, middle, 3.5).rgb);
+
+  vec4 target[${SHAPE_TEXELS}];
+  target[${SHAPE_TEXELS - 1}] = vec4(0.0);
   vec3 weighted = vec3(0.0);
   float total = 0.0;
   float peak = 0.0;
-  int brightest = 0;
-  int pattern = 0;
-  int place = 1;
-  for (int row = 0; row < ${SUB_Y}; row++) {
-    for (int column = 0; column < ${SUB_X}; column++) {
-      // Character samples run top to bottom, texture rows bottom to top.
-      ivec2 texel = cell * ivec2(${SUB_X}, ${SUB_Y}) + ivec2(column, ${SUB_Y - 1} - row);
-      vec3 color = texelFetch(uScene, texel, 0).rgb;
-      float light = max(dot(color, vec3(0.3, 0.55, 0.15)), max(color.r, max(color.g, color.b)) * 0.75);
-      // Eyes judge brightness on a curve; without this, dim detail falls into the lowest step.
-      float tone = pow(clamp(light, 0.0, 1.0), 0.72);
-      int level = int(clamp(tone * ${LEVELS - 1}.0 + 0.5 + (noise - 0.5) * 0.6, 0.0, ${LEVELS - 1}.0));
-      pattern += level * place;
-      if (light > peak) {
-        peak = light;
-        brightest = place;
-      }
-      place *= ${LEVELS};
-      weighted += color * light;
-      total += light;
-    }
+  for (int i = 0; i < ${SAMPLES}; i++) {
+    // Character samples run top to bottom, texture rows bottom to top.
+    ivec2 offset = ivec2(i % ${SUB_X}, ${SUB_Y - 1} - i / ${SUB_X});
+    vec3 color = texelFetch(uScene, corner + offset, 0).rgb;
+    float light = lightOf(color);
+    weighted += color * light;
+    total += light;
+    light = max(light + (light - around) * 0.8 * min(1.0, light * 6.0), light * 0.35);
+    peak = max(peak, light);
+    // Eyes judge brightness on a curve; without this, dim detail would all look alike.
+    target[i / 4][i % 4] = toneOf(light);
   }
-
-  // Keep faint stars and thin lines as a single small mark in the right corner of the cell.
-  if (pattern == 0 && peak > 0.035) pattern = brightest;
-  if (pattern == 0) {
+  if (peak <= 0.035) {
     gl_FragColor = vec4(0.0);
     return;
   }
 
-  vec4 options = texelFetch(uShapeTable, ivec2(pattern % ${TABLE_SIDE}, pattern / ${TABLE_SIDE}), 0);
-  int pick = int(noise * 3.999);
-  float glyph = pick == 0 ? options.r : pick == 1 ? options.g : pick == 2 ? options.b : options.a;
+  // Stars and thin lines fill little of the cell. Judge them by their shape, not their dimness, or
+  // they would all turn into the lightest character.
+  float strongest = toneOf(peak);
+  float sum = 0.0;
+  for (int t = 0; t < ${SHAPE_TEXELS}; t++) sum += dot(target[t], vec4(1.0));
+  float fill = sum / (${SAMPLES}.0 * strongest);
+  // Even the densest character leaves gaps, so a full cell aims a little below full ink.
+  float lift = mix(max(1.0, 0.6 / strongest), 0.76, smoothstep(0.25, 0.6, fill));
+
+  for (int t = 0; t < ${SHAPE_TEXELS}; t++) target[t] *= lift;
+
+  // Each cell slightly prefers some characters, at random but always the same ones. That keeps flat
+  // areas from repeating one letter, and cannot outweigh a real difference in shape.
+  uint seed = scramble(uint(cell.x) * 374761393u + uint(cell.y) * 668265263u);
+
+  int best = 1;
+  float smallest = 1e9;
+  // Start at 1: a cell with light in it never becomes a blank.
+  for (int c = 1; c < ${CHAR_COUNT}; c++) {
+    float error = float(scramble(seed + uint(c) * 2654435769u) & 1023u) * (0.45 / 1023.0);
+    for (int t = 0; t < ${SHAPE_TEXELS}; t++) {
+      vec4 difference = texelFetch(uShapes, ivec2(t, c), 0) - target[t];
+      error += dot(difference, difference);
+    }
+    if (error < smallest) {
+      smallest = error;
+      best = c;
+    }
+  }
 
   // The character already carries part of the brightness, so its colour is lifted to compensate.
   vec3 color = weighted / max(total, 1e-5);
-  float strongest = max(color.r, max(color.g, color.b));
-  vec3 hue = color / max(strongest, 1e-4);
+  vec3 hue = color / max(max(color.r, max(color.g, color.b)), 1e-4);
   float brightness = clamp(0.16 + pow(min(peak, 1.4), 0.75) * 0.95, 0.0, 1.0);
-  gl_FragColor = vec4(hue * brightness, glyph);
+  gl_FragColor = vec4(hue * brightness, float(best) / 255.0);
 }
 `;
 
@@ -96,7 +122,9 @@ void main() {
   float ink = texelFetch(uAtlas, origin + inside, 0).r;
 
   vec2 uv = vec2(pixel.x, uGrid.y * uCellSize.y - pixel.y) / (uGrid * uCellSize);
-  vec3 glow = textureLod(uScene, uv, 1.3).rgb * 0.2 + textureLod(uScene, uv, 4.0).rgb * 0.2;
+  vec3 glow = textureLod(uScene, uv, 2.0).rgb * 0.18 + textureLod(uScene, uv, 4.7).rgb * 0.18;
+  // The light itself, faintly, fills the gaps inside and between the characters.
+  glow += textureLod(uScene, uv, 0.0).rgb * 0.14;
   glow = min(glow, vec3(0.42));
 
   vec3 background = vec3(0.012, 0.014, 0.024) + glow;

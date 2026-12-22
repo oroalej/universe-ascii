@@ -20,13 +20,13 @@ import {
   WebGLRenderTarget,
 } from 'three';
 import type { GlyphAtlas } from '@/render/ascii/glyphAtlas.ts';
-import { FIRST_CHAR, SUB_X, SUB_Y, TABLE_SIDE } from '@/render/ascii/shapeTable.ts';
+import { CHAR_COUNT, FIRST_CHAR, SHAPE_TEXELS, SUB_X, SUB_Y } from '@/render/ascii/shapeTable.ts';
 import { cellFragment, fullscreenVertex, glyphFragment } from '@/render/shaders/ascii.ts';
 
 /**
- * Scene -> small colour buffer (2x3 samples per character) -> one texel per character -> glyphs.
- * The 3D scene is rendered at only a few hundred pixels across, so the cost is dominated by the
- * final full-screen pass, which is a handful of texture reads per pixel.
+ * Scene -> small colour buffer (3x5 samples per character) -> one texel per character -> glyphs.
+ * The 3D scene is rendered at under a thousand pixels across on most screens, and the character
+ * search runs once per cell, not once per pixel.
  */
 export class AsciiPipeline {
   columns = 0;
@@ -58,7 +58,7 @@ export class AsciiPipeline {
     this.cellMaterial = new ShaderMaterial({
       ...shared,
       fragmentShader: cellFragment,
-      uniforms: { uScene: { value: this.sceneTarget.texture }, uShapeTable: { value: null } },
+      uniforms: { uScene: { value: this.sceneTarget.texture }, uShapes: { value: null } },
     });
     this.glyphMaterial = new ShaderMaterial({
       ...shared,
@@ -83,17 +83,17 @@ export class AsciiPipeline {
     const atlasTexture = new DataTexture(atlas.pixels, atlas.width, atlas.height, RedFormat);
     atlasTexture.unpackAlignment = 1;
     atlasTexture.needsUpdate = true;
-    const table = new DataTexture(atlas.shapeTable, TABLE_SIDE, TABLE_SIDE, RGBAFormat);
-    for (const texture of [atlasTexture, table]) {
+    const shapes = new DataTexture(atlas.shapes, SHAPE_TEXELS, CHAR_COUNT, RGBAFormat);
+    for (const texture of [atlasTexture, shapes]) {
       texture.minFilter = NearestFilter;
       texture.magFilter = NearestFilter;
       texture.wrapS = ClampToEdgeWrapping;
       texture.wrapT = ClampToEdgeWrapping;
     }
-    table.needsUpdate = true;
+    shapes.needsUpdate = true;
     this.glyphMaterial.uniforms.uAtlas.value = atlasTexture;
     this.glyphMaterial.uniforms.uCellSize.value.set(atlas.cellWidth, atlas.cellHeight);
-    this.cellMaterial.uniforms.uShapeTable.value = table;
+    this.cellMaterial.uniforms.uShapes.value = shapes;
   }
 
   /** Fits the grid to the canvas, in device pixels. The last column and row may be cut off. */
@@ -164,6 +164,6 @@ export class AsciiPipeline {
 
   private disposeAtlasTextures(): void {
     this.glyphMaterial.uniforms.uAtlas.value?.dispose();
-    this.cellMaterial.uniforms.uShapeTable.value?.dispose();
+    this.cellMaterial.uniforms.uShapes.value?.dispose();
   }
 }

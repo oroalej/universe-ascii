@@ -1,10 +1,10 @@
 import { useFrame, useThree } from '@react-three/fiber';
 import { type PerspectiveCamera, Vector3 } from 'three';
+import { MARKS_PER_CHARACTER } from '@/app/BodyViews.ts';
 import { FIELD_OF_VIEW } from '@/app/Simulation.ts';
 import { useSimulation } from '@/app/SimulationContext.ts';
 import { DEG } from '@/core/constants.ts';
 import { cellSize } from '@/render/ascii/glyphAtlas.ts';
-import { SUB_Y } from '@/render/ascii/shapeTable.ts';
 import { FRAME } from '@/scene/priorities.ts';
 import { useSettings } from '@/state/settings.ts';
 
@@ -33,13 +33,9 @@ export function SimulationDriver() {
     camera.lookAt(target.set(-x, -y, -z));
     camera.updateMatrixWorld();
 
-    const sampleHeight = cellSize(fontPx, pixelRatio).height / pixelRatio / SUB_Y;
-    const sampleAngle = (2 * Math.tan((FIELD_OF_VIEW * DEG) / 2) * sampleHeight) / size.height;
-    simulation.views.updateCamera(
-      simulation.rig.position,
-      sampleAngle,
-      toggles.largeBodies ? 3 : 1,
-    );
+    const markHeight = cellSize(fontPx, pixelRatio).height / pixelRatio / MARKS_PER_CHARACTER;
+    const markAngle = (2 * Math.tan((FIELD_OF_VIEW * DEG) / 2) * markHeight) / size.height;
+    simulation.views.updateCamera(simulation.rig.position, markAngle, toggles.largeBodies ? 3 : 1);
   }, FRAME.simulate);
 
   return null;

@@ -4,7 +4,7 @@ import {
   SAMPLES,
   SUB_X,
   SUB_Y,
-  buildShapeTable,
+  packShapes,
 } from '@/render/ascii/shapeTable.ts';
 
 export const ATLAS_COLUMNS = 16;
@@ -17,7 +17,8 @@ export interface GlyphAtlas {
   height: number;
   cellWidth: number;
   cellHeight: number;
-  shapeTable: Uint8Array;
+  /** See `packShapes`. */
+  shapes: Uint8Array;
 }
 
 export const FONT_FAMILY = '"JetBrains Mono"';
@@ -70,7 +71,7 @@ export async function createGlyphAtlas(fontPx: number, pixelRatio: number): Prom
     height: canvas.height,
     cellWidth,
     cellHeight,
-    shapeTable: buildShapeTable(measureCoverage(pixels, canvas.width, cellWidth, cellHeight)),
+    shapes: packShapes(measureCoverage(pixels, canvas.width, cellWidth, cellHeight)),
   };
 }
 
