@@ -281,7 +281,7 @@ describe('visiting the Galaxy', () => {
   it('keeps the view in a link', async () => {
     const simulation = await Simulation.create(NOW);
     const link = {
-      ...{ tdb: NOW, focus: 'sun', motion: null, trueLength: true, galaxy: true },
+      ...{ tdb: NOW, focus: 'sun', site: null, motion: null, trueLength: true, galaxy: true },
       ...{ yaw: 1.5, pitch: 0.25, distance: 2.5e17 },
     };
     const view = parseView(formatView(link));

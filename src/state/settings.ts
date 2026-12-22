@@ -28,6 +28,8 @@ export interface Settings {
   focusId: string;
   /** Id of another star or of one of its planets, while the camera is there. */
   star: string | null;
+  /** A landing site on the body in focus that the camera stays above. */
+  siteId: string | null;
   toggle: (id: ToggleId) => void;
   setToggle: (id: ToggleId, value: boolean) => void;
   setMotion: (motion: MotionFrameId | null) => void;
@@ -36,7 +38,7 @@ export interface Settings {
   setSpiral: (value: boolean) => void;
   setFontPx: (fontPx: number) => void;
   /** Every trip to a body also leaves the other stars, the Galaxy and the spiral. */
-  setFocus: (id: string) => void;
+  setFocus: (id: string, siteId?: string) => void;
   setStar: (id: string) => void;
 }
 
@@ -70,6 +72,7 @@ export const useSettings = create<Settings>()((set) => ({
   fontPx: CHARACTER_SIZES[1].px,
   focusId: 'sun',
   star: null,
+  siteId: null,
   toggle: (id) => set((s) => ({ toggles: { ...s.toggles, [id]: !s.toggles[id] } })),
   setToggle: (id, value) => set((s) => ({ toggles: { ...s.toggles, [id]: value } })),
   setMotion: (motion) => set({ motion }),
@@ -77,6 +80,8 @@ export const useSettings = create<Settings>()((set) => ({
   setGalaxy: (galaxy) => set({ galaxy }),
   setSpiral: (spiral) => set({ spiral }),
   setFontPx: (fontPx) => set({ fontPx }),
-  setFocus: (focusId) => set({ focusId, star: null, galaxy: false, spiral: false }),
-  setStar: (star) => set({ star, focusId: 'sun', galaxy: false, spiral: false, motion: null }),
+  setFocus: (focusId, siteId) =>
+    set({ focusId, siteId: siteId ?? null, star: null, galaxy: false, spiral: false }),
+  setStar: (star) =>
+    set({ star, focusId: 'sun', siteId: null, galaxy: false, spiral: false, motion: null }),
 }));

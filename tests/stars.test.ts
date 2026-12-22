@@ -1,12 +1,13 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { applyView, focusBody, showStarMap } from '@/app/actions.ts';
+import { applyView, focusBody, showStarMap, visitLanding } from '@/app/actions.ts';
 import { galaxyParts } from '@/app/galaxy.ts';
 import { formatView, parseView } from '@/app/shareLink.ts';
 import { Simulation } from '@/app/Simulation.ts';
 import { StarSky } from '@/app/starSky.ts';
 import { bodyById } from '@/core/bodies/index.ts';
 import { AU_KM, DEG, TAU } from '@/core/constants.ts';
+import { landingSites } from '@/core/landings/index.ts';
 import { ECLIPTIC_TO_ICRF, direction, ICRF_TO_ECLIPTIC } from '@/core/math/frames.ts';
 import { apply } from '@/core/math/mat3.ts';
 import { cross, distance, dot, length, normalize, sub, type Vec3 } from '@/core/math/vec3.ts';
@@ -248,10 +249,28 @@ describe('trips to other stars', () => {
     expect(galaxyParts(simulation).home).toBe(true);
   });
 
+  it('leave a landing site behind', async () => {
+    const simulation = await start();
+    visitLanding(simulation, landingSites[0], 'now');
+    fly(simulation);
+    focusBody(simulation, 'trappist-1');
+    fly(simulation);
+    expect(useSettings.getState()).toMatchObject({ star: 'trappist-1', siteId: null });
+    const { distance: far, position } = simulation.rig;
+    expect(distance(position, locate(simulation, 'trappist-1')) / far).toBeCloseTo(1, 6);
+  });
+
   it('are kept in a link', async () => {
     const simulation = await start();
     const link = {
-      ...{ tdb: 9000, focus: 'trappist-1-e', motion: null, trueLength: false, galaxy: false },
+      ...{
+        tdb: 9000,
+        focus: 'trappist-1-e',
+        site: null,
+        motion: null,
+        trueLength: false,
+        galaxy: false,
+      },
       ...{ yaw: 1.5, pitch: 0.25, distance: 60_000 },
     };
     const view = parseView(formatView(link));

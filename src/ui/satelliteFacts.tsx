@@ -32,8 +32,8 @@ export const day = (utcMs: number): string =>
     timeZone: 'UTC',
   });
 
-const coordinate = (value: number, positive: string, negative: string): string =>
-  `${Math.abs(value).toFixed(1)}° ${value < 0 ? negative : positive}`;
+export const coordinate = (value: number, positive: string, negative: string, digits = 1): string =>
+  `${Math.abs(value).toFixed(digits)}° ${value < 0 ? negative : positive}`;
 
 function inLight(fraction: number): string {
   if (fraction === 1) return 'In sunlight';
