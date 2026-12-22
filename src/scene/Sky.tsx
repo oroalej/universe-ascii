@@ -146,7 +146,8 @@ export function Sky() {
     points.visible = strength > 0;
     points.material.uniforms.uStrength.value = strength;
     if (!points.visible) return;
-    const drawn = parts.home ? SUN : (simulation.starViews.current?.position ?? null);
+    const drawn =
+      parts.home || simulation.life.active ? SUN : (simulation.starViews.current?.position ?? null);
     if (!sky.update(simulation.rig.position, drawn, simulation.drift.years)) return;
     points.geometry.getAttribute('position').needsUpdate = true;
     points.geometry.getAttribute('aMagnitude').needsUpdate = true;

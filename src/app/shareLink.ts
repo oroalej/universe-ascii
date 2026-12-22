@@ -3,6 +3,7 @@ import { bodyById } from '@/core/bodies/index.ts';
 import { landingById } from '@/core/landings/index.ts';
 import { motionFrames, type MotionFrameId } from '@/core/physics/solarMotion.ts';
 import { starPlace } from '@/core/stars/catalogue.ts';
+import { TODAY } from '@/core/stars/sunLife.ts';
 import { formatUtc, utcMsToTdb } from '@/core/time/index.ts';
 
 /** A view that can be written into the page address and read back. */
@@ -25,6 +26,8 @@ export interface SharedView {
   merger: boolean;
   /** Seconds before or after their crash. */
   seconds: number | null;
+  /** Age of the Sun in the story of its life, years. Null outside it. */
+  age: number | null;
   /** Time on the map of nearby stars, in years from the date. */
   years: number | null;
 }
@@ -55,6 +58,7 @@ export function parseView(hash: string): SharedView {
     galaxy: params.get('view') === 'galaxy',
     merger: params.get('view') === 'black-holes',
     seconds: finite(params.get('seconds')),
+    age: params.get('view') === 'life' ? (finite(params.get('age')) ?? TODAY) : null,
     years: finite(params.get('years')),
   };
 }
@@ -72,6 +76,7 @@ export function formatView(view: {
   galaxy: boolean;
   /** Seconds before or after two black holes collide, while that is in view. */
   mergerSeconds?: number | null;
+  age?: number | null;
   years?: number;
 }): string {
   const params = new URLSearchParams({
@@ -80,11 +85,13 @@ export function formatView(view: {
       ? { view: 'galaxy' }
       : typeof view.mergerSeconds === 'number'
         ? { view: 'black-holes', seconds: view.mergerSeconds.toFixed(4) }
-        : view.site
-          ? { site: view.site }
-          : view.weather
-            ? { storm: view.weather }
-            : { focus: view.focus }),
+        : typeof view.age === 'number'
+          ? { view: 'life', age: view.age.toFixed(0) }
+          : view.site
+            ? { site: view.site }
+            : view.weather
+              ? { storm: view.weather }
+              : { focus: view.focus }),
     d: view.distance.toPrecision(5),
     yaw: view.yaw.toFixed(3),
     pitch: view.pitch.toFixed(3),

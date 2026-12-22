@@ -2,6 +2,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { type PerspectiveCamera, Vector3 } from 'three';
 import { MARKS_PER_CHARACTER } from '@/app/BodyViews.ts';
 import { galaxyParts } from '@/app/galaxy.ts';
+import { advanceLife, lifeView } from '@/app/life.ts';
 import { guideMerger } from '@/app/merger.ts';
 import { describePaths } from '@/app/paths.ts';
 import { FIELD_OF_VIEW } from '@/app/Simulation.ts';
@@ -27,9 +28,11 @@ export function SimulationDriver() {
   const pixelRatio = useThree((state) => state.viewport.dpr);
 
   useFrame((_, delta) => {
-    const { fontPx, toggles, motion, trueLength, galaxy, merger, focusId, star } =
+    const { fontPx, toggles, motion, trueLength, galaxy, merger, life, focusId, star } =
       useSettings.getState();
     simulation.aspect = size.width / size.height;
+    simulation.life.active = life;
+    advanceLife(simulation, Math.min(delta, MAX_STEP_SECONDS));
     simulation.tick(Math.min(delta, MAX_STEP_SECONDS));
 
     // The camera never moves: the world is placed around it, which keeps 32-bit floats accurate.
@@ -48,6 +51,7 @@ export function SimulationDriver() {
       focusId,
       clockRate: simulation.clock.playing ? simulation.clock.rate : 0,
     });
+    simulation.lifeView = lifeView(simulation, markAngle);
     const { drift, galaxyTime, mergerTime, rig, clock } = simulation;
     mergerTime.active = merger;
     // The collision waits for the camera.

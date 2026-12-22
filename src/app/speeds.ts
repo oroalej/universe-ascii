@@ -41,6 +41,15 @@ export const MERGER_SPEEDS: readonly Speed[] = [1000, 500, 200, 100, 50, 20, 10,
     label: slower === 1 ? 'real time' : `${slower.toLocaleString('en-US')} times slower`,
   }),
 );
+/** Speeds of the story of the Sun, which has its own pace: it slows down where a lot happens. */
+export const LIFE_SPEEDS: readonly Speed[] = [
+  { rate: 0.1, label: '1/10 of the usual pace' },
+  { rate: 0.25, label: '1/4 of the usual pace' },
+  { rate: 0.5, label: 'half the usual pace' },
+  { rate: 1, label: 'usual pace' },
+  { rate: 2, label: '2 × the usual pace' },
+  { rate: 4, label: '4 × the usual pace' },
+];
 
 /** Index of the offered speed closest to `rate`, ignoring direction. */
 export function speedIndex(rate: number, speeds: readonly Speed[] = SPEEDS): number {

@@ -22,6 +22,7 @@ import { cometMarks, locateCometMarks } from '@/scene/cometMarks.ts';
 import { locateFlare } from '@/scene/flareMark.ts';
 import { galaxyMarks, sunPlaceAt } from '@/scene/galaxyMarks.ts';
 import { locateEclipse } from '@/scene/eclipseMark.ts';
+import { lifeMarks, locateLifeMarks } from '@/scene/lifeMarks.ts';
 import { locatePlumeMarks, plumeMarks } from '@/scene/plumeMarks.ts';
 import { locateMergerMarks, mergerMarks } from '@/scene/mergerMarks.ts';
 import { byRank, isMinor, ringMarks, ZONE_LABEL } from '@/scene/starMarks.ts';
@@ -179,9 +180,19 @@ export function LabelProjector() {
       for (const { body, screen } of simulation.views.list) {
         const element = simulation.labels.get(body.id);
         if (element) element.hidden = true;
-        if (body.id !== 'sun' || !screen || !sunShown) continue;
+        if (body.id !== 'sun' || !screen || !sunShown || simulation.life.active) continue;
         place('sun', screen.x + 16, screen.y, true);
       }
+    }
+    const lifePlaces = locateLifeMarks(simulation, toggles.labels);
+    for (const { id } of lifeMarks) {
+      const element = simulation.labels.get(id);
+      if (element) element.hidden = true;
+      const mark = lifePlaces.get(id);
+      const at = mark && project(...mark.at);
+      if (!element || !mark || !at) continue;
+      if (element.textContent !== mark.text) element.textContent = mark.text;
+      place(id, at.x + 8, at.y, false);
     }
     placeStars(simulation, { project, place, markPx, shown: toggles.labels && !galaxy && !merger });
     const seenFrom = Math.abs(rig.pitch) > SIDE_VIEW ? 'above' : 'side';

@@ -56,7 +56,14 @@ const HOLE_FADES = [900 * GRAVITATIONAL_RADIUS_KM, 1800 * GRAVITATIONAL_RADIUS_K
 const between = (away: number, { near, far }: Record<'near' | 'far', readonly number[]>): number =>
   ramp(away, near) * (1 - ramp(away, far));
 
-export function galaxyParts({ rig }: Simulation): GalaxyParts {
+const ONLY_SKY: GalaxyParts = {
+  ...{ home: false, sky: 1, neighbours: 0 },
+  ...{ disc: 0, crowd: 0, stars: 0, hole: 0 },
+};
+
+export function galaxyParts({ rig, life }: Simulation): GalaxyParts {
+  // The dying Sun throws its gas out over light-years, where a map of today's stars would only confuse.
+  if (life.active) return ONLY_SKY;
   const fromSun = length(rig.position);
   const home = fromSun < HOME_REACH_KM;
   const outside = ramp(fromSun, NEIGHBOURHOOD_FADES);

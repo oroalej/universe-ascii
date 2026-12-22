@@ -37,6 +37,7 @@ import { MotionSection } from '@/ui/motionFacts.tsx';
 import { ProbeAccuracy, probeLiveFacts, probePathFacts } from '@/ui/probeFacts.tsx';
 import { GalaxyInspector } from '@/ui/galaxyFacts.tsx';
 import { LandingInspector } from '@/ui/landingFacts.tsx';
+import { LifeInspector } from '@/ui/lifeFacts.tsx';
 import { MagneticSection } from '@/ui/magneticFacts.tsx';
 import { StarInspector, StarMapInspector } from '@/ui/starFacts.tsx';
 import { EruptionSection } from '@/ui/eruptionFacts.tsx';
@@ -61,9 +62,11 @@ export function Inspector({ onClose }: { onClose: () => void }) {
   const simulation = useLive();
   const galaxy = useSettings((state) => state.galaxy);
   const merger = useSettings((state) => state.merger);
+  const life = useSettings((state) => state.life);
   const star = useSettings((state) => state.star);
   if (merger) return <MergerInspector onClose={onClose} />;
   if (galaxy) return <GalaxyInspector onClose={onClose} />;
+  if (life) return <LifeInspector onClose={onClose} />;
   const place = star && starPlace(star);
   if (place) return <StarInspector place={place} onClose={onClose} />;
   // Zoomed out from the Sun as far as this, its neighbours are what is in view.

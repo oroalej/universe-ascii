@@ -1,0 +1,51 @@
+{
+  "note": "Published values that the record of the Sun's life has to agree with. Ages in billions of years since hydrogen began to burn steadily; light, radius and mass compared with today.",
+  "schroderSmith2008": {
+    "source": "Schröder & Smith 2008, MNRAS 386, 155, table 1 and section 4.3",
+    "rows": [
+      {
+        "age": 0,
+        "light": 0.7,
+        "temperature": 5596,
+        "radius": 0.89,
+        "mass": 1
+      },
+      {
+        "age": 4.58,
+        "light": 1,
+        "temperature": 5774,
+        "radius": 1,
+        "mass": 1
+      },
+      {
+        "age": 7.13,
+        "light": 1.26,
+        "temperature": 5820,
+        "radius": 1.11,
+        "mass": 1
+      },
+      {
+        "age": 10,
+        "light": 1.84,
+        "temperature": 5751,
+        "radius": 1.37,
+        "mass": 1
+      },
+      {
+        "age": 12.167,
+        "light": 2730,
+        "temperature": 2602,
+        "radius": 256,
+        "mass": 0.668
+      }
+    ],
+    "earthGoneBeforeTipMyr": 0.5,
+    "stillToGrowAu": 0.25,
+    "finalMass": 0.5405
+  },
+  "eridaniB": {
+    "source": "White dwarf 40 Eridani B: Bond, Bergeron & Bédard 2017, ApJ 848, 16",
+    "mass": 0.573,
+    "radius": 0.01308
+  }
+}

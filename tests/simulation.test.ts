@@ -8,6 +8,7 @@ import {
   visitEruptions,
   visitField,
   visitLanding,
+  visitLife,
   visitMerger,
   visitMoment,
   visitPlumes,
@@ -784,6 +785,21 @@ describe('the colliding black holes', () => {
     expect(rig.guided).toBe(false);
     applyView(simulation, parseView('#view=black-holes'));
     expect(rig.guided).toBe(true);
+  });
+
+  it('make way for the life of the Sun, and the other way round', async () => {
+    const simulation = await start(calendarToTdb(2026, 12, 22));
+    visitLife(simulation);
+    visitMerger(simulation, 'holes');
+    expect(useSettings.getState()).toMatchObject({ merger: true, life: false });
+    while (simulation.rig.flying) simulation.tick(FRAME);
+    expect(mergerView(simulation)?.strength).toBe(1);
+    visitLife(simulation);
+    expect(useSettings.getState()).toMatchObject({ merger: false, life: true });
+    expect(simulation.rig.guided).toBe(false);
+    while (simulation.rig.flying) simulation.tick(FRAME);
+    expect(mergerView(simulation)).toBeNull();
+    expect(simulation.rig.focusId).toBe('sun');
   });
 
   it('are kept by a link, and left behind by a trip to a body', async () => {
