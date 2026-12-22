@@ -38,6 +38,8 @@ export interface Stage {
   /** Other words that find it. */
   also?: string;
   text: string;
+  /** What its plasma does. */
+  plasma: string;
   start: number;
   end: number;
   /** Real seconds that the story spends on it. */

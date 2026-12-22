@@ -80,6 +80,8 @@ export const sunLife = tellLife({
       name: 'Young Sun',
       also: 'birth protostar',
       text: 'One million years old, the Sun is still a loose ball of gas more than twice as wide as today. It shines only because it shrinks. That heats its core until hydrogen starts to burn.',
+      plasma:
+        'Strong magnetic fields hold arcs of plasma above the surface. On stars this young the largest reach several times the width of the star, and their flares go above 100 million degrees.',
       end: record.steady,
       seconds: 7,
       dense: { at: 'start', floor: 2e6 },
@@ -89,6 +91,8 @@ export const sunLife = tellLife({
       name: 'Steady Sun',
       also: 'main sequence',
       text: 'The core turns hydrogen into helium and holds the Sun up for ten billion years. It gets brighter all the while, by about 1% every 110 million years. A billion years from now that is enough to dry out the oceans.',
+      plasma:
+        'A corona of plasma at one to five million degrees surrounds the Sun, held in magnetic loops. Flares and eruptions tear parts of it loose. A young Sun turns faster and does this far more: at 100 million years old, such stars have a giant flare about once a day. Over billions of years it calms down.',
       end: 10e9,
       seconds: 24,
     },
@@ -97,6 +101,8 @@ export const sunLife = tellLife({
       name: 'Core runs out',
       also: 'subgiant',
       text: 'The hydrogen in the core is used up. It goes on burning in a shell around the core, and the outside of the Sun swells and cools.',
+      plasma:
+        'The wider the Sun gets, the weaker its gravity at the surface. The hot plasma can no longer be held there, and the corona begins to come apart.',
       end: 11.6e9,
       seconds: 8,
     },
@@ -104,6 +110,8 @@ export const sunLife = tellLife({
       id: 'giant',
       name: 'Red giant',
       text: 'The shell burns faster and faster. The Sun grows to 256 times its size today and swallows Mercury, then Venus, and probably the Earth. It blows a third of its mass into space, so the other planets drift outwards.',
+      plasma:
+        'The steady corona is gone. Instead a cool wind flows out in clumps, with only bubbles of hot plasma in it. It is much slower than the solar wind of today, but it carries off a third of the Sun.',
       end: TIP,
       seconds: 26,
       dense: { at: 'end', floor: 0.12e6 },
@@ -113,6 +121,8 @@ export const sunLife = tellLife({
       name: 'Helium burns',
       also: 'helium flash red clump horizontal branch',
       text: 'At 100 million degrees the core suddenly lights its helium. From outside nothing explodes: the Sun shrinks to 11 times its size today, and stays calm for some 130 million years.',
+      plasma:
+        'The Sun is still too wide to hold a steady corona. The wind goes on, but thinner than before.',
       end: record.secondClimb,
       seconds: 10,
       dense: { at: 'start', floor: 0.15e6 },
@@ -122,6 +132,7 @@ export const sunLife = tellLife({
       name: 'Giant again',
       also: 'asymptotic giant branch agb',
       text: 'The helium in the core is used up too. A core of carbon and oxygen is left, with two burning shells around it, and the Sun swells for the second time.',
+      plasma: 'The slow, cool wind grows thick again as the Sun swells.',
       end: record.pulses,
       seconds: 8,
       dense: { at: 'end', floor: 0.6e6 },
@@ -131,6 +142,8 @@ export const sunLife = tellLife({
       name: 'Last pulses',
       also: 'thermal pulses',
       text: 'The helium shell lights up in flashes, over a hundred thousand years apart. With every one the Sun throbs, and it loses the rest of its outer layers.',
+      plasma:
+        'Most of the outer layers leave as a slow, cool wind. Much of it is no plasma any more: it is cool enough for dust to form.',
       end: BARE,
       seconds: 10,
     },
@@ -139,6 +152,8 @@ export const sunLife = tellLife({
       name: 'Shell of gas',
       also: 'planetary nebula',
       text: 'The outer layers drift away and lay the hot core bare. Its ultraviolet light may make the gas glow for some ten thousand years, as a faint planetary nebula. The Sun is barely heavy enough for one.',
+      plasma:
+        'Light from the hot core now drives a thin, fast wind. Its ultraviolet rays also knock electrons off the old gas further out. That turns the gas back into plasma, and makes it glow.',
       end: DWARF,
       seconds: 15,
     },
@@ -146,6 +161,8 @@ export const sunLife = tellLife({
       id: 'dwarf',
       name: 'White dwarf',
       text: 'What is left is half of the Sun’s mass in a ball half again as wide as the Earth. Nothing burns any more. It cools, first from blue to white, then over billions of years to a dim orange.',
+      plasma:
+        'The wind stops as the star cools below about 100,000 degrees. No white dwarf on its own has ever been seen with a hot corona. Inside it is still plasma, packed so tightly that a teaspoon of it weighs more than a ton.',
       end: record.track[record.track.length - 1][0],
       seconds: 22,
       dense: { at: 'start', floor: 30_000 },

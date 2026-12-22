@@ -12,6 +12,17 @@ const TRACKS =
 const NO_STAR =
   'The star is an example, not one in the sky. It is drawn where the Sun is, with the stars of today behind it. The orbits of our planets are only there to show how large it gets.';
 
+/** For every star: what is made up about the plasma around it. */
+export const PLASMA_NOTE =
+  'The plasma above the surface is a sketch that follows from the age of the star. The story runs far too fast to show single flares, arcs and clouds, so those you see are examples. How many there are and how far they reach follows the published activity of stars of that age and size. Winds are far too thin to be seen like this, and move faster here than in reality.';
+const PLASMA_SOURCES = {
+  corona:
+    'Where a hot corona gives way to a cool wind: Suzuki 2007, ApJ 659, 1592; Linsky & Haisch 1979, ApJL 229, L27. Coronae and flares of all kinds of stars: Güdel 2004, A&A Review 12, 71',
+  hot: 'Speed of the wind of hot stars: Vink et al. 2001, A&A 369, 574. X-rays from its clumps: Güdel 2004, A&A Review 12, 71',
+  giants:
+    'Wind and clouds of red supergiants: Georgy et al. 2013, A&A 559, A69; Dupree et al. 2022, ApJ 936, 18; Humphreys & Jones 2022, AJ 163, 103; no corona: Posson-Brown et al. 2006, arXiv astro-ph/0606387',
+};
+
 export const lifeNotes: Readonly<Record<LifeId, LifeNotes>> = {
   sun: {
     text: (
@@ -45,6 +56,13 @@ export const lifeNotes: Readonly<Record<LifeId, LifeNotes>> = {
       'Shell of gas: Gesicki, Zijlstra & Miller Bertolami 2018, Nature Astronomy 2, 580',
       'Doubts about the Earth: arXiv 2304.07808. Planets on new orbits: Laskar & Gastineau 2009, Nature 459, 817',
       'Cells on a giant star: Paladini et al. 2018, Nature 553, 310',
+      'How X-rays and ultraviolet light fall with age: Ribas et al. 2005, ApJ 622, 680',
+      'Flares of young stars: Namekata et al. 2024, ApJ 961, 23; Favata et al. 2005, ApJS 160, 469',
+      PLASMA_SOURCES.corona,
+      'Solar wind: Vidotto 2021, Living Reviews in Solar Physics 18, 3',
+      'Dusty wind of the last giant: Höfner & Olofsson 2018, A&A Review 26, 1',
+      'Wind of the bare core: Krtička, Kubát & Krtičková 2020, A&A 635, A173',
+      'White dwarfs without a corona: Weisskopf et al. 2007, ApJ 657, 1026',
     ],
   },
   'red-dwarf': {
@@ -57,8 +75,9 @@ export const lifeNotes: Readonly<Record<LifeId, LifeNotes>> = {
           out from the hydrogen it has left.
         </p>
         <p>
-          Not known: the pattern on its surface. Young red dwarfs also throw violent flares, which
-          are left out. {NO_STAR.split(' The orbits')[0]}
+          Not known: the pattern on its surface. How red dwarfs calm down after their first four
+          billion years is not known either; here they do so like the Sun.{' '}
+          {NO_STAR.split(' The orbits')[0]}
         </p>
       </>
     ),
@@ -66,6 +85,10 @@ export const lifeNotes: Readonly<Record<LifeId, LifeNotes>> = {
       'The whole life: Laughlin, Bodenheimer & Adams 1997, ApJ 482, 420, for 0.1 solar masses',
       'Cooling at the end: Mestel 1952, MNRAS 112, 583',
       'Age of the universe: Planck Collaboration 2020, A&A 641, A6',
+      'Flares of Proxima: Davenport et al. 2016, ApJL 829, L31',
+      'How long red dwarfs stay wild: Pass et al. 2025, arXiv 2504.01182',
+      PLASMA_SOURCES.corona,
+      'White dwarfs without a corona: Weisskopf et al. 2007, ApJ 657, 1026',
     ],
   },
   heavy: {
@@ -99,6 +122,9 @@ export const lifeNotes: Readonly<Record<LifeId, LifeNotes>> = {
       'The explosion: Bersten, Benvenuto & Hamuy 2011, ApJ 729, 61; Dessart & Hillier 2006, A&A 447, 691',
       'How long wreckage can be seen: Sarbadhicary et al. 2017, MNRAS 464, 2326',
       'Size of a neutron star: Raaijmakers et al. 2021, ApJL 918, L29',
+      PLASMA_SOURCES.hot,
+      PLASMA_SOURCES.giants,
+      'Ring and jets around the neutron star, after the Crab Nebula: Weisskopf et al. 2000, ApJL 536, L81; Chandra X-ray Center 2002',
       'How it cools: Potekhin et al. 2020, MNRAS 496, 5052; Potekhin 2010, Physics-Uspekhi 53, 1235',
     ],
   },
@@ -129,6 +155,9 @@ export const lifeNotes: Readonly<Record<LifeId, LifeNotes>> = {
       'Length of the last fuels, and the mass left in another model: Hirschi, Meynet & Maeder 2004, A&A 425, 649',
       'Which stars collapse: Sukhbold et al. 2016, ApJ 821, 38',
       'Stars that vanished: Adams et al. 2017, MNRAS 468, 4968; De et al., arXiv 2410.14778',
+      PLASMA_SOURCES.hot,
+      PLASMA_SOURCES.giants,
+      'Wind of a bare core: Gräfener et al. 2017, A&A 608, A34',
       'Size of the dark disc: Synge 1966, MNRAS 131, 463',
     ],
   },

@@ -30,6 +30,8 @@ export const redDwarfLife = tellLife({
       name: 'Small and dim',
       also: 'proxima trappist',
       text: 'A tenth of the Sun’s mass gives less than a thousandth of its light. The star stirs itself all through, so it can use nearly all of its hydrogen. That lasts for trillions of years: no red dwarf in the universe has got past this stage yet.',
+      plasma:
+        'Small as it is, the star is stormy. Strong magnetic fields hold arcs of plasma, and flares follow each other closely. Proxima, a star much like this, is thought to have about 60 a day. It stays this wild for some four billion years, and then calms down.',
       end: 3.05e12,
       seconds: 14,
       dense: { at: 'start', floor: 0.5e9 },
@@ -38,6 +40,8 @@ export const redDwarfLife = tellLife({
       id: 'warmer',
       name: 'Slowly warmer',
       text: 'As helium builds up, the star has to burn hotter to hold itself up. It gets three times as bright, and its colour goes from deep red to orange.',
+      plasma:
+        'After trillions of years the star turns slowly, and its storms should be long over. Nobody knows for sure, because no red dwarf is that old yet.',
       end: dwarf.core,
       seconds: 11,
     },
@@ -46,6 +50,7 @@ export const redDwarfLife = tellLife({
       name: 'Hot but small',
       also: 'blue dwarf',
       text: 'With only a sixth of the hydrogen left, a core of helium forms. A heavier star would now swell into a giant. This one shrinks and heats up, until its surface is as hot as the Sun’s. Even so it never gives more than about 1% of the Sun’s light.',
+      plasma: 'Whether anything still stirs above its surface is not known.',
       end: dwarf.hottest,
       seconds: 11,
     },
@@ -54,6 +59,8 @@ export const redDwarfLife = tellLife({
       name: 'White dwarf',
       also: 'helium white dwarf',
       text: 'After six trillion years the hydrogen runs out. There is no explosion and no shell of gas. The star shrinks to three times the width of the Earth and goes out slowly, as a white dwarf made of helium.',
+      plasma:
+        'No corona and no wind: white dwarfs on their own have never been seen with either once they are cool. Inside it is still plasma, packed very tightly.',
       end: dwarf.track[dwarf.track.length - 1][0],
       seconds: 14,
       dense: { at: 'start', floor: 0.4e9 },
@@ -106,6 +113,8 @@ export const heavyLife = tellLife({
       id: 'blue-star',
       name: 'Blue star',
       text: 'With 15 times the mass of the Sun, this star shines 20,000 times as brightly and is five times as hot. It burns through its hydrogen in 12 million years. The Sun takes 800 times as long.',
+      plasma:
+        'The surface is too hot to boil like the Sun’s, so there are no arcs like there. The light itself pushes plasma off, at thousands of kilometres per second. Clumps in this wind crash into each other and heat up to millions of degrees.',
       end: heavy.giant,
       seconds: 13,
     },
@@ -114,6 +123,8 @@ export const heavyLife = tellLife({
       name: 'Red supergiant',
       also: 'betelgeuse',
       text: 'The hydrogen in the core runs out. Within some 25,000 years the star swells to 700 times the width of the Sun, past where Mars would be. Betelgeuse in Orion is a star like this. In the core, helium burns for another million years.',
+      plasma:
+        'No hot corona like the Sun’s has been found on such a star. A slow, cool wind flows out, and now and then the surface throws out a huge cloud. Betelgeuse did in 2019, and grew dark for months as the cloud cooled into dust.',
       end: heavy.fuels,
       seconds: 15,
       dense: { at: 'start', floor: 15_000 },
@@ -123,6 +134,8 @@ export const heavyLife = tellLife({
       name: 'Last fuels',
       also: 'carbon neon oxygen silicon burning iron core',
       text: 'The core burns one ash after another, each faster than the last: carbon for 2,000 years, neon for 8 months, oxygen for 2.6 years, and silicon for 18 days. What is left is iron, which gives no more energy. From outside nothing shows.',
+      plasma:
+        'Outside, the slow wind and the thrown clouds go on. Deep inside, the plasma reaches billions of degrees.',
       end: heavy.collapse,
       seconds: 12,
       dense: { at: 'end', floor: 5 * DAY },
@@ -132,6 +145,8 @@ export const heavyLife = tellLife({
       name: 'Supernova',
       also: 'explosion core collapse',
       text: 'In less than a second the iron core falls in on itself. The rest of the star is blown off, and a day and a half later the blast breaks through the surface. For three months the ball of glowing gas outshines 300 million Suns, and grows far wider than the orbit of Neptune.',
+      plasma:
+        'The whole outside of the star is now one ball of plasma that flies apart. As it cools to about 6,000 degrees, electrons and atoms join up again, and the ball turns clear from the outside in.',
       end: heavy.clear,
       seconds: 18,
       dense: { at: 'start', floor: 0.7 * DAY },
@@ -141,6 +156,8 @@ export const heavyLife = tellLife({
       name: 'Cloud of wreckage',
       also: 'supernova remnant crab nebula',
       text: 'The gas flies outwards at thousands of kilometres per second and glows for tens of thousands of years. It carries oxygen, iron and other elements into space, from which new stars and planets form. The Crab Nebula is such a cloud, a thousand years old.',
+      plasma:
+        'The neutron star in the middle blows out electrons and their antiparticles at nearly the speed of light. They light up a blue ring and two jets, as in the Crab Nebula. Around them the wreckage glows as threads of plasma.',
       end: heavy.collapse + 80_000,
       seconds: 15,
       dense: { at: 'start', floor: 3 },
@@ -150,6 +167,8 @@ export const heavyLife = tellLife({
       name: 'Neutron star',
       also: 'pulsar',
       text: 'The core is still there: 1.4 times the mass of the Sun in a ball 25 km wide. It turns many times per second, and beams of radio waves sweep round with it. When one points at us we see it flash, as a pulsar.',
+      plasma:
+        'Electrons and their antiparticles stream out along the magnetic poles. That thin plasma sends out the beams.',
       end: heavy.track[heavy.track.length - 1][0],
       seconds: 16,
     },
@@ -169,6 +188,8 @@ export const heaviestLife = tellLife({
       id: 'blue-giant',
       name: 'Blue giant',
       text: 'With 40 times the mass of the Sun, this star gives a quarter of a million times its light. That pushes gas off the surface in a strong wind. The hydrogen lasts for less than 5 million years.',
+      plasma:
+        'The surface is too hot to boil like the Sun’s, so there are no arcs like there. The light itself pushes plasma off, at thousands of kilometres per second, in clumps that crash into each other and glow in X-rays.',
       end: heaviest.giant,
       seconds: 13,
     },
@@ -176,6 +197,8 @@ export const heaviestLife = tellLife({
       id: 'losing-layers',
       name: 'Red supergiant',
       text: 'The star swells to more than 1,700 times the width of the Sun, almost to where Saturn would be. It is so bright that it blows away 20 Suns of gas in 260,000 years.',
+      plasma:
+        'The outer layers stream away as a slow, cool wind, and the surface throws out huge clouds. Around the star VY Canis Majoris such clouds can be seen.',
       end: heaviest.bare,
       seconds: 14,
       dense: { at: 'start', floor: 15_000 },
@@ -185,6 +208,8 @@ export const heaviestLife = tellLife({
       name: 'Bare core',
       also: 'wolf-rayet star',
       text: 'The outer layers are gone and the hot core lies open. It is as small as the Sun, 20 times as hot, and more than 200,000 times as bright. Astronomers call it a Wolf-Rayet star.',
+      plasma:
+        'The light drives a wind so thick that it hides the surface of the star. It blows at about 1,800 kilometres per second.',
       end: heaviest.fuels,
       seconds: 11,
     },
@@ -193,6 +218,7 @@ export const heaviestLife = tellLife({
       name: 'Last fuels',
       also: 'carbon neon oxygen silicon burning iron core',
       text: 'The heavier the star, the faster it goes: carbon lasts for 42 years, neon for 16 days, oxygen for 22 days, and silicon for 17 hours.',
+      plasma: 'The thick wind goes on. Deep inside, the plasma reaches billions of degrees.',
       end: heaviest.collapse,
       seconds: 9,
       dense: { at: 'end', floor: 0.2 * DAY },
@@ -202,6 +228,8 @@ export const heaviestLife = tellLife({
       name: 'Black hole',
       also: 'failed supernova collapse',
       text: 'The core is too heavy to stop as a neutron star, and too heavy for an explosion to get going. The whole star falls in within ten minutes. A black hole 64 km wide with the mass of 11 Suns is left. Nothing comes out of it; it only bends the light of the stars behind it.',
+      plasma:
+        'The plasma of the star has fallen in. With no gas left around it, nothing glows. A black hole only shines when plasma from somewhere else circles it.',
       end: heaviest.track[heaviest.track.length - 1][0],
       seconds: 22,
       dense: { at: 'start', floor: 0.002 * DAY },

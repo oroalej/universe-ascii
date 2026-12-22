@@ -84,5 +84,25 @@
   "hole": {
     "source": "Schwarzschild radius of one solar mass, km: 2 G M / c^2 with the IAU 2015 nominal G M",
     "perSun": 2.95325
+  },
+  "plasma": {
+    "source": "Ribas et al. 2005, ApJ 622, 680 (light from 0.1 to 120 nm, times today); Suzuki 2007, ApJ 659, 1592 (radius of a star of one solar mass with and without a steady corona); Georgy et al. 2013, A&A 559, A69 (wind of a star of 15 solar masses, km/s); Crowther et al., arXiv 0803.1170 (winds of giants stay below, km/s)",
+    "highEnergyLight": [
+      {
+        "yearsAgo": 2500000000.0,
+        "times": 2.5
+      },
+      {
+        "yearsAgo": 3500000000.0,
+        "times": 6
+      }
+    ],
+    "atHundredMillionYears": 100,
+    "corona": {
+      "with": 3.1,
+      "without": 10
+    },
+    "windOf15": 3000,
+    "giantsBelow": 100
   }
 }

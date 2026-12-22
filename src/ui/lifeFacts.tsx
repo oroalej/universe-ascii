@@ -4,12 +4,13 @@ import type { Simulation } from '@/app/Simulation.ts';
 import { useSimulation } from '@/app/SimulationContext.ts';
 import { AU_KM } from '@/core/constants.ts';
 import { EARTH_RADIUS_KM, SUN_RADIUS_KM } from '@/core/stars/position.ts';
+import { plasmaAt } from '@/core/stars/plasma.ts';
 import { lives } from '@/core/stars/lives.ts';
 import type { Stage, StarLife, StarState } from '@/core/stars/starLife.ts';
 import { sunLife, sunlightOnEarth, swallowedAt, TODAY } from '@/core/stars/sunLife.ts';
 import { type Fact, Facts } from '@/ui/Facts.tsx';
 import * as format from '@/ui/format.ts';
-import { lifeNotes } from '@/ui/lifeNotes.tsx';
+import { lifeNotes, PLASMA_NOTE } from '@/ui/lifeNotes.tsx';
 import { Panel } from '@/ui/Panel.tsx';
 import { useLive } from '@/ui/useLive.ts';
 
@@ -72,6 +73,20 @@ function facts(life: StarLife, state: StarState): Fact[] {
           ] satisfies Fact,
         ]
       : []),
+  ];
+}
+
+function plasmaFacts(life: StarLife, age: number): Fact[] {
+  const { activity, corona, slow, fast, speed } = plasmaAt(life, age);
+  if (life.kindAt(age) !== 'star') return [];
+  const [from, to] = speed ?? [0, 0];
+  const wind = from === to ? `about ${amount(from)} km/s` : `${from} to ${to} km/s`;
+  const hot = corona > 0.5;
+  return [
+    ['Hot corona', hot ? 'yes' : corona > 0 ? 'coming apart' : 'no'],
+    // Only for the Sun is there a law that compares it with today.
+    life === sunLife && hot && ['X-rays, ultraviolet', compared(activity, 'today')],
+    ['Wind', speed ? wind : Math.max(corona, slow, fast) > 0 ? 'speed not known' : 'none'],
   ];
 }
 
@@ -148,6 +163,14 @@ export function LifeInspector({ onClose }: { onClose: () => void }) {
       <p className="muted">{stage.name}</p>
       <p>{stage.text}</p>
       <Facts title="At this age" facts={facts(story, state)} />
+      <section>
+        <h3>Plasma</h3>
+        <p>{stage.plasma}</p>
+        <p className="muted">
+          Nearly all of a star is plasma: gas so hot that electrons have come off its atoms.
+        </p>
+      </section>
+      <Facts title="Plasma above the surface" facts={plasmaFacts(story, age)} />
       {gone > 0 && (
         <p>
           {['Mercury is', 'Mercury and Venus are', 'Mercury, Venus and the Earth are'][gone - 1]}{' '}
@@ -162,6 +185,7 @@ export function LifeInspector({ onClose }: { onClose: () => void }) {
       <section>
         <h3>What is real here</h3>
         {notes.text}
+        <p>{PLASMA_NOTE}</p>
         <details>
           <summary>Sources</summary>
           <ul className="sources">

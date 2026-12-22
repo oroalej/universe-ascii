@@ -33,6 +33,7 @@ import {
   createStarMaterials,
   starColors,
 } from '@/scene/starMaterials.ts';
+import { createStarPlasma } from '@/scene/starPlasma.ts';
 import { surfaceMap } from '@/scene/textures.ts';
 import { SOLAR_TEMPERATURE, type StarKind } from '@/core/stars/starLife.ts';
 import { useSettings } from '@/state/settings.ts';
@@ -50,10 +51,9 @@ const flatness = (pixels: number): number =>
  * its width (Paladini et al. 2018, Nature 553, 310). A white dwarf shows none.
  */
 const grainOf = (radius: number): number => Math.min(1, Math.max(0.2, radius ** -0.33));
-/** How far a star outshines what is around it. A giant spreads its light over a huge surface. */
-const haloOf = (radius: number): number =>
-  radius < 0.5 ? 0.3 : Math.max(0.42, 0.8 - 0.08 * Math.max(0, Math.log(radius)));
-const smoothnessOf = (radius: number): number => Math.min(1, Math.max(0, (0.5 - radius) / 0.4));
+/** How far a star outshines what is around it. Any brighter, and its plasma could not be seen. */
+const haloOf = (radius: number): number => (radius < 0.5 ? 0.3 : 0.42);
+const smoothnessOf = (radius: number): number => Math.min(1, Math.max(0, (0.06 - radius) / 0.03));
 
 function createStar(group: Group, withCorona: boolean) {
   const materials = createStarMaterials(starColors(SOLAR_TEMPERATURE));
@@ -136,6 +136,8 @@ function createShell(group: Group) {
         uStrength: { value: 0 },
         uGlow: { value: 0 },
         uWreck: { value: 0 },
+        uPulsar: { value: 0 },
+        uTime: { value: 0 },
       },
     }),
   );
@@ -231,6 +233,7 @@ function createScene() {
     earth: createWorld(group, 'earth'),
     phobos: createWorld(group, 'phobos'),
   };
+  const plasma = createStarPlasma(group);
   const beams = createBeams(group);
   const hole = new Mesh(unitSphere, new MeshBasicMaterial({ color: 0 }));
   hole.frustumCulled = false;
@@ -241,6 +244,7 @@ function createScene() {
 
   const update = (simulation: Simulation, view: LifeView, seconds: number) => {
     const { state, kind, strength, local, drawRadius, pixels, companion, orbits, borrowed } = view;
+    const { toggles } = useSettings.getState();
     // Shrinking everything by the same factor around the camera leaves the picture as it is.
     const zoom = Math.min(1, DEEPEST_KM / simulation.rig.distance);
     const near = (place: Readonly<Vec3>): Vec3 => scale([0, 0, 0], place, zoom);
@@ -250,6 +254,16 @@ function createScene() {
     star.disc.visible = star.corona.visible = !dark && strength > 0;
     star.look(state.temperature, state.radius, kind, strength);
     star.set(near(local), drawRadius * zoom, flatness(pixels), seconds);
+    plasma.update(
+      view.plasma,
+      {
+        ...{ local: near(local), size: drawRadius * zoom, pixels },
+        ...{ radius: state.radius, light: state.light },
+        tint: starColors(state.temperature).corona.hot,
+      },
+      toggles.solarWind,
+      seconds,
+    );
     hole.visible = dark;
     hole.position.set(...near(local));
     hole.scale.setScalar(drawRadius * zoom);
@@ -267,7 +281,6 @@ function createScene() {
       else worlds[companion.id].set(near(companion.local), size, simulation, marks, seconds);
     }
 
-    const { toggles } = useSettings.getState();
     for (const ring of rings.values()) ring.visible = false;
     if (toggles.orbits) {
       for (const { id, color, center, major, minor, strength: shown, doomed } of orbits) {
@@ -296,6 +309,8 @@ function createScene() {
       uniforms.uStrength.value = 1.2 * gas.strength;
       uniforms.uGlow.value = gas.glow;
       uniforms.uWreck.value = gas.kind === 'wreck' ? 1 : 0;
+      uniforms.uPulsar.value = gas.pulsar;
+      uniforms.uTime.value = seconds;
     }
   };
   return { group, update };

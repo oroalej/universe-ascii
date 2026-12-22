@@ -5,8 +5,9 @@ import { AU_KM } from '@/core/constants.ts';
 import { ICRF_TO_ECLIPTIC } from '@/core/math/frames.ts';
 import { apply } from '@/core/math/mat3.ts';
 import { add, addScaled, cross, normalize, scale, type Vec3 } from '@/core/math/vec3.ts';
+import { type Plasma, plasmaAt, pulsarGlow } from '@/core/stars/plasma.ts';
 import { EARTH_RADIUS_KM, LIGHT_YEAR_KM, SUN_RADIUS_KM } from '@/core/stars/position.ts';
-import type { LifeId, StarKind, StarLife, StarState } from '@/core/stars/starLife.ts';
+import type { GasShell, LifeId, StarKind, StarLife, StarState } from '@/core/stars/starLife.ts';
 import {
   fireballStrength,
   heavyLife,
@@ -41,8 +42,9 @@ const heaviest = startIn(heaviestLife);
 const SHOTS: Readonly<Record<LifeId, readonly Shot[]>> = {
   sun: [
     [0, 2.1 * CLOSE],
-    [sun('young') + 5, CLOSE],
-    [sun('swelling'), CLOSE],
+    [sun('young') + 4, 0.75 * CLOSE],
+    [sun('steady'), 0.62 * CLOSE],
+    [sun('swelling'), 0.75 * CLOSE],
     [sun('giant'), 2 * CLOSE],
     // By then the orbit of Mercury comes into view.
     [sun('giant') + 9, 0.55 * AU_KM],
@@ -61,8 +63,8 @@ const SHOTS: Readonly<Record<LifeId, readonly Shot[]>> = {
   ],
   'red-dwarf': [
     [0, 0.6 * CLOSE],
-    [2, 0.14 * CLOSE],
-    [small('helium-dwarf') + 1, 0.12 * CLOSE],
+    [2, 0.11 * CLOSE],
+    [small('helium-dwarf') + 1, 0.11 * CLOSE],
     [small('helium-dwarf') + 5, 0.028 * CLOSE],
   ],
   heavy: [
@@ -161,6 +163,8 @@ export interface LifeView {
   kind: StarKind;
   /** How much of it can still be seen, 0 to 1. */
   strength: number;
+  /** What streams and bursts out of it. */
+  plasma: Plasma;
   /** The star, relative to the camera, km on ecliptic axes. */
   local: Vec3;
   /** km. Larger than in reality when it would vanish otherwise. */
@@ -220,6 +224,7 @@ export function lifeView(simulation: Simulation, markAngle: number): LifeView | 
     state,
     kind,
     strength: kind === 'fireball' ? fireballStrength(age) : 1,
+    plasma: plasmaAt(story, age),
     local,
     drawRadius,
     pixels: drawRadius / mark,
@@ -292,5 +297,8 @@ function orbitView(
   ];
 }
 
-export const shellView = (simulation: Simulation) =>
-  simulation.life.active ? simulation.life.story.gas(simulation.life.age) : null;
+/** Gas far around the star, and how much a pulsar in its middle lights up. */
+export function shellView({ life }: Simulation): (GasShell & { pulsar: number }) | null {
+  const gas = life.active ? life.story.gas(life.age) : null;
+  return gas && { ...gas, pulsar: pulsarGlow(life.story, life.age) };
+}
