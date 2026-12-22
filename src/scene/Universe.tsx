@@ -11,6 +11,7 @@ import { EclipseShadow } from '@/scene/EclipseShadow.tsx';
 import { FieldLines } from '@/scene/FieldLines.tsx';
 import { GalaxyView } from '@/scene/GalaxyView.tsx';
 import { LabelProjector } from '@/scene/LabelProjector.tsx';
+import { LandingMarks } from '@/scene/LandingMarks.tsx';
 import { MeteorStreams } from '@/scene/MeteorStreams.tsx';
 import { Meteors } from '@/scene/Meteors.tsx';
 import { MotionTrails } from '@/scene/MotionTrails.tsx';
@@ -73,6 +74,7 @@ export function Universe({ onReady, onError }: UniverseProps) {
           <CometTail key={id} id={id} />
         ))}
         <EclipseShadow />
+        <LandingMarks />
         <Auroras />
         <AsteroidCloud />
         <MeteorStreams />

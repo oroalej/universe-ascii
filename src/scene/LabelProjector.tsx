@@ -2,6 +2,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { Vector3 } from 'three';
 import { type BodyView, MARKS_PER_CHARACTER } from '@/app/BodyViews.ts';
 import { galaxyParts, HEIGHT_FACTOR } from '@/app/galaxy.ts';
+import { landingMarks } from '@/app/landings.ts';
 import { streamStrengths } from '@/app/meteors.ts';
 import { FIELD_OF_VIEW, type Simulation } from '@/app/Simulation.ts';
 import { useSimulation } from '@/app/SimulationContext.ts';
@@ -9,6 +10,7 @@ import type { PathView } from '@/app/paths.ts';
 import { windView } from '@/app/winds.ts';
 import { bodyById, isSatellite } from '@/core/bodies/index.ts';
 import { DEG } from '@/core/constants.ts';
+import { landingSites, type LandingSite } from '@/core/landings/index.ts';
 import { distance, dot, length, scale, sub, type Vec3 } from '@/core/math/vec3.ts';
 import { cellSize } from '@/render/ascii/glyphAtlas.ts';
 import { galaxyMarks } from '@/scene/galaxyMarks.ts';
@@ -28,6 +30,8 @@ const SIDE_VIEW = 0.3;
 const HALF_WIDTH_KM = 130;
 /** Bodies smaller than this, in marks, are dots that hide nothing. */
 const COVERING_PIXELS = 2;
+/** From the middle of a landing mark to its name, CSS pixels. */
+const LANDING_OFFSET = { usual: 9, chosen: 20 };
 
 interface Box {
   left: number;
@@ -60,7 +64,8 @@ export function LabelProjector() {
   const pixelRatio = useThree((state) => state.viewport.dpr);
 
   useFrame(({ camera }) => {
-    const { toggles, focusId, fontPx, galaxy, spiral, motion, trueLength } = useSettings.getState();
+    const { toggles, focusId, siteId, fontPx, galaxy, spiral, motion, trueLength } =
+      useSettings.getState();
     const { rig } = simulation;
     const cell = cellSize(fontPx, pixelRatio);
     const cellWidth = cell.width / pixelRatio;
@@ -156,6 +161,23 @@ export function LabelProjector() {
         });
       });
 
+    const placeLandings = () => {
+      for (const { id } of landingSites) {
+        const element = simulation.labels.get(id);
+        if (element) element.hidden = true;
+      }
+      if (!toggles.labels) return;
+      const rank = (site: LandingSite) => (site.id === siteId ? 0 : site.crewed ? 1 : 2);
+      const marks = landingMarks(simulation).filter(({ strength }) => strength > 0.5);
+      for (const { site, place: position } of marks.sort((a, b) => rank(a.site) - rank(b.site))) {
+        const at = project(...position);
+        const chosen = site.id === siteId;
+        const offset = chosen ? LANDING_OFFSET.chosen : LANDING_OFFSET.usual;
+        if (at) place(site.id, at.x + offset, at.y, chosen);
+      }
+    };
+
+    placeLandings();
     if (galaxy) {
       placeMarks();
       placeApex(simulation, project, place);

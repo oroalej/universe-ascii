@@ -7,3 +7,5 @@ tools/.cache
 tools/.venv
 __pycache__
 coverage
+
+.vercel

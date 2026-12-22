@@ -6,10 +6,12 @@ import { currentOrbit } from '@/app/orbits.ts';
 import { describePaths, moonReach, outerMoon } from '@/app/paths.ts';
 import type { SharedView } from '@/app/shareLink.ts';
 import { OVERVIEW, type Simulation } from '@/app/Simulation.ts';
+import type { SimulationClock } from '@/app/SimulationClock.ts';
 import { SPEEDS, speedIndex } from '@/app/speeds.ts';
 import { solarWindAxes } from '@/app/winds.ts';
 import { bodyById, isSatellite } from '@/core/bodies/index.ts';
 import { AU_KM } from '@/core/constants.ts';
+import { landingById, type LandingSite, touchdownTdb } from '@/core/landings/index.ts';
 import { GRAVITATIONAL_RADIUS_KM } from '@/core/galaxy/sagittariusA.ts';
 import { direction, ICRF_TO_ECLIPTIC } from '@/core/math/frames.ts';
 import { apply, identity, type Mat3 } from '@/core/math/mat3.ts';
@@ -26,6 +28,7 @@ const CLOSE_UP_RATE = 1800;
 /** Slow enough for satellites to glide over the Earth, and for the Earth to pass below one. */
 const EARTH_RATE = 600;
 const SATELLITE_RATE = 60;
+const TOUCHDOWN_RATE = 60;
 const OVERVIEW_DISTANCE = {
   inner: OVERVIEW.distance,
   outer: 88 * AU_KM,
@@ -39,6 +42,10 @@ const FIELD_RATE = 3600;
 const SOLAR_FIELD_RATE = 86_400;
 const SPIRAL_DISTANCE = 7 * AU_KM;
 const PATH_DISTANCE = 11 * AU_KM;
+/** Earth takes two seconds to go around the Sun, and Jupiter 24. */
+const PATH_RATE = 180 * 86_400;
+/** Any faster, and Mercury or the turning Sun becomes a blur. */
+const INNER_RATE = 86_400;
 /** All of the Earth, km. */
 const SHOWER_DISTANCE = 19_000;
 const ECLIPSE_DISTANCE = 20_000;
@@ -78,6 +85,11 @@ export function visitGalaxy(simulation: Simulation, id: GalaxyViewId): void {
   simulation.notify();
 }
 
+/** Keeps a slower clock, and the direction of time, as they are. */
+function slowTo(clock: SimulationClock, limit: number): void {
+  if (Math.abs(clock.rate) > limit) clock.setRate(Math.sign(clock.rate) * limit);
+}
+
 /** A close-up of a body, standing still. */
 export function focusBody(simulation: Simulation, id: string): void {
   if (!bodyById(id)) return;
@@ -86,12 +98,39 @@ export function focusBody(simulation: Simulation, id: string): void {
     ? SATELLITE_RATE
     : id === 'earth'
       ? EARTH_RATE
-      : CLOSE_UP_RATE;
-  if (id !== 'sun' && Math.abs(clock.rate) > limit) clock.setRate(Math.sign(clock.rate) * limit);
+      : id === 'sun'
+        ? INNER_RATE
+        : CLOSE_UP_RATE;
+  slowTo(clock, limit);
   simulation.flyTo(id);
   const settings = useSettings.getState();
   settings.setMotion(null);
   settings.setFocus(id);
+  simulation.notify();
+}
+
+/**
+ * Above a landing site, turning with the ground. From the list that is at the moment of touchdown;
+ * a click on a name on the ground stays on the date it was made.
+ */
+export function visitLanding(
+  simulation: Simulation,
+  site: LandingSite,
+  when: 'touchdown' | 'now' = 'touchdown',
+): void {
+  const { clock } = simulation;
+  const settings = useSettings.getState();
+  if (when === 'touchdown') {
+    clock.set(touchdownTdb(site));
+    clock.playing = true;
+    clock.setRate(TOUCHDOWN_RATE);
+  } else if (Math.abs(clock.rate) > CLOSE_UP_RATE) {
+    clock.setRate(Math.sign(clock.rate) * CLOSE_UP_RATE);
+  }
+  settings.setToggle('satellites', true);
+  settings.setMotion(null);
+  simulation.flyToSite(site);
+  settings.setFocus(site.body, site.id);
   simulation.notify();
 }
 
@@ -103,6 +142,8 @@ export function showOverview(simulation: Simulation, id: OverviewId): void {
   if (id === 'heliosphere' || id === 'magnetosphere') {
     settings.setToggle('solarWind', true);
     simulation.clock.setRate(id === 'heliosphere' ? HELIOSPHERE_RATE : EARTH_RATE);
+  } else if (id === 'inner') {
+    slowTo(simulation.clock, INNER_RATE);
   }
   if (id === 'magnetosphere') {
     simulation.flyTo('earth', () => ({
@@ -236,7 +277,7 @@ export function visitMoment(simulation: Simulation, moment: Moment): void {
 export type PathTarget = 'planets' | 'wobble' | { system: string };
 
 /** Shows the paths of everything in one part of the solar system. */
-export function followPaths(simulation: Simulation, target: PathTarget): void {
+export function followPaths(simulation: Simulation, target: PathTarget, instant?: boolean): void {
   const settings = useSettings.getState();
   const { clock } = simulation;
   clock.playing = true;
@@ -255,12 +296,16 @@ export function followPaths(simulation: Simulation, target: PathTarget): void {
     clock.setRate(SPEEDS[speedIndex(((orbit?.periodDays ?? 10) * 86_400) / 10)].rate);
   } else {
     const wobble = target === 'wobble';
-    simulation.flyTo('sun', () => ({
-      ...sideView(simulation, null),
-      distance: simulation.fitDistance(wobble ? WOBBLE_DISTANCE : PATH_DISTANCE),
-    }));
+    simulation.flyTo(
+      'sun',
+      () => ({
+        ...sideView(simulation, null),
+        distance: simulation.fitDistance(wobble ? WOBBLE_DISTANCE : PATH_DISTANCE),
+      }),
+      instant,
+    );
     settings.setFocus('sun');
-    clock.setRate((wobble ? 365.25 : 30) * 86_400);
+    clock.setRate(wobble ? 365.25 * 86_400 : PATH_RATE);
   }
   simulation.notify();
 }
@@ -293,7 +338,7 @@ export function toggleMotion(simulation: Simulation): void {
   simulation.notify();
 }
 
-/** Shows a view from a link, or the opening view when the link names no body. */
+/** Shows a view from a link, or the planets on their paths when the link names no body. */
 export function applyView(simulation: Simulation, view: SharedView): void {
   const settings = useSettings.getState();
   settings.setMotion(view.motion);
@@ -315,18 +360,13 @@ export function applyView(simulation: Simulation, view: SharedView): void {
     if (view.distance !== null) pose.distance = view.distance;
     if (view.yaw !== null) pose.yaw = view.yaw;
     if (view.pitch !== null) pose.pitch = view.pitch;
-    simulation.flyTo(view.focus, pose, true);
-    settings.setFocus(view.focus);
+    const site = view.site ? landingById(view.site) : undefined;
+    if (site) simulation.flyToSite(site, pose, true);
+    else simulation.flyTo(view.focus, pose, true);
+    settings.setFocus(view.focus, site?.id);
     simulation.clock.setRate(1);
   } else {
-    simulation.flyTo(
-      'sun',
-      () => ({ ...OVERVIEW, distance: simulation.fitOverview(OVERVIEW.distance) }),
-      true,
-    );
-    settings.setFocus('sun');
-    // At real speed the overview would look frozen.
-    simulation.clock.setRate(86_400);
+    followPaths(simulation, 'planets', true);
   }
   simulation.notify();
 }

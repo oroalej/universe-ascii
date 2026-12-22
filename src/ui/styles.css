@@ -159,6 +159,15 @@ button {
   color: var(--muted);
 }
 
+/* The colours of the marks in LandingMarks.tsx. */
+.label-landing {
+  color: #8fe9f5;
+}
+
+.label-crewed {
+  color: #ffc933;
+}
+
 .label-apex {
   pointer-events: none;
 }
@@ -284,7 +293,8 @@ input::placeholder {
   background: rgb(255 180 84 / 0.12);
 }
 
-.body-link[aria-current] {
+.body-link[aria-current],
+.moment[aria-current] {
   color: var(--sun);
 }
 
@@ -382,6 +392,10 @@ summary {
 .fold > summary {
   font-weight: 600;
   color: var(--sun);
+}
+
+.body-list .fold {
+  padding: 0 0 6px 2ch;
 }
 
 .fold-body {

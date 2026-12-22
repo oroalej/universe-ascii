@@ -7,6 +7,7 @@ import { AU_KM, DEG } from '@/core/constants.ts';
 import { provenanceOf } from '@/core/ephemeris/provenance.ts';
 import { ICRF_TO_ECLIPTIC } from '@/core/math/frames.ts';
 import { apply } from '@/core/math/mat3.ts';
+import { landingById } from '@/core/landings/index.ts';
 import { distance } from '@/core/math/vec3.ts';
 import {
   escapeVelocity,
@@ -30,6 +31,7 @@ import {
 import { MotionSection } from '@/ui/motionFacts.tsx';
 import { ProbeAccuracy, probeLiveFacts, probePathFacts } from '@/ui/probeFacts.tsx';
 import { GalaxyInspector } from '@/ui/galaxyFacts.tsx';
+import { LandingInspector } from '@/ui/landingFacts.tsx';
 import { MagneticSection } from '@/ui/magneticFacts.tsx';
 import { EclipseSection } from '@/ui/eclipseFacts.tsx';
 import { AuroraSection, MeteorSection } from '@/ui/skyFacts.tsx';
@@ -54,7 +56,9 @@ export function Inspector({ onClose }: { onClose: () => void }) {
 function BodyInspector({ onClose }: { onClose: () => void }) {
   const simulation = useLive();
   const focusId = useSettings((state) => state.focusId);
+  const site = useSettings((state) => (state.siteId ? landingById(state.siteId) : undefined));
   const body = bodyById(focusId);
+  if (site) return <LandingInspector simulation={simulation} site={site} onClose={onClose} />;
   if (!body) return null;
   const parent = body.parent ? bodyById(body.parent) : undefined;
 

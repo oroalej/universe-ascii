@@ -1,24 +1,29 @@
 import { readFile } from 'node:fs/promises';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  applyView,
   focusBody,
   showOverview,
   visitEclipse,
   visitField,
+  visitLanding,
   visitMoment,
   visitShower,
   visitSpiral,
 } from '@/app/actions.ts';
 import { fieldExtent, fieldStrength, spiralStrength } from '@/app/magnetism.ts';
+import { landingMarks, sunAltitude } from '@/app/landings.ts';
 import { activeShowers, streamStrengths, upcomingShowers } from '@/app/meteors.ts';
 import { upcomingEclipses } from '@/app/eclipseDates.ts';
 import { moments } from '@/app/moments.ts';
 import { currentOrbit, orbitalPeriodDays } from '@/app/orbits.ts';
 import { journeyOf, loopOf } from '@/app/ProbePath.ts';
+import { formatView, parseView } from '@/app/shareLink.ts';
 import { Simulation } from '@/app/Simulation.ts';
 import { type ShieldedPlanet, shields, shieldStrength, windView } from '@/app/winds.ts';
 import { bodyById } from '@/core/bodies/index.ts';
 import { AU_KM } from '@/core/constants.ts';
+import { landingById, landingSites, landingsOn } from '@/core/landings/index.ts';
 import { distance, dot, sub } from '@/core/math/vec3.ts';
 import { HELIOSPHERE_NOSE } from '@/core/physics/heliosphere.ts';
 import { showers } from '@/core/physics/meteors.ts';
@@ -63,6 +68,93 @@ const loaded = (simulation: Simulation, id: string) =>
     simulation.tick(FRAME);
     expect(simulation.store.isWaitingFor(id)).toBe(false);
   });
+
+describe('landing sites', () => {
+  const marksNow = (simulation: Simulation) => {
+    const { focusId } = useSettings.getState();
+    const settings = { satellites: true, focusId, clockRate: 0 };
+    simulation.views.updateCamera(simulation.rig.position, 1e-3, settings);
+    return landingMarks(simulation);
+  };
+  /** How far a site is from the middle of the view, as a share of its distance. */
+  const offCentre = (simulation: Simulation, id: string) => {
+    const mark = marksNow(simulation).find(({ site }) => site.id === id);
+    if (!mark) return Infinity;
+    const { place } = mark;
+    const along = -dot(place, simulation.rig.backward);
+    return Math.sqrt(Math.max(0, dot(place, place) - along ** 2)) / along;
+  };
+
+  it('are seen from above at the moment of touchdown, and stay there as the body turns', async () => {
+    const simulation = await start(calendarToTdb(2026, 12, 22));
+    for (const id of ['apollo-11', 'curiosity', 'phoenix', 'venera-9', 'huygens']) {
+      const site = landingById(id)!;
+      visitLanding(simulation, site);
+      await vi.waitFor(() => {
+        simulation.tick(FRAME);
+        expect(simulation.rig.focusId).toBe(site.body);
+      });
+      run(simulation, 4);
+      expect(offCentre(simulation, id), id).toBeLessThan(1e-3);
+      expect(formatUtc(simulation.clock.tdb).slice(0, 16)).toContain(site.landed.slice(0, 10));
+      simulation.clock.set(simulation.clock.tdb + 0.31);
+      run(simulation, 0.1);
+      expect(offCentre(simulation, id), id).toBeLessThan(1e-3);
+    }
+  });
+
+  it('appear once something has landed, on the near side only', async () => {
+    const simulation = await start(calendarToTdb(2026, 12, 22));
+    simulation.flyTo('moon', {}, true);
+    simulation.tick(FRAME);
+    const all = landingsOn('moon').length;
+    const seen = () => marksNow(simulation).filter(({ site }) => site.body === 'moon').length;
+    expect(seen()).toBeGreaterThan(0);
+    expect(seen()).toBeLessThan(all);
+    simulation.clock.set(calendarToTdb(1965, 1, 1));
+    await vi.waitFor(() => {
+      simulation.tick(FRAME);
+      expect(formatUtc(simulation.snapshot.tdb).slice(0, 4)).toBe('1965');
+    });
+    expect(seen()).toBe(0);
+  });
+
+  it('are left behind by a trip to a body, and kept by a link', async () => {
+    const simulation = await start(calendarToTdb(2026, 12, 22));
+    visitLanding(simulation, landingById('apollo-17')!, 'now');
+    run(simulation, 4);
+    expect(formatUtc(simulation.clock.tdb).slice(0, 10)).toBe('2026-12-22');
+    expect(sunAltitude(simulation, landingById('apollo-17')!)).not.toBeNull();
+    const { rig, clock } = simulation;
+    const { focusId, siteId } = useSettings.getState();
+    expect([focusId, siteId]).toEqual(['moon', 'apollo-17']);
+    const link = formatView({
+      ...{ tdb: clock.tdb, focus: focusId, site: siteId, motion: null },
+      ...{ trueLength: false, galaxy: false },
+      ...{ distance: rig.distance, yaw: rig.yaw, pitch: rig.pitch },
+    });
+    focusBody(simulation, 'mars');
+    run(simulation, 3);
+    expect(useSettings.getState().siteId).toBeNull();
+    expect(rig.up[2]).toBeCloseTo(1, 3);
+
+    applyView(simulation, parseView(link));
+    simulation.tick(FRAME);
+    expect(useSettings.getState().siteId).toBe('apollo-17');
+    expect(offCentre(simulation, 'apollo-17')).toBeLessThan(2e-3);
+  });
+
+  it('are on dates and bodies that the app can show', async () => {
+    const simulation = await start(calendarToTdb(2026, 12, 22));
+    for (const site of landingSites.filter(({ body }) => ['eros', 'titan'].includes(body))) {
+      visitLanding(simulation, site);
+      await vi.waitFor(() => {
+        simulation.tick(FRAME);
+        expect(simulation.views.get(site.body)?.available).toBe(true);
+      });
+    }
+  });
+});
 
 describe('camera flights', () => {
   it('continue smoothly when another trip interrupts them', async () => {

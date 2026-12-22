@@ -81,6 +81,7 @@ describe('links and dates', () => {
     const link = formatView({
       tdb,
       focus: 'earth',
+      site: null,
       distance: 24_000,
       yaw: 1.5,
       pitch: -0.2,
@@ -104,6 +105,7 @@ describe('links and dates', () => {
     expect(parseView('#t=soon&focus=__proto__&d=-4&yaw=&pitch=x&motion=warp')).toEqual({
       tdb: null,
       focus: null,
+      site: null,
       distance: null,
       yaw: null,
       pitch: null,
