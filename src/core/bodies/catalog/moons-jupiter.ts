@@ -34,7 +34,12 @@ export const jupiterMoons: readonly BodyDefinition[] = [
     temperatureK: 118,
     summary: 'The most volcanically active body known, heated by tides raised by Jupiter.',
     appearance: { color: [0.85, 0.77, 0.42], texture: 'io.webp' },
-    sources: [...SOURCES, SOURCE.satelliteShape],
+    sources: [
+      ...SOURCES,
+      SOURCE.satelliteShape,
+      'Hot spots: de Kleer et al. 2019, AJ 158, 29',
+      'Plumes: McEwen et al. 1998, Icarus 135, 181; Geissler et al. 2004, Icarus 169, 29; Spencer et al. 2007, Science 318, 240',
+    ],
   },
   {
     id: 'europa',

@@ -1,3 +1,4 @@
+import type { ActiveMoon } from '@/app/plumes.ts';
 import type { SurfacePoint } from '@/core/orientation/index.ts';
 import type { MotionFrameId } from '@/core/physics/solarMotion.ts';
 import { calendarToTdb } from '@/core/time/index.ts';
@@ -29,6 +30,8 @@ export interface Moment {
   eclipse?: boolean;
   /** What the Sun throws out, from up close. */
   eruptions?: boolean;
+  /** The plumes of a moon, from where they are seen best. */
+  plumes?: ActiveMoon;
 }
 
 const AU = 149_597_870.7;
@@ -180,6 +183,33 @@ export const moments: readonly Moment[] = [
     distance: 85 * AU,
     pitch: 1.2,
     rate: 30 * 86_400,
+  },
+  {
+    id: 'io-1979',
+    title: 'Volcanoes found on Io, Mar 1979',
+    detail: 'Voyager 1 sees nine plumes, the first eruptions known outside the Earth.',
+    tdb: calendarToTdb(1979, 3, 5, 12),
+    focus: 'io',
+    rate: 60,
+    plumes: 'io',
+  },
+  {
+    id: 'tvashtar-2007',
+    title: 'Tvashtar erupts on Io, 1 Mar 2007',
+    detail: 'New Horizons films a plume 350 km high on its way to Pluto.',
+    tdb: calendarToTdb(2007, 3, 1),
+    focus: 'io',
+    rate: 60,
+    plumes: 'io',
+  },
+  {
+    id: 'triton-1989',
+    title: 'Dark geysers on Triton, 25 Aug 1989',
+    detail: 'Voyager 2 finds columns 8 km high, with clouds that drift 150 km downwind.',
+    tdb: calendarToTdb(1989, 8, 25, 4),
+    focus: 'triton',
+    rate: 600,
+    plumes: 'triton',
   },
   {
     id: 'saturn-edge-2025',
