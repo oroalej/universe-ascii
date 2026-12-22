@@ -59,7 +59,8 @@ export function usePointerControls(target: RefObject<HTMLElement | null>): void 
       const onName = event.target instanceof HTMLButtonElement;
       if (event.type === 'pointerup' && !onName && !pinched && travelled < CLICK_SLOP_PX) {
         const bounds = element.getBoundingClientRect();
-        const id = pick(simulation, event.clientX - bounds.left, event.clientY - bounds.top);
+        const [x, y] = [event.clientX - bounds.left, event.clientY - bounds.top];
+        const id = pick(simulation, x, y) ?? simulation.pickPlace?.(x, y);
         if (id) focusBody(simulation, id);
       }
     };

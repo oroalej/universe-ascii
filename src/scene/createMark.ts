@@ -20,11 +20,14 @@ export const sampleDensity = (renderer: WebGLRenderer): number =>
 /** Density of an ordinary screen, for which the points are sized. */
 const USUAL_DENSITY = 0.6;
 
+/** How much larger points have to be on this screen to keep their size. */
+export const largerPoints = (renderer: WebGLRenderer): number =>
+  Math.max(1, sampleDensity(renderer) / USUAL_DENSITY);
+
 /** Lets points keep their size on sharp screens, with the uniform `uLarger`. */
 export function keepSize(points: Points<BufferGeometry, ShaderMaterial>): void {
   points.onBeforeRender = (renderer) => {
-    const larger = Math.max(1, sampleDensity(renderer) / USUAL_DENSITY);
-    points.material.uniforms.uLarger.value = larger;
+    points.material.uniforms.uLarger.value = largerPoints(renderer);
   };
 }
 
