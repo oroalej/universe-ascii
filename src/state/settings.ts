@@ -33,6 +33,8 @@ export interface Settings {
   focusId: string;
   /** Id of another star or of one of its planets, while the camera is there. */
   star: string | null;
+  /** Id of a nebula, a galaxy or another place far outside, while the camera is there. */
+  cosmos: string | null;
   /** A landing site on the body in focus that the camera stays above. */
   siteId: string | null;
   /** A storm that the camera turns with, see app/weather.ts. */
@@ -49,6 +51,7 @@ export interface Settings {
   /** Every trip to a body also leaves the other stars, the Galaxy, the spiral, the eruptions and the storms. */
   setFocus: (id: string, siteId?: string) => void;
   setStar: (id: string) => void;
+  setCosmos: (id: string) => void;
 }
 
 /** Small characters show more, but need a dense screen to stay readable. */
@@ -60,6 +63,19 @@ export const CHARACTER_SIZES = [
   { label: 'Medium', px: defaultFontPx() },
   { label: 'Large', px: 13 },
 ] as const;
+
+/** Somewhere outside the solar system. */
+const AWAY = {
+  focusId: 'sun',
+  star: null,
+  cosmos: null,
+  siteId: null,
+  weatherId: null,
+  galaxy: false,
+  spiral: false,
+  eruptions: false,
+  motion: null,
+} satisfies Partial<Settings>;
 
 export const useSettings = create<Settings>()((set) => ({
   toggles: {
@@ -82,6 +98,7 @@ export const useSettings = create<Settings>()((set) => ({
   fontPx: CHARACTER_SIZES[1].px,
   focusId: 'sun',
   star: null,
+  cosmos: null,
   siteId: null,
   weatherId: null,
   toggle: (id) => set((s) => ({ toggles: { ...s.toggles, [id]: !s.toggles[id] } })),
@@ -99,19 +116,11 @@ export const useSettings = create<Settings>()((set) => ({
       siteId: siteId ?? null,
       weatherId: null,
       star: null,
+      cosmos: null,
       galaxy: false,
       spiral: false,
       eruptions: false,
     }),
-  setStar: (star) =>
-    set({
-      star,
-      focusId: 'sun',
-      siteId: null,
-      weatherId: null,
-      galaxy: false,
-      spiral: false,
-      eruptions: false,
-      motion: null,
-    }),
+  setStar: (star) => set({ ...AWAY, star }),
+  setCosmos: (cosmos) => set({ ...AWAY, cosmos }),
 }));

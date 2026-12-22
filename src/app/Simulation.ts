@@ -1,4 +1,5 @@
 import { AuroraModel } from '@/app/AuroraModel.ts';
+import { Cosmos } from '@/app/Cosmos.ts';
 import { EclipseModel } from '@/app/EclipseModel.ts';
 import { GALACTIC_TO_ECLIPTIC, GALAXY_POSITION } from '@/app/galaxy.ts';
 import { BodyViews } from '@/app/BodyViews.ts';
@@ -21,13 +22,16 @@ import { bodies, bodyById, isSatellite } from '@/core/bodies/index.ts';
 import { longestRadius } from '@/core/bodies/shape.ts';
 import type { BodyDefinition } from '@/core/bodies/types.ts';
 import { AU_KM, DEG } from '@/core/constants.ts';
+import { MPC_KM } from '@/core/cosmos/cosmology.ts';
+import { isDisc, poseOf } from '@/core/cosmos/galaxies.ts';
+import type { CosmicPlace } from '@/core/cosmos/places.ts';
+import { bestView, viewAxes } from '@/core/cosmos/sky.ts';
 import { EphemerisStore } from '@/core/ephemeris/EphemerisStore.ts';
 import { GRAVITATIONAL_RADIUS_KM } from '@/core/galaxy/sagittariusA.ts';
 import type { LandingSite } from '@/core/landings/index.ts';
 import type { EphemerisManifest } from '@/core/ephemeris/manifest.ts';
 import { SolarSystem, SystemSnapshot } from '@/core/ephemeris/SolarSystem.ts';
 import { addScaled, copy, distance, dot, length, sub, type Vec3 } from '@/core/math/vec3.ts';
-import { KPC_KM } from '@/core/physics/galacticOrbit.ts';
 import { apply, applyTranspose, identity, type Mat3 } from '@/core/math/mat3.ts';
 import { bodyToIcrf } from '@/core/orientation/index.ts';
 import { type StarPlace, starPlace } from '@/core/stars/catalogue.ts';
@@ -58,10 +62,14 @@ const MINUTE = 1 / 1440;
 
 /** A place the camera can circle that is not a body. */
 export const GALAXY_CENTER = 'galaxy-center';
-/** From just outside the black hole to far outside the Galaxy, km. */
-const GALAXY_ZOOM = { min: 9 * GRAVITATIONAL_RADIUS_KM, max: 60 * KPC_KM };
+/** Far enough out to have all of the observable universe in view, km. */
+const EVERYTHING_KM = 75_000 * MPC_KM;
+/** From just outside the black hole to the edge of the universe, km. */
+const GALAXY_ZOOM = { min: 9 * GRAVITATIONAL_RADIUS_KM, max: EVERYTHING_KM };
+/** A little to the side of our own line of sight, for a sense of depth. */
+const COSMIC_POSE = { yaw: 0.16, pitch: 0.1 };
 
-/** How far you can back out from the Sun or another star: all of the map of nearby stars, km. */
+/** How far you can back out from another star: all of the map of nearby stars, km. */
 const NEIGHBOURHOOD_KM = 120 * LIGHT_YEAR_KM;
 /** Trips longer than this leave the solar system, km. */
 const FAR_TRIP_KM = 1e12;
@@ -103,6 +111,8 @@ export class Simulation {
   readonly views = new BodyViews();
   /** Everything around other stars. */
   readonly starViews = new StarViews();
+  /** Everything beyond those. */
+  readonly cosmos = new Cosmos();
   /** Time on the map of nearby stars. */
   readonly drift = FarTime.nearbyStars(!prefersReducedMotion());
   /** Time in the view of the whole Milky Way. */
@@ -117,6 +127,8 @@ export class Simulation {
   paths: PathView | null = null;
   /** Copies the current frame as text. Set by the renderer while it is mounted. */
   captureText: (() => string) | null = null;
+  /** The nebula, galaxy or other distant place at a point on the screen. Set by the scene. */
+  pickPlace: ((x: number, y: number) => string | null) | null = null;
 
   private readonly listeners = new Set<() => void>();
   private version = 0;
@@ -166,6 +178,11 @@ export class Simulation {
     const place = starPlace(id);
     if (place) {
       this.starViews.locate(place, this.clock.tdb, out);
+      return true;
+    }
+    const cosmic = this.cosmos.place(id);
+    if (cosmic) {
+      copy(out, cosmic.position);
       return true;
     }
     const view = this.views.get(id);
@@ -320,7 +337,7 @@ export class Simulation {
     const { rings } = body.appearance;
     const extent = Math.max(radius, rings?.texture ? rings.outerRadius * 0.75 : 0);
     const sunlit = view && sun && id !== 'sun' ? sunlitYaw(view.position, sun.position) : undefined;
-    this.rig.maxDistance = id === 'sun' ? NEIGHBOURHOOD_KM : MAX_DISTANCE_KM;
+    this.rig.maxDistance = id === 'sun' ? EVERYTHING_KM : MAX_DISTANCE_KM;
     const satellite = isSatellite(body);
     if (anchor) {
       if (anchor.rate) this.arrival = { rate: anchor.rate, until: this.clock.rate };
@@ -359,7 +376,9 @@ export class Simulation {
     const { focusPosition, distance: start } = this.rig;
     if (!this.locate(id, target)) return {};
     const separation = distance(focusPosition, target);
-    if (separation > FAR_TRIP_KM && length(focusPosition) < 2 * NEIGHBOURHOOD_KM) {
+    const cosmic = [id, this.rig.focusId].some((place) => this.cosmos.place(place));
+    const near = length(focusPosition) < 2 * NEIGHBOURHOOD_KM;
+    if (separation > FAR_TRIP_KM && (near || cosmic)) {
       return { far: true, seconds: farSeconds(start, arrival, separation) };
     }
     const outside = Math.max(start, arrival) > FAR_TRIP_KM;
@@ -379,6 +398,27 @@ export class Simulation {
     const extent = planet || partner ? radius : systemExtent(star);
     full.distance ??= this.fitDistance(extent * (planet ? 3.5 : partner ? 20 : 3));
     this.rig.flyTo(place.id, radius * 1.15, full, this.pace(place.id, full.distance));
+    if (instant) this.rig.settle();
+  }
+
+  /** Flies to a nebula, a galaxy or anything else far out. At yaw 0 it looks as it does from here. */
+  flyToCosmos(
+    place: CosmicPlace,
+    pose: Partial<CameraPose> = {},
+    instant = prefersReducedMotion(),
+  ): void {
+    this.waiting = null;
+    this.anchor = null;
+    const distance = this.fitDistance(place.radius * 3.1);
+    const usual =
+      place.kind === 'galaxy' && isDisc(place.galaxy)
+        ? bestView(place.position, poseOf(place.galaxy))
+        : COSMIC_POSE;
+    const full = { ...usual, distance, ...pose };
+    const pace = this.pace(place.id, full.distance);
+    this.rig.setAxes(viewAxes(place.position));
+    this.rig.maxDistance = EVERYTHING_KM;
+    this.rig.flyTo(place.id, place.radius * 0.02, full, pace);
     if (instant) this.rig.settle();
   }
 
@@ -422,9 +462,12 @@ export class Simulation {
   flyToGalaxy(pose: CameraPose, instant = prefersReducedMotion()): void {
     this.waiting = null;
     this.anchor = null;
+    // From another galaxy it is a far trip, and from here it is only one step further out.
+    const far = this.cosmos.place(this.rig.focusId) !== undefined;
+    const pace = far || pose.distance > MPC_KM ? this.pace(GALAXY_CENTER, pose.distance) : {};
     this.rig.setAxes(GALACTIC_TO_ECLIPTIC);
     this.rig.maxDistance = GALAXY_ZOOM.max;
-    this.rig.flyTo(GALAXY_CENTER, GALAXY_ZOOM.min, pose);
+    this.rig.flyTo(GALAXY_CENTER, GALAXY_ZOOM.min, pose, pace);
     if (instant) this.rig.settle();
   }
 

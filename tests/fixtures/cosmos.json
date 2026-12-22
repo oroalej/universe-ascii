@@ -1,0 +1,29 @@
+{
+  "about": "Published places to compare with. Galactic longitude and latitude in degrees, distance in kpc.",
+  "sources": {
+    "galaxies": "https://www.aanda.org/articles/aa/full/2007/08/aa6031-06/table1.html",
+    "nebulae": "https://mdwiki.org/wiki/User:Codehydro/List_of_celestial_bodies_by_galactic_coordinate_system"
+  },
+  "galaxies": [
+    ["NGC 224", 121.2, -21.6, 770],
+    ["NGC 598", 133.6, -31.3, 840],
+    ["NGC 221", 121.2, -22.0, 805],
+    ["NGC 205", 120.7, -21.1, 815],
+    ["NGC 185", 120.8, -14.5, 620],
+    ["NGC 147", 119.8, -14.3, 725],
+    ["ESO056-115", 280.5, -32.9, 49],
+    ["NGC 292", 302.8, -44.3, 58],
+    ["NGC 6822", 25.3, -18.4, 490],
+    ["IC 1613", 129.8, -60.6, 700],
+    ["ESO356-004", 237.1, -65.7, 138],
+    ["ESO351-030", 287.5, -83.2, 79]
+  ],
+  "nebulae": [
+    ["lagoon", 6.09, -1.29],
+    ["trifid", 7.0, -0.2],
+    ["eagle", 16.8, 0.75],
+    ["crab", 184.6, -5.8],
+    ["rosette", 206.3, -2.11],
+    ["carina", 287.61, -0.85]
+  ]
+}

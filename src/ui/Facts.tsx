@@ -19,3 +19,16 @@ export function Facts({ title, facts }: { title: string; facts: readonly Fact[] 
     </section>
   );
 }
+
+export function Sources({ sources }: { sources: readonly string[] }) {
+  return (
+    <details>
+      <summary>Sources</summary>
+      <ul className="sources">
+        {sources.map((text) => (
+          <li key={text}>{text}</li>
+        ))}
+      </ul>
+    </details>
+  );
+}

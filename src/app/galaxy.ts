@@ -54,13 +54,14 @@ const HOLE_FADES = [900 * GRAVITATIONAL_RADIUS_KM, 1800 * GRAVITATIONAL_RADIUS_K
 const between = (away: number, { near, far }: Record<'near' | 'far', readonly number[]>): number =>
   ramp(away, near) * (1 - ramp(away, far));
 
-export function galaxyParts({ rig }: Simulation): GalaxyParts {
+export function galaxyParts({ rig, cosmos }: Simulation): GalaxyParts {
   const fromSun = length(rig.position);
   const home = fromSun < HOME_REACH_KM;
   const outside = ramp(fromSun, NEIGHBOURHOOD_FADES);
   const sky = 1 - outside;
   // On the way between two stars the camera is far from both, so the map shows then too.
-  const neighbours = home ? 0 : sky * ramp(rig.distance, MAP_FADES);
+  const visiting = rig.focusId !== 'sun' && cosmos.place(rig.focusId);
+  const neighbours = home || visiting ? 0 : sky * ramp(rig.distance, MAP_FADES);
   if (home) return { home, sky, neighbours, disc: 0, crowd: 0, stars: 0, hole: 0 };
   const away = distance(rig.position, GALAXY_POSITION);
   return {

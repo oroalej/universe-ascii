@@ -52,10 +52,12 @@ export function Hud() {
 
   const copyLink = () => {
     const { rig, clock, drift, galaxyTime } = simulation;
-    const { focusId, siteId, weatherId, star, motion, trueLength, galaxy } = useSettings.getState();
+    const { focusId, siteId, weatherId, star, cosmos, motion, trueLength, galaxy } =
+      useSettings.getState();
     const hash = formatView({
       tdb: clock.tdb,
       focus: star ?? focusId,
+      place: cosmos,
       site: siteId,
       weather: weatherId,
       distance: rig.distance,
@@ -63,7 +65,8 @@ export function Hud() {
       pitch: rig.pitch,
       motion,
       trueLength,
-      galaxy,
+      // Zoomed out from the Sun, it still looks at the Sun.
+      galaxy: galaxy && rig.focusId !== 'sun',
       years: [drift, galaxyTime].find(({ active }) => active)?.years ?? 0,
     });
     window.history.replaceState(null, '', hash);

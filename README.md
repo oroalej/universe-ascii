@@ -30,6 +30,8 @@ browser. There is no backend: the build is a folder of static files.
   centre and the stars that orbit it
 - 413 stars near the Sun and 237 planets that circle them: fly to Proxima Centauri or TRAPPIST-1, stand next to a
   planet, and look back at the Sun as one star among the others
+- Everything beyond: zoom out from the Sun through nebulae and star clusters to 9,984 galaxies, superclusters, the first
+  galaxies and the oldest light, or fly into the Orion Nebula and to Andromeda
 - Works on phones, and a link reproduces the exact view
 
 ## Run it
@@ -164,6 +166,34 @@ black hole itself. You can also zoom all the way in from one to the other.
   small clouds are examples, and the brightness is stretched so that faint arms and the bright middle show together.
 
 [tools/galaxy](tools/galaxy/README.md) builds the table of gravity and explains the lists.
+
+### Nebulae, galaxies and the edge of the universe
+
+Zoom out from the Sun, and the map goes on: nebulae and star clusters, the whole Milky Way, the Local Group, thousands of
+galaxies, superclusters, and the shell from which the oldest light comes. "Milky Way" and "Beyond the Milky Way" in the
+Go to panel have a button for each step and lists of the best known places. The search finds every galaxy by any of its
+names, and a click on a dot flies there.
+
+- **Nebulae, shaped after measurements:** 17 of them, as clouds with depth that you can circle (`src/core/cosmos/nebulaShapes.ts`).
+  Size, tilt and the order of the layers follow the papers named under Info: the Ring Nebula is an egg that we look into
+  from its end, the Crab is heart-shaped, Orion is a hollow in the front of a dark cloud. The fine clouds and threads are
+  examples. The pillars in the Eagle Nebula are drawn three times larger.
+- **Star clusters, measured:** place, distance and width of 352. Their single stars are examples.
+- **Galaxies, measured:** direction, brightness, outline and type of 9,984 from the OpenNGC catalogue. The distances of 84
+  were measured one by one, 903 have that of their group, and the rest follow from the redshift, which can be 10 to 20
+  percent off close by. The catalogue ends with what amateur telescopes show, so dim galaxies are missing.
+- **How galaxies look:** the tilt follows from the outline, the arms, bars and rings from measurements for the best known,
+  and from the type for all others (`src/core/cosmos/galaxyLooks.ts`). Which side is nearer to us was only looked up for
+  Andromeda and the Large Magellanic Cloud. Andromeda is shown from a little further above than we see it.
+- **Drawn larger:** galaxies in the view of the Local Group, 2.2 times. The Info panel says so.
+- **Superclusters:** 44 at their measured places. Their dots are examples.
+- **Far away:** 470 quasars, and eight named objects up to MoM-z14, whose light left 280 million years after the
+  beginning. All distances are those of today, in a universe that grows by the numbers of Planck 2020
+  (`src/core/cosmos/cosmology.ts`).
+- **Oldest light:** the distance of the shell is computed, 45 billion light-years. The spots on it are an example with about
+  the measured size, in made-up colours.
+
+[tools/cosmos](tools/cosmos/README.md) builds the lists.
 
 ### Solar wind and heliosphere
 
@@ -351,16 +381,19 @@ Differences from JPL's own values, measured when the data was built. The tests k
 | Other probes                         | Horizons states, integrated  | under 740 km                                       |
 | Space stations, satellites           | SGP4, fitted to Horizons     | 1.2 km (Chandra 33 km) on 21 and 22 Dec 2026       |
 
-Horizons has no stars. The tests compare them with other published measurements instead:
+Horizons has no stars or galaxies. The tests compare them with other published measurements instead:
 
-| What                                     | Compared with                          | Largest difference           |
-| ---------------------------------------- | -------------------------------------- | ---------------------------- |
-| Partners of Alpha Cen, Sirius, Procyon   | Measured angles and gaps, 1995 to 2019 | 0.03 arcseconds, 0.3 degrees |
-| Places and distances of six stars        | Values quoted from Gaia                | 3 arcseconds, 1.5%           |
-| Transits of the seven TRAPPIST-1 planets | Agol et al. 2021                       | 2.1 hours                    |
+| What                                              | Compared with                          | Largest difference           |
+| ------------------------------------------------- | -------------------------------------- | ---------------------------- |
+| Partners of Alpha Cen, Sirius, Procyon            | Measured angles and gaps, 1995 to 2019 | 0.03 arcseconds, 0.3 degrees |
+| Places and distances of six stars                 | Values quoted from Gaia                | 3 arcseconds, 1.5%           |
+| Transits of the seven TRAPPIST-1 planets          | Agol et al. 2021                       | 2.1 hours                    |
+| Directions of 12 galaxies and 6 nebulae           | Published galactic coordinates         | under 0.6 degrees            |
+| Age of the universe, distance of the oldest light | Planck 2020                            | 0.1%                         |
 
 Known limits:
 
+- Galaxies, nebulae and star clusters stand still: they are shown where they are today, on every date.
 - Stars move in straight lines across the sky, without their motion towards or away from us. Close companions of a star are counted in its Info panel, but only the three pairs above are drawn as two stars.
 - Planets drift from their computed places over the years, as far as the measured period is uncertain. Some have no measured date at all, and the Info panel says so.
 - Apophis is only shown for 1950 to 2060, Encke and 67P for 1980 to 2060. Their orbits are not predictable enough outside that.

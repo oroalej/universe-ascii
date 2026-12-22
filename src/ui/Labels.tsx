@@ -1,10 +1,11 @@
 import { memo } from 'react';
-import { focusBody, visitLanding, visitWeather } from '@/app/actions.ts';
+import { focusBody, visitGalaxy, visitLanding, visitWeather } from '@/app/actions.ts';
 import { useSimulation } from '@/app/SimulationContext.ts';
 import { weatherById } from '@/app/weather.ts';
 import { bodies } from '@/core/bodies/index.ts';
 import { landingSites } from '@/core/landings/index.ts';
 import { cometMarks } from '@/scene/cometMarks.ts';
+import { cosmicLabels, MILKY_WAY_LABEL, VISITED_LABEL } from '@/scene/cosmicMarks.ts';
 import { galaxyMarks } from '@/scene/galaxyMarks.ts';
 import { APEX_LABEL, ECLIPSE_LABEL, FLARE_LABEL, WEATHER_LABEL } from '@/scene/LabelProjector.tsx';
 import { plumeMarks } from '@/scene/plumeMarks.ts';
@@ -51,6 +52,26 @@ export const Labels = memo(function Labels() {
           {site.name}
         </button>
       ))}
+      {cosmicLabels.map((id) => (
+        <button
+          key={id}
+          ref={register(id)}
+          type="button"
+          hidden
+          tabIndex={-1}
+          className="label label-star"
+          onClick={() => focusBody(simulation, id)}
+        />
+      ))}
+      <button
+        ref={register(MILKY_WAY_LABEL)}
+        type="button"
+        hidden
+        tabIndex={-1}
+        className="label label-star"
+        onClick={() => visitGalaxy(simulation, 'above')}
+      />
+      <span ref={register(VISITED_LABEL)} hidden className="label label-star" />
       <span ref={register(APEX_LABEL)} hidden className="label label-apex">
         The Sun is heading here
       </span>

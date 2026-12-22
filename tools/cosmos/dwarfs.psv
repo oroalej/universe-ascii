@@ -1,0 +1,22 @@
+# Small galaxies of the Local Group that OpenNGC does not list.
+# name|galactic longitude|latitude [degrees]|distance [millions of light-years]|width [thousands of light-years]|type
+Sagittarius Dwarf|5.6|-14.1|0.078|10|E
+Ursa Minor Dwarf|105.0|44.8|0.205|2|E
+Draco Dwarf|86.4|34.7|0.258|3|E
+Carina Dwarf|260.1|-22.2|0.330|2|E
+Leo II|220.2|67.2|0.701|3|E
+Phoenix Dwarf|272.2|-68.9|1.44|2|I
+Leo A|196.9|52.4|2.34|4|I
+Andromeda VII|109.5|-10.0|2.45|2|E
+Andromeda III|119.3|-26.2|2.45|3|E
+Andromeda II|128.9|-29.2|2.22|2|E
+Cetus Dwarf|101.4|-72.8|2.46|3|E
+Andromeda VI|106.1|-36.3|2.55|3|E
+Andromeda I|121.7|-24.9|2.61|2|E
+Andromeda V|126.2|-15.1|2.52|2|E
+LGS 3|126.8|-40.9|2.64|2|I
+Tucana Dwarf|322.9|-47.4|2.87|2|E
+Pegasus Dwarf|94.8|-43.5|2.929|6|I
+Aquarius Dwarf|34.0|-31.3|3.22|2|I
+Sagittarius Dwarf Irregular|21.1|-16.3|3.907|3|I
+Antlia Dwarf|263.1|22.3|4.28|3|I

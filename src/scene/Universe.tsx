@@ -7,10 +7,12 @@ import { AsteroidCloud } from '@/scene/AsteroidCloud.tsx';
 import { Auroras } from '@/scene/Auroras.tsx';
 import { BodyMesh } from '@/scene/BodyMesh.tsx';
 import { CometTail } from '@/scene/CometTail.tsx';
+import { CosmicWeb } from '@/scene/CosmicWeb.tsx';
 import { DrapedFields } from '@/scene/DrapedFields.tsx';
 import { EclipseShadow } from '@/scene/EclipseShadow.tsx';
 import { Eruptions } from '@/scene/Eruptions.tsx';
 import { FieldLines } from '@/scene/FieldLines.tsx';
+import { Galaxies } from '@/scene/Galaxies.tsx';
 import { GalaxyView } from '@/scene/GalaxyView.tsx';
 import { LabelProjector } from '@/scene/LabelProjector.tsx';
 import { LandingMarks } from '@/scene/LandingMarks.tsx';
@@ -19,6 +21,7 @@ import { Meteors } from '@/scene/Meteors.tsx';
 import { MoonPlumes } from '@/scene/MoonPlumes.tsx';
 import { MotionTrails } from '@/scene/MotionTrails.tsx';
 import { Nearby } from '@/scene/Nearby.tsx';
+import { Nebulae } from '@/scene/Nebulae.tsx';
 import { OrbitLine } from '@/scene/OrbitLine.tsx';
 import { ProbeLine } from '@/scene/ProbeLine.tsx';
 import { SagittariusA } from '@/scene/SagittariusA.tsx';
@@ -95,7 +98,10 @@ export function Universe({ onReady, onError }: UniverseProps) {
       </Nearby>
       <StarSystem />
       <StarMap />
+      <CosmicWeb />
+      <Galaxies />
       <GalaxyView />
+      <Nebulae />
       <SagittariusA />
       <LabelProjector />
       <AsciiRenderer onReady={onReady} onError={onError} />

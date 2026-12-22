@@ -1,9 +1,11 @@
 import { useFrame, useThree } from '@react-three/fiber';
 import { type PerspectiveCamera, Vector3 } from 'three';
+import { followZoom } from '@/app/actions.ts';
 import { MARKS_PER_CHARACTER } from '@/app/BodyViews.ts';
+import { cosmosParts } from '@/app/cosmosParts.ts';
 import { galaxyParts } from '@/app/galaxy.ts';
 import { describePaths } from '@/app/paths.ts';
-import { FIELD_OF_VIEW } from '@/app/Simulation.ts';
+import { FIELD_OF_VIEW, GALAXY_CENTER } from '@/app/Simulation.ts';
 import { useSimulation } from '@/app/SimulationContext.ts';
 import { DEG } from '@/core/constants.ts';
 import { cellSize } from '@/render/ascii/glyphAtlas.ts';
@@ -26,9 +28,10 @@ export function SimulationDriver() {
   const pixelRatio = useThree((state) => state.viewport.dpr);
 
   useFrame((_, delta) => {
-    const { fontPx, toggles, motion, trueLength, galaxy, focusId, star } = useSettings.getState();
     simulation.aspect = size.width / size.height;
     simulation.tick(Math.min(delta, MAX_STEP_SECONDS));
+    followZoom(simulation);
+    const { fontPx, toggles, motion, trueLength, galaxy, focusId, star } = useSettings.getState();
 
     // The camera never moves: the world is placed around it, which keeps 32-bit floats accurate.
     const [x, y, z] = simulation.rig.backward;
@@ -49,7 +52,10 @@ export function SimulationDriver() {
     const { drift, galaxyTime, rig, clock } = simulation;
     drift.active = !galaxy && star === null && galaxyParts(simulation).neighbours > 0.5;
     drift.advance(Math.min(delta, MAX_STEP_SECONDS));
-    galaxyTime.active = galaxy && galaxyParts(simulation).disc > 0.5;
+    galaxyTime.active =
+      rig.focusId === GALAXY_CENTER &&
+      galaxyParts(simulation).disc > 0.5 &&
+      cosmosParts(simulation).milkyWay > 0.5;
     galaxyTime.advance(Math.min(delta, MAX_STEP_SECONDS));
     if (galaxyTime.active && galaxyTime.playing && !rig.flying) {
       rig.rotate(GALAXY_SWEEP * Math.min(delta, MAX_STEP_SECONDS), 0);

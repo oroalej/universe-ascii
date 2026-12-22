@@ -13,6 +13,8 @@ import {
   Vector3,
 } from 'three';
 import { GALAXY_POSITION, galaxyParts } from '@/app/galaxy.ts';
+import { cosmosParts } from '@/app/cosmosParts.ts';
+import { GALAXY_CENTER } from '@/app/Simulation.ts';
 import { useSimulation } from '@/app/SimulationContext.ts';
 import { WindClock } from '@/app/WindClock.ts';
 import { AU_KM, DEG, SECONDS_PER_DAY, TAU } from '@/core/constants.ts';
@@ -169,12 +171,13 @@ export function SagittariusA() {
 
   useFrame((_, delta) => {
     const parts = galaxyParts(simulation);
+    const { milkyWay } = cosmosParts(simulation);
     const local = sub([0, 0, 0], GALAXY_POSITION, simulation.rig.position);
     const strengths = [
       [others, parts.crowd],
       [lines, parts.stars],
       [stars, parts.stars],
-      [mark, parts.sky > 0 ? 0 : 1 - parts.hole],
+      [mark, simulation.rig.focusId === GALAXY_CENTER && milkyWay > 0.5 ? 1 - parts.hole : 0],
     ] as const;
     for (const [object, strength] of strengths) {
       object.visible = strength > 0;

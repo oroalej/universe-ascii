@@ -1,10 +1,13 @@
-import { Fragment, type ReactNode, useState } from 'react';
+import { Fragment, type ReactNode, useEffect, useState } from 'react';
 import {
   focusBody,
   followPaths,
+  showNebulaMap,
   showOverview,
   showStarMap,
   toggleMotion,
+  visitCosmicView,
+  visitCosmos,
   visitEclipse,
   visitEruptions,
   visitField,
@@ -30,7 +33,13 @@ import { weatherOf, weatherViews, type WeatherView } from '@/app/weather.ts';
 import { bodies, bodyById, childrenOf } from '@/core/bodies/index.ts';
 import type { BodyDefinition, SpacecraftRole } from '@/core/bodies/types.ts';
 import { isBare } from '@/core/physics/planetFields.ts';
+import { idOf } from '@/core/cosmos/galaxies.ts';
+import { LISTED } from '@/core/cosmos/galaxyLooks.ts';
+import type { Landmark } from '@/core/cosmos/landmarks.ts';
+import type { Nebula } from '@/core/cosmos/nebulae.ts';
+import { type CosmicPlace, fixedPlaces } from '@/core/cosmos/places.ts';
 import { landingSites, landingsOn, type LandingSite } from '@/core/landings/index.ts';
+import { length } from '@/core/math/vec3.ts';
 import { plumes } from '@/core/plumes/io.ts';
 import { darkPlumes } from '@/core/plumes/triton.ts';
 import {
@@ -46,10 +55,13 @@ import { LIGHT_YEAR_KM, starDistanceKm } from '@/core/stars/position.ts';
 import { isComet } from '@/core/physics/cometTails.ts';
 import { formatUtc, utcMsToTdb } from '@/core/time/index.ts';
 import { globalStorms } from '@/core/weather/marsStorms.ts';
+import { namedClusters } from '@/scene/cosmicMarks.ts';
 import { drawnStarColor } from '@/scene/starMaterials.ts';
 import { useSettings } from '@/state/settings.ts';
 import { ECLIPSE_NAMES } from '@/ui/eclipseFacts.tsx';
+import * as format from '@/ui/format.ts';
 import { roughDuration, timeUntil } from '@/ui/format.ts';
+import { useLive } from '@/ui/useLive.ts';
 import { landingDay } from '@/ui/landingFacts.tsx';
 import { Panel } from '@/ui/Panel.tsx';
 
@@ -123,6 +135,13 @@ const GALAXY: readonly Shortcut[] = [
   { label: 'From the side', go: (simulation) => visitGalaxy(simulation, 'side') },
   { label: 'Central stars', go: (simulation) => visitGalaxy(simulation, 'stars') },
   { label: 'Black hole', go: (simulation) => visitGalaxy(simulation, 'hole') },
+  { label: 'Nebulae', go: showNebulaMap },
+];
+const BEYOND: readonly Shortcut[] = [
+  { label: 'Local Group', go: (simulation) => visitCosmicView(simulation, 'local-group') },
+  { label: 'Nearby galaxies', go: (simulation) => visitCosmicView(simulation, 'galaxies') },
+  { label: 'Superclusters', go: (simulation) => visitCosmicView(simulation, 'superclusters') },
+  { label: 'Observable universe', go: (simulation) => visitCosmicView(simulation, 'universe') },
 ];
 
 /** Other ways to look at a body than its close-up, offered once it is chosen. */
@@ -211,10 +230,14 @@ const stormMatches = ({ name }: WeatherView, query: string): boolean =>
 export function Navigator({ onClose }: { onClose: () => void }) {
   const simulation = useSimulation();
   const star = useSettings((state) => state.star);
-  const focusId = useSettings((state) => (state.galaxy || state.star ? null : state.focusId));
+  const focusId = useSettings((state) =>
+    state.galaxy || state.star || state.cosmos ? null : state.focusId,
+  );
   const siteId = useSettings((state) => state.siteId);
   const weatherId = useSettings((state) => state.weatherId);
   const motion = useSettings((state) => state.motion);
+  const cosmos = useSettings((state) => state.cosmos);
+  const visited = cosmos === null ? undefined : simulation.cosmos.place(cosmos);
   const [query, setQuery] = useState('');
   const parentId = focusId && bodyById(focusId)?.parent;
   const needle = query.trim().toLowerCase();
@@ -224,6 +247,8 @@ export function Navigator({ onClose }: { onClose: () => void }) {
     : [];
   const foundStorms = needle ? weatherViews.filter((view) => stormMatches(view, needle)) : [];
   const foundSites = needle ? landingSites.filter((site) => siteMatches(site, needle)) : [];
+
+  const foundPlaces = needle ? simulation.cosmos.find(needle, MOST_FOUND) : [];
 
   const button = ({ label, go }: Shortcut, pressed?: boolean) => (
     <button
@@ -379,6 +404,8 @@ export function Navigator({ onClose }: { onClose: () => void }) {
           type="search"
           value={query}
           placeholder="Find by name"
+          // Thousands of galaxies can be found as well, once their names are here.
+          onFocus={() => void simulation.cosmos.load().then(() => simulation.notify())}
           onChange={(event) => setQuery(event.target.value)}
           onKeyDown={(event) => {
             if (event.key !== 'Enter') return;
@@ -386,12 +413,18 @@ export function Navigator({ onClose }: { onClose: () => void }) {
             else if (foundStorms[0]) visitWeather(simulation, foundStorms[0]);
             else if (foundSites[0]) visitLanding(simulation, foundSites[0]);
             else if (foundStars[0]) focusBody(simulation, foundStars[0].id);
+            else if (foundPlaces[0]) visitCosmos(simulation, foundPlaces[0]);
           }}
         />
       </label>
 
       {needle ? (
-        found.length + foundStorms.length + foundSites.length + foundStars.length > 0 ? (
+        found.length +
+          foundStorms.length +
+          foundSites.length +
+          foundStars.length +
+          foundPlaces.length >
+        0 ? (
           <>
             {found.length > 0 && <ul className="body-list">{found.map(entry)}</ul>}
             {foundStorms.length > 0 && (
@@ -419,6 +452,9 @@ export function Navigator({ onClose }: { onClose: () => void }) {
                   )}
                 </ul>
               </section>
+            )}
+            {foundPlaces.length > 0 && (
+              <PlaceGroups groups={[{ title: 'Nebulae and galaxies', places: foundPlaces }]} />
             )}
           </>
         ) : (
@@ -448,6 +484,25 @@ export function Navigator({ onClose }: { onClose: () => void }) {
           <section>
             <h3>Milky Way</h3>
             <div className="button-row">{GALAXY.map((view) => button(view))}</div>
+            <Fold
+              title="Nebulae and star clusters"
+              startsOpen={visited?.kind === 'nebula' || visited?.kind === 'star cluster'}
+            >
+              <PlaceGroups groups={INSIDE} />
+            </Fold>
+          </section>
+          <section>
+            <h3>Beyond the Milky Way</h3>
+            <div className="button-row">{BEYOND.map((view) => button(view))}</div>
+            <Fold title="Galaxies" startsOpen={visited?.kind === 'galaxy'}>
+              <GalaxyList />
+            </Fold>
+            <Fold
+              title="Galaxy clusters, quasars and more"
+              startsOpen={visited?.kind === 'landmark'}
+            >
+              <PlaceGroups groups={LANDMARKS} />
+            </Fold>
           </section>
           {section({ title: 'Sun and planets', bodies: PLANETS })}
           {FOLDED.map(({ title, groups }) => (
@@ -470,6 +525,93 @@ export function Navigator({ onClose }: { onClose: () => void }) {
         </>
       )}
     </Panel>
+  );
+}
+
+interface PlaceGroup {
+  title: string;
+  places: readonly CosmicPlace[];
+}
+const landmarksOf = (title: string, ...kinds: Landmark['kind'][]): PlaceGroup => ({
+  title,
+  places: fixedPlaces.filter(
+    (place) => place.kind === 'landmark' && kinds.includes(place.landmark.kind),
+  ),
+});
+const nebulaeOf = (title: string, ...kinds: Nebula['kind'][]): PlaceGroup => ({
+  title,
+  places: fixedPlaces.filter(
+    (place) => place.kind === 'nebula' && kinds.includes(place.nebula.kind),
+  ),
+});
+/** Each one is listed once. The search and the map have the other star clusters. */
+const INSIDE: readonly PlaceGroup[] = [
+  nebulaeOf('Star nurseries', 'Star nursery', 'Dark cloud'),
+  nebulaeOf('Dying stars', 'Shell of a dying star'),
+  nebulaeOf('Exploded stars', 'Remains of an exploded star'),
+  { title: 'Star clusters', places: namedClusters },
+];
+const LANDMARKS: readonly PlaceGroup[] = [
+  landmarksOf('Clusters of galaxies', 'Cluster of galaxies'),
+  landmarksOf('Superclusters', 'Supercluster', 'Empty region'),
+  landmarksOf('Quasars', 'Quasar'),
+  landmarksOf('The first galaxies', 'Early galaxy', 'Explosion'),
+];
+const PLACE_SWATCH: Record<CosmicPlace['kind'], { sign: string; color: string }> = {
+  nebula: { sign: '%', color: '#ff6f86' },
+  'star cluster': { sign: ':', color: '#8fb4ff' },
+  galaxy: { sign: '@', color: '#ffc46b' },
+  landmark: { sign: '#', color: '#9ad8ff' },
+};
+
+/** Nebulae, galaxies and other distant places. */
+function PlaceGroups({ groups }: { groups: readonly PlaceGroup[] }) {
+  const simulation = useSimulation();
+  const cosmos = useSettings((state) => state.cosmos);
+  return groups.map(({ title, places }) => (
+    <section key={title}>
+      <h3>{title}</h3>
+      <ul className="body-list">
+        {places.map((place) => {
+          const { sign, color } = PLACE_SWATCH[place.kind];
+          return (
+            <li key={place.id}>
+              <button
+                type="button"
+                className="body-link"
+                aria-current={place.id === cosmos || undefined}
+                onClick={() => visitCosmos(simulation, place)}
+              >
+                <span className="swatch" style={{ color }} aria-hidden="true">
+                  {sign}
+                </span>
+                {place.name}
+                <span className="muted">
+                  {' '}
+                  {format.large(length(place.position) / LIGHT_YEAR_KM, 2)} ly
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  ));
+}
+
+/** The best known galaxies. The search has all of them. */
+function GalaxyList() {
+  const simulation = useLive();
+  useEffect(() => void simulation.cosmos.load().then(() => simulation.notify()), [simulation]);
+  const { cosmos } = simulation;
+  if (cosmos.galaxies.length === 0) return <p className="muted">Loading the list of galaxies.</p>;
+  return (
+    <PlaceGroups
+      groups={LISTED.map(([title, names]) => ({
+        title,
+        places: names.flatMap((name) => cosmos.place(idOf(name)) ?? []),
+      }))}
+    />
   );
 }
 
