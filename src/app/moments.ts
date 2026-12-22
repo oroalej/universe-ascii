@@ -181,3 +181,12 @@ export const moments: readonly Moment[] = [
     rate: 3600,
   },
 ];
+
+/** Moments still to come, soonest first, and those that are over, latest first. */
+export function splitMoments(now: number): { upcoming: Moment[]; past: Moment[] } {
+  const byDate = [...moments].sort((a, b) => a.tdb - b.tdb);
+  return {
+    upcoming: byDate.filter(({ tdb }) => tdb > now),
+    past: byDate.filter(({ tdb }) => tdb <= now).reverse(),
+  };
+}

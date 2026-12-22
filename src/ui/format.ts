@@ -59,3 +59,16 @@ export function errorSize(km: number): string {
   if (km < 1000) return `about ${Math.ceil(km)} km`;
   return `about ${plain(Math.ceil(km / 100) * 100, 0)} km`;
 }
+
+/** "in 46 days". Something that has just begun is "now". */
+export function timeUntil(days: number): string {
+  if (days <= 0) return 'now';
+  const count = (value: number, unit: string): string => {
+    const whole = Math.max(1, Math.round(value));
+    return `in ${whole} ${unit}${whole === 1 ? '' : 's'}`;
+  };
+  if (days < 23.5 / 24) return count(days * 24, 'hour');
+  if (days < 60) return count(days, 'day');
+  if (days < 23.5 * 30.44) return count(days / 30.44, 'month');
+  return count(days / 365.25, 'year');
+}
