@@ -1,0 +1,35 @@
+{
+  "redSpotSystems": {
+    "source": "J. Rogers, British Astronomical Association, Jupiter in 2025/26, report no. 2",
+    "date": "2025-09-01T00:00:00Z",
+    "system2": 77,
+    "system3": 292
+  },
+  "redSpotTransits": {
+    "source": "University of Granada, Jupiter in October 2026: the spot crosses the middle of the disc. The times assume it at 135 degrees on System II all month, which is out of date, but tests the axes.",
+    "system2": 135,
+    "times": [
+      "2026-10-03T04:23:00Z",
+      "2026-10-05T06:01:00Z",
+      "2026-10-08T03:32:00Z",
+      "2026-10-10T05:10:00Z",
+      "2026-10-12T06:49:00Z",
+      "2026-10-15T04:19:00Z",
+      "2026-10-17T05:58:00Z",
+      "2026-10-20T03:28:00Z",
+      "2026-10-22T05:07:00Z",
+      "2026-10-24T06:45:00Z",
+      "2026-10-25T02:37:00Z",
+      "2026-10-27T04:15:00Z",
+      "2026-10-29T05:54:00Z"
+    ]
+  },
+  "marsSeasons": {
+    "source": "2018: Sanchez-Lavega et al. 2019, GRL 46, 6101. 2001: British Astronomical Association, Mars in 2001. 1971: date from NASA PDS, season from Shirley & Mischna 2017 (arXiv 1605.01452)",
+    "days": [
+      { "date": "2018-05-30T07:25:00Z", "ls": 184.2, "year": 34 },
+      { "date": "2001-06-26T00:00:00Z", "ls": 185, "year": 25 },
+      { "date": "1971-09-22T00:00:00Z", "ls": 260, "year": 9 }
+    ]
+  }
+}

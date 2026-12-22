@@ -8,6 +8,7 @@ import { FIELD_OF_VIEW, type Simulation } from '@/app/Simulation.ts';
 import { useSimulation } from '@/app/SimulationContext.ts';
 import { starAxes } from '@/app/StarViews.ts';
 import type { PathView } from '@/app/paths.ts';
+import { locateWeather } from '@/app/weather.ts';
 import { windView } from '@/app/winds.ts';
 import { bodyById, isSatellite } from '@/core/bodies/index.ts';
 import { AU_KM, DEG } from '@/core/constants.ts';
@@ -20,6 +21,7 @@ import { cellSize } from '@/render/ascii/glyphAtlas.ts';
 import { locateFlare } from '@/scene/flareMark.ts';
 import { galaxyMarks } from '@/scene/galaxyMarks.ts';
 import { locateEclipse } from '@/scene/eclipseMark.ts';
+import { locatePlumeMarks, plumeMarks } from '@/scene/plumeMarks.ts';
 import { byRank, isMinor, ringMarks, ZONE_LABEL } from '@/scene/starMarks.ts';
 import { locateStreamMarks, streamMarks } from '@/scene/streamMarks.ts';
 import { locateWindMarks, windMarks } from '@/scene/windMarks.ts';
@@ -28,6 +30,7 @@ import { useSettings } from '@/state/settings.ts';
 export const APEX_LABEL = 'solar-apex';
 export const ECLIPSE_LABEL = 'eclipse';
 export const FLARE_LABEL = 'flare';
+export const WEATHER_LABEL = 'weather';
 /** Label text metrics in CSS pixels; keep in step with `.label` in styles.css. */
 const LETTER_WIDTH = 7.3;
 const LINE_HEIGHT = 16;
@@ -136,6 +139,16 @@ export function LabelProjector() {
       place(FLARE_LABEL, flareAt.x + 14, flareAt.y, true);
     }
 
+    const stormName = simulation.labels.get(WEATHER_LABEL);
+    if (stormName) stormName.hidden = true;
+    const storm = toggles.labels && !outside && motion === null && locateWeather(simulation);
+    const stormAt = storm && project(...storm.at);
+    if (stormName && storm && stormAt) {
+      const pixelsPerRadian = size.height / (FIELD_OF_VIEW * DEG);
+      const outline = (storm.radius / length(storm.at)) * pixelsPerRadian;
+      place(WEATHER_LABEL, stormAt.x + outline + 10, stormAt.y, true);
+    }
+
     if (outside) {
       const sunShown = parts.disc > 0.5 || (toggles.labels && parts.sky > 0);
       for (const { body, screen } of simulation.views.list) {
@@ -198,7 +211,22 @@ export function LabelProjector() {
       }
     };
 
+    const plumePlaces = locatePlumeMarks(
+      simulation,
+      toggles.skyLights && toggles.labels && motion === null && !outside,
+    );
+    const placePlumes = () => {
+      for (const { id } of plumeMarks) {
+        const element = simulation.labels.get(id);
+        if (element) element.hidden = true;
+        const position = plumePlaces.get(id);
+        const at = position && project(...position);
+        if (at) place(id, at.x + 12, at.y, false);
+      }
+    };
+
     placeLandings();
+    placePlumes();
     if (outside) {
       placeMarks();
       placeApex(simulation, project, place);

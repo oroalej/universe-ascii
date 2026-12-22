@@ -38,10 +38,12 @@ import { MagneticSection } from '@/ui/magneticFacts.tsx';
 import { StarInspector, StarMapInspector } from '@/ui/starFacts.tsx';
 import { EruptionSection } from '@/ui/eruptionFacts.tsx';
 import { EclipseSection } from '@/ui/eclipseFacts.tsx';
+import { PlumeSection } from '@/ui/plumeFacts.tsx';
 import { AuroraSection, MeteorSection } from '@/ui/skyFacts.tsx';
 import { ShieldSection, SolarWindSection } from '@/ui/windFacts.tsx';
 import * as format from '@/ui/format.ts';
 import { useLive } from '@/ui/useLive.ts';
+import { WeatherSection } from '@/ui/weatherFacts.tsx';
 
 const KIND_LABEL: Record<Exclude<BodyDefinition['kind'], 'spacecraft'>, string> = {
   star: 'Star',
@@ -100,9 +102,11 @@ function BodyInspector({ onClose }: { onClose: () => void }) {
         <>
           <Facts title="At this moment" facts={liveFacts(simulation, body, parent)} />
           {body.id === 'earth' && <EclipseSection simulation={simulation} />}
+          <WeatherSection simulation={simulation} id={body.id} />
           <Facts title="Orbit" facts={orbitFacts(simulation, body)} />
           <Facts title="Physical" facts={physicalFacts(body)} />
           {body.id === 'sun' && <EruptionSection simulation={simulation} />}
+          <PlumeSection simulation={simulation} id={body.id} />
           <MagneticSection simulation={simulation} id={body.id} />
           <ShieldSection simulation={simulation} id={body.id} />
           {body.id === 'sun' && <SolarWindSection simulation={simulation} />}

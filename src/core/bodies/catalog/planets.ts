@@ -149,6 +149,11 @@ export const planets: readonly BodyDefinition[] = [
       ...COMMON_SOURCES,
       'Bow shock and barrier: Vignes et al. 2000, GRL 27, 49 (Mars Global Surveyor)',
       'Magnetised ground: Connerney et al. 2001, GRL 28, 4015, and NASA/JPL PIA02819',
+      'Dates of global dust storms: Shirley & Mischna 2017, arXiv 1605.01452; places: JPL Descanso, Mars propagation handbook, section 5',
+      'Dust storm of 2018: Sánchez-Lavega et al. 2019, GRL 46, 6101; its depth and settling: Chen-Chen et al. 2021, arXiv 2008.01968',
+      'Dust storm of 2001: Strausberg et al. 2005, JGR 110, E02006, and the British Astronomical Association; of 2007: Wang & Richardson 2015, Icarus 251, 112, and the rover Opportunity',
+      'Dust over Viking 1 in 1977: Fernández 1998, Earth, Moon, and Planets 77, 19',
+      'Storms of ordinary years: Kass et al. 2016, GRL 43, 6111; seasons: Allison & McEwen 2000, Planet. Space Sci. 48, 215',
     ],
   },
   {
@@ -177,12 +182,17 @@ export const planets: readonly BodyDefinition[] = [
     appearance: {
       color: [0.79, 0.69, 0.57],
       texture: 'jupiter.webp',
+      note: 'The picture is from December 2000. The Great Red Spot is moved to its place on the date shown.',
       atmosphere: { color: [0.86, 0.77, 0.64], height: 300 },
     },
     sources: [
       ...COMMON_SOURCES,
       'Magnetic field: JRM33, Connerney et al. 2022, JGR 127, e2021JE007055 (Juno)',
       'Its edge: Huddleston et al. 1998, JGR 103, 20075; Joy et al. 2002, in Ebert et al. 2014, Frontiers 1, 4',
+      'Great Red Spot, place: list by Project Pluto from Peek, ALPO and JUPOS, and Sky & Telescope for 2026',
+      'Great Red Spot, size: Simon et al. 2018, AJ 155, 151, and British Astronomical Association 2025; winds: Wong et al. 2021, GRL 48, e2021GL093982',
+      'Winds of the belts: Cassini 2000, British Astronomical Association, reference list of jets',
+      'System II longitude: NASA Planetary Data System, Atmospheres Node',
     ],
   },
   {
@@ -223,6 +233,8 @@ export const planets: readonly BodyDefinition[] = [
       'Magnetic field: Cassini 11+, Cao et al. 2020, Icarus 344, 113541',
       'Its edge: Kanani et al. 2010, JGR 115, A06207; Clarke et al. 2006, GRL 33, L23104 (Cassini)',
       'Waves on its edge: Masters et al. 2012, PSS 65, 109 (Cassini)',
+      'Hexagon, drift and corners: Sánchez-Lavega et al. 2014, GRL 41, 1425, and 2021, GRL 48, e2021GL092461; Hueso et al. 2020, arXiv 1909.13849; Fletcher et al. 2018, arXiv 1809.00572',
+      'Hexagon, winds and size: Sayanagi et al. 2018, arXiv 1609.09626; colour: NASA PIA21049',
     ],
   },
   {

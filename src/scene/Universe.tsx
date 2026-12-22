@@ -15,6 +15,7 @@ import { LabelProjector } from '@/scene/LabelProjector.tsx';
 import { LandingMarks } from '@/scene/LandingMarks.tsx';
 import { MeteorStreams } from '@/scene/MeteorStreams.tsx';
 import { Meteors } from '@/scene/Meteors.tsx';
+import { MoonPlumes } from '@/scene/MoonPlumes.tsx';
 import { MotionTrails } from '@/scene/MotionTrails.tsx';
 import { Nearby } from '@/scene/Nearby.tsx';
 import { OrbitLine } from '@/scene/OrbitLine.tsx';
@@ -82,6 +83,7 @@ export function Universe({ onReady, onError }: UniverseProps) {
         <AsteroidCloud />
         <MeteorStreams />
         <Meteors />
+        <MoonPlumes />
         <MotionTrails />
         <Eruptions />
         <FieldLines />

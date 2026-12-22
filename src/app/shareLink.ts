@@ -1,3 +1,4 @@
+import { weatherById } from '@/app/weather.ts';
 import { bodyById } from '@/core/bodies/index.ts';
 import { landingById } from '@/core/landings/index.ts';
 import { motionFrames, type MotionFrameId } from '@/core/physics/solarMotion.ts';
@@ -11,6 +12,8 @@ export interface SharedView {
   focus: string | null;
   /** A landing site on the body in focus. Yaw and pitch are then on the axes of that body. */
   site: string | null;
+  /** A storm that the camera turns with, see app/weather.ts. */
+  weather: string | null;
   distance: number | null;
   yaw: number | null;
   pitch: number | null;
@@ -32,12 +35,14 @@ export function parseView(hash: string): SharedView {
   const params = new URLSearchParams(hash.replace(/^#/, ''));
   const time = Date.parse(params.get('t') ?? '');
   const site = landingById(params.get('site') ?? '');
-  const focus = site?.body ?? params.get('focus');
+  const storm = weatherById(params.get('storm') ?? '');
+  const focus = site?.body ?? storm?.body ?? params.get('focus');
   const distance = finite(params.get('d'));
   return {
     tdb: Number.isNaN(time) ? null : utcMsToTdb(time),
     focus: focus && (bodyById(focus) || starPlace(focus)) ? focus : null,
     site: site?.id ?? null,
+    weather: site ? null : (storm?.id ?? null),
     distance: distance !== null && distance > 0 ? distance : null,
     yaw: finite(params.get('yaw')),
     pitch: finite(params.get('pitch')),
@@ -52,6 +57,7 @@ export function formatView(view: {
   tdb: number;
   focus: string;
   site: string | null;
+  weather?: string | null;
   distance: number;
   yaw: number;
   pitch: number;
@@ -62,7 +68,13 @@ export function formatView(view: {
 }): string {
   const params = new URLSearchParams({
     t: `${formatUtc(view.tdb).replace(' ', 'T')}Z`,
-    ...(view.galaxy ? { view: 'galaxy' } : view.site ? { site: view.site } : { focus: view.focus }),
+    ...(view.galaxy
+      ? { view: 'galaxy' }
+      : view.site
+        ? { site: view.site }
+        : view.weather
+          ? { storm: view.weather }
+          : { focus: view.focus }),
     d: view.distance.toPrecision(5),
     yaw: view.yaw.toFixed(3),
     pitch: view.pitch.toFixed(3),
