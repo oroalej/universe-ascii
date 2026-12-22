@@ -39,5 +39,12 @@ export const sun: BodyDefinition = {
     'Tilt of the dividing sheet: Wilcox Solar Observatory, listed in arXiv 1708.05656',
     'Sunspot cycles: SILSO, Royal Observatory of Belgium',
     'Spiral of the field: Parker 1958, ApJ 128, 664',
+    'Flares and clouds of May 2024: Hayakawa et al. 2025, ApJ, doi 10.3847/1538-4357/ad9335 (GOES, SOHO/LASCO)',
+    'Shapes of those clouds: Soni et al. 2026, arXiv 2603.00335, and Thernisien et al. 2009, Solar Physics 256, 111',
+    'Speed on the way out: Vršnak et al. 2013, Solar Physics 285, 295, with the drag of arXiv 2107.06684',
+    'How often and how strong: Yashiro et al. 2006, arXiv astro-ph/0609197, Webb & Howard 2012, Living Reviews 9, 3, and the Australian Space Weather Forecasting Centre',
+    'How long flares and their loops last: Veronig et al. 2002, A&A 382, 1070, arXiv 1604.01510 and 2007.13377',
+    'Prominences: Hao et al. 2015, ApJS 221, 33, Loboda & Bogachev 2015, arXiv 1506.09102, and McCauley et al. 2015, Solar Physics 290, 1703',
+    'Loops over sunspots: Reale 2010, Living Reviews 7, 5',
   ],
 };

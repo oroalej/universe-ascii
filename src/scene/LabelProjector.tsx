@@ -17,6 +17,7 @@ import { distance, dot, length, scale, sub, type Vec3 } from '@/core/math/vec3.t
 import { habitableZone } from '@/core/stars/light.ts';
 import { LIGHT_YEAR_KM } from '@/core/stars/position.ts';
 import { cellSize } from '@/render/ascii/glyphAtlas.ts';
+import { locateFlare } from '@/scene/flareMark.ts';
 import { galaxyMarks } from '@/scene/galaxyMarks.ts';
 import { locateEclipse } from '@/scene/eclipseMark.ts';
 import { byRank, isMinor, ringMarks, ZONE_LABEL } from '@/scene/starMarks.ts';
@@ -26,6 +27,7 @@ import { useSettings } from '@/state/settings.ts';
 
 export const APEX_LABEL = 'solar-apex';
 export const ECLIPSE_LABEL = 'eclipse';
+export const FLARE_LABEL = 'flare';
 /** Label text metrics in CSS pixels; keep in step with `.label` in styles.css. */
 const LETTER_WIDTH = 7.3;
 const LINE_HEIGHT = 16;
@@ -69,7 +71,7 @@ export function LabelProjector() {
   const pixelRatio = useThree((state) => state.viewport.dpr);
 
   useFrame(({ camera }) => {
-    const { toggles, focusId, siteId, fontPx, galaxy, spiral, motion, trueLength } =
+    const { toggles, focusId, siteId, fontPx, galaxy, spiral, motion, trueLength, eruptions } =
       useSettings.getState();
     const { rig } = simulation;
     const cell = cellSize(fontPx, pixelRatio);
@@ -123,6 +125,15 @@ export function LabelProjector() {
       const pixelsPerRadian = size.height / (FIELD_OF_VIEW * DEG);
       const outline = (HALF_WIDTH_KM / length(eclipse.at)) * pixelsPerRadian;
       place(ECLIPSE_LABEL, eclipseAt.x + outline + 10, eclipseAt.y, true);
+    }
+
+    const flareName = simulation.labels.get(FLARE_LABEL);
+    if (flareName) flareName.hidden = true;
+    const flare = eruptions && toggles.labels && toggles.solarWind && locateFlare(simulation);
+    const flareAt = flare && project(...flare.at);
+    if (flareName && flare && flareAt) {
+      if (flareName.textContent !== flare.name) flareName.textContent = flare.name;
+      place(FLARE_LABEL, flareAt.x + 14, flareAt.y, true);
     }
 
     if (outside) {

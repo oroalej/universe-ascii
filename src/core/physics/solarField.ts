@@ -190,7 +190,7 @@ const NORTH_CAP = (() => {
 })();
 
 /** Different numbers from 0 to 1 for every pair. */
-function chance(a: number, b: number): number {
+export function chance(a: number, b: number): number {
   const value = Math.sin(a * 127.1 + b * 311.7) * 43_758.5453;
   return value - Math.floor(value);
 }
@@ -225,23 +225,42 @@ function addPatch(out: number[], [x, y, z]: Readonly<Vec3>, amount: number): voi
   }
 }
 
+export interface SpotGroup {
+  /** On the axes of the Sun, radians. */
+  latitude: number;
+  longitude: number;
+  /** 1 in the north and -1 in the south. */
+  side: 1 | -1;
+  strength: number;
+}
+
+/** Groups of spots on a date: their number and latitudes follow the cycle, their places are made up. */
+export function spotGroups(tdb: number): SpotGroup[] {
+  const period = Math.floor(yearOf(tdb) / GROUPS_LAST);
+  return Array.from({ length: Math.round(MOST_GROUPS * solarState(tdb).activity) }, (_, i) => {
+    const side = i % 2 === 0 ? 1 : -1;
+    return {
+      side,
+      latitude: side * (8 + 24 * chance(period, i)) * DEG,
+      longitude: TAU * chance(i + 0.5, period),
+      strength: 0.5 + chance(i, period + 0.3),
+    };
+  });
+}
+
 /**
  * The radial field on the Sun's surface in gauss: both polar caps as measured, and groups of spots,
  * whose number and latitudes follow the cycle while their places are made up.
  */
 export function solarHarmonics(tdb: number): Harmonics {
-  const { north, south, activity } = solarState(tdb);
+  const { north, south } = solarState(tdb);
   const coefficients = Array<number>(slot(DEGREE, DEGREE) + 2).fill(0);
   for (let n = 1; n <= DEGREE; n++) {
     coefficients[slot(n, 0)] = NORTH_CAP[n] * (north + south * (-1) ** n);
   }
-  const period = Math.floor(yearOf(tdb) / GROUPS_LAST);
   const next = cycles.findIndex((cycle) => cycle.minimum > yearOf(tdb));
   const outwards = (next - 1 - NORTH_OUT) % 2 === 0 ? 1 : -1;
-  for (let i = 0; i < Math.round(MOST_GROUPS * activity); i++) {
-    const side = i % 2 === 0 ? 1 : -1;
-    const latitude = side * (8 + 24 * chance(period, i)) * DEG;
-    const longitude = TAU * chance(i + 0.5, period);
+  for (const { side, latitude, longitude, strength } of spotGroups(tdb)) {
     // Hale's law: the leading spots of the north have one sign, those of the south the other.
     // Joy's law: the leading ones sit a little closer to the equator.
     for (const end of [1, -1]) {
@@ -252,11 +271,7 @@ export function solarHarmonics(tdb: number): Harmonics {
         Math.cos(lat) * Math.sin(lon),
         Math.sin(lat),
       ];
-      addPatch(
-        coefficients,
-        centre,
-        0.16 * end * side * outwards * (0.5 + chance(i, period + 0.3)),
-      );
+      addPatch(coefficients, centre, 0.16 * end * side * outwards * strength);
     }
   }
   return { degree: DEGREE, coefficients };

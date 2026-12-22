@@ -27,6 +27,8 @@ export interface Moment {
   motion?: MotionFrameId;
   /** A solar eclipse, seen from where nearly all of its path is in view. `tdb` is its middle. */
   eclipse?: boolean;
+  /** What the Sun throws out, from up close. */
+  eruptions?: boolean;
 }
 
 const AU = 149_597_870.7;
@@ -71,6 +73,15 @@ export const moments: readonly Moment[] = [
     distance: 19_000,
     above: { lat: 48, lon: -95 },
     rate: 60,
+  },
+  {
+    id: 'eruptions-2024',
+    title: 'The Sun before that storm, 8 May 2024',
+    detail: 'One group of spots flares again and again, and throws cloud after cloud at the Earth.',
+    tdb: calendarToTdb(2024, 5, 8, 20, 30),
+    focus: 'sun',
+    rate: 600,
+    eruptions: true,
   },
   {
     id: 'roman-2026',

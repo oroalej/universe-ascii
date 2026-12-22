@@ -36,6 +36,7 @@ import { GalaxyInspector } from '@/ui/galaxyFacts.tsx';
 import { LandingInspector } from '@/ui/landingFacts.tsx';
 import { MagneticSection } from '@/ui/magneticFacts.tsx';
 import { StarInspector, StarMapInspector } from '@/ui/starFacts.tsx';
+import { EruptionSection } from '@/ui/eruptionFacts.tsx';
 import { EclipseSection } from '@/ui/eclipseFacts.tsx';
 import { AuroraSection, MeteorSection } from '@/ui/skyFacts.tsx';
 import { MagneticShieldSection, SolarWindSection } from '@/ui/windFacts.tsx';
@@ -101,6 +102,7 @@ function BodyInspector({ onClose }: { onClose: () => void }) {
           {body.id === 'earth' && <EclipseSection simulation={simulation} />}
           <Facts title="Orbit" facts={orbitFacts(simulation, body)} />
           <Facts title="Physical" facts={physicalFacts(body)} />
+          {body.id === 'sun' && <EruptionSection simulation={simulation} />}
           <MagneticSection simulation={simulation} id={body.id} />
           {body.id === 'sun' && <SolarWindSection simulation={simulation} />}
           {body.id === 'earth' && (

@@ -8,11 +8,14 @@ import { bodyToIcrf } from '@/core/orientation/index.ts';
 import { unitSphere } from '@/scene/BodyMesh.tsx';
 import { CORONA_RADII, coronaQuad, createStarMaterials } from '@/scene/starMaterials.ts';
 import { surfaceMap } from '@/scene/textures.ts';
+import { useSettings } from '@/state/settings.ts';
 
 const SUN_COLORS = {
   disc: { cool: [0.95, 0.32, 0.05], hot: [1, 0.86, 0.5] },
   corona: { cool: [1, 0.36, 0.06], hot: [1, 0.74, 0.34] },
 } as const;
+/** Glow of the corona while eruptions are watched. */
+const DIMMED = 0.3;
 const turn = new Matrix4();
 
 export function SunMesh() {
@@ -24,7 +27,7 @@ export function SunMesh() {
     [],
   );
 
-  useFrame(({ clock }) => {
+  useFrame(({ clock }, delta) => {
     const view = simulation.views.get('sun');
     if (!view || !disc.current || !corona.current) return;
     disc.current.visible = corona.current.visible = view.available;
@@ -54,6 +57,10 @@ export function SunMesh() {
     // Surface texture and corona shimmer in real time; they are decoration, not measured data.
     discMaterial.uniforms.uTime.value = clock.elapsedTime;
     coronaMaterial.uniforms.uTime.value = clock.elapsedTime;
+    // In front of its full glow, what the Sun throws out could hardly be seen.
+    const { eruptions } = useSettings.getState();
+    const { uStrength } = coronaMaterial.uniforms;
+    uStrength.value += ((eruptions ? DIMMED : 1) - uStrength.value) * Math.min(1, 2 * delta);
     coronaMaterial.uniforms.uSize.value = r * CORONA_RADII;
   });
 

@@ -6,6 +6,7 @@ import {
   showStarMap,
   toggleMotion,
   visitEclipse,
+  visitEruptions,
   visitField,
   visitGalaxy,
   visitLanding,
@@ -119,6 +120,7 @@ function viewsOf({ id, kind }: BodyDefinition): Shortcut[] {
     views.push({ label: 'Magnetic field', go: (simulation) => visitField(simulation, id) });
   }
   if (id === 'sun') {
+    views.unshift({ label: 'Plasma bursts', go: visitEruptions });
     views.push(
       { label: 'Field spiral', go: visitSpiral },
       { label: 'Its own loops', go: (simulation) => followPaths(simulation, 'wobble') },

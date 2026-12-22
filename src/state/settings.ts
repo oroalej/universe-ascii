@@ -23,6 +23,8 @@ export interface Settings {
   galaxy: boolean;
   /** Shows how the Sun's field winds up between the planets. It hides the streams of meteors. */
   spiral: boolean;
+  /** Clears the lines of the magnetic field away from the Sun, to watch what it throws out. */
+  eruptions: boolean;
   /** Character size in CSS pixels. */
   fontPx: number;
   focusId: string;
@@ -36,8 +38,9 @@ export interface Settings {
   setTrueLength: (value: boolean) => void;
   setGalaxy: (value: boolean) => void;
   setSpiral: (value: boolean) => void;
+  setEruptions: (value: boolean) => void;
   setFontPx: (fontPx: number) => void;
-  /** Every trip to a body also leaves the other stars, the Galaxy and the spiral. */
+  /** Every trip to a body also leaves the other stars, the Galaxy, the spiral and the eruptions. */
   setFocus: (id: string, siteId?: string) => void;
   setStar: (id: string) => void;
 }
@@ -69,6 +72,7 @@ export const useSettings = create<Settings>()((set) => ({
   trueLength: false,
   galaxy: false,
   spiral: false,
+  eruptions: false,
   fontPx: CHARACTER_SIZES[1].px,
   focusId: 'sun',
   star: null,
@@ -79,9 +83,25 @@ export const useSettings = create<Settings>()((set) => ({
   setTrueLength: (trueLength) => set({ trueLength }),
   setGalaxy: (galaxy) => set({ galaxy }),
   setSpiral: (spiral) => set({ spiral }),
+  setEruptions: (eruptions) => set({ eruptions }),
   setFontPx: (fontPx) => set({ fontPx }),
   setFocus: (focusId, siteId) =>
-    set({ focusId, siteId: siteId ?? null, star: null, galaxy: false, spiral: false }),
+    set({
+      focusId,
+      siteId: siteId ?? null,
+      star: null,
+      galaxy: false,
+      spiral: false,
+      eruptions: false,
+    }),
   setStar: (star) =>
-    set({ star, focusId: 'sun', siteId: null, galaxy: false, spiral: false, motion: null }),
+    set({
+      star,
+      focusId: 'sun',
+      siteId: null,
+      galaxy: false,
+      spiral: false,
+      eruptions: false,
+      motion: null,
+    }),
 }));

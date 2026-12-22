@@ -40,6 +40,7 @@ export function createStarMaterials(colors: StarColors) {
     uniforms: {
       uTime: { value: 0 },
       uSize: { value: 1 },
+      uStrength: { value: 1 },
       uDisc: { value: 1 / CORONA_RADII },
       ...tones(colors.corona),
     },

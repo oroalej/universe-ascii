@@ -63,6 +63,7 @@ precision highp float;
 #include <logdepthbuf_pars_fragment>
 uniform float uTime;
 uniform float uDisc;
+uniform float uStrength;
 uniform vec3 uCool;
 uniform vec3 uHot;
 varying vec2 vOffset;
@@ -76,7 +77,7 @@ void main() {
   float above = max(r - uDisc, 0.0) / (1.0 - uDisc);
   float falloff = exp(-above * (5.2 - 3.0 * streamers)) * (1.0 - r) * 1.1;
   vec3 color = mix(uCool, uHot, exp(-above * 9.0));
-  gl_FragColor = vec4(color * falloff * 0.85, 1.0);
+  gl_FragColor = vec4(color * falloff * 0.85 * uStrength, 1.0);
   #include <logdepthbuf_fragment>
 }
 `;
