@@ -20,10 +20,10 @@ const SUN_HEIGHT_KPC = 0.0208;
 /** IAU 2015 Resolution B2: a parsec is 648000/pi au. */
 export const KPC_KM = 3.085677581491367e16;
 const SECONDS_PER_MYR = 1e6 * 365.25 * 86_400;
-/** km/s to kpc per million years. */
-const KMS = SECONDS_PER_MYR / KPC_KM;
+/** km/s to kpc per million years, and km/s per kpc to radians per million years. */
+export const KMS = SECONDS_PER_MYR / KPC_KM;
 /** kpc (km/s)^2 per solar mass. */
-const G = 4.30091e-6;
+export const G = 4.30091e-6;
 
 /** A value from gravity.json between its even steps: cubic, so that the slope is smooth too. */
 function interpolate(values: readonly number[], radius: number): number {
@@ -41,7 +41,7 @@ const LAYERS = [
 ] as const;
 
 /** Pull back to the middle of the disc, (km/s)^2 per kpc: the layers of stars and gas, and the halo. */
-function pullDown(radius: number, z: number): number {
+export function pullDown(radius: number, z: number): number {
   let pull = 4 * Math.PI * G * 4.56e8 * Math.exp(-((radius / 0.65) ** 0.5)) * z;
   for (const [surface, length, height] of LAYERS) {
     const above = surface * Math.exp(-radius / length) * (1 - Math.exp(-Math.abs(z) / height));
@@ -49,6 +49,13 @@ function pullDown(radius: number, z: number): number {
   }
   return pull;
 }
+
+/** Speed squared of a circular orbit in the disc, (km/s)^2. */
+export const circularSpeedSquared = (radius: number): number =>
+  interpolate(gravity.speedSquared, radius);
+
+/** How fast the bar turns, km/s per kpc, in the model. */
+export const BAR_TURNING = 37;
 
 /** Potential where the model scales its arms and bar, (km/s)^2. */
 const HERE = interpolate(gravity.potential, SUN_GALACTIC_RADIUS_KPC);
@@ -67,7 +74,7 @@ interface Wave {
 }
 
 const bar = (count: number, strength: number, rise: number, fall: number): Wave => ({
-  ...{ count, phase: 28 * DEG, turning: 37, pitch: Infinity },
+  ...{ count, phase: 28 * DEG, turning: BAR_TURNING, pitch: Infinity },
   strength: (radius) => {
     const x = radius / 12;
     if (x >= 1) return 0;
@@ -116,7 +123,7 @@ function rate([x, y, z, u, v, w]: Phase, myr: number, waves: readonly Wave[]): P
   const radius = Math.hypot(x, y);
   // From the Sun's direction, along the rotation.
   const angle = Math.atan2(y, -x);
-  let outward = -interpolate(gravity.speedSquared, radius) / radius;
+  let outward = -circularSpeedSquared(radius) / radius;
   let along = 0;
   for (const { count, phase, turning, strength, pitch } of waves) {
     const amplitude = strength(radius);

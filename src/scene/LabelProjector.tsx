@@ -1,7 +1,7 @@
 import { useFrame, useThree } from '@react-three/fiber';
 import { Vector3 } from 'three';
 import { type BodyView, MARKS_PER_CHARACTER } from '@/app/BodyViews.ts';
-import { galaxyParts, HEIGHT_FACTOR } from '@/app/galaxy.ts';
+import { galaxyParts, HEIGHT_FACTOR, locateInGalaxy } from '@/app/galaxy.ts';
 import { landingMarks } from '@/app/landings.ts';
 import { streamStrengths } from '@/app/meteors.ts';
 import { FIELD_OF_VIEW, type Simulation } from '@/app/Simulation.ts';
@@ -20,7 +20,7 @@ import { LIGHT_YEAR_KM } from '@/core/stars/position.ts';
 import { cellSize } from '@/render/ascii/glyphAtlas.ts';
 import { cometMarks, locateCometMarks } from '@/scene/cometMarks.ts';
 import { locateFlare } from '@/scene/flareMark.ts';
-import { galaxyMarks } from '@/scene/galaxyMarks.ts';
+import { galaxyMarks, sunPlaceAt } from '@/scene/galaxyMarks.ts';
 import { locateEclipse } from '@/scene/eclipseMark.ts';
 import { locatePlumeMarks, plumeMarks } from '@/scene/plumeMarks.ts';
 import { byRank, isMinor, ringMarks, ZONE_LABEL } from '@/scene/starMarks.ts';
@@ -97,9 +97,22 @@ export function LabelProjector() {
     const parts = galaxyParts(simulation);
     // Whether the solar system is only a point, or not in view at all.
     const outside = galaxy || !parts.home;
+    const moment = {
+      tdb: simulation.snapshot.tdb,
+      myr: simulation.galaxyTime.years / 1e6,
+      height: trueLength ? 1 : HEIGHT_FACTOR,
+    };
     for (const view of simulation.views.list) {
       const shown = view.available && (!outside || view.body.id === 'sun');
       view.screen = shown ? project(...view.local) : null;
+    }
+
+    // Millions of years from today, the Sun is elsewhere in the Galaxy.
+    const sun = simulation.views.get('sun');
+    if (sun && moment.myr !== 0) {
+      const [x, y, z] = sunPlaceAt(moment.myr);
+      const place = locateInGalaxy([x, y, z * moment.height]);
+      sun.screen = project(...sub(point3, place, rig.position));
     }
 
     const placed: Box[] = [];
@@ -161,13 +174,15 @@ export function LabelProjector() {
     }
     placeStars(simulation, { project, place, markPx, shown: toggles.labels && !galaxy });
     const seenFrom = Math.abs(rig.pitch) > SIDE_VIEW ? 'above' : 'side';
-    for (const { id, part, only = seenFrom, position } of galaxyMarks) {
+    for (const { id, part, only = seenFrom, labelAt, position } of galaxyMarks) {
       const element = simulation.labels.get(id);
       if (element) element.hidden = true;
       if (!galaxy || !toggles.labels || parts[part] < 0.6 || only !== seenFrom) continue;
-      const absolute = position(simulation.snapshot.tdb, trueLength ? 1 : HEIGHT_FACTOR);
-      const at = project(...sub(point3, absolute, rig.position));
+      const absolute = position(moment);
+      const at = absolute && project(...sub(point3, absolute, rig.position));
       if (!at) continue;
+      const text = labelAt?.(moment.myr);
+      if (element && text && element.textContent !== text) element.textContent = text;
       // Long names slide back in from the edge of a narrow screen.
       const room = size.width - (element?.textContent?.length ?? 0) * LETTER_WIDTH - 12;
       const offset = id.startsWith('galaxy-center') ? 26 : 10;

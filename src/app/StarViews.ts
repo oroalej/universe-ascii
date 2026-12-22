@@ -1,4 +1,4 @@
-import type { StarDrift } from '@/app/StarDrift.ts';
+import type { FarTime } from '@/app/FarTime.ts';
 import { AU_KM } from '@/core/constants.ts';
 import type { Mat3 } from '@/core/math/mat3.ts';
 import { addScaled, distance, length, sub, type Vec3 } from '@/core/math/vec3.ts';
@@ -119,7 +119,7 @@ export class StarViews {
     camera: Readonly<Vec3>,
     markAngle: number,
     tdb: number,
-    { years, active }: Pick<StarDrift, 'years' | 'active'> = { years: 0, active: false },
+    { years, active }: Pick<FarTime, 'years' | 'active'> = { years: 0, active: false },
   ): void {
     this.placeMap(tdb, years);
     if (active && years !== 0) {

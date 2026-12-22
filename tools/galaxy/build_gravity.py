@@ -15,7 +15,7 @@ import numpy as np
 OUT = Path(__file__).parents[2] / "src/core/galaxy/gravity.json"
 G = 4.30091e-6  # kpc (km/s)^2 per solar mass
 
-FIRST, LAST, STEP = 4.0, 14.0, 0.25
+FIRST, LAST, STEP = 0.5, 20.0, 0.25
 # Surface density at the centre [solar masses per kpc^2], scale length and height [kpc].
 DISCS = [(1.19e9, 2.4, 0.30), (0.07e9, 4.8, 0.13)]
 

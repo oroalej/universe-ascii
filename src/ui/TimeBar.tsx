@@ -8,7 +8,7 @@ import { useLive } from '@/ui/useLive.ts';
 
 export function TimeBar() {
   const simulation = useLive();
-  const { clock, drift } = simulation;
+  const { clock, drift, galaxyTime } = simulation;
   const { control, speeds } = simulation.time;
   const [draft, setDraft] = useState<string | null>(null);
   const [invalid, setInvalid] = useState(false);
@@ -32,7 +32,8 @@ export function TimeBar() {
     setDraft(null);
   };
 
-  const status = drift.active
+  const far = drift.active || galaxyTime.active;
+  const status = far
     ? speed
     : clock.atLimit
       ? 'Data ends here (1800 to 2200)'
@@ -47,6 +48,8 @@ export function TimeBar() {
           {format.farYear(2000 + clock.tdb / DAYS_PER_JULIAN_YEAR + drift.years)}{' '}
           <span className="muted">{format.yearsAway(drift.years)}</span>
         </p>
+      ) : galaxyTime.active ? (
+        <p className="date">{format.capitalised(format.millionsAway(galaxyTime.years / 1e6))}</p>
       ) : draft === null ? (
         <button
           type="button"

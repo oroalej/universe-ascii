@@ -1,8 +1,6 @@
 import { DEG } from '@/core/constants.ts';
-import globularClusterData from '@/core/galaxy/globularClusters.json';
 import starFormingData from '@/core/galaxy/starForming.json';
-import { applyTranspose } from '@/core/math/mat3.ts';
-import { direction, GALACTIC_TO_ICRF } from '@/core/math/frames.ts';
+import { direction } from '@/core/math/frames.ts';
 import type { Vec3 } from '@/core/math/vec3.ts';
 import { SUN_GALACTIC_RADIUS_KPC } from '@/core/physics/galacticOrbit.ts';
 
@@ -23,24 +21,6 @@ function fromSun([x, y, z]: Readonly<Vec3>, distance: number): Vec3 {
 export const starFormingRegions: readonly Vec3[] = starFormingData.map(
   ([longitude, latitude, parallax]) => fromSun(direction(longitude, latitude), 1 / parallax),
 );
-
-export interface GlobularCluster {
-  name: string;
-  position: Vec3;
-}
-
-const KPC_PER_KLY = 0.306601;
-
-/**
- * Old star clusters that surround the Galaxy: list by H. Frommert and C. Kronberg (SEDS), after
- * Harris 1996, AJ 112, 1487, edition of 2010. Right ascension and declination [degrees], distance
- * [thousands of light-years].
- */
-export const globularClusters: readonly GlobularCluster[] = globularClusterData.map((row) => {
-  const [name, ra, dec, distance] = row as [string, number, number, number];
-  const toward = applyTranspose([0, 0, 0], GALACTIC_TO_ICRF, direction(ra, dec));
-  return { name, position: fromSun(toward, distance * KPC_PER_KLY) };
-});
 
 export interface Arm {
   id: string;
@@ -126,10 +106,11 @@ export const placeAt = (radius: number, azimuth: number): [x: number, y: number]
 
 /**
  * Height of the middle of the disc, kpc. It bends up on one side and down on the other: fit to 2,815
- * Cepheids, arXiv 2507.06494. `azimuth` is in radians.
+ * Cepheids, arXiv 2507.06494. `azimuth` is in radians, and `turned` is how far the bend has moved
+ * around since today.
  */
-export function warpAt(radius: number, azimuth: number): number {
-  const node = (3.87 * radius - 41.79) * DEG;
+export function warpAt(radius: number, azimuth: number, turned = 0): number {
+  const node = (3.87 * radius - 41.79) * DEG + turned;
   return 0.00019 * Math.min(radius, WARP_MEASURED) ** 3.08 * Math.sin(azimuth - node);
 }
 /** The Cepheids of the fit reach this far. */
@@ -178,6 +159,12 @@ export function toBar(x: number, y: number): [along: number, across: number] {
   // The near end points from the centre to the Sun, turned along the rotation.
   const [cos, sin] = [Math.cos(BAR_ANGLE), Math.sin(BAR_ANGLE)];
   return [-x * cos + y * sin, x * sin + y * cos];
+}
+
+/** The way back from the axes of the bar. */
+export function fromBar(along: number, across: number): [x: number, y: number] {
+  const [cos, sin] = [Math.cos(BAR_ANGLE), Math.sin(BAR_ANGLE)];
+  return [-along * cos + across * sin, along * sin + across * cos];
 }
 
 /** Smooth random hills from 0 to 1 with a size of 1, always the same. */
