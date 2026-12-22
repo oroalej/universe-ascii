@@ -13,6 +13,7 @@ import {
   visitMoment,
   visitShower,
   visitSpiral,
+  visitWeather,
 } from '@/app/actions.ts';
 import { upcomingEclipses } from '@/app/eclipseDates.ts';
 import { upcomingShowers } from '@/app/meteors.ts';
@@ -20,6 +21,7 @@ import { type Moment, splitMoments } from '@/app/moments.ts';
 import { outerMoon } from '@/app/paths.ts';
 import type { Simulation } from '@/app/Simulation.ts';
 import { useSimulation } from '@/app/SimulationContext.ts';
+import { weatherOf, weatherViews, type WeatherView } from '@/app/weather.ts';
 import { bodies, bodyById, childrenOf } from '@/core/bodies/index.ts';
 import type { BodyDefinition, SpacecraftRole } from '@/core/bodies/types.ts';
 import { landingSites, landingsOn, type LandingSite } from '@/core/landings/index.ts';
@@ -34,6 +36,7 @@ import {
 } from '@/core/stars/catalogue.ts';
 import { LIGHT_YEAR_KM, starDistanceKm } from '@/core/stars/position.ts';
 import { formatUtc, utcMsToTdb } from '@/core/time/index.ts';
+import { globalStorms } from '@/core/weather/marsStorms.ts';
 import { drawnStarColor } from '@/scene/starMaterials.ts';
 import { useSettings } from '@/state/settings.ts';
 import { ECLIPSE_NAMES } from '@/ui/eclipseFacts.tsx';
@@ -138,6 +141,13 @@ function viewsOf({ id, kind }: BodyDefinition): Shortcut[] {
       go: (simulation) => followPaths(simulation, { system: id }),
     });
   }
+  if (id !== STORMY) {
+    const storms = weatherOf(id).map((storm) => ({
+      label: storm.name,
+      go: (simulation: Simulation) => visitWeather(simulation, storm),
+    }));
+    views.unshift(...storms);
+  }
   const landings = landingsOn(id);
   if (landings.length < FEW_LANDINGS) {
     for (const site of landings) {
@@ -149,6 +159,8 @@ function viewsOf({ id, kind }: BodyDefinition): Shortcut[] {
   }
   return views;
 }
+/** Its dust storms are a list of dates. */
+const STORMY = 'mars';
 /** Below this, buttons do. */
 const FEW_LANDINGS = 3;
 
@@ -166,11 +178,15 @@ const plain = (text: string): string => text.toLowerCase().replace(/['’]/g, ''
 const siteMatches = ({ name, also = '' }: LandingSite, query: string): boolean =>
   plain(`${name} ${also}`).includes(plain(query));
 
+const stormMatches = ({ name }: WeatherView, query: string): boolean =>
+  plain(name).includes(plain(query));
+
 export function Navigator({ onClose }: { onClose: () => void }) {
   const simulation = useSimulation();
   const star = useSettings((state) => state.star);
   const focusId = useSettings((state) => (state.galaxy || state.star ? null : state.focusId));
   const siteId = useSettings((state) => state.siteId);
+  const weatherId = useSettings((state) => state.weatherId);
   const motion = useSettings((state) => state.motion);
   const [query, setQuery] = useState('');
   const parentId = focusId && bodyById(focusId)?.parent;
@@ -179,6 +195,7 @@ export function Navigator({ onClose }: { onClose: () => void }) {
   const foundStars = needle
     ? allStarPlaces.filter((place) => starMatches(place, needle)).slice(0, MOST_FOUND)
     : [];
+  const foundStorms = needle ? weatherViews.filter((view) => stormMatches(view, needle)) : [];
   const foundSites = needle ? landingSites.filter((site) => siteMatches(site, needle)) : [];
 
   const button = ({ label, go }: Shortcut, pressed?: boolean) => (
@@ -215,6 +232,31 @@ export function Navigator({ onClose }: { onClose: () => void }) {
     </ul>
   );
 
+  const stormButton = (view: WeatherView, title: string, detail: string) => (
+    <li key={view.id}>
+      <button
+        type="button"
+        className="moment"
+        aria-current={view.id === weatherId || undefined}
+        onClick={() => visitWeather(simulation, view)}
+      >
+        <span>{title}</span>
+        <span className="muted">{detail}</span>
+      </button>
+    </li>
+  );
+  /** The latest first. */
+  const dustStorms = () => (
+    <ul className="moment-list">
+      {weatherOf(STORMY)
+        .map((view, i) => {
+          const { title, start, place } = globalStorms[i];
+          return stormButton(view, title, `${dayText(start)}, from ${place}`);
+        })
+        .reverse()}
+    </ul>
+  );
+
   const entry = (body: BodyDefinition) => {
     const moons = childrenOf(body.id).filter((child) => child.kind === 'moon');
     const landings = landingsOn(body.id);
@@ -240,6 +282,11 @@ export function Navigator({ onClose }: { onClose: () => void }) {
           )}
         </button>
         {body.id === focusId && buttons(viewsOf(body))}
+        {body.id === focusId && body.id === STORMY && (
+          <Fold title={`${globalStorms.length} global dust storms`} startsOpen={weatherId !== null}>
+            {dustStorms()}
+          </Fold>
+        )}
         {body.id === focusId && landings.length >= FEW_LANDINGS && (
           <Fold title={`${landings.length} landing sites`} startsOpen={siteId !== null}>
             {landingList(landings)}
@@ -309,6 +356,7 @@ export function Navigator({ onClose }: { onClose: () => void }) {
           onKeyDown={(event) => {
             if (event.key !== 'Enter') return;
             if (found[0]) focusBody(simulation, found[0].id);
+            else if (foundStorms[0]) visitWeather(simulation, foundStorms[0]);
             else if (foundSites[0]) visitLanding(simulation, foundSites[0]);
             else if (foundStars[0]) focusBody(simulation, foundStars[0].id);
           }}
@@ -316,9 +364,19 @@ export function Navigator({ onClose }: { onClose: () => void }) {
       </label>
 
       {needle ? (
-        found.length + foundSites.length + foundStars.length > 0 ? (
+        found.length + foundStorms.length + foundSites.length + foundStars.length > 0 ? (
           <>
             {found.length > 0 && <ul className="body-list">{found.map(entry)}</ul>}
+            {foundStorms.length > 0 && (
+              <section>
+                <h3>Storms</h3>
+                <ul className="moment-list">
+                  {foundStorms.map((view) =>
+                    stormButton(view, view.name, `On ${bodyById(view.body)?.name}`),
+                  )}
+                </ul>
+              </section>
+            )}
             {foundSites.length > 0 && (
               <section>
                 <h3>Landing sites</h3>

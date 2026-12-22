@@ -10,6 +10,7 @@ import { OVERVIEW, type Simulation } from '@/app/Simulation.ts';
 import type { SimulationClock } from '@/app/SimulationClock.ts';
 import { SPEEDS, speedIndex } from '@/app/speeds.ts';
 import { solarWindAxes } from '@/app/winds.ts';
+import { weatherById, type WeatherView } from '@/app/weather.ts';
 import { bodyById, isSatellite } from '@/core/bodies/index.ts';
 import { AU_KM, DAYS_PER_JULIAN_YEAR, SECONDS_PER_DAY } from '@/core/constants.ts';
 import { landingById, type LandingSite, touchdownTdb } from '@/core/landings/index.ts';
@@ -201,6 +202,24 @@ export function visitLanding(
   simulation.notify();
 }
 
+/** Slow enough for the camera to keep up with a turning planet on its way there. */
+const APPROACH_RATE = 600;
+
+/** Above a storm, turning with it. The clock only moves if the storm is over, or in the dark. */
+export function visitWeather(simulation: Simulation, view: WeatherView): void {
+  const { clock } = simulation;
+  const settings = useSettings.getState();
+  const date = view.date?.(simulation);
+  if (typeof date === 'number') clock.set(date);
+  clock.playing = true;
+  clock.setRate(APPROACH_RATE);
+  settings.setMotion(null);
+  simulation.flyToAnchor(view);
+  settings.setFocus(view.body);
+  settings.setWeather(view.id);
+  simulation.notify();
+}
+
 export type OverviewId = 'inner' | 'outer' | 'heliosphere' | 'magnetosphere';
 
 export function showOverview(simulation: Simulation, id: OverviewId): void {
@@ -335,6 +354,8 @@ export function visitMoment(simulation: Simulation, moment: Moment): void {
   const { clock, views } = simulation;
   clock.set(moment.tdb);
   if (moment.eruptions) return visitEruptions(simulation);
+  const storm = moment.weather && weatherById(moment.weather);
+  if (storm) return visitWeather(simulation, storm);
   clock.setRate(moment.rate);
   clock.playing = true;
 
@@ -456,11 +477,15 @@ export function applyView(simulation: Simulation, view: SharedView): void {
     const place = starPlace(view.focus);
     if (place) return visitStar(simulation, place, pose, true);
     const site = view.site ? landingById(view.site) : undefined;
+    const storm = view.weather ? weatherById(view.weather) : undefined;
     if (site) simulation.flyToSite(site, pose, true);
+    else if (storm) simulation.flyToAnchor({ ...storm, rate: undefined }, pose, true);
     else simulation.flyTo(view.focus, pose, true);
     simulation.drift.set(view.years ?? 0);
     settings.setFocus(view.focus, site?.id);
-    simulation.clock.setRate(1);
+    settings.setWeather(storm?.id ?? null);
+    // Storms take days, and may be on the night side at any one moment.
+    simulation.clock.setRate(storm?.rate ?? 1);
   } else {
     followPaths(simulation, 'planets', true);
   }

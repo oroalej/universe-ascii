@@ -127,14 +127,18 @@ export function FieldLines() {
   const time = useMemo(() => ({ beads: 0 }), []);
 
   useFrame((_, delta) => {
-    const { toggles, motion, eruptions } = useSettings.getState();
+    const { toggles, motion, eruptions, weatherId } = useSettings.getState();
     const { snapshot, clock } = simulation;
     if (clock.playing) time.beads += Math.min(delta, 0.1) * BEADS;
     const budget = Math.max(BUDGET, Math.min(100, SLOW_SHARE * delta * 1000));
     for (const shown of all) {
       const { source, object } = shown;
       const view = simulation.views.get(source.id);
-      const hidden = !toggles.magnetism || motion !== null || (eruptions && source.id === 'sun');
+      const hidden =
+        !toggles.magnetism ||
+        motion !== null ||
+        (eruptions && source.id === 'sun') ||
+        weatherId !== null;
       const strength = hidden ? 0 : fieldStrength(simulation, source);
       object.visible = false;
       if (strength === 0 || !view?.body.rotation) continue;

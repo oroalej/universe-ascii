@@ -29,6 +29,8 @@ export interface Moment {
   eclipse?: boolean;
   /** What the Sun throws out, from up close. */
   eruptions?: boolean;
+  /** A storm on a planet, see app/weather.ts, from a camera that turns with it. */
+  weather?: string;
 }
 
 const AU = 149_597_870.7;
@@ -113,6 +115,16 @@ export const moments: readonly Moment[] = [
     distance: 4.2e7,
     pitch: 0.7,
     rate: 6 * 3600,
+  },
+  {
+    id: 'mars-storm-2018',
+    title: 'Dust swallows Mars, June 2018',
+    detail:
+      'One storm grows around the whole planet in four weeks, and ends the rover Opportunity.',
+    tdb: calendarToTdb(2018, 5, 30, 7, 25),
+    focus: 'mars',
+    rate: 86_400,
+    weather: 'mars-storm-2018',
   },
   {
     id: 'lunar-eclipse-2029',

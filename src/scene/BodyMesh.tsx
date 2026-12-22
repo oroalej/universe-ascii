@@ -4,6 +4,7 @@ import { type Mesh, ShaderMaterial, SphereGeometry, Vector2, Vector3, Vector4 } 
 import type { BodyView } from '@/app/BodyViews.ts';
 import type { Simulation } from '@/app/Simulation.ts';
 import { useSimulation } from '@/app/SimulationContext.ts';
+import { dayBlur } from '@/app/weather.ts';
 import { moonsOf } from '@/core/bodies/index.ts';
 import { semiAxes } from '@/core/bodies/shape.ts';
 import type { BodyAppearance } from '@/core/bodies/types.ts';
@@ -16,6 +17,7 @@ import { bodyToIcrf } from '@/core/orientation/index.ts';
 import { MAX_OCCLUDERS, bodyFragment, bodyVertex } from '@/render/shaders/body.ts';
 import { RingMesh } from '@/scene/RingMesh.tsx';
 import { surfaceMap } from '@/scene/textures.ts';
+import { approach, createWeather, type Weather } from '@/scene/weather.ts';
 import { useSettings } from '@/state/settings.ts';
 
 const sphere = new SphereGeometry(1, 96, 64);
@@ -38,12 +40,17 @@ const COPPER = [0.24, 0.07, 0.03] as const;
 /** The published maps are more colourful than what an eye would see. */
 const NATURAL_CHROMA = 0.65;
 
-/** @param umbra light that still reaches the surface in the shadow of another body */
+/**
+ * @param umbra light that still reaches the surface in the shadow of another body
+ * @param weather clouds and storms that move, for the planets that have them
+ */
 export function createBodyMaterial(
   appearance: BodyAppearance,
   umbra: readonly [number, number, number] = [0, 0, 0],
+  weather: Weather | null = null,
 ): ShaderMaterial {
   return new ShaderMaterial({
+    defines: weather ? { [weather.define]: 1 } : {},
     vertexShader: bodyVertex,
     fragmentShader: bodyFragment,
     uniforms: {
@@ -78,6 +85,8 @@ export function createBodyMaterial(
       uAtmosphere: { value: new Vector3(...(appearance.atmosphere?.color ?? [0, 0, 0])) },
       uAtmosphereStrength: { value: appearance.atmosphere ? 0.7 : 0 },
       uPresence: { value: 1 },
+      uDayMean: { value: 0 },
+      ...weather?.uniforms,
     },
   });
 }
@@ -122,16 +131,17 @@ export function BodyMesh({ id }: { id: string }) {
   const view = simulation.views.get(id);
   if (!view) throw new Error(`Unknown body ${id}`);
   const mesh = useRef<Mesh>(null);
+  const weather = useMemo(() => createWeather(id), [id]);
   const material = useMemo(
-    () => createBodyMaterial(view.body.appearance, id === 'moon' ? COPPER : undefined),
-    [id, view],
+    () => createBodyMaterial(view.body.appearance, id === 'moon' ? COPPER : undefined, weather),
+    [id, view, weather],
   );
   /** Body-fixed axes to ecliptic axes, shared with the rings. */
   const attitude = useMemo<{ matrix: Mat3 }>(() => ({ matrix: identity() }), []);
   const { appearance, rotation, radius } = view.body;
   const { rings } = appearance;
 
-  useFrame(() => {
+  useFrame((_, delta) => {
     const object = mesh.current;
     const sun = simulation.views.get('sun');
     if (!object || !sun) return;
@@ -169,6 +179,9 @@ export function BodyMesh({ id }: { id: string }) {
     }
 
     const { toggles } = useSettings.getState();
+    const { uDayMean } = uniforms;
+    uDayMean.value = approach(uDayMean.value, dayBlur(simulation, id), delta);
+    weather?.update(simulation, delta);
     updateOccluders(simulation, view, sun.position, uniforms.uOccluders.value);
     const map = appearance.texture ? surfaceMap(appearance.texture) : null;
     if (map) {
