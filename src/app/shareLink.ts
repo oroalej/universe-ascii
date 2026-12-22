@@ -12,6 +12,8 @@ export interface SharedView {
   tdb: number | null;
   /** A body, another star, a planet of another star, or something in the line-up of sizes. */
   focus: string | null;
+  /** A nebula, a galaxy or another place far outside. */
+  place: string | null;
   /** A landing site on the body in focus. Yaw and pitch are then on the axes of that body. */
   site: string | null;
   /** A storm that the camera turns with, see app/weather.ts. */
@@ -39,6 +41,9 @@ function finite(value: string | null): number | null {
   return Number.isFinite(number) ? number : null;
 }
 
+/** How the ids of places far outside are written. The list of galaxies may not be loaded yet. */
+const PLACE = /^[a-z0-9-]+$/;
+
 export function parseView(hash: string): SharedView {
   const params = new URLSearchParams(hash.replace(/^#/, ''));
   const time = Date.parse(params.get('t') ?? '');
@@ -49,6 +54,7 @@ export function parseView(hash: string): SharedView {
   return {
     tdb: Number.isNaN(time) ? null : utcMsToTdb(time),
     focus: focus && (bodyById(focus) || starPlace(focus) || sizeEntry(focus)) ? focus : null,
+    place: PLACE.exec(params.get('place') ?? '')?.[0] ?? null,
     site: site?.id ?? null,
     weather: site ? null : (storm?.id ?? null),
     distance: distance !== null && distance > 0 ? distance : null,
@@ -67,6 +73,7 @@ export function parseView(hash: string): SharedView {
 export function formatView(view: {
   tdb: number;
   focus: string;
+  place?: string | null;
   site: string | null;
   weather?: string | null;
   distance: number;
@@ -84,15 +91,17 @@ export function formatView(view: {
     t: `${formatUtc(view.tdb).replace(' ', 'T')}Z`,
     ...(view.galaxy
       ? { view: 'galaxy' }
-      : typeof view.mergerSeconds === 'number'
-        ? { view: 'black-holes', seconds: view.mergerSeconds.toFixed(4) }
-        : typeof view.age === 'number'
-          ? { view: 'life', age: view.age.toFixed(0) }
-          : view.site
-            ? { site: view.site }
-            : view.weather
-              ? { storm: view.weather }
-              : { focus: view.focus }),
+      : view.place
+        ? { place: view.place }
+        : typeof view.mergerSeconds === 'number'
+          ? { view: 'black-holes', seconds: view.mergerSeconds.toFixed(4) }
+          : typeof view.age === 'number'
+            ? { view: 'life', age: view.age.toFixed(0) }
+            : view.site
+              ? { site: view.site }
+              : view.weather
+                ? { storm: view.weather }
+                : { focus: view.focus }),
     d: view.distance.toPrecision(5),
     yaw: view.yaw.toFixed(3),
     pitch: view.pitch.toFixed(3),

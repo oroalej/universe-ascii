@@ -1,5 +1,5 @@
-import { type CameraPose, farSeconds } from '@/app/CameraRig.ts';
-import { FIELD_OF_VIEW, type Simulation } from '@/app/Simulation.ts';
+import { type CameraPose, farSeconds, FIELD_OF_VIEW } from '@/app/CameraRig.ts';
+import type { Simulation } from '@/app/Simulation.ts';
 import { DEG } from '@/core/constants.ts';
 import { addScaled, distance, length, sub, type Vec3 } from '@/core/math/vec3.ts';
 import { placeInLine, roomOf, sizeEntry, type SizeEntry, sizes } from '@/core/sizes/index.ts';

@@ -11,6 +11,9 @@ import {
   sub,
 } from '@/core/math/vec3.ts';
 
+/** Height of the picture, degrees. */
+export const FIELD_OF_VIEW = 45;
+
 export interface CameraPose {
   yaw: number;
   pitch: number;
@@ -44,7 +47,7 @@ const RHO = 1.4;
 const smootherstep = (t: number): number => t * t * t * (t * (t * 6 - 15) + 10);
 
 /**
- * An orbit camera that spans thirteen orders of magnitude. It works in doubles on ecliptic
+ * An orbit camera that spans 27 orders of magnitude. It works in doubles on ecliptic
  * axes (km, z towards the ecliptic north pole); distance is handled on a log scale.
  */
 export class CameraRig {
@@ -235,7 +238,9 @@ export class CameraRig {
       const way = sub([0, 0, 0], this.destination, this.from);
       if (flight.far && separation > 0) {
         const step = zoomAndPan(flight.fromDistance, this.targetDistance, separation, s);
-        lerp(this.focusPosition, this.from, this.destination, step.share);
+        // Counted from the closer end, or a trip across the universe would arrive in jumps.
+        if (step.share < 0.5) lerp(this.focusPosition, this.from, this.destination, step.share);
+        else lerp(this.focusPosition, this.destination, this.from, step.rest);
         scale(this.toDestination, way, step.left / separation);
         scale(this.toStart, way, -step.across / separation);
         this.distance = step.width;
@@ -260,19 +265,22 @@ function farPath(from: number, to: number, separation: number) {
   const pan = RHO ** 4 * separation ** 2;
   const start = -Math.asinh((to ** 2 - from ** 2 + pan) / (2 * from * RHO ** 2 * separation));
   const end = -Math.asinh((to ** 2 - from ** 2 - pan) / (2 * to * RHO ** 2 * separation));
-  return { start, length: (end - start) / RHO };
+  return { start, end, length: (end - start) / RHO };
 }
 
-/** Where a far trip is after a share `s` of the way: how far across, and how wide the view. */
+/**
+ * Where a far trip is after a share `s` of the way: how far across from the start, how far from the end,
+ * and how wide the view.
+ */
 function zoomAndPan(from: number, to: number, separation: number, s: number) {
-  const { start, length: total } = farPath(from, to, separation);
+  const { start, end, length: total } = farPath(from, to, separation);
   const here = RHO * s * total + start;
   const width = (from * Math.cosh(start)) / Math.cosh(here);
   // The way covered and the way left, each without taking two large numbers from each other.
-  const end = start + RHO * total;
-  const across = ((from / RHO ** 2) * Math.sinh(here - start)) / Math.cosh(here);
-  const left = ((width / RHO ** 2) * Math.sinh(end - here)) / Math.cosh(end);
-  return { width, across, left, share: Math.min(1, Math.max(0, across / separation)) };
+  const across = (from / RHO ** 2) * (Math.sinh(here - start) / Math.cosh(here));
+  const left = (to / RHO ** 2) * (Math.sinh(end - here) / Math.cosh(here));
+  const part = (length: number): number => Math.min(1, Math.max(0, length / separation));
+  return { width, across, left, share: part(across), rest: part(left) };
 }
 
 /** Time for a far trip, so that all of them zoom at about the same pace. */

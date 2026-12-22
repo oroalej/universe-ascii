@@ -1,10 +1,12 @@
 import { useFrame, useThree } from '@react-three/fiber';
 import { Vector3 } from 'three';
 import { type BodyView, MARKS_PER_CHARACTER } from '@/app/BodyViews.ts';
+import { cosmosParts } from '@/app/cosmosParts.ts';
 import { galaxyParts, HEIGHT_FACTOR, locateInGalaxy } from '@/app/galaxy.ts';
 import { landingMarks } from '@/app/landings.ts';
 import { streamStrengths } from '@/app/meteors.ts';
-import { FIELD_OF_VIEW, type Simulation } from '@/app/Simulation.ts';
+import { FIELD_OF_VIEW } from '@/app/CameraRig.ts';
+import type { Simulation } from '@/app/Simulation.ts';
 import { useSimulation } from '@/app/SimulationContext.ts';
 import { LINE_SUN } from '@/app/sizes.ts';
 import { starAxes } from '@/app/StarViews.ts';
@@ -21,6 +23,13 @@ import { habitableZone } from '@/core/stars/light.ts';
 import { LIGHT_YEAR_KM } from '@/core/stars/position.ts';
 import { cellSize } from '@/render/ascii/glyphAtlas.ts';
 import { cometMarks, locateCometMarks } from '@/scene/cometMarks.ts';
+import {
+  cosmicLabels,
+  cosmicMarks,
+  MILKY_WAY_LABEL,
+  pickCosmic,
+  VISITED_LABEL,
+} from '@/scene/cosmicMarks.ts';
 import { locateFlare } from '@/scene/flareMark.ts';
 import { galaxyMarks, sunPlaceAt } from '@/scene/galaxyMarks.ts';
 import { locateEclipse } from '@/scene/eclipseMark.ts';
@@ -92,6 +101,8 @@ export function LabelProjector() {
       eruptions,
     } = useSettings.getState();
     const { rig } = simulation;
+    const cosmos = simulation.cosmos.place(rig.focusId);
+    const { milkyWay, nebulae } = cosmosParts(simulation);
     const cell = cellSize(fontPx, pixelRatio);
     const cellWidth = cell.width / pixelRatio;
     const cellHeight = cell.height / pixelRatio;
@@ -179,7 +190,8 @@ export function LabelProjector() {
 
     if (outside) {
       const sunShown =
-        !simulation.sizeViews.active && (parts.disc > 0.5 || (toggles.labels && parts.sky > 0));
+        !simulation.sizeViews.active &&
+        ((parts.disc > 0.5 && milkyWay > 0.5 && !cosmos) || (toggles.labels && parts.sky > 0));
       for (const { body, screen } of simulation.views.list) {
         const element = simulation.labels.get(body.id);
         if (element) element.hidden = true;
@@ -203,7 +215,8 @@ export function LabelProjector() {
     for (const { id, part, only = seenFrom, labelAt, position } of galaxyMarks) {
       const element = simulation.labels.get(id);
       if (element) element.hidden = true;
-      if (!galaxy || !toggles.labels || parts[part] < 0.6 || only !== seenFrom) continue;
+      if (!galaxy || milkyWay < 0.5 || nebulae > 0.5) continue;
+      if (!toggles.labels || parts[part] < 0.6 || only !== seenFrom) continue;
       const absolute = position(moment);
       const at = absolute && project(...sub(point3, absolute, rig.position));
       if (!at) continue;
@@ -214,6 +227,8 @@ export function LabelProjector() {
       const offset = id.startsWith('galaxy-center') ? 26 : 10;
       place(id, at.x < size.width ? Math.min(at.x + offset, Math.max(4, room)) : at.x, at.y, false);
     }
+    placeCosmos(simulation, project, place, size, toggles.labels);
+    simulation.pickPlace = (x, y) => pickCosmic(simulation, project, x, y);
     const winds = windView(
       simulation,
       toggles.solarWind && toggles.labels && motion === null && !outside,
@@ -320,6 +335,35 @@ export function LabelProjector() {
   });
 
   return null;
+}
+
+/** Names of nebulae, galaxies and everything further out. */
+function placeCosmos(
+  simulation: Simulation,
+  project: Placing['project'],
+  place: Placing['place'],
+  { width, height }: { width: number; height: number },
+  shown: boolean,
+): void {
+  for (const id of [...cosmicLabels, MILKY_WAY_LABEL, VISITED_LABEL]) {
+    const element = simulation.labels.get(id);
+    if (element) element.hidden = true;
+  }
+  if (!shown) return;
+  for (const { id, name, offset, size, focus } of cosmicMarks(simulation)) {
+    const element = simulation.labels.get(id);
+    const at = project(...offset);
+    if (!element || !at) continue;
+    if (element.textContent !== name) element.textContent = name;
+    // Below something large, and next to a dot.
+    const radius = (size * height) / (FIELD_OF_VIEW * DEG);
+    const small = radius < 14;
+    const x = small ? at.x + 9 + radius : at.x - (name.length * LETTER_WIDTH) / 2;
+    const y = small ? at.y : at.y + Math.min(radius + 10, height * 0.36);
+    // Long names slide back in from the edge of the screen.
+    const room = width - name.length * LETTER_WIDTH - 12;
+    place(id, at.x < width ? Math.min(x, Math.max(4, room)) : x, y, focus);
+  }
 }
 
 interface Placing {

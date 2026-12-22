@@ -175,6 +175,26 @@ sources named here; the images keep the terms given in the last column.</p>
 <td>Mass, distance and four orbits from <a href="https://arxiv.org/abs/2112.07478">GRAVITY Collaboration 2022</a>, A&amp;A 657, L12. Other orbits from Gillessen et al. 2017, ApJ 837, 30, as listed in <a href="https://en.wikipedia.org/wiki/Sagittarius_A*_cluster">Wikipedia</a>. Size of the ring and limits on the tilt from the Event Horizon Telescope Collaboration 2022, ApJL 930, L12. The picture is computed, not a photo</td>
 </tr>
 <tr>
+<td>Galaxies and star clusters</td>
+<td><a href="https://github.com/mattiaverga/OpenNGC">OpenNGC</a> by Mattia Verga, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. Changed: only galaxies and star clusters with a usable distance were kept, distances were added, and the list was packed into <code>public/data/cosmos</code> and <code>src/core/cosmos/starClusters.json</code>, which are under the same licence</td>
+</tr>
+<tr>
+<td>Distances of galaxies</td>
+<td>Nearby ones from the papers named in <a href="https://en.wikipedia.org/wiki/List_of_nearest_galaxies">Wikipedia</a>, from Pietrzyński et al. 2019, Nature 567, 200, and McQuinn et al. 2016, <a href="https://arxiv.org/abs/1606.04120">arXiv 1606.04120</a> and <a href="https://arxiv.org/abs/1610.03857">1610.03857</a>. Groups and superclusters from the <a href="https://www.icc.dur.ac.uk/~tt/Lectures/Galaxies/LocalGroup/Back/galaclus.html">Atlas of the Universe</a> of R. Powell, small galaxies from <a href="https://www.icc.dur.ac.uk/~tt/Lectures/Galaxies/LocalGroup/Back/galaxies.html">Durham University</a>, clusters of galaxies from its <a href="https://www.icc.dur.ac.uk/~tt/Lectures/Galaxies/LocalGroup/Back/nearsc.html">list of nearby superclusters</a> and Blakeslee et al. 2009, <a href="https://arxiv.org/abs/0901.1138">arXiv 0901.1138</a>. All others computed from the redshift with the numbers of the Planck Collaboration 2020, A&amp;A 641, A6</td>
+</tr>
+<tr>
+<td>Nebulae and shapes of galaxies</td>
+<td>Measured sizes, tilts and layers from the papers named under Info, Sources, for each of them. The clouds, threads, arms and single stars in between are examples. Some places also show a real picture, listed under Pictures. Which way the arms of NGC 5194, NGC 628 and NGC 1300 wind was read from pictures of the Webb telescope</td>
+</tr>
+<tr>
+<td>Quasars</td>
+<td>Véron-Cetty &amp; Véron 1998, from the <a href="https://dc.g-vo.org">German Virtual Observatory</a></td>
+</tr>
+<tr>
+<td>Oldest light</td>
+<td>Its distance and the size of the spots after the Planck Collaboration 2020, A&amp;A 641, A5 and A6. The pattern itself is an example</td>
+</tr>
+<tr>
 <td>The first gravitational wave, GW150914</td>
 <td>Masses, spin, energy, distance and place on the sky from <a href="https://arxiv.org/abs/1811.12907">GWTC-1</a>, LIGO and Virgo Collaborations 2019, Phys. Rev. X 9, 031040. Time and strength from <a href="https://arxiv.org/abs/1602.03837">Abbott et al. 2016</a>, Phys. Rev. Lett. 116, 061102. The way of the holes and the wave were computed with <a href="https://pypi.org/project/lalsuite/">LALSuite</a> from the model SEOBNRv4, <a href="https://arxiv.org/abs/1611.03703">Boh&eacute; et al. 2017</a>, Phys. Rev. D 95, 044028. Ringing checked against Berti, Cardoso &amp; Will 2006, Phys. Rev. D 73, 064030. How such a pair looks: <a href="https://arxiv.org/abs/1410.7775">Bohn et al. 2015</a>, Class. Quantum Grav. 32, 065002. The gas around them is an example after the simulations of <a href="https://arxiv.org/abs/1801.02624">Khan et al. 2018</a>, Phys. Rev. D 97, 044036, with colours after <a href="https://svs.gsfc.nasa.gov/13831">NASA's Goddard Space Flight Center, J. Schnittman and B. P. Powell</a>. Space as a sheet follows the idea of <a href="https://www.ligo.caltech.edu/video/ligo20160211v10">a film by LIGO and SXS</a>. No picture of theirs is used. The pictures and the sound are computed, not recorded</td>
 </tr>
@@ -254,7 +274,7 @@ Orbits of the planets: <a href="https://doi.org/10.1038/nature08096">Laskar &amp
 </tr>
 <tr>
 <td>Reference values in <code>tests/fixtures</code></td>
-<td><a href="https://ssd.jpl.nasa.gov/horizons/">JPL Horizons</a> and the DE440 kernel; meteor radiants from Jenniskens et al. 2016; stars from Wikipedia, the papers on double stars above, 40 Eridani B from <a href="https://arxiv.org/abs/1709.00478">Bond et al. 2017</a>, and Agol et al. 2021, <a href="https://arxiv.org/abs/2010.01074">arXiv 2010.01074</a>; eclipses from NASA&#39;s <a href="https://eclipse.gsfc.nasa.gov/SEcat5/catalog.html">Five Millennium Catalog</a>, with the paths of 2026 (<a href="https://eclipse.gsfc.nasa.gov/SEpath/SEpath2001/SE2026Aug12Tpath.html">NASA</a>) and 2027 (<a href="https://eclipsewise.com/solar/SEpath/2001-2100/SE2027Aug02Tpath.html">EclipseWise</a>)</td>
+<td><a href="https://ssd.jpl.nasa.gov/horizons/">JPL Horizons</a> and the DE440 kernel; meteor radiants from Jenniskens et al. 2016; galaxies from a <a href="https://www.aanda.org/articles/aa/full/2007/08/aa6031-06/table1.html">table in A&amp;A, 2007</a>; stars from Wikipedia, the papers on double stars above, 40 Eridani B from <a href="https://arxiv.org/abs/1709.00478">Bond et al. 2017</a>, and Agol et al. 2021, <a href="https://arxiv.org/abs/2010.01074">arXiv 2010.01074</a>; eclipses from NASA&#39;s <a href="https://eclipse.gsfc.nasa.gov/SEcat5/catalog.html">Five Millennium Catalog</a>, with the paths of 2026 (<a href="https://eclipse.gsfc.nasa.gov/SEpath/SEpath2001/SE2026Aug12Tpath.html">NASA</a>) and 2027 (<a href="https://eclipsewise.com/solar/SEpath/2001-2100/SE2027Aug02Tpath.html">EclipseWise</a>)</td>
 </tr>
 </tbody></table>
 <p>Per-body sources for sizes, masses, rotation and albedo are listed in the catalogue
@@ -277,6 +297,58 @@ Orbits of the planets: <a href="https://doi.org/10.1038/nature08096">Laskar &amp
 <td>Milky Way panorama</td>
 <td>Axel Mellinger, University of Potsdam</td>
 <td>Modification and redistribution permitted with credit</td>
+</tr>
+</tbody></table>
+<h2>Pictures</h2>
+<p>Nebulae and galaxies as seen by the Webb telescope of NASA, ESA and CSA.</p>
+<table>
+<thead>
+<tr>
+<th>Place</th>
+<th>Source</th>
+<th>Terms</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Pillars of Creation</td>
+<td>NASA, ESA, CSA, STScI, J. DePasquale (STScI), A. Pagan (STScI), A. M. Koekemoer (STScI): <a href="https://esawebb.org/images/pillarsofcreation_composite/">pillarsofcreation_composite</a>, ESA/Webb. Changed: turned, cut, made smaller, edges faded, most stars taken out, and given depth</td>
+<td><a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></td>
+</tr>
+<tr>
+<td>Tarantula Nebula</td>
+<td>NASA, ESA, CSA, and STScI: <a href="https://esawebb.org/images/weic2212a/">weic2212a</a>, ESA/Webb. Changed: turned, cut, made smaller, edges faded, most stars taken out, and given depth</td>
+<td><a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></td>
+</tr>
+<tr>
+<td>Crab Nebula</td>
+<td>NASA, ESA, CSA, STScI, T. Temim (Princeton University): <a href="https://esawebb.org/images/weic2326a/">weic2326a</a>, ESA/Webb. Changed: turned, cut, made smaller, edges faded, most stars taken out, and given depth</td>
+<td><a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></td>
+</tr>
+<tr>
+<td>Cassiopeia A</td>
+<td>NASA, ESA, CSA, STScI, D. Milisavljevic (Purdue University), T. Temim (Princeton University), I. De Looze (University of Gent): <a href="https://esawebb.org/images/weic2330a/">weic2330a</a>, ESA/Webb. Changed: turned, cut, made smaller, edges faded, most stars taken out, and given depth</td>
+<td><a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></td>
+</tr>
+<tr>
+<td>Ring Nebula</td>
+<td>ESA/Webb, NASA, CSA, M. Barlow, N. Cox, R. Wesson: <a href="https://esawebb.org/images/weic2320b/">weic2320b</a>, ESA/Webb. Changed: turned, cut, made smaller, edges faded, most stars taken out, and given depth</td>
+<td><a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></td>
+</tr>
+<tr>
+<td>Butterfly Nebula</td>
+<td>ESA/Webb, NASA &amp; CSA, K. Noll, J. Kastner, M. Zamani (ESA/Webb): <a href="https://esawebb.org/images/weic2517d/">weic2517d</a>, ESA/Webb. Changed: turned, cut, made smaller, edges faded, most stars taken out, and given depth</td>
+<td><a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></td>
+</tr>
+<tr>
+<td>Phantom Galaxy</td>
+<td>NASA, ESA, CSA, STScI, J. Lee (STScI), T. Williams (Oxford), PHANGS Team: <a href="https://esawebb.org/images/weic2403c/">weic2403c</a>, ESA/Webb. Changed: turned, cut, made smaller, edges faded, most stars taken out, and given depth</td>
+<td><a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></td>
+</tr>
+<tr>
+<td>NGC 1300</td>
+<td>NASA, ESA, CSA, STScI, J. Lee (STScI), T. Williams (Oxford), PHANGS Team: <a href="https://esawebb.org/images/weic2403e/">weic2403e</a>, ESA/Webb. Changed: turned, cut, made smaller, edges faded, most stars taken out, and given depth</td>
+<td><a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></td>
 </tr>
 </tbody></table>
 <h2>Surface maps</h2>

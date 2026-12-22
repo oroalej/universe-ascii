@@ -62,7 +62,7 @@ const ONLY_SKY: GalaxyParts = {
   ...{ disc: 0, crowd: 0, stars: 0, hole: 0 },
 };
 
-export function galaxyParts({ rig, life }: Simulation): GalaxyParts {
+export function galaxyParts({ rig, cosmos, life }: Simulation): GalaxyParts {
   // The dying Sun throws its gas out over light-years, where a map of today's stars would only confuse.
   if (life.active) return ONLY_SKY;
   const fromSun = length(rig.position);
@@ -72,7 +72,8 @@ export function galaxyParts({ rig, life }: Simulation): GalaxyParts {
   // On the way between two stars the camera is far from both, so the map shows then too.
   // The largest black holes in the line of sizes are light-months wide with their gas.
   const line = 1 - ramp(fromLine(rig.position), LINE_REACH_KM);
-  const neighbours = home ? 0 : sky * ramp(rig.distance, MAP_FADES) * (1 - line);
+  const visiting = rig.focusId !== 'sun' && cosmos.place(rig.focusId);
+  const neighbours = home || visiting ? 0 : sky * ramp(rig.distance, MAP_FADES) * (1 - line);
   if (home || fromSun > LOST_KM)
     return { home, sky, neighbours, disc: 0, crowd: 0, stars: 0, hole: 0 };
   const away = distance(rig.position, GALAXY_POSITION);

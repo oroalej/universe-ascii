@@ -41,6 +41,8 @@ export interface Settings {
   star: string | null;
   /** Id of what the camera looks at in the line-up of sizes, while it is there. */
   size: string | null;
+  /** Id of a nebula, a galaxy or another place far outside, while the camera is there. */
+  cosmos: string | null;
   /** A landing site on the body in focus that the camera stays above. */
   siteId: string | null;
   /** A storm that the camera turns with, see app/weather.ts. */
@@ -64,6 +66,7 @@ export interface Settings {
   setFocus: (id: string, siteId?: string) => void;
   setStar: (id: string) => void;
   setSize: (id: string) => void;
+  setCosmos: (id: string) => void;
 }
 
 /** Small characters show more, but need a dense screen to stay readable. */
@@ -78,9 +81,10 @@ export const CHARACTER_SIZES = [
 
 /** Somewhere outside the solar system. */
 const AWAY = {
+  focusId: 'sun',
   star: null,
   size: null,
-  focusId: 'sun',
+  cosmos: null,
   siteId: null,
   weatherId: null,
   galaxy: false,
@@ -89,7 +93,7 @@ const AWAY = {
   spiral: false,
   eruptions: false,
   motion: null,
-} as const;
+} satisfies Partial<Settings>;
 
 export const useSettings = create<Settings>()((set) => ({
   toggles: {
@@ -116,6 +120,7 @@ export const useSettings = create<Settings>()((set) => ({
   focusId: 'sun',
   star: null,
   size: null,
+  cosmos: null,
   siteId: null,
   weatherId: null,
   toggle: (id) => set((s) => ({ toggles: { ...s.toggles, [id]: !s.toggles[id] } })),
@@ -137,6 +142,7 @@ export const useSettings = create<Settings>()((set) => ({
       weatherId: null,
       star: null,
       size: null,
+      cosmos: null,
       galaxy: false,
       merger: false,
       life: false,
@@ -145,4 +151,5 @@ export const useSettings = create<Settings>()((set) => ({
     }),
   setStar: (star) => set({ ...AWAY, star }),
   setSize: (size) => set({ ...AWAY, size }),
+  setCosmos: (cosmos) => set({ ...AWAY, cosmos }),
 }));
