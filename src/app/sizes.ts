@@ -1,5 +1,6 @@
 import { type CameraPose, farSeconds } from '@/app/CameraRig.ts';
-import type { Simulation } from '@/app/Simulation.ts';
+import { FIELD_OF_VIEW, type Simulation } from '@/app/Simulation.ts';
+import { DEG } from '@/core/constants.ts';
 import { addScaled, distance, length, sub, type Vec3 } from '@/core/math/vec3.ts';
 import { placeInLine, roomOf, sizeEntry, type SizeEntry, sizes } from '@/core/sizes/index.ts';
 import { LIGHT_YEAR_KM, SUN_RADIUS_KM } from '@/core/stars/position.ts';
@@ -39,6 +40,8 @@ export const fromLine = (position: Readonly<Vec3>): number => distance(position,
 export class SizeViews {
   /** Whether the camera is at the line. */
   active = false;
+  /** Width of one mark at a distance of 1, for the scale of the picture. */
+  markAngle = 0;
   readonly list: readonly SizeView[] = sizes.map((entry) => ({
     entry,
     position: locateSize(entry),
@@ -53,6 +56,7 @@ export class SizeViews {
   update(camera: Readonly<Vec3>, markAngle: number): void {
     this.active = fromLine(camera) < LINE_REACH_KM[1];
     if (!this.active) return;
+    this.markAngle = markAngle;
     for (const view of this.list) {
       const { entry } = view;
       sub(view.local, view.position, camera);
@@ -74,6 +78,44 @@ export function timesSun(ratio: number): string {
   return ratio < 0.5 ? `1/${threeFigures(1 / ratio)} of the Sun` : `${threeFigures(ratio)} × Sun`;
 }
 export const widthInSuns = ({ radius }: SizeEntry): number => radius / SUN_RADIUS_KM;
+
+/** Length of the scale bar: the largest 1, 2 or 5 with zeros that is at most this wide, in Suns. */
+export function roundWidth(most: number): number {
+  const unit = 10 ** Math.floor(Math.log10(most) + 1e-9);
+  const step = most / unit;
+  return unit * (step >= 5 ? 5 : step >= 2 ? 2 : 1);
+}
+
+/** What the picture covers at the distance of the line-up. Widths in Suns. */
+export interface PictureScale {
+  /** One CSS pixel. */
+  pixel: number;
+  /** The smallest thing that is more than a dot. */
+  smallest: number;
+  /** From the left edge to the right one. */
+  widest: number;
+  /** How many times too large the Sun is drawn. */
+  sunEnlarged: number;
+  sunInView: boolean;
+}
+
+/** @param width of the view in CSS pixels, and its height */
+export function pictureScale(
+  { rig, sizeViews }: Simulation,
+  width: number,
+  height: number,
+): PictureScale {
+  const suns = rig.distance / (2 * SUN_RADIUS_KM);
+  const pixel = (2 * Math.tan((FIELD_OF_VIEW * DEG) / 2) * suns) / height;
+  const sun = sizeViews.list.find(({ entry }) => entry.id === LINE_SUN)!;
+  return {
+    pixel,
+    smallest: 2 * SMALLEST_SUN * sizeViews.markAngle * suns,
+    widest: pixel * width,
+    sunEnlarged: sun.drawRadius / sun.entry.radius,
+    sunInView: sun.screen !== null,
+  };
+}
 
 /** Distances of the camera in radii of what it looks at: a black hole needs room for its gas. */
 const DISTANCES: Record<SizeEntry['kind'], number> = {

@@ -4,7 +4,15 @@ import { advanceTour, applyView, focusBody, playSizes, visitSize } from '@/app/a
 import { galaxyParts } from '@/app/galaxy.ts';
 import { formatView, parseView } from '@/app/shareLink.ts';
 import { Simulation } from '@/app/Simulation.ts';
-import { fromLine, LINE_REACH_KM, locateSize, timesSun, widthInSuns } from '@/app/sizes.ts';
+import {
+  fromLine,
+  LINE_REACH_KM,
+  locateSize,
+  pictureScale,
+  roundWidth,
+  timesSun,
+  widthInSuns,
+} from '@/app/sizes.ts';
 import { AU_KM } from '@/core/constants.ts';
 import { distance, length } from '@/core/math/vec3.ts';
 import {
@@ -156,5 +164,43 @@ describe('the tour', () => {
     expect(useSettings.getState().size).toBe('size-betelgeuse');
     expect(simulation.rig.distance).toBeCloseTo(5e9, -3);
     expect(simulation.sizeTour.playing).toBe(false);
+  });
+
+  it('have a scale bar with a round length', () => {
+    for (const [most, length] of [
+      [1, 1],
+      [4.99, 2],
+      [764, 500],
+      [0.0173, 0.01],
+    ]) {
+      expect(roundWidth(most)).toBeCloseTo(length, 9);
+    }
+  });
+
+  it('are measured by the legend as they are drawn', () => {
+    simulation.aspect = 1.6;
+    const [width, height] = [1600, 1000];
+    // One character of 12 pixels.
+    const markAngle = (2 * Math.tan(Math.PI / 8) * 12) / height;
+    for (const id of ['size-sun', 'size-betelgeuse', 'size-ton-618']) {
+      visitSize(simulation, entry(id), undefined, true);
+      simulation.tick(0);
+      simulation.sizeViews.update(simulation.rig.position, markAngle);
+      const scale = pictureScale(simulation, width, height);
+      const view = simulation.sizeViews.list.find((item) => item.entry.id === id)!;
+      expect(widthInSuns(entry(id)) / scale.pixel / (2 * 12 * view.pixels), id).toBeCloseTo(1, 6);
+      expect(scale.widest / scale.pixel).toBeCloseTo(width);
+      if (id === 'size-sun') {
+        expect(scale.sunEnlarged).toBe(1);
+      }
+      // The dot is as wide as the smallest thing that is more than a dot.
+      else {
+        const { cameraDistance } = simulation.sizeViews.list.find(
+          (item) => item.entry.id === 'size-sun',
+        )!;
+        const further = cameraDistance / simulation.rig.distance;
+        expect(scale.sunEnlarged / scale.smallest / further, id).toBeCloseTo(1, 6);
+      }
+    }
   });
 });

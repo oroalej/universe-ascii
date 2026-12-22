@@ -185,6 +185,13 @@ button {
   border-color: var(--sun);
 }
 
+.button:disabled {
+  border-color: var(--rule);
+  color: var(--muted);
+  opacity: 0.6;
+  cursor: default;
+}
+
 .button[aria-pressed='true'],
 .button[aria-expanded='true'] {
   border-color: var(--sun);
@@ -490,6 +497,94 @@ summary {
   white-space: nowrap;
 }
 
+/* Scale of the line-up of sizes. It fits between the panel buttons and the right edge. */
+.size-legend {
+  position: fixed;
+  top: max(12px, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  display: grid;
+  grid-template-columns: 240px 1fr;
+  gap: 10px 22px;
+  width: min(820px, 100vw - 692px);
+  padding: 8px 14px;
+  border: 1px solid var(--rule);
+  background: var(--panel);
+  font-size: 12px;
+  line-height: 16px;
+  pointer-events: none;
+}
+
+.scale-bar {
+  height: 8px;
+  margin-bottom: 4px;
+  border: solid var(--sun);
+  border-width: 0 2px 2px;
+}
+
+.size-strip {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.strip-plot {
+  position: relative;
+  height: 50px;
+}
+
+.strip-plot > * {
+  position: absolute;
+}
+
+.strip-window {
+  top: 16px;
+  height: 16px;
+  background: rgb(255 180 84 / 0.24);
+}
+
+.strip-axis {
+  top: 24px;
+  left: 0;
+  right: 0;
+  border-top: 1px solid var(--muted);
+}
+
+/* Stars and planets stand on the axis, black holes hang from it. */
+.strip-mark {
+  top: 17px;
+  width: 2px;
+  height: 7px;
+  margin-left: -1px;
+  background: var(--ink);
+}
+
+.strip-hole {
+  top: 25px;
+}
+
+.strip-mark[data-chosen] {
+  width: 4px;
+  margin-left: -2px;
+  background: var(--sun);
+}
+
+.strip-name,
+.strip-number {
+  white-space: nowrap;
+}
+
+.strip-name {
+  top: 0;
+  color: var(--sun);
+}
+
+.strip-number {
+  top: 32px;
+  color: var(--muted);
+  transform: translateX(-50%);
+}
+
 .toast {
   position: fixed;
   top: 60px;
@@ -557,6 +652,24 @@ summary {
 
   .masthead {
     justify-content: space-between;
+  }
+}
+
+/* No room for the strip next to the scale bar. */
+@media (max-width: 1259px) {
+  .size-legend {
+    grid-template-columns: 1fr;
+    width: 266px;
+  }
+
+  .size-strip {
+    display: none;
+  }
+}
+
+@media (max-width: 999px) {
+  .size-legend {
+    top: calc(max(12px, env(safe-area-inset-top)) + 44px);
   }
 }
 

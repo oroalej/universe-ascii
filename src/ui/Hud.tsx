@@ -6,6 +6,7 @@ import { speedIndex } from '@/app/speeds.ts';
 import { useSettings } from '@/state/settings.ts';
 import { Inspector } from '@/ui/Inspector.tsx';
 import { Navigator } from '@/ui/Navigator.tsx';
+import { SizeLegend } from '@/ui/SizeLegend.tsx';
 import { TimeBar } from '@/ui/TimeBar.tsx';
 import { useKeyboard } from '@/ui/useKeyboard.ts';
 import { ViewOptions } from '@/ui/ViewOptions.tsx';
@@ -177,6 +178,7 @@ export function Hud() {
       )}
       {open.has('info') && <Inspector onClose={() => closePanel('info')} />}
 
+      <SizeLegend />
       <TimeBar />
       <p className="toast" role="status">
         {message}
