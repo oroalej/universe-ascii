@@ -1,5 +1,8 @@
+import type { ComponentType } from 'react';
+import { visitWeather } from '@/app/actions.ts';
 import type { Simulation } from '@/app/Simulation.ts';
-import { dayBlur, sunOverNorthPole } from '@/app/weather.ts';
+import { useSimulation } from '@/app/SimulationContext.ts';
+import { dayBlur, sunOverNorthPole, weatherOf } from '@/app/weather.ts';
 import {
   RED_SPOT_RECORD,
   RED_SPOT_TURN_DAYS,
@@ -12,20 +15,35 @@ import { DEG } from '@/core/constants.ts';
 import { rotationPeriodDays } from '@/core/physics/spin.ts';
 import { marsDustAt } from '@/core/weather/marsDust.ts';
 import { marsSolarLongitude, marsYear } from '@/core/weather/marsSeason.ts';
+import { globalStorms } from '@/core/weather/marsStorms.ts';
 import { HEXAGON_FOUND, HEXAGON_WIDTH_KM, polarWind } from '@/core/weather/saturnHexagon.ts';
+import { Chapter } from '@/ui/Card.tsx';
+import { useSettings } from '@/state/settings.ts';
 import { type Fact, Facts } from '@/ui/Facts.tsx';
 import * as format from '@/ui/format.ts';
+import { MomentList } from '@/ui/MomentList.tsx';
+
+interface Storms {
+  title: string;
+  Content: ComponentType<{ simulation: Simulation }>;
+}
+const STORMS: Record<string, Storms | undefined> = {
+  jupiter: { title: 'Great Red Spot', Content: RedSpot },
+  saturn: { title: 'Hexagon storm', Content: Hexagon },
+  mars: { title: 'Dust storms', Content: Dust },
+};
 
 /** The storms of Jupiter, Saturn and Mars on the date of the clock. */
 export function WeatherSection({ simulation, id }: { simulation: Simulation; id: string }) {
   if (Number.isNaN(simulation.snapshot.tdb)) return null;
-  const Section = { jupiter: RedSpot, saturn: Hexagon, mars: Dust }[id];
-  if (!Section) return null;
+  const storms = STORMS[id];
+  if (!storms) return null;
+  const { title, Content } = storms;
   return (
-    <>
-      <Section simulation={simulation} />
+    <Chapter id="weather" title={title}>
+      <Content simulation={simulation} />
       <DaylightNote simulation={simulation} id={id} />
-    </>
+    </Chapter>
   );
 }
 
@@ -62,7 +80,7 @@ function RedSpot({ simulation }: { simulation: Simulation }) {
   ];
   return (
     <>
-      <Facts title="Great Red Spot" facts={facts} />
+      <Facts facts={facts} />
       <p>
         {tdb < RED_SPOT_RECORD.start
           ? 'Nobody recorded the spot before 1831, so its place is a guess.'
@@ -94,7 +112,7 @@ function Hexagon({ simulation }: { simulation: Simulation }) {
   ];
   return (
     <>
-      <Facts title="Hexagon storm" facts={facts} />
+      <Facts facts={facts} />
       <p>
         {height !== null &&
           height <= 0 &&
@@ -145,7 +163,7 @@ function Dust({ simulation }: { simulation: Simulation }) {
   ];
   return (
     <>
-      <Facts title="Dust storms" facts={facts} />
+      <Facts facts={facts} />
       {global ? (
         <p>
           This storm is real.{' '}
@@ -165,10 +183,36 @@ function Dust({ simulation }: { simulation: Simulation }) {
         <p>
           Dust storms come in southern spring and summer, when Mars is closest to the Sun. About
           every third Mars year one of them grows around the whole planet. The last was in 2018, and
-          nobody can predict the next. Pick one in the Go to panel.
+          nobody can predict the next.
         </p>
       )}
       {(global || regional) && <p>The single billows of dust are invented.</p>}
+      <StormList />
     </>
+  );
+}
+
+/** The latest first. Each one sets the date. */
+function StormList() {
+  const simulation = useSimulation();
+  const weatherId = useSettings((state) => state.weatherId);
+  return (
+    <section>
+      <h4>{globalStorms.length} global dust storms</h4>
+      <MomentList
+        moments={weatherOf('mars')
+          .map((view, i) => {
+            const { title, start, place } = globalStorms[i];
+            return {
+              id: view.id,
+              title,
+              detail: `${format.date(start)}, from ${place}`,
+              current: view.id === weatherId,
+              go: () => visitWeather(simulation, view),
+            };
+          })
+          .reverse()}
+      />
+    </section>
   );
 }

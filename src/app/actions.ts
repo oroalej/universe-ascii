@@ -141,6 +141,7 @@ export function visitGalaxy(simulation: Simulation, id: GalaxyViewId): void {
   settings.setMotion(null);
   settings.setFocus('sun');
   settings.setGalaxy(true);
+  settings.setLook(id);
   clock.playing = true;
   const rate = GALAXY_RATES[id];
   if (rate) clock.setRate(rate);
@@ -166,13 +167,14 @@ export function showNebulaMap(simulation: Simulation): void {
   settings.setMotion(null);
   settings.setFocus('sun');
   settings.setGalaxy(true);
+  settings.setLook('nebulae');
   const { distance, ...pose } = NEBULA_MAP;
   simulation.flyTo('sun', { ...pose, distance: simulation.fitDistance(distance) });
   simulation.notify();
 }
 
 /** Zooming out from the Sun any further than this shows the Milky Way, km. */
-const NEIGHBOURHOOD_KM = 150 * LIGHT_YEAR_KM;
+export const NEIGHBOURHOOD_KM = 150 * LIGHT_YEAR_KM;
 
 /** Zooming out from the Sun goes on through the Milky Way to everything there is, and back. */
 export function followZoom(simulation: Simulation): void {
@@ -208,6 +210,7 @@ export function visitMerger(simulation: Simulation, id: MergerViewId): void {
   settings.setMotion(null);
   settings.setFocus('sun');
   settings.setMerger(true);
+  settings.setLook(id);
   const { distance, ...pose } = MERGER_VIEWS[id];
   simulation.flyToMerger({ ...pose, distance: simulation.fitDistance(distance) }, id === 'holes');
   simulation.notify();
@@ -434,6 +437,7 @@ export function showOverview(simulation: Simulation, id: OverviewId): void {
   const distance = simulation.fitOverview(OVERVIEW_DISTANCE[id]);
   simulation.flyTo('sun', { ...pose, distance });
   settings.setFocus('sun');
+  settings.setLook(id);
   simulation.notify();
 }
 
@@ -451,6 +455,7 @@ export function visitShield(simulation: Simulation, id: ShieldedPlanet): void {
     distance: simulation.fitOverview(SHIELD_VIEW.distance * shieldScale(id)),
   }));
   settings.setFocus(id);
+  settings.setLook('shield');
   simulation.notify();
 }
 
@@ -469,6 +474,7 @@ export function visitField(simulation: Simulation, id: string): void {
     distance: simulation.fitDistance(radius * Math.max(6, (id === 'sun' ? 2.1 : 2.9) * reach)),
   }));
   settings.setFocus(id);
+  settings.setLook('field');
   simulation.notify();
 }
 
@@ -486,6 +492,7 @@ export function visitTails(simulation: Simulation, id: CometId): void {
   clock.playing = true;
   simulation.flyTo(id, () => tailPose(simulation, id));
   settings.setFocus(id);
+  settings.setLook('tails');
   simulation.notify();
 }
 
@@ -499,6 +506,7 @@ export function visitSpiral(simulation: Simulation): void {
   simulation.flyTo('sun', { ...OVERVIEW, pitch: 1.05, distance });
   settings.setFocus('sun');
   settings.setSpiral(true);
+  settings.setLook('spiral');
   simulation.notify();
 }
 
@@ -523,6 +531,7 @@ export function visitEruptions(simulation: Simulation): void {
   });
   settings.setFocus('sun');
   settings.setEruptions(true);
+  settings.setLook('eruptions');
   simulation.notify();
 }
 
@@ -545,6 +554,7 @@ export function visitPlumes(simulation: Simulation, id: ActiveMoon): void {
   }));
   settings.setFocus(id);
   settings.setEruptions(true);
+  settings.setLook('plumes');
   simulation.notify();
 }
 
@@ -591,6 +601,7 @@ export function visitEclipse(simulation: Simulation, tdb: number): void {
     };
   });
   settings.setFocus('earth');
+  settings.setLook('eclipse');
   simulation.notify();
 }
 
@@ -795,6 +806,7 @@ export function applyView(simulation: Simulation, view: SharedView): void {
   } else {
     followPaths(simulation, 'planets', true);
   }
+  settings.setLook(view.look);
   simulation.notify();
 }
 
@@ -825,5 +837,6 @@ export function visitShower(simulation: Simulation, { shower, tdb }: UpcomingSho
     };
   });
   settings.setFocus('earth');
+  settings.setLook('shower');
   simulation.notify();
 }

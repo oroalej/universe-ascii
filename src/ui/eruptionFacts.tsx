@@ -7,6 +7,7 @@ import {
   isRecorded,
   prominencesAt,
 } from '@/core/physics/solarEruptions.ts';
+import { Chapter } from '@/ui/Card.tsx';
 import { type Fact, Facts } from '@/ui/Facts.tsx';
 import * as format from '@/ui/format.ts';
 
@@ -34,12 +35,12 @@ export function EruptionSection({ simulation }: { simulation: Simulation }) {
     latest !== undefined && ['Its front', `${format.rough(latest.distance)} km out`],
   ];
   return (
-    <>
-      <Facts title="Plasma bursts" facts={facts} />
+    <Chapter id="eruptions" title="Plasma bursts">
+      <Facts facts={facts} />
       <p>
         {isRecorded(tdb)
           ? 'These flares and clouds are real. Telescopes in space recorded each one from 8 to 15 May 2024, with its time, place, strength and speed. The prominences are examples.'
-          : 'There is no record in the app for this date, so these bursts are examples. They come as often, as strong and as fast as is usual in this part of the Sun’s 11 years. The bursts of 8 to 15 May 2024 are real: see “Past events”.'}
+          : 'There is no record in the app for this date, so these bursts are examples. They come as often, as strong and as fast as is usual in this part of the Sun’s 11 years. The bursts of 8 to 15 May 2024 are real: find them in Events, under “Past”.'}
       </p>
       <p>
         A flare is a flash over a group of sunspots, and loops of hot plasma glow there for hours
@@ -48,11 +49,10 @@ export function EruptionSection({ simulation }: { simulation: Simulation }) {
         Many of them tear loose in the end.
       </p>
       <p>
-        Pick “Plasma bursts” below the Sun in the Go to panel. It moves the clock to the next burst.
-        Sizes and speeds near the Sun are true to scale. The colours are those of ultraviolet
-        pictures, the threads inside are invented, and far from the Sun the clouds are drawn much
-        brighter than they are.
+        The view “Plasma bursts” moves the clock to the next burst. Sizes and speeds near the Sun
+        are true to scale. The colours are those of ultraviolet pictures, the threads inside are
+        invented, and far from the Sun the clouds are drawn much brighter than they are.
       </p>
-    </>
+    </Chapter>
   );
 }

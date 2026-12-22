@@ -30,8 +30,9 @@ import {
   yearAt,
 } from '@/core/stars/worlds.ts';
 import { TRAIL_YEARS } from '@/scene/starMarks.ts';
-import { type Fact, Facts } from '@/ui/Facts.tsx';
-import { Panel } from '@/ui/Panel.tsx';
+import { Card, Chapter, KeyFacts } from '@/ui/Card.tsx';
+import { type Fact, FactList, Facts, Sources } from '@/ui/Facts.tsx';
+import { MomentList } from '@/ui/MomentList.tsx';
 import * as format from '@/ui/format.ts';
 import { useLive } from '@/ui/useLive.ts';
 
@@ -89,19 +90,6 @@ function kindOf(type: string, radius: number): string {
   return `${radius > GIANT ? 'Giant star' : KINDS[type[0]]}, type ${type}`;
 }
 
-function Sources({ sources }: { sources: readonly string[] }) {
-  return (
-    <details>
-      <summary>Sources</summary>
-      <ul className="sources">
-        {sources.map((text) => (
-          <li key={text}>{text}</li>
-        ))}
-      </ul>
-    </details>
-  );
-}
-
 function character(type: string, radius: number): string {
   if (radius > GIANT) return SWOLLEN;
   return CHARACTER[type[0]] ?? FAILED_STAR;
@@ -118,19 +106,19 @@ const light = (value: number): string =>
   value < 0.1 ? `1/${format.rough(1 / value)} of the Sun’s` : share(value);
 const lightYearsTo = (star: NearbyStar): number => starDistanceKm(star) / LIGHT_YEAR_KM;
 
-export function StarInspector({ place, onClose }: { place: StarPlace; onClose: () => void }) {
+export function StarInspector({ place }: { place: StarPlace }) {
   const simulation = useLive();
   const { star, planet, name } = place;
   const view = simulation.starViews.current?.bodies.find((body) => body.place.id === place.id);
   return (
-    <Panel title={name} side="right" onClose={onClose}>
+    <Card title={name}>
       {planet ? (
         <PlanetFacts simulation={simulation} place={place} planet={planet} />
       ) : (
         <StarFacts place={place} />
       )}
       <Accuracy star={star} planet={planet} view={view} />
-    </Panel>
+    </Card>
   );
 }
 
@@ -146,6 +134,15 @@ function StarFacts({ place: { star, partner } }: { place: StarPlace }) {
   const seen = sunMagnitude(away);
   const names = [star.alias, star.hd && `HD ${star.hd}`, star.hip && `HIP ${star.hip}`].filter(
     Boolean,
+  );
+  const belt = zone && (
+    <p>
+      Between {format.number(zone.inner)} and {format.number(zone.outer)} au
+      {planets ? ' (green)' : ''}, a planet like the Earth could have liquid water.
+      {star.mass !== undefined &&
+        ` A year there lasts ${format.roughDuration(yearAt(zone.inner, star.mass))} to ${format.roughDuration(yearAt(zone.outer, star.mass))}.`}
+      {!planets && ' No planet is known here.'}
+    </p>
   );
   return (
     <>
@@ -163,11 +160,18 @@ function StarFacts({ place: { star, partner } }: { place: StarPlace }) {
           system. {hidden === 1 ? 'It is' : 'They are'} not drawn.
         </p>
       )}
-      <Facts
-        title="From here"
+      <KeyFacts
         facts={[
-          ['Constellation', star.constellation],
           ['Distance', format.lightYears(starDistanceKm(star))],
+          ['Constellation', star.constellation],
+          ['Radius', share(itself.radius)],
+          ['Temperature', `${format.number(itself.temperature)} K`],
+          itself.mass !== undefined && ['Mass', share(itself.mass)],
+          ['Light', light(luminosity)],
+          !partner && star.age !== undefined && ['Age', ageText(star.age)],
+          !partner &&
+            star.rotation !== undefined && ['One turn', format.roughDuration(star.rotation)],
+          !partner && star.metals !== undefined && ['Iron', share(10 ** star.metals)],
           ['Light left in', String(Math.floor(currentYear() - away))],
           !partner &&
             star.magnitude !== null && [
@@ -175,50 +179,36 @@ function StarFacts({ place: { star, partner } }: { place: StarPlace }) {
               `${star.magnitude.toFixed(1)}${star.magnitude > 6.5 ? ', too faint for the eye' : ''}`,
             ],
           ['Our Sun from there', `${seen.toFixed(1)}${seen > 6.5 ? ', too faint' : ''}`],
-        ]}
-      />
-      <Facts
-        title="Star"
-        facts={[
-          ['Radius', share(itself.radius)],
-          itself.mass !== undefined && ['Mass', share(itself.mass)],
-          ['Light', light(luminosity)],
-          ['Temperature', `${format.number(itself.temperature)} K`],
-          !partner && star.age !== undefined && ['Age', ageText(star.age)],
-          !partner &&
-            star.rotation !== undefined && ['One turn', format.roughDuration(star.rotation)],
-          !partner && star.metals !== undefined && ['Iron', share(10 ** star.metals)],
           !partner && names.length > 0 && ['Also called', names.join(', ')],
         ]}
       />
-      {!partner && <Facts title="Motion" facts={motionFacts(star)} />}
-      {double && (
-        <Facts
-          title="Orbit of the pair"
-          facts={[
-            ['Period', `${format.number(double.orbit.period)} years`],
-            ['Mean distance', `${format.number((double.orbit.axis * 1000) / star.parallax)} au`],
-            ['Closest approach', String(Math.floor(double.orbit.closest))],
-          ]}
-        />
-      )}
+      {!planets && belt}
       {planets && (
-        <Facts
-          title={planets.length === 1 ? 'Planet' : `${planets.length} planets`}
-          facts={planets.map((planet) => [
-            planet.letter,
-            `${sizeOfPlanet(planet)}, year of ${format.duration(planet.period)}${planet.disputed ? ', disputed' : ''}`,
-          ])}
-        />
+        <Chapter title={planets.length === 1 ? 'Planet' : `${planets.length} planets`}>
+          <FactList
+            facts={planets.map((planet) => [
+              planet.letter,
+              `${sizeOfPlanet(planet)}, year of ${format.duration(planet.period)}${planet.disputed ? ', disputed' : ''}`,
+            ])}
+          />
+          {belt}
+        </Chapter>
       )}
-      {zone && (
-        <p>
-          Between {format.number(zone.inner)} and {format.number(zone.outer)} au
-          {planets ? ' (green)' : ''}, a planet like the Earth could have liquid water.
-          {star.mass !== undefined &&
-            ` A year there lasts ${format.roughDuration(yearAt(zone.inner, star.mass))} to ${format.roughDuration(yearAt(zone.outer, star.mass))}.`}
-          {!planets && ' No planet is known here.'}
-        </p>
+      {double && (
+        <Chapter title="Orbit of the pair">
+          <FactList
+            facts={[
+              ['Period', `${format.number(double.orbit.period)} years`],
+              ['Mean distance', `${format.number((double.orbit.axis * 1000) / star.parallax)} au`],
+              ['Closest approach', String(Math.floor(double.orbit.closest))],
+            ]}
+          />
+        </Chapter>
+      )}
+      {!partner && (
+        <Chapter title="Its way past the Sun">
+          <FactList facts={motionFacts(star)} />
+        </Chapter>
       )}
     </>
   );
@@ -337,46 +327,54 @@ function PlanetFacts({
           endless night on the other side.
         </p>
       )}
-      <Facts title="At this moment" facts={facts} />
-      <Facts
-        title="Orbit"
-        facts={[
-          ['One year', format.duration(planet.period)],
-          ['Mean distance', format.distance(axis * AU_KM)],
-          eccentricity >= 0.05 && [
-            'From, to',
-            `${format.number(axis * (1 - eccentricity))} to ${format.number(axis * (1 + eccentricity))} au`,
-          ],
-          ['Speed', format.speed(orbitalSpeed(planet))],
-          ['Eccentricity', eccentricity.toFixed(3)],
-          [
-            'Tilt to our view',
-            planet.inclination === null ? 'not known' : format.degrees(planet.inclination),
-          ],
-        ]}
-      />
-      <Facts
-        title="Planet"
+      <FactList
         facts={[
           ['Radius', `${planet.transits ? '' : 'about '}${sizeOfPlanet(planet)}`],
           ['Mass', massOfPlanet(planet)],
-          weighed && ['Density', `${format.number(density)} g/cm³`],
-          ['Gravity', `${about}${format.number(gravity / EARTH_GRAVITY)} × Earth’s`],
-          ['Escape speed', `${about}${format.speed(escape)}`],
+          ['One year', format.duration(planet.period)],
+          facts[facts.length - 1],
         ]}
       />
-      <Facts
-        title="Discovery"
-        facts={[
-          ['Year', String(planet.year)],
-          ['With', telescope(planet.where)],
-          planet.transits && [
-            'Dims its star by',
-            `${format.number(transitDepth(star, planet) * 100)}%`,
-          ],
-        ]}
-      />
-      <p>{METHODS[planet.method]}</p>
+      <Chapter title="More facts">
+        <Facts title="At this moment" facts={facts.slice(0, -1)} />
+        <Facts
+          title="Orbit"
+          facts={[
+            ['Mean distance', format.distance(axis * AU_KM)],
+            eccentricity >= 0.05 && [
+              'From, to',
+              `${format.number(axis * (1 - eccentricity))} to ${format.number(axis * (1 + eccentricity))} au`,
+            ],
+            ['Speed', format.speed(orbitalSpeed(planet))],
+            ['Eccentricity', eccentricity.toFixed(3)],
+            [
+              'Tilt to our view',
+              planet.inclination === null ? 'not known' : format.degrees(planet.inclination),
+            ],
+          ]}
+        />
+        <Facts
+          title="Planet"
+          facts={[
+            weighed && ['Density', `${format.number(density)} g/cm³`],
+            ['Gravity', `${about}${format.number(gravity / EARTH_GRAVITY)} × Earth’s`],
+            ['Escape speed', `${about}${format.speed(escape)}`],
+          ]}
+        />
+      </Chapter>
+      <Chapter title="Discovery">
+        <FactList
+          facts={[
+            ['Year', String(planet.year)],
+            ['With', telescope(planet.where)],
+            planet.transits && [
+              'Dims its star by',
+              `${format.number(transitDepth(star, planet) * 100)}%`,
+            ],
+          ]}
+        />
+        <p>{METHODS[planet.method]}</p>
+      </Chapter>
     </>
   );
 }
@@ -395,8 +393,7 @@ function Accuracy({
   const guessed = planet?.inclination === null;
   const story = stories[planet?.id ?? star.id];
   return (
-    <section>
-      <h3>What is real here</h3>
+    <Chapter title="What is real here">
       {planet ? (
         <>
           <p>
@@ -450,7 +447,7 @@ function Accuracy({
           ...(story ? [storySource(story)] : []),
         ]}
       />
-    </section>
+    </Chapter>
   );
 }
 
@@ -471,39 +468,32 @@ const sidewaysOnly = stars.filter((star) => star.radial === null && !star.with).
 function ClosePasses() {
   const simulation = useSimulation();
   return (
-    <section>
-      <h3>Close passes of the Sun</h3>
-      <ul className="moment-list">
-        {passes.map((pass) => (
-          <li key={pass.star.id}>
-            <button type="button" className="moment" onClick={() => watchPass(simulation, pass)}>
-              <span className="moment-title">
-                {passName(pass.star)}
-                <span className="until">{format.lightYears(pass.distance)}</span>
-              </span>
-              <span className="muted">{format.yearsAway(pass.years)}</span>
-            </button>
-          </li>
-        ))}
-      </ul>
-    </section>
+    <Chapter title="Close passes of the Sun">
+      <MomentList
+        moments={passes.map((pass) => ({
+          id: pass.star.id,
+          title: passName(pass.star),
+          aside: format.lightYears(pass.distance),
+          detail: format.yearsAway(pass.years),
+          go: () => watchPass(simulation, pass),
+        }))}
+      />
+    </Chapter>
   );
 }
 
 /** About the stars around the Sun, while the map is in view. */
-export function StarMapInspector({ onClose }: { onClose: () => void }) {
+export function StarMapInspector() {
   const { drift, starViews } = useLive();
   const { closest } = starViews;
   return (
-    <Panel title="Nearby stars" side="right" onClose={onClose}>
-      <p className="muted">Our corner of the Milky Way</p>
+    <Card title="Nearby stars" kind="Our corner of the Milky Way">
       <p>
         Every point is a real star at its own place. All of them move past the Sun along their
         measured paths, thousands of years in a few seconds. The trail behind a star is the way it
         came in {format.number(TRAIL_YEARS)} years. Choose a star to fly there.
       </p>
-      <Facts
-        title="On the map now"
+      <FactList
         facts={[
           ['Time', format.yearsAway(drift.years)],
           ['Closest to the Sun', passName(closest.star)],
@@ -511,20 +501,20 @@ export function StarMapInspector({ onClose }: { onClose: () => void }) {
         ]}
       />
       <ClosePasses />
-      <Facts
-        title="On this map"
-        facts={[
-          ['Star systems', String(stars.length)],
-          ['With known planets', String(hosts.length)],
-          ['Known planets', String(planetCount)],
-        ]}
-      />
-      <p>
-        Within {TEN_PARSECS_LY} light-years the list is nearly complete: {within.length} systems.
-        Most, {reds} of them, are red dwarfs. Only {nakedEye} can be seen by eye.
-      </p>
-      <section>
-        <h3>What is real here</h3>
+      <Chapter title="What is on this map">
+        <FactList
+          facts={[
+            ['Star systems', String(stars.length)],
+            ['With known planets', String(hosts.length)],
+            ['Known planets', String(planetCount)],
+          ]}
+        />
+        <p>
+          Within {TEN_PARSECS_LY} light-years the list is nearly complete: {within.length} systems.
+          Most, {reds} of them, are red dwarfs. Only {nakedEye} can be seen by eye.
+        </p>
+      </Chapter>
+      <Chapter title="What is real here">
         <p>
           Further out only stars with known planets and the brightest ones are shown, up to 52
           light-years. Many more dim stars are there. Larger points give off more light, but all of
@@ -543,7 +533,7 @@ export function StarMapInspector({ onClose }: { onClose: () => void }) {
         <Sources
           sources={[CENSUS, ARCHIVE, SIZE_SOURCES.exocat, SIZE_SOURCES.type, DRIFT_SOURCE]}
         />
-      </section>
-    </Panel>
+      </Chapter>
+    </Card>
   );
 }

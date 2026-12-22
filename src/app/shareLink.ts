@@ -1,4 +1,5 @@
 import { weatherById } from '@/app/weather.ts';
+import { type LookId, LOOKS } from '@/state/settings.ts';
 import { bodyById } from '@/core/bodies/index.ts';
 import { landingById } from '@/core/landings/index.ts';
 import { motionFrames, type MotionFrameId } from '@/core/physics/solarMotion.ts';
@@ -19,6 +20,8 @@ export interface SharedView {
   site: string | null;
   /** A storm that the camera turns with, see app/weather.ts. */
   weather: string | null;
+  /** What the menus show as the chosen view. The camera angles say the rest. */
+  look: LookId | null;
   distance: number | null;
   yaw: number | null;
   pitch: number | null;
@@ -66,6 +69,7 @@ export function parseView(hash: string): SharedView {
     place: PLACE.exec(params.get('place') ?? '')?.[0] ?? null,
     site: site?.id ?? null,
     weather: site ? null : (storm?.id ?? null),
+    look: LOOKS.find((look) => look === params.get('look')) ?? null,
     distance: distance !== null && distance > 0 ? distance : null,
     yaw: finite(params.get('yaw')),
     pitch: finite(params.get('pitch')),
@@ -85,6 +89,7 @@ export function formatView(view: {
   place?: string | null;
   site: string | null;
   weather?: string | null;
+  look?: LookId | null;
   distance: number;
   yaw: number;
   pitch: number;
@@ -117,6 +122,7 @@ export function formatView(view: {
   });
   if (view.years) params.set('years', view.years.toFixed(0));
   if (view.motion) params.set('motion', view.motion);
+  if (view.look) params.set('look', view.look);
   if ((view.motion || view.galaxy) && view.trueLength) params.set('length', 'true');
   return `#${params.toString()}`;
 }

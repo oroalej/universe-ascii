@@ -8,6 +8,7 @@ import {
   onMap,
 } from '@/core/physics/eclipse.ts';
 import { formatUtc } from '@/core/time/index.ts';
+import { Chapter } from '@/ui/Card.tsx';
 import { type Fact, Facts } from '@/ui/Facts.tsx';
 import * as format from '@/ui/format.ts';
 
@@ -73,8 +74,8 @@ export function EclipseSection({ simulation }: { simulation: Simulation }) {
     view !== null && ['Speed', format.speed(view.speed)],
   ];
   return (
-    <>
-      <Facts title="Solar eclipse" facts={facts} />
+    <Chapter id="eclipse" title="Solar eclipse">
+      <Facts facts={facts} />
       <p>
         {EXPLAINED[eclipse.type]}
         {eclipse.type !== 'partial' &&
@@ -82,6 +83,6 @@ export function EclipseSection({ simulation }: { simulation: Simulation }) {
         {Number(greatest.slice(0, 4)) > LAST_SURE_YEAR &&
           ' This far ahead the path may lie a little further east or west, because nobody knows exactly how fast the Earth will turn.'}
       </p>
-    </>
+    </Chapter>
   );
 }

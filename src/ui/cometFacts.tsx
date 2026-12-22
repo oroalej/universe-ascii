@@ -10,6 +10,7 @@ import {
   WIND_SPEED,
 } from '@/core/physics/cometTails.ts';
 import { formatUtc } from '@/core/time/index.ts';
+import { Chapter } from '@/ui/Card.tsx';
 import { type Fact, Facts } from '@/ui/Facts.tsx';
 import * as format from '@/ui/format.ts';
 
@@ -50,12 +51,11 @@ export function CometSection({ simulation, id }: { simulation: Simulation; id: C
     ],
   ];
   return (
-    <>
-      <Facts title="Tails" facts={facts} />
+    <Chapter id="tails" title="Tails">
+      <Facts facts={facts} />
       <p>
         {NOTES[id]}{' '}
-        {!awake &&
-          'This far from the Sun its ice stays frozen. Pick “Tails” below its name in the Go to panel to see it awake.'}
+        {!awake && 'This far from the Sun its ice stays frozen. The view “Tails” shows it awake.'}
       </p>
       <p>
         Near the Sun, ice turns to gas and takes dust along. The solar wind sweeps the gas away into
@@ -68,6 +68,6 @@ export function CometSection({ simulation, id }: { simulation: Simulation; id: C
         off by a third or more. The strands and waves in the gas are examples, and both tails are
         drawn much brighter than they are.
       </p>
-    </>
+    </Chapter>
   );
 }

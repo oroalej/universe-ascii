@@ -3,6 +3,7 @@ import { visitLife } from '@/app/actions.ts';
 import { speedIndex } from '@/app/speeds.ts';
 import { DAYS_PER_JULIAN_YEAR } from '@/core/constants.ts';
 import { formatUtc } from '@/core/time/index.ts';
+import { EventsMenu } from '@/ui/EventsMenu.tsx';
 import * as format from '@/ui/format.ts';
 import { momentIn } from '@/ui/lifeFacts.tsx';
 import { parseUtc } from '@/ui/parseUtc.ts';
@@ -99,6 +100,7 @@ export function TimeBar() {
           )}
         </form>
       )}
+      {!life.active && !mergerTime.active && <EventsMenu />}
 
       <div className="button-row">
         <button

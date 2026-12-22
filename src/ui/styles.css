@@ -31,6 +31,7 @@ body,
 h1,
 h2,
 h3,
+h4,
 p,
 ul,
 dl,
@@ -57,6 +58,12 @@ legend {
   font-size: 13px;
   font-weight: 600;
   color: var(--sun);
+}
+
+h4 {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--muted);
 }
 
 ul {
@@ -212,21 +219,117 @@ button {
   right: var(--edge);
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 8px;
   pointer-events: none;
+  z-index: 2;
+}
+
+.masthead h1 {
+  margin-right: 8px;
+  white-space: nowrap;
 }
 
 .masthead > * {
   pointer-events: auto;
 }
 
-.panel-tabs {
+/* The steps from near to far. */
+.ladder {
   display: flex;
-  gap: 6px;
+  border: 1px solid var(--rule);
+  background: var(--panel);
 }
 
-.panel-tabs button:last-child {
-  margin-left: 0;
+.ladder button {
+  padding: 4px 12px;
+  white-space: nowrap;
+}
+
+.ladder button + button {
+  border-left: 1px solid var(--rule);
+}
+
+.ladder button:hover {
+  color: var(--sun);
+}
+
+.ladder [aria-current] {
+  background: var(--sun);
+  color: var(--space);
+}
+
+.ladder [aria-current]:hover {
+  color: var(--space);
+}
+
+.menu,
+.find {
+  position: relative;
+}
+
+.find {
+  width: 260px;
+  margin-left: auto;
+}
+
+.find input[type='search'] {
+  padding: 4px 9px;
+  background: var(--panel);
+}
+
+.find kbd {
+  position: absolute;
+  top: 5px;
+  right: 10px;
+  font: inherit;
+  pointer-events: none;
+}
+
+.popover {
+  position: absolute;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px 14px;
+  overflow-y: auto;
+  border: 1px solid var(--rule);
+  background: rgb(7 9 16 / 0.98);
+  scrollbar-width: thin;
+  scrollbar-color: var(--rule) transparent;
+}
+
+.popover fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.masthead .popover {
+  top: calc(100% + 8px);
+  right: 0;
+  max-height: calc(100dvh - 150px);
+}
+
+.popover-find {
+  width: 380px;
+}
+
+.popover-display {
+  width: 290px;
+}
+
+/* Above the middle of the bar. */
+.time-bar .menu {
+  position: static;
+}
+
+.popover-events {
+  bottom: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(520px, calc(100vw - 24px));
+  max-height: calc(100dvh - 180px);
 }
 
 .panel {
@@ -242,11 +345,19 @@ button {
   background: var(--panel);
 }
 
-.panel-left {
+/* What a closed panel leaves in its place. */
+.reopen {
+  position: fixed;
+  top: 56px;
+}
+
+.panel-left,
+.reopen-left {
   left: var(--edge);
 }
 
-.panel-right {
+.panel-right,
+.reopen-right {
   right: var(--edge);
 }
 
@@ -262,8 +373,8 @@ button {
 .panel-body {
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  padding: 14px;
+  gap: 12px;
+  padding: 12px 14px;
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
@@ -271,10 +382,68 @@ button {
 }
 
 .panel-body section,
-.panel-body fieldset {
+.chapter-body {
   display: flex;
   flex-direction: column;
   gap: 6px;
+}
+
+/* Folded parts: the chapters of a card, and the groups of a list. */
+.panel-body .chapter {
+  padding-top: 8px;
+  border-top: 1px solid var(--rule);
+}
+
+.chapter h3 button,
+.group h3 button {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+}
+
+.chapter h3 button:not([aria-expanded='true']),
+.group h3 button:not([aria-expanded='true']) {
+  color: var(--ink);
+}
+
+.chapter h3 button:hover,
+.group h3 button:hover {
+  color: var(--sun);
+}
+
+.chapter h3 .muted,
+.group h3 .muted {
+  font-weight: 400;
+}
+
+.chapter-body {
+  gap: 10px;
+  padding-bottom: 4px;
+}
+
+.panel-body .group {
+  gap: 0;
+}
+
+.group h3 button {
+  padding: 5px 0;
+}
+
+.group .body-list {
+  padding-bottom: 4px;
+}
+
+.more {
+  padding: 3px 0;
+  color: var(--muted);
+}
+
+.group .more {
+  padding-bottom: 10px;
+}
+
+.more:hover {
+  color: var(--sun);
 }
 
 input[type='search'],
@@ -290,13 +459,35 @@ input::placeholder {
 }
 
 .body-link,
+.hit,
 .moment {
-  width: 100%;
+  display: flex;
+  width: calc(100% + 12px);
   padding: 3px 6px;
   margin: 0 -6px;
 }
 
+.hit {
+  gap: 1ch;
+  cursor: pointer;
+}
+
+/* A long name makes room for what stands to its right. */
+.row-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.row-name + .muted {
+  flex: none;
+  margin-left: auto;
+  padding-left: 1ch;
+}
+
 .body-link:hover,
+.hit:hover,
+.hit[aria-selected='true'],
 .moment:hover {
   background: rgb(255 180 84 / 0.12);
 }
@@ -307,7 +498,7 @@ input::placeholder {
 }
 
 .swatch {
-  display: inline-block;
+  flex: none;
   width: 2ch;
 }
 
@@ -316,7 +507,6 @@ input::placeholder {
 }
 
 .moment {
-  display: flex;
   flex-direction: column;
 }
 
@@ -403,26 +593,6 @@ input::placeholder {
 
 summary {
   cursor: pointer;
-}
-
-.views {
-  padding: 4px 0 8px 2ch;
-}
-
-.fold > summary {
-  font-weight: 600;
-  color: var(--sun);
-}
-
-.body-list .fold {
-  padding: 0 0 6px 2ch;
-}
-
-.fold-body {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  padding-top: 10px;
 }
 
 .time-bar {
@@ -573,12 +743,6 @@ summary {
 .hud:has(.time-bar-life) .panel {
   bottom: 122px;
   max-height: calc(100dvh - 56px - 122px);
-}
-
-.life-stars {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 6px;
 }
 
 /* The line-up of sizes: every name stands below its mark. */
@@ -732,7 +896,39 @@ summary {
   }
 
   .masthead {
-    justify-content: space-between;
+    flex-wrap: wrap;
+  }
+
+  /* The steps scroll sideways. */
+  .ladder {
+    order: 1;
+    width: 100%;
+    overflow-x: auto;
+  }
+
+  .find {
+    flex: 1;
+    width: 100px;
+    order: 1;
+  }
+
+  .popover-find {
+    left: 0;
+    width: calc(100vw - 24px);
+  }
+
+  .masthead h1 {
+    flex: 1;
+  }
+
+  .reopen {
+    top: auto;
+    bottom: 176px;
+  }
+
+  /* The open panel takes the whole width. */
+  .hud:has(.panel) .reopen {
+    display: none;
   }
 }
 
@@ -747,18 +943,6 @@ summary {
 
   .size-scrubber .scrubber-stages button {
     max-width: none;
-  }
-}
-
-/* The buttons leave no room for the name. */
-@media (max-width: 339px) {
-  .masthead {
-    justify-content: center;
-  }
-
-  .masthead h1 {
-    position: absolute;
-    clip-path: inset(50%);
   }
 }
 
