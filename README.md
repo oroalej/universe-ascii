@@ -4,7 +4,10 @@ The solar system in ASCII, computed from public astronomical data and drawn in r
 browser. There is no backend: the build is a folder of static files.
 
 - 51 bodies: the Sun, 8 planets, dwarf planets, 24 moons, asteroids and comets, plus 7,074 real asteroid orbits
-- The International Space Station, Tiangong, space telescopes and other satellites, 24 in all, on their real orbits
+- 18 space telescopes, from Hubble and James Webb to Roman, launched in August 2026
+- The Voyagers, New Horizons and Parker Solar Probe on their real paths since launch
+- The International Space Station, Tiangong and 16 other satellites on their real orbits
+- The solar wind, the edges of the heliosphere, and the bow shock in front of the Earth's magnetic field
 - Any moment from 1800 to 2200, from real time up to years per second, forwards or backwards
 - Real eclipses, ring shadows, lunar phases, day and night, axial tilt and comet tails
 - City lights on Earth's night side
@@ -58,7 +61,7 @@ tools        Offline scripts that build public/data.
 
 To add a body, add an entry to `src/core/bodies/catalog` and a source for its position: a row in
 `tools/ephemeris/small_bodies.json`, or a satellite model in `src/core/ephemeris/satellites`. For spacecraft
-in orbit around the Earth, see [tools/spacecraft](tools/spacecraft/README.md).
+see [tools/spacecraft](tools/spacecraft/README.md).
 
 ### Paths through space
 
@@ -73,6 +76,27 @@ The app therefore shortens the way forward, says by how much, and keeps the orbi
   leaves out the pull of the spiral arms and the bar. The spiral arms are a sketch
   (`src/core/galaxy/milkyWay.ts`): measured on our side, a guess on the far side.
 
+### Solar wind and heliosphere
+
+"Heliosphere" in the Go to panel (or the `4` key) backs out to where the solar wind ends. The grains move
+at the true speed of the wind for the date on the clock, up to a limit where they would only flicker.
+
+- **Measured:** where the two Voyagers crossed the termination shock and the heliopause, and the direction and
+  speed of the gas that the Sun flies through. The probes' own paths, from JPL, reach those edges on the right days.
+- **Modelled:** the shape in between. It is the simplest flow of one wind around another (Parker 1961), set to
+  fit both Voyagers to 6%. The length of the tail is unknown.
+- **Debated:** the bow shock of the Sun. It was expected about 230 au out until the IBEX satellite found in 2012
+  that the Sun moves too slowly for one. The app draws a dim bow wave there and says so.
+
+The Earth has a real bow shock. "Earth's magnetic shield" shows it, with the published formulas for an ordinary
+day (`src/core/physics/magnetosphere.ts`).
+
+### Shapes
+
+Planets are drawn with their real flattening. That is hard to see on the Earth, which is only 0.3% wider at the
+equator, and plain on Saturn, at 10%. Asteroids and small moons use three measured axes. Bodies are never
+lumpier than that: comet 67P, which has two lobes, is still a ball here.
+
 ## Accuracy
 
 Differences from JPL's own values, measured when the data was built. The tests keep a sample of them fixed.
@@ -85,14 +109,20 @@ Differences from JPL's own values, measured when the data was built. The tests k
 | Halley, Hale-Bopp, Apophis, Eros     | N-body integration           | 51 km                                              |
 | Encke                                | N-body integration           | about 1,600 km                                     |
 | 67P/Churyumov-Gerasimenko            | N-body integration           | 25 km in 2015, up to 270,000 km near 1984 and 2050 |
+| Telescopes beyond the Earth's orbits | Horizons states, integrated  | 7 km (SOHO) to 830 km (Herschel), except below     |
+| Kepler, Spitzer                      | Horizons states, integrated  | 3,400 km and 25,900 km                             |
+| Voyager 1, 2                         | Horizons states, integrated  | 23,000 km in 1983, 2,400 km                        |
+| Other probes                         | Horizons states, integrated  | under 740 km                                       |
 | Space stations, satellites           | SGP4, fitted to Horizons     | 1.2 km (Chandra 33 km) on 21 and 22 Dec 2026       |
 
 Known limits:
 
 - Apophis is only shown for 1950 to 2060, Encke and 67P for 1980 to 2060. Their orbits are not predictable enough outside that.
 - Moons outside 1950 to 2050 are extrapolated and unchecked.
-- Orbits of satellites age quickly, because of air drag and engine burns. A week away from the measurement the five we checked were 1 to 162 km off. Months away, only the height and tilt of the orbit mean anything. They are shown from launch until 2031, and the Info panel says how old the measurement is.
-- Satellites are drawn as simple models. The stations and Hubble have their main parts in place; the others are generic shapes of the right size.
+- Orbits of satellites age quickly, because of air drag and engine burns. A week away from the measurement the six we checked were 1 to 162 km off. Months away, only the height and tilt of the orbit mean anything. They are shown from launch until 2031, and the Info panel says how old the measurement is.
+- Paths of telescopes and probes run from a day or so after launch to 2027 or later. After December 2026 they are JPL's forecast. SOHO's and TESS's forecasts end in January 2027, Solar Orbiter is shown from March 2025, Parker from December 2024, SOHO from 2024, TESS from 2026, and Herschel and Planck from the year they were switched off.
+- Only spacecraft that JPL Horizons tracks are included. It has no data for Fermi, IXPE, XRISM, Einstein Probe, CHEOPS and Hinode, among others.
+- Spacecraft are drawn as simple models. The stations, Hubble, James Webb, the Voyagers and Parker have their main parts in place; the others are generic shapes of the right size.
 - The city lights are one map of 2016. They are the same for every date after 1882, and absent before.
 - Asteroids in the background cloud follow fixed ellipses, without planetary pulls.
 - Brightness is compressed so that Neptune is visible next to the Sun. Bodies too small to see are drawn larger, and the Info panel says by how much; close up, every size is true.

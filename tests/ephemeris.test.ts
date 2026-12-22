@@ -83,7 +83,7 @@ describe('SolarSystem', () => {
   it('has a position for every catalogued body today', async () => {
     const now = calendarToTdb(2026, 12, 22);
     await store.loadPlanets(now);
-    await store.loadSmallBodies();
+    await store.loadPaths();
     const snapshot = new SystemSnapshot(new SolarSystem(store));
     snapshot.update(now);
     expect(bodies.filter((body) => !snapshot.get(body.id)).map((body) => body.id)).toEqual([]);

@@ -31,7 +31,7 @@ export class SolarSystem {
     this.store = store;
   }
 
-  /** State of a moon or spacecraft relative to its planet's centre. */
+  /** State of a moon or satellite relative to its planet's centre. */
   private satelliteState(id: string, tdb: number, out: StateVector): boolean {
     if (id === 'moon') return this.store.stateAt('moon', tdb, out);
     return (satelliteSources[id] ?? spacecraftSources[id])?.stateAt(tdb, out) ?? false;
@@ -49,7 +49,7 @@ export class SolarSystem {
   stateAt(id: string, tdb: number, out: StateVector): boolean {
     const body = bodyById(id);
     if (!body) return false;
-    if ((body.kind === 'moon' || body.kind === 'spacecraft') && body.parent) {
+    if (body.parent && (body.kind === 'moon' || body.spacecraft?.realm === 'earth')) {
       if (!this.stateAt(body.parent, tdb, out)) return false;
       const relative = createState();
       if (!this.satelliteState(id, tdb, relative)) return false;

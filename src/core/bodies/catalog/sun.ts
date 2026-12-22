@@ -25,5 +25,9 @@ export const sun: BodyDefinition = {
     SOURCE.gm,
     'Radius, effective temperature: IAU 2015 Resolution B3 nominal values',
     SOURCE.rotation,
+    'Edges of the heliosphere: crossings by Voyager 1 and 2, Wikipedia, Heliosphere',
+    'Its direction and the gas outside: Bzowski et al. 2015, ApJS 220, 28 (IBEX)',
+    'No bow shock: McComas et al. 2012, Science 336, 1291 (IBEX)',
+    'Flow of both winds: potential flow model, Parker 1961, ApJ 134, 20',
   ],
 };

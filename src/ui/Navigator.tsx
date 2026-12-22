@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { focusBody, showOverview, visitMoment } from '@/app/actions.ts';
+import { focusBody, type OverviewId, showOverview, visitMoment } from '@/app/actions.ts';
 import { moments } from '@/app/moments.ts';
 import { useSimulation } from '@/app/SimulationContext.ts';
 import { bodies, childrenOf } from '@/core/bodies/index.ts';
@@ -21,16 +21,23 @@ const GROUPS: readonly Group[] = [
     bodies: bodies.filter((b) => b.kind === 'star' || b.kind === 'planet'),
   },
   { title: 'Space stations', bodies: craft((role) => role === 'station') },
+  { title: 'Space telescopes', bodies: craft((role) => role === 'telescope') },
+  { title: 'Probes', bodies: craft((role) => role === 'probe') },
+];
+const MORE_GROUPS: readonly Group[] = [
   { title: 'Dwarf planets', bodies: bodies.filter((b) => b.kind === 'dwarf-planet') },
   { title: 'Asteroids', bodies: bodies.filter((b) => b.kind === 'asteroid') },
   { title: 'Comets', bodies: bodies.filter((b) => b.kind === 'comet') },
-];
-const SATELLITE_GROUPS: readonly Group[] = [
-  { title: 'Space telescopes', bodies: craft((role) => role === 'telescope') },
   {
     title: 'Satellites',
-    bodies: craft((role) => role !== 'station' && role !== 'telescope'),
+    bodies: craft((role) => !['station', 'telescope', 'probe'].includes(role)),
   },
+];
+const OVERVIEWS: readonly { id: OverviewId; label: string }[] = [
+  { id: 'inner', label: 'Inner system' },
+  { id: 'outer', label: 'Outer system' },
+  { id: 'heliosphere', label: 'Heliosphere' },
+  { id: 'magnetosphere', label: 'Earth’s magnetic shield' },
 ];
 
 const SWATCH: Partial<Record<BodyDefinition['kind'], string>> = {
@@ -109,20 +116,16 @@ export function Navigator({ onClose }: { onClose: () => void }) {
       ) : (
         <>
           <div className="button-row">
-            <button
-              type="button"
-              className="button"
-              onClick={() => showOverview(simulation, 'inner')}
-            >
-              Inner system
-            </button>
-            <button
-              type="button"
-              className="button"
-              onClick={() => showOverview(simulation, 'outer')}
-            >
-              Outer system
-            </button>
+            {OVERVIEWS.map(({ id, label }) => (
+              <button
+                key={id}
+                type="button"
+                className="button"
+                onClick={() => showOverview(simulation, id)}
+              >
+                {label}
+              </button>
+            ))}
           </div>
           {GROUPS.map(section)}
           <section>
@@ -142,7 +145,7 @@ export function Navigator({ onClose }: { onClose: () => void }) {
               ))}
             </ul>
           </section>
-          {SATELLITE_GROUPS.map(section)}
+          {MORE_GROUPS.map(section)}
         </>
       )}
     </Panel>

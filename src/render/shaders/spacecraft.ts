@@ -23,6 +23,7 @@ uniform vec3 uSun;
 uniform vec3 uUp;
 uniform float uSunlight;
 uniform float uEarthlight;
+uniform float uFill;
 uniform float uPresence;
 varying vec3 vColor;
 varying vec3 vNormalWorld;
@@ -34,7 +35,7 @@ void main() {
   float earth = max(0.25 - 0.75 * dot(normal, uUp), 0.0) * uEarthlight;
   float shine = pow(max(dot(reflect(-uSun, normal), normalize(vToCamera)), 0.0), 24.0) * uSunlight;
   // A little more than an eye would see in the dark, so that the shape stays readable.
-  float dim = mix(0.34, 0.13, uSunlight);
+  float dim = mix(0.34, uFill, uSunlight);
   vec3 color = vColor * (dim + 1.05 * sun + earth * vec3(0.24, 0.32, 0.45)) + shine * 0.5;
   gl_FragColor = vec4(color * uPresence, 1.0);
   #include <logdepthbuf_fragment>

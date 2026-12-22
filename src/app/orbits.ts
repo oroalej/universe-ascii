@@ -18,18 +18,23 @@ const PLANETS_GM = bodies
   .filter((body) => body.kind === 'planet')
   .reduce((sum, planet) => sum + systemGm(planet.id), 0);
 
+/** Whether a body circles its parent, and not the Sun together with it as telescopes at L2 do. */
+const circlesParent = ({ kind, parent, spacecraft }: BodyDefinition): boolean =>
+  kind === 'moon' || (spacecraft !== undefined && parent !== 'sun');
+
 /**
- * The ellipse a body follows at this instant, from its actual position and velocity.
+ * The ellipse a body follows at this instant, from its actual position and velocity. Null for
+ * probes on their way out of the solar system, and for telescopes that loop around L1 or L2.
  * Planets use their system's centre of mass, which does not wobble with every orbit of a moon.
  */
 export function currentOrbit(simulation: Simulation, body: BodyDefinition): OsculatingOrbit | null {
-  if (!body.parent) return null;
+  if (!body.parent || body.spacecraft?.lagrangePoint) return null;
   const { snapshot, system } = simulation;
   const center = snapshot.get(body.parent);
   const own = createState();
   if (!center) return null;
 
-  if (body.kind === 'moon' || body.kind === 'spacecraft') {
+  if (circlesParent(body)) {
     const state = snapshot.get(body.id);
     if (!state) return null;
     relativeTo(center, state, own);

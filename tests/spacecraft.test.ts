@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BodyViews, type ViewSettings } from '@/app/BodyViews.ts';
-import { bodies, bodyById, moonsOf } from '@/core/bodies/index.ts';
+import { bodies, bodyById, isSatellite, moonsOf } from '@/core/bodies/index.ts';
 import { AU_KM, J2000_JD } from '@/core/constants.ts';
 import elements from '@/core/ephemeris/spacecraft/elements.json';
 import { measuredAt, spacecraftSources } from '@/core/ephemeris/spacecraft/index.ts';
@@ -12,7 +12,7 @@ import { calendarToTdb, utcMsToTdb } from '@/core/time/index.ts';
 import samples from '../tools/spacecraft/horizons-samples.json';
 import fixture from './fixtures/horizons-spacecraft.json';
 
-const spacecraft = bodies.filter((body) => body.kind === 'spacecraft');
+const spacecraft = bodies.filter(isSatellite);
 const EARTH = bodyById('earth')!;
 
 function positionOf(id: string, tdb: number): Vec3 | null {
@@ -21,7 +21,7 @@ function positionOf(id: string, tdb: number): Vec3 | null {
 }
 
 describe('satellite orbits against JPL Horizons', () => {
-  it('cover every spacecraft', () => {
+  it('cover every satellite', () => {
     const ids = spacecraft.map((body) => body.id).sort();
     expect(Object.keys(elements).sort()).toEqual(ids);
     expect(Object.keys(samples.spacecraft).sort()).toEqual(ids);
@@ -31,7 +31,13 @@ describe('satellite orbits against JPL Horizons', () => {
   });
 
   /** Largest accepted error on the two days that the orbits were fitted to, km. */
-  const FIT_KM: Record<string, number> = { chandra: 35, 'goes-19': 1.5, sdo: 1.5, nustar: 0.5 };
+  const FIT_KM: Record<string, number> = {
+    chandra: 35,
+    'goes-19': 1.5,
+    sdo: 1.5,
+    nustar: 0.5,
+    integral: 0.6,
+  };
 
   it.each(Object.entries(samples.spacecraft))('%s, where it was measured', (id, { rows }) => {
     const state = createState();
@@ -54,6 +60,7 @@ describe('satellite orbits against JPL Horizons', () => {
     hubble: { [-7]: 13, 7: 0.1 },
     'navstar-67': { [-7]: 1, 7: 0.1 },
     'himawari-9': { [-7]: 55, 7: 0.5 },
+    integral: { [-6]: 150, 7: 1 },
   };
 
   it.each(Object.entries(fixture.spacecraft))('%s, one and two weeks away', (id, { states }) => {

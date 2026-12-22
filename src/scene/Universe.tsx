@@ -10,10 +10,13 @@ import { LabelProjector } from '@/scene/LabelProjector.tsx';
 import { MotionTrails } from '@/scene/MotionTrails.tsx';
 import { Nearby } from '@/scene/Nearby.tsx';
 import { OrbitLine } from '@/scene/OrbitLine.tsx';
+import { ProbeLine } from '@/scene/ProbeLine.tsx';
 import { SimulationDriver } from '@/scene/SimulationDriver.tsx';
 import { Sky } from '@/scene/Sky.tsx';
 import { SpacecraftMesh } from '@/scene/SpacecraftMesh.tsx';
 import { SunMesh } from '@/scene/SunMesh.tsx';
+import { WindBoundaries } from '@/scene/WindBoundaries.tsx';
+import { Winds } from '@/scene/Winds.tsx';
 
 /** Kilometres. The logarithmic depth buffer covers this whole range evenly. */
 const NEAR = 1e-3;
@@ -21,6 +24,11 @@ const FAR = 1e13;
 const orbiting = bodies.filter((body) => body.id !== 'sun');
 const natural = orbiting.filter((body) => body.kind !== 'spacecraft');
 const spacecraft = orbiting.filter((body) => body.kind === 'spacecraft');
+/** These go out of the solar system, or in loops around a point in space, instead of an ellipse. */
+const wayward = spacecraft.filter(
+  ({ spacecraft: details }) => details?.realm === 'outbound' || details?.lagrangePoint,
+);
+const elliptic = orbiting.filter((body) => !wayward.includes(body));
 const comets = bodies.filter((body) => body.kind === 'comet');
 
 interface UniverseProps {
@@ -47,14 +55,19 @@ export function Universe({ onReady, onError }: UniverseProps) {
         {spacecraft.map(({ id }) => (
           <SpacecraftMesh key={id} id={id} />
         ))}
-        {orbiting.map(({ id }) => (
+        {elliptic.map(({ id }) => (
           <OrbitLine key={id} id={id} />
+        ))}
+        {wayward.map(({ id }) => (
+          <ProbeLine key={id} id={id} />
         ))}
         {comets.map(({ id }) => (
           <CometTail key={id} id={id} />
         ))}
         <AsteroidCloud />
         <MotionTrails />
+        <WindBoundaries />
+        <Winds />
       </Nearby>
       <GalaxyView />
       <LabelProjector />

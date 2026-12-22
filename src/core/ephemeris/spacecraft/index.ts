@@ -1,5 +1,5 @@
 /** Orbits of man-made satellites, relative to the centre of the Earth. */
-import { spacecraft } from '@/core/bodies/catalog/spacecraft.ts';
+import { satellites } from '@/core/bodies/catalog/satellites.ts';
 import type { StateVector, TrajectorySource } from '@/core/ephemeris/types.ts';
 import { calendarToTdb, utcMsToTdb } from '@/core/time/index.ts';
 import elements from './elements.json' with { type: 'json' };
@@ -30,7 +30,7 @@ class Mission implements TrajectorySource {
 
 /** Keyed by body id, for example `iss`. */
 export const spacecraftSources: Readonly<Record<string, TrajectorySource>> = Object.fromEntries(
-  spacecraft.map(({ id, spacecraft: details }) => [
+  satellites.map(({ id, spacecraft: details }) => [
     id,
     new Mission(
       new Sgp4Orbit(ELEMENTS[id]),
@@ -39,7 +39,8 @@ export const spacecraftSources: Readonly<Record<string, TrajectorySource>> = Obj
   ]),
 );
 
-export const revolutionsPerDay = (id: string): number => ELEMENTS[id].meanMotion;
+/** Zero for spacecraft that do not circle the Earth. */
+export const revolutionsPerDay = (id: string): number => ELEMENTS[id]?.meanMotion ?? 0;
 
-/** When the orbit of a spacecraft was measured, TDB days since J2000. */
+/** When the orbit of a satellite was measured, TDB days since J2000. */
 export const measuredAt = (id: string): number => utcMsToTdb(Date.parse(ELEMENTS[id].epoch));

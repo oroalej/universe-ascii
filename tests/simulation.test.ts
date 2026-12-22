@@ -1,12 +1,16 @@
 import { readFile } from 'node:fs/promises';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { focusBody, visitMoment } from '@/app/actions.ts';
+import { focusBody, showOverview, visitMoment } from '@/app/actions.ts';
 import { moments } from '@/app/moments.ts';
 import { currentOrbit, orbitalPeriodDays } from '@/app/orbits.ts';
+import { journeyOf, loopOf } from '@/app/ProbePath.ts';
 import { Simulation } from '@/app/Simulation.ts';
+import { windView } from '@/app/winds.ts';
 import { bodyById } from '@/core/bodies/index.ts';
 import { AU_KM } from '@/core/constants.ts';
-import { distance } from '@/core/math/vec3.ts';
+import { distance, sub } from '@/core/math/vec3.ts';
+import { HELIOSPHERE_NOSE } from '@/core/physics/heliosphere.ts';
+import { useSettings } from '@/state/settings.ts';
 import { calendarToTdb, formatUtc } from '@/core/time/index.ts';
 
 const FRAME = 1 / 60;
@@ -120,6 +124,29 @@ describe('camera flights', () => {
     });
   });
 
+  it('travel with a probe, and wait at the Sun until it is launched', async () => {
+    const simulation = await start(calendarToTdb(2026, 12, 22));
+    await loaded(simulation, 'voyager-1');
+    simulation.flyTo('voyager-1', {}, true);
+    simulation.clock.playing = true;
+    simulation.clock.setRate(86_400);
+    run(simulation, 2);
+    expect(separation(simulation, 'voyager-1')).toBeLessThan(0.1);
+    expect(simulation.rig.up[2]).toBeCloseTo(1, 6);
+
+    simulation.clock.playing = false;
+    simulation.clock.set(calendarToTdb(1977, 1, 1));
+    await vi.waitFor(() => {
+      simulation.tick(FRAME);
+      expect(simulation.rig.focusId).toBe('sun');
+    });
+    simulation.clock.set(calendarToTdb(1978, 1, 1));
+    await vi.waitFor(() => {
+      simulation.tick(FRAME);
+      expect(simulation.rig.focusId).toBe('voyager-1');
+    });
+  });
+
   it('never dip into the Earth on the way to a satellite', async () => {
     const simulation = await start(calendarToTdb(2026, 12, 22));
     for (const id of ['earth', 'iss', 'goes-19', 'hubble', 'tiangong', 'lageos-1', 'moon', 'iss']) {
@@ -146,6 +173,59 @@ describe('camera flights', () => {
       simulation.tick(FRAME);
       expect(simulation.rig.focusId).toBe('apophis');
     });
+  });
+});
+
+describe('views of the solar wind', () => {
+  afterEach(() => useSettings.setState(useSettings.getInitialState()));
+  /** What the scene does every frame before it draws. */
+  const look = ({ views, rig }: Simulation) =>
+    views.updateCamera(rig.position, 1e-3, {
+      ...{ sizeBoost: 1, satellites: true, focusId: rig.focusId, clockRate: 0 },
+    });
+
+  it('show the whole heliosphere from its side, whatever was switched off', async () => {
+    const simulation = await start(calendarToTdb(2026, 12, 22));
+    useSettings.getState().setToggle('solarWind', false);
+    showOverview(simulation, 'heliosphere');
+    run(simulation, 4);
+    look(simulation);
+    expect(useSettings.getState().toggles.solarWind).toBe(true);
+    expect(windView(simulation, true)).toMatchObject({ inner: 0, heliosphere: 1, shield: 0 });
+    const [x, y, z] = simulation.rig.backward;
+    const across = x * HELIOSPHERE_NOSE[0] + y * HELIOSPHERE_NOSE[1] + z * HELIOSPHERE_NOSE[2];
+    expect(Math.abs(across)).toBeLessThan(0.1);
+  });
+
+  it('show the shield of the Earth without the wind between the planets', async () => {
+    const simulation = await start(calendarToTdb(2026, 12, 22));
+    showOverview(simulation, 'magnetosphere');
+    run(simulation, 4);
+    look(simulation);
+    expect(simulation.rig.focusId).toBe('earth');
+    expect(windView(simulation, true)).toMatchObject({ inner: 0, outer: 0, shield: 1 });
+    expect(windView(simulation, false).shield).toBe(0);
+  });
+
+  it('draw paths that pass exactly through their probe', async () => {
+    const simulation = await start(calendarToTdb(2026, 12, 22));
+    for (const [id, pathOf] of [
+      ['voyager-2', journeyOf],
+      ['jwst', loopOf],
+    ] as const) {
+      await loaded(simulation, id);
+      const path = pathOf(simulation, id)!;
+      path.update();
+      const now = path.ages.indexOf(0);
+      const { local } = simulation.views.get(id)!;
+      sub(local, simulation.views.get(id)!.position, simulation.rig.position);
+      for (let axis = 0; axis < 3; axis++) {
+        expect(path.positions[now * 3 + axis] / local[axis]).toBeCloseTo(1, 6);
+      }
+      // Its neighbours on the line are close by, in the past and ahead.
+      expect(path.ages[now - 1]).toBeGreaterThan(0);
+      expect(path.ages[now + 1]).toBeLessThan(0);
+    }
   });
 });
 

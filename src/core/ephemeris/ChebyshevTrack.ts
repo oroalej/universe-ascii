@@ -60,6 +60,18 @@ export class ChebyshevTrack implements TrajectorySource {
     return true;
   }
 
+  /** Dates along the whole track, closer together where it bends. */
+  sampleTimes(perSegment: number): number[] {
+    const times: number[] = [];
+    for (let segment = 0; segment < this.breaks.length - 1; segment++) {
+      const from = this.breaks[segment];
+      const step = (this.breaks[segment + 1] - from) / perSegment;
+      for (let i = 0; i < perSegment; i++) times.push(from + i * step);
+    }
+    times.push(this.end);
+    return times;
+  }
+
   /** Dates move smoothly, so the previous segment or a neighbour is nearly always right. */
   private findSegment(tdb: number): number {
     const { breaks } = this;

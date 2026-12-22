@@ -9,13 +9,15 @@ python3 -m venv tools/.venv && . tools/.venv/bin/activate
 pip install -r tools/ephemeris/requirements.txt
 python tools/ephemeris/build_planets.py       # JPL DE440 -> 25-year Chebyshev chunks
 python tools/ephemeris/build_small_bodies.py  # ASSIST integration -> one file per body
+python tools/ephemeris/build_spacecraft.py    # states from Horizons -> one file per probe
 ```
 
-| Output                                   | Input                                               | Method                                                                                                                                                                            |
-| ---------------------------------------- | --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Sun, Moon, planet barycentres, 1800-2200 | `de440.bsp` (PyPI `naif-de440`)                     | Chebyshev refit, checked to 0.5 km                                                                                                                                                |
-| Ceres, Vesta, Pallas, Hygiea, Psyche     | `sb441-n16.bsp` (PyPI `jpl-small-bodies-de441-n16`) | Chebyshev refit, checked to 1 km                                                                                                                                                  |
-| Other dwarf planets, asteroids, comets   | JPL SBDB elements in `small_bodies.json`            | N-body integration with [ASSIST](https://github.com/matthewholman/assist) (Sun, planets, Moon, 16 asteroids, relativity, J2, non-gravitational forces), then a 1 km Chebyshev fit |
+| Output                                   | Input                                                 | Method                                                                                                                                                                            |
+| ---------------------------------------- | ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Sun, Moon, planet barycentres, 1800-2200 | `de440.bsp` (PyPI `naif-de440`)                       | Chebyshev refit, checked to 0.5 km                                                                                                                                                |
+| Ceres, Vesta, Pallas, Hygiea, Psyche     | `sb441-n16.bsp` (PyPI `jpl-small-bodies-de441-n16`)   | Chebyshev refit, checked to 1 km                                                                                                                                                  |
+| Other dwarf planets, asteroids, comets   | JPL SBDB elements in `small_bodies.json`              | N-body integration with [ASSIST](https://github.com/matthewholman/assist) (Sun, planets, Moon, 16 asteroids, relativity, J2, non-gravitational forces), then a 1 km Chebyshev fit |
+| Telescopes and probes                    | States from JPL Horizons in `tools/spacecraft/states` | N-body integration with ASSIST from each state to the next. The start speed is adjusted by a little, in place of engine burns, so that the path ends on the next state            |
 
 ## File format
 

@@ -1,6 +1,7 @@
 import { currentOrbit, orbitalPeriodDays } from '@/app/orbits.ts';
 import type { Simulation } from '@/app/Simulation.ts';
-import { bodyById } from '@/core/bodies/index.ts';
+import { bodyById, isSatellite } from '@/core/bodies/index.ts';
+import { flattening, semiAxes } from '@/core/bodies/shape.ts';
 import type { BodyDefinition } from '@/core/bodies/types.ts';
 import { AU_KM, DEG } from '@/core/constants.ts';
 import { provenanceOf } from '@/core/ephemeris/provenance.ts';
@@ -26,6 +27,8 @@ import {
   spacecraftFacts,
   SatelliteAccuracy,
 } from '@/ui/satelliteFacts.tsx';
+import { ProbeAccuracy, probeLiveFacts, probePathFacts } from '@/ui/probeFacts.tsx';
+import { MagneticShieldSection, SolarWindSection } from '@/ui/windFacts.tsx';
 import * as format from '@/ui/format.ts';
 import { useLive } from '@/ui/useLive.ts';
 
@@ -54,8 +57,17 @@ export function Inspector({ onClose }: { onClose: () => void }) {
       <p>{body.summary}</p>
       {body.spacecraft ? (
         <>
-          <Facts title="At this moment" facts={satelliteLiveFacts(simulation, body)} />
-          <Facts title="Orbit" facts={satelliteOrbitFacts(simulation, body)} />
+          {isSatellite(body) ? (
+            <>
+              <Facts title="At this moment" facts={satelliteLiveFacts(simulation, body)} />
+              <Facts title="Orbit" facts={satelliteOrbitFacts(simulation, body)} />
+            </>
+          ) : (
+            <>
+              <Facts title="At this moment" facts={probeLiveFacts(simulation, body)} />
+              <Facts title="Path" facts={probePathFacts(simulation, body)} />
+            </>
+          )}
           <Facts title="Spacecraft" facts={spacecraftFacts(body.spacecraft)} />
         </>
       ) : (
@@ -63,6 +75,8 @@ export function Inspector({ onClose }: { onClose: () => void }) {
           <Facts title="At this moment" facts={liveFacts(simulation, body, parent)} />
           <Facts title="Orbit" facts={orbitFacts(simulation, body)} />
           <Facts title="Physical" facts={physicalFacts(body)} />
+          {body.id === 'sun' && <SolarWindSection />}
+          {body.id === 'earth' && <MagneticShieldSection />}
         </>
       )}
       <Accuracy simulation={simulation} body={body} />
@@ -128,6 +142,7 @@ function physicalFacts(body: BodyDefinition): Fact[] {
   const { gm, radius, rotation, temperatureK, albedo } = body;
   return [
     ['Mean radius', `${format.number(radius.mean)} km`],
+    ...shapeFacts(body),
     gm !== null && ['Mass', `${format.scientific(massKg(gm))} kg`],
     gm !== null && ['Density', `${format.number(meanDensity(gm, radius))} g/cm³`],
     gm !== null && ['Gravity', `${format.number(surfaceGravity(gm, radius.mean))} m/s²`],
@@ -138,7 +153,19 @@ function physicalFacts(body: BodyDefinition): Fact[] {
   ];
 }
 
+/** Widths of an irregular body, or how far a planet is from a perfect ball. */
+function shapeFacts({ radius }: BodyDefinition): Fact[] {
+  const [a, b, c] = semiAxes(radius).map((axis) => axis * 2);
+  if (radius.axes && Math.max(a, b, c) / Math.min(a, b, c) > 1.02) {
+    return [['Shape', `${[a, b, c].map(format.number).join(' × ')} km`]];
+  }
+  if (a === c) return [];
+  const share = format.number(flattening(radius) * 100);
+  return [['Shape', `${format.number(a - c)} km wider at the equator, or ${share}%`]];
+}
+
 function Accuracy({ simulation, body }: { simulation: Simulation; body: BodyDefinition }) {
+  const CraftAccuracy = isSatellite(body) ? SatelliteAccuracy : ProbeAccuracy;
   const source = body.spacecraft ? null : provenanceOf(body, simulation.store);
   const year = Number(formatUtc(simulation.snapshot.tdb).slice(0, 4));
   const outside = source !== null && (year < source.fromYear || year >= source.toYear);
@@ -155,12 +182,12 @@ function Accuracy({ simulation, body }: { simulation: Simulation; body: BodyDefi
           {source.fromYear} and {source.toYear}.
         </p>
       ) : (
-        <SatelliteAccuracy simulation={simulation} body={body} />
+        <CraftAccuracy simulation={simulation} body={body} />
       )}
       {missing ? (
         <p className="warning">
           {simulation.store.isWaitingFor(body.id)
-            ? 'Its orbit is still loading.'
+            ? 'Its path is still loading.'
             : body.spacecraft
               ? 'It is not shown on this date, which is before its launch or too far ahead to predict.'
               : 'There is no reliable position for this date, so it is not shown.'}

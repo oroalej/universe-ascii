@@ -90,6 +90,8 @@ export const planets: readonly BodyDefinition[] = [
       SOURCE.planetPhysical,
       'Rotation: IAU 2006 precession, IAU 2000B nutation (largest terms), Earth rotation angle',
       SOURCE.factSheet,
+      'Edge of the magnetic field: Shue et al. 1998, JGR 103, 17691',
+      'Bow shock: Farris & Russell 1994, JGR 99, 17681',
     ],
   },
   {

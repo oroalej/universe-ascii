@@ -94,7 +94,7 @@ export const asteroids: readonly BodyDefinition[] = [
       DE440_GM,
       SOURCE.sbdb,
       SOURCE.rotation,
-      'Approximation: the real shape is elongated (34 x 11 x 11 km), drawn here as a spheroid',
+      'Shape: the real one is bent like a peanut; an ellipsoid of the same size is drawn',
     ],
   },
   {
@@ -104,7 +104,7 @@ export const asteroids: readonly BodyDefinition[] = [
     kind: 'asteroid',
     parent: 'sun',
     gm: null,
-    radius: sphere(0.17),
+    radius: ellipsoid(0.225, 0.148, 0.148, 0.17),
     // Tumbles about two axes at once, which a pole and prime meridian cannot describe.
     rotation: null,
     albedo: 0.35,
@@ -113,7 +113,8 @@ export const asteroids: readonly BodyDefinition[] = [
       'On 13 April 2029 Apophis will pass about 32,000 km above the surface of Earth, closer than geostationary satellites.',
     appearance: { color: [0.56, 0.48, 0.4], pattern: 'cratered' },
     sources: [
-      'Size, albedo: Brozovic et al. 2018',
+      'Albedo, length of 450 m and mean size of 340 m: Brozovic et al. 2018',
+      'Approximation: the other two widths are chosen to give that mean size',
       'Tumbling rotation: Pravec et al. 2014; mass not measured',
     ],
   },
@@ -127,7 +128,7 @@ export const comets: readonly BodyDefinition[] = [
     kind: 'comet',
     parent: 'sun',
     gm: null,
-    radius: sphere(5.5),
+    radius: ellipsoid(7.65, 3.61, 3.61, 5.5),
     // The nucleus does not spin about a single fixed axis.
     rotation: null,
     albedo: 0.04,
@@ -137,7 +138,7 @@ export const comets: readonly BodyDefinition[] = [
     appearance: { color: [0.25, 0.24, 0.23], pattern: 'cratered' },
     sources: [
       SOURCE.sbdb,
-      'Approximation: the nucleus is elongated (14.9 x 8.2 km); the mean radius is used',
+      'Size of the nucleus, 15.3 x 7.2 x 7.2 km: Vega probes, Wikipedia, Halley’s Comet',
       'Mass not measured directly',
     ],
   },

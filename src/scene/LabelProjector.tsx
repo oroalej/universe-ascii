@@ -4,10 +4,12 @@ import { type BodyView, MARKS_PER_CHARACTER } from '@/app/BodyViews.ts';
 import type { Simulation } from '@/app/Simulation.ts';
 import { useSimulation } from '@/app/SimulationContext.ts';
 import type { PathView } from '@/app/paths.ts';
-import { bodyById } from '@/core/bodies/index.ts';
+import { windView } from '@/app/winds.ts';
+import { bodyById, isSatellite } from '@/core/bodies/index.ts';
 import { distance, dot, length, scale, sub, type Vec3 } from '@/core/math/vec3.ts';
 import { cellSize } from '@/render/ascii/glyphAtlas.ts';
 import { galaxyMarks } from '@/scene/galaxyMarks.ts';
+import { locateWindMarks, windMarks } from '@/scene/windMarks.ts';
 import { useSettings } from '@/state/settings.ts';
 
 export const APEX_LABEL = 'solar-apex';
@@ -32,7 +34,8 @@ function priority(view: BodyView, focusId: string): number {
   if (id === focusId) return 0;
   if (kind === 'star') return 1;
   if (kind === 'planet') return 2;
-  if (spacecraft) return { station: 2.5, telescope: 3.5 }[spacecraft.role as string] ?? 7;
+  if (spacecraft)
+    return { station: 2.5, probe: 2.6, telescope: 3.5 }[spacecraft.role as string] ?? 7;
   if (kind === 'moon') return parent === focusId ? 3 : 4;
   return kind === 'dwarf-planet' ? 5 : 6;
 }
@@ -47,7 +50,7 @@ export function LabelProjector() {
   const pixelRatio = useThree((state) => state.viewport.dpr);
 
   useFrame(({ camera }) => {
-    const { toggles, focusId, fontPx, galaxy } = useSettings.getState();
+    const { toggles, focusId, fontPx, galaxy, motion } = useSettings.getState();
     const { rig } = simulation;
     const cell = cellSize(fontPx, pixelRatio);
     const cellWidth = cell.width / pixelRatio;
@@ -90,7 +93,22 @@ export function LabelProjector() {
       const at = galaxy && toggles.labels ? project(...sub(point3, position, rig.position)) : null;
       if (at) place(id, at.x + 8, at.y, false);
     }
+    const winds = windView(
+      simulation,
+      toggles.solarWind && toggles.labels && motion === null && !galaxy,
+    );
+    const windPlaces = locateWindMarks(simulation, winds);
+    const placeWinds = () =>
+      windMarks.forEach(({ id }, index) => {
+        const element = simulation.labels.get(id);
+        if (element) element.hidden = true;
+        const position = windPlaces[index];
+        const at = position && project(...position);
+        if (at) place(id, at.x + 8, at.y, false);
+      });
+
     if (galaxy) {
+      placeWinds();
       for (const { body, screen } of simulation.views.list) {
         const element = simulation.labels.get(body.id);
         if (element) element.hidden = true;
@@ -118,6 +136,7 @@ export function LabelProjector() {
       place(id, view.screen.x + offset, view.screen.y, id === focusId);
     }
 
+    placeWinds();
     placeApex(simulation, project, place);
   });
 
@@ -129,7 +148,9 @@ function isRelevant(view: BodyView, focusId: string, zoom: number): boolean {
   const { id, kind, parent } = view.body;
   if (id === focusId || kind === 'star' || kind === 'planet') return true;
   if (kind === 'moon' && parent === focusId) return true;
-  return view.cameraDistance < zoom * 40;
+  // Telescopes and probes are far apart, and matter only where one of them is close.
+  const farOut = kind === 'spacecraft' && !isSatellite(view.body);
+  return view.cameraDistance < zoom * (farOut ? 6 : 40);
 }
 
 /** True when another body lies across the line of sight. */

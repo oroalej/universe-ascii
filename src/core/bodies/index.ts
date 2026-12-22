@@ -1,3 +1,4 @@
+import { deepSpace } from '@/core/bodies/catalog/deep-space.ts';
 import { dwarfPlanets } from '@/core/bodies/catalog/dwarf-planets.ts';
 import { innerMoons } from '@/core/bodies/catalog/moons-inner.ts';
 import { jupiterMoons } from '@/core/bodies/catalog/moons-jupiter.ts';
@@ -6,7 +7,7 @@ import { saturnMoons } from '@/core/bodies/catalog/moons-saturn.ts';
 import { uranusMoons } from '@/core/bodies/catalog/moons-uranus.ts';
 import { planets } from '@/core/bodies/catalog/planets.ts';
 import { asteroids, comets } from '@/core/bodies/catalog/small-bodies.ts';
-import { spacecraft } from '@/core/bodies/catalog/spacecraft.ts';
+import { satellites } from '@/core/bodies/catalog/satellites.ts';
 import { sun } from '@/core/bodies/catalog/sun.ts';
 import type { BodyDefinition } from '@/core/bodies/types.ts';
 
@@ -24,7 +25,8 @@ export const bodies: readonly BodyDefinition[] = [
   ...outerMoons,
   ...asteroids,
   ...comets,
-  ...spacecraft,
+  ...satellites,
+  ...deepSpace,
 ];
 
 const byId = new Map(bodies.map((body) => [body.id, body]));
@@ -54,3 +56,7 @@ export const gmOf = (id: string): number => byId.get(id)?.gm ?? 0;
  */
 export const systemGm = (id: string): number =>
   childrenOf(id).reduce((sum, moon) => sum + (moon.gm ?? 0), gmOf(id));
+
+/** A satellite in the everyday sense. Craft further out have no ground below to ride along above. */
+export const isSatellite = (body: BodyDefinition | undefined): boolean =>
+  body?.spacecraft?.realm === 'earth';

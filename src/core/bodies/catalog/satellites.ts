@@ -1,62 +1,15 @@
-import type { BodyDefinition, SpacecraftDetails, SpacecraftRole } from '@/core/bodies/types.ts';
-import { sphere } from '@/core/bodies/catalog/helpers.ts';
+import type { BodyDefinition } from '@/core/bodies/types.ts';
+import { type Craft, craft } from '@/core/bodies/catalog/craft.ts';
 
-const ROLE_COLOR: Readonly<Record<SpacecraftRole, readonly [number, number, number]>> = {
-  station: [1, 0.93, 0.74],
-  telescope: [0.72, 0.62, 1],
-  'earth-science': [0.45, 0.95, 0.58],
-  weather: [0.42, 0.85, 1],
-  navigation: [1, 0.72, 0.3],
-  communications: [1, 0.5, 0.62],
-};
+const satellite = (details: Omit<Craft, 'realm'>): BodyDefinition =>
+  craft(
+    { ...details, realm: 'earth' },
+    'Orbit: JPL Horizons, fitted with the SGP4 model (tools/spacecraft)',
+  );
 
-const ORBIT_SOURCE = 'Orbit: JPL Horizons, fitted with the SGP4 model (tools/spacecraft)';
-/** Drawn width of satellites without a published size, metres. */
-const TYPICAL_SIZE = 10;
-
-interface Craft extends SpacecraftDetails {
-  id: string;
-  /** Number in JPL Horizons. */
-  horizons: number;
-  name: string;
-  summary: string;
-  sources: readonly string[];
-}
-
-function craft({ id, horizons, name, summary, sources, ...spacecraft }: Craft): BodyDefinition {
-  const copied = spacecraft.model === 'iss' || spacecraft.model === 'tiangong';
-  const notes = [
-    spacecraft.size === null && `No public size was found, so it is drawn ${TYPICAL_SIZE} m wide.`,
-    copied || spacecraft.model === 'hubble'
-      ? 'A simplified model with the main parts in place.'
-      : 'Drawn as a simple shape, not as its real design.',
-  ];
-  return {
-    id,
-    naifId: horizons,
-    name,
-    kind: 'spacecraft',
-    parent: 'earth',
-    gm: null,
-    // Half its largest dimension, in km.
-    radius: sphere((spacecraft.size?.[0] ?? TYPICAL_SIZE) / 2000),
-    rotation: null,
-    albedo: null,
-    temperatureK: null,
-    summary,
-    appearance: {
-      color: ROLE_COLOR[spacecraft.role],
-      pattern: 'smooth',
-      note: notes.filter(Boolean).join(' '),
-    },
-    spacecraft,
-    sources: [ORBIT_SOURCE, ...sources],
-  };
-}
-
-/** Working satellites that JPL Horizons follows, stations first. */
-export const spacecraft: readonly BodyDefinition[] = [
-  craft({
+/** Satellites of the Earth that JPL Horizons follows, stations first. */
+export const satellites: readonly BodyDefinition[] = [
+  satellite({
     id: 'iss',
     horizons: -125544,
     name: 'International Space Station',
@@ -70,7 +23,7 @@ export const spacecraft: readonly BodyDefinition[] = [
       'People have lived on it without a break since November 2000, and it circles the Earth about 15 times a day.',
     sources: ['Launch, mass, size: Wikipedia, International Space Station'],
   }),
-  craft({
+  satellite({
     id: 'tiangong',
     horizons: -148274,
     name: 'Tiangong space station',
@@ -85,7 +38,7 @@ export const spacecraft: readonly BodyDefinition[] = [
       'Launch: Wikipedia, Tianhe core module; mass: Wikipedia, Tiangong space station; solar wings: Wikipedia, Wentian module',
     ],
   }),
-  craft({
+  satellite({
     id: 'hubble',
     horizons: -48,
     name: 'Hubble Space Telescope',
@@ -99,7 +52,7 @@ export const spacecraft: readonly BodyDefinition[] = [
       'It looks at the universe from above the air, which blurs starlight and blocks most ultraviolet.',
     sources: ['Launch, mass, size: Wikipedia, Hubble Space Telescope'],
   }),
-  craft({
+  satellite({
     id: 'chandra',
     horizons: -151,
     name: 'Chandra X-ray Observatory',
@@ -113,7 +66,7 @@ export const spacecraft: readonly BodyDefinition[] = [
       'Its long orbit takes it a third of the way to the Moon, far outside the radiation belts that blind its X-ray cameras.',
     sources: ['Launch, mass, size: Wikipedia, Chandra X-ray Observatory'],
   }),
-  craft({
+  satellite({
     id: 'xmm-newton',
     horizons: -125989,
     name: 'XMM-Newton',
@@ -127,7 +80,7 @@ export const spacecraft: readonly BodyDefinition[] = [
       'Europe’s X-ray telescope goes around the Earth once every two days on a very long ellipse.',
     sources: ['Launch, mass, size: Wikipedia, XMM-Newton'],
   }),
-  craft({
+  satellite({
     id: 'nustar',
     horizons: -138358,
     name: 'NuSTAR',
@@ -140,7 +93,7 @@ export const spacecraft: readonly BodyDefinition[] = [
     summary: 'A 10-metre mast holds its X-ray mirrors at the right distance from the camera.',
     sources: ['Launch, mass, size: Wikipedia, NuSTAR'],
   }),
-  craft({
+  satellite({
     id: 'spherex',
     horizons: -163182,
     name: 'SPHEREx',
@@ -154,7 +107,7 @@ export const spacecraft: readonly BodyDefinition[] = [
       'It maps the whole sky in 102 infrared colours from an orbit along the line between day and night.',
     sources: ['Launch, mass, size: Wikipedia, SPHEREx'],
   }),
-  craft({
+  satellite({
     id: 'sdo',
     horizons: -136395,
     name: 'Solar Dynamics Observatory',
@@ -171,7 +124,21 @@ export const spacecraft: readonly BodyDefinition[] = [
       'Launch: Wikipedia, Solar Dynamics Observatory',
     ],
   }),
-  craft({
+  satellite({
+    id: 'integral',
+    horizons: -198,
+    name: 'INTEGRAL',
+    role: 'telescope',
+    model: 'telescope',
+    points: 'sky',
+    launched: '2002-10-17',
+    massKg: 4000,
+    size: [5, 'tall'],
+    summary:
+      'Europe’s gamma-ray telescope was switched off in February 2025. It still circles the Earth on a long ellipse and should fall back in 2029.',
+    sources: ['Launch, mass, size, status: Wikipedia, INTEGRAL'],
+  }),
+  satellite({
     id: 'terra',
     horizons: -125994,
     name: 'Terra',
@@ -185,7 +152,7 @@ export const spacecraft: readonly BodyDefinition[] = [
       'For more than 25 years it has watched clouds, land and sea from an orbit over the poles.',
     sources: ['Launch: Wikipedia, Terra (satellite)', 'Mass, size: eoPortal, Terra'],
   }),
-  craft({
+  satellite({
     id: 'aqua',
     horizons: -127424,
     name: 'Aqua',
@@ -198,7 +165,7 @@ export const spacecraft: readonly BodyDefinition[] = [
     summary: 'It measures water in every form: in the air, in clouds, as ice and in the sea.',
     sources: ['Launch, mass, size: Wikipedia, Aqua (satellite)'],
   }),
-  craft({
+  satellite({
     id: 'aura',
     horizons: -128376,
     name: 'Aura',
@@ -211,7 +178,7 @@ export const spacecraft: readonly BodyDefinition[] = [
     summary: 'It keeps track of the ozone layer and of polluted air.',
     sources: ['Launch, mass, size: Wikipedia, Aura (satellite)'],
   }),
-  craft({
+  satellite({
     id: 'jason-3',
     horizons: -141240,
     name: 'Jason-3',
@@ -224,7 +191,7 @@ export const spacecraft: readonly BodyDefinition[] = [
     summary: 'It measures the height of the sea to a few centimetres by radar.',
     sources: ['Launch: Wikipedia, Jason-3', 'Mass, size: NOAA, Jason-3 fact sheet'],
   }),
-  craft({
+  satellite({
     id: 'nisar',
     horizons: -165053,
     name: 'NISAR',
@@ -238,7 +205,7 @@ export const spacecraft: readonly BodyDefinition[] = [
       'This radar satellite of NASA and India sees the ground move by centimetres, by day and night and through clouds.',
     sources: ['Launch, mass, size: Wikipedia, NISAR (satellite)'],
   }),
-  craft({
+  satellite({
     id: 'lageos-1',
     horizons: -108820,
     name: 'LAGEOS 1',
@@ -252,7 +219,7 @@ export const spacecraft: readonly BodyDefinition[] = [
       'A heavy ball covered in mirrors for laser beams from the ground. It should stay up for about 8 million years.',
     sources: ['Launch, mass, size: Wikipedia, LAGEOS'],
   }),
-  craft({
+  satellite({
     id: 'goes-19',
     horizons: -160133,
     name: 'GOES-19',
@@ -265,7 +232,7 @@ export const spacecraft: readonly BodyDefinition[] = [
     summary: 'It photographs the weather over the Americas from a fixed point above the equator.',
     sources: ['Launch, mass, role: Wikipedia, GOES-19', 'Size, same design: Wikipedia, GOES-16'],
   }),
-  craft({
+  satellite({
     id: 'goes-18',
     horizons: -151850,
     name: 'GOES-18',
@@ -279,7 +246,7 @@ export const spacecraft: readonly BodyDefinition[] = [
       'It watches the weather over the Pacific and western North America from a fixed point above the equator.',
     sources: ['Launch, mass, size: Wikipedia, GOES-18'],
   }),
-  craft({
+  satellite({
     id: 'goes-16',
     horizons: -141866,
     name: 'GOES-16',
@@ -293,7 +260,7 @@ export const spacecraft: readonly BodyDefinition[] = [
       'The first of the newest American weather satellites served the Atlantic side until GOES-19 took over in April 2025.',
     sources: ['Launch, mass, size: Wikipedia, GOES-16; role: Wikipedia, GOES-19'],
   }),
-  craft({
+  satellite({
     id: 'meteosat-11',
     horizons: -140732,
     name: 'Meteosat-11',
@@ -307,7 +274,7 @@ export const spacecraft: readonly BodyDefinition[] = [
       'It photographs Europe and Africa every 15 minutes, and turns like a top to keep steady.',
     sources: ['Launch, size, role: Wikipedia, Meteosat'],
   }),
-  craft({
+  satellite({
     id: 'himawari-9',
     horizons: -141836,
     name: 'Himawari-9',
@@ -321,7 +288,7 @@ export const spacecraft: readonly BodyDefinition[] = [
       'Japan’s weather satellite watches East Asia, the Philippines and Australia from a fixed point above the equator.',
     sources: ['Launch, mass, size: eoPortal, Himawari-8 and -9', 'Role: Wikipedia, Himawari 9'],
   }),
-  craft({
+  satellite({
     id: 'navstar-48',
     horizons: -126407,
     name: 'GPS satellite 48',
@@ -337,7 +304,7 @@ export const spacecraft: readonly BodyDefinition[] = [
       'Mass, size: Air & Space Forces Magazine, GPS (Block IIR)',
     ],
   }),
-  craft({
+  satellite({
     id: 'navstar-67',
     horizons: -138833,
     name: 'GPS satellite 67',
@@ -353,7 +320,7 @@ export const spacecraft: readonly BodyDefinition[] = [
       'Mass, size: Air & Space Forces Magazine, GPS (Block IIF)',
     ],
   }),
-  craft({
+  satellite({
     id: 'navstar-68',
     horizons: -139166,
     name: 'GPS satellite 68',
@@ -369,7 +336,7 @@ export const spacecraft: readonly BodyDefinition[] = [
       'Mass, size: Air & Space Forces Magazine, GPS (Block IIF)',
     ],
   }),
-  craft({
+  satellite({
     id: 'beidou-m3',
     horizons: -138250,
     name: 'BeiDou-2 M3',
@@ -382,7 +349,7 @@ export const spacecraft: readonly BodyDefinition[] = [
     summary: 'One of the satellites of BeiDou, China’s counterpart to GPS.',
     sources: ['Launch: eoPortal, CNSS/BeiDou'],
   }),
-  craft({
+  satellite({
     id: 'directv-15',
     horizons: -140663,
     name: 'DirecTV-15',

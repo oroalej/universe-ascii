@@ -5,10 +5,11 @@ import type { BodyView } from '@/app/BodyViews.ts';
 import type { Simulation } from '@/app/Simulation.ts';
 import { useSimulation } from '@/app/SimulationContext.ts';
 import { moonsOf } from '@/core/bodies/index.ts';
+import { semiAxes } from '@/core/bodies/shape.ts';
 import type { BodyAppearance } from '@/core/bodies/types.ts';
 import { ICRF_TO_ECLIPTIC } from '@/core/math/frames.ts';
 import { applyTranspose, identity, multiply, type Mat3 } from '@/core/math/mat3.ts';
-import { distance, sub, type Vec3 } from '@/core/math/vec3.ts';
+import { distance, scale, sub, type Vec3 } from '@/core/math/vec3.ts';
 import { calendarToTdb } from '@/core/time/index.ts';
 import { bodyToIcrf } from '@/core/orientation/index.ts';
 import { MAX_OCCLUDERS, bodyFragment, bodyVertex } from '@/render/shaders/body.ts';
@@ -135,25 +136,12 @@ export function BodyMesh({ id }: { id: string }) {
     }
     const m = attitude.matrix;
     const [x, y, z] = view.local;
-    const a = radius.equatorial * view.enlargement;
-    const c = radius.polar * view.enlargement;
+    const [a, b, c] = scale([0, 0, 0], semiAxes(radius), view.enlargement);
     object.matrix.set(
-      m[0] * a,
-      m[1] * a,
-      m[2] * c,
-      x,
-      m[3] * a,
-      m[4] * a,
-      m[5] * c,
-      y,
-      m[6] * a,
-      m[7] * a,
-      m[8] * c,
-      z,
-      0,
-      0,
-      0,
-      1,
+      ...[m[0] * a, m[1] * b, m[2] * c, x],
+      ...[m[3] * a, m[4] * b, m[5] * c, y],
+      ...[m[6] * a, m[7] * b, m[8] * c, z],
+      ...[0, 0, 0, 1],
     );
     object.matrixWorldNeedsUpdate = true;
 
@@ -162,7 +150,7 @@ export function BodyMesh({ id }: { id: string }) {
     uniforms.uSunPosition.value.set(...toSun);
     uniforms.uSunBody.value.set(...applyTranspose([0, 0, 0], m, toSun)).normalize();
     uniforms.uSunRadius.value = sun.body.radius.mean;
-    uniforms.uRadii.value.set(a, a, c);
+    uniforms.uRadii.value.set(a, b, c);
     uniforms.uShadowScale.value = 1 / view.enlargement;
     uniforms.uPresence.value = view.presence;
     if (view.pixels < DETAIL_PIXELS) {

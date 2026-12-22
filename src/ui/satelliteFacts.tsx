@@ -14,6 +14,7 @@ import * as format from '@/ui/format.ts';
 const ROLE_LABEL: Readonly<Record<SpacecraftRole, string>> = {
   station: 'Space station',
   telescope: 'Space telescope',
+  probe: 'Space probe',
   'earth-science': 'Earth science satellite',
   weather: 'Weather satellite',
   navigation: 'Navigation satellite',
@@ -23,7 +24,7 @@ const ROLE_LABEL: Readonly<Record<SpacecraftRole, string>> = {
 export const roleLabel = ({ spacecraft }: BodyDefinition): string =>
   spacecraft ? ROLE_LABEL[spacecraft.role] : '';
 
-const day = (utcMs: number): string =>
+export const day = (utcMs: number): string =>
   new Date(utcMs).toLocaleDateString('en-GB', {
     day: 'numeric',
     month: 'short',
@@ -115,7 +116,7 @@ export function SatelliteAccuracy({
     <>
       <p>
         Orbit from JPL Horizons, measured on {date} and followed from there with the SGP4 model. A
-        week away from that date, expect it to be off by 1 to 170 km along its path, as five
+        week away from that date, expect it to be off by 1 to 170 km along its path, as six
         satellites we checked were.
       </p>
       {shown && days > RELIABLE_DAYS && (

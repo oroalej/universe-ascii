@@ -9,16 +9,15 @@ export const sphere = (radius: number): Radius => ({
 });
 
 /**
- * Radii of a body published as a triaxial ellipsoid. The schema describes a
- * spheroid, so the two equatorial semi-axes are averaged. `mean` is the
- * published volume-equivalent radius, or is computed from the axes.
+ * Radii of a body published as a triaxial ellipsoid. `mean` is the published
+ * volume-equivalent radius, or is computed from the axes.
  */
 export const ellipsoid = (
   a: number,
   b: number,
   c: number,
   mean = Math.cbrt(a * b * c),
-): Radius => ({ equatorial: (a + b) / 2, polar: c, mean });
+): Radius => ({ equatorial: (a + b) / 2, polar: c, mean, axes: [a, b, c] });
 
 /** Phase in degrees, rate per Julian century and optional quadratic part, as in NAIF's NUT_PREC_ANGLES. */
 export type Angle = readonly [phase: number, rate: number, acceleration?: number];

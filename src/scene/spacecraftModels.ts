@@ -1,10 +1,19 @@
-import { BoxGeometry, type BufferGeometry, CylinderGeometry, SphereGeometry } from 'three';
-import { Float32BufferAttribute } from 'three';
+import {
+  BoxGeometry,
+  type BufferGeometry,
+  CylinderGeometry,
+  ExtrudeGeometry,
+  Float32BufferAttribute,
+  LatheGeometry,
+  Shape,
+  SphereGeometry,
+  Vector2,
+} from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { BodyDefinition, SpacecraftModel } from '@/core/bodies/types.ts';
 
 /**
- * Models built from boxes, cylinders and spheres, in metres. Axes: x forward, y left, z up, away
+ * Models built from boxes, cylinders and other simple shapes, in metres. Axes: x forward, y left, z up, away
  * from the ground. Solar panels lie flat in the x-y plane and turn around y to face the Sun.
  */
 export interface SpacecraftGeometry {
@@ -21,7 +30,9 @@ const GOLD: Triple = [0.95, 0.7, 0.28];
 const COPPER: Triple = [0.98, 0.5, 0.16];
 const BLUE: Triple = [0.2, 0.36, 0.95];
 
-function paint(geometry: BufferGeometry, color: Triple, at: Triple): BufferGeometry {
+function paint(source: BufferGeometry, color: Triple, at: Triple): BufferGeometry {
+  // Some shapes share corners between faces and others do not, but merging needs one kind.
+  const geometry = source.index ? source.toNonIndexed() : source;
   const count = geometry.getAttribute('position').count;
   const colors = Array.from({ length: count }, () => color).flat();
   geometry.setAttribute('color', new Float32BufferAttribute(colors, 3));
@@ -113,6 +124,93 @@ function hubble(): SpacecraftGeometry {
   );
 }
 
+/** A dish antenna that opens towards -z, where the Earth is. */
+function antenna(diameter: number, at: Triple, color: Triple): BufferGeometry {
+  const radius = diameter / 2;
+  const depth = diameter * 0.18;
+  const profile: Vector2[] = [];
+  // Along the inside to the rim, and back along the outside.
+  for (let i = 0; i <= 12; i++) {
+    profile.push(new Vector2((radius * i) / 12, depth * (i / 12) ** 2 + 0.02 * diameter));
+  }
+  for (let i = 12; i >= 0; i--) profile.push(new Vector2((radius * i) / 12, depth * (i / 12) ** 2));
+  return paint(new LatheGeometry(profile, 28).rotateX(-Math.PI / 2), color, at);
+}
+
+/** James Webb looks along x, with the Sun on the +z side of its five-layered sunshield. */
+function webb(): SpacecraftGeometry {
+  const layer = (index: number) => {
+    const size = 1 - index * 0.025;
+    const half = [
+      ...[new Vector2(10.6, 0), new Vector2(6.5, 6.2)],
+      ...[new Vector2(-5.5, 7.08), new Vector2(-10.6, 2.2)],
+    ];
+    const mirrored = half.slice(1).map(({ x, y }) => new Vector2(x, -y));
+    const shape = new Shape([...half, ...mirrored.reverse()].map((v) => v.multiplyScalar(size)));
+    const sheet = new ExtrudeGeometry(shape, { depth: 0.05, bevelEnabled: false });
+    return paint(sheet, index === 0 ? [0.84, 0.76, 0.82] : SILVER, [0, 0, -index * 0.28]);
+  };
+  // 18 hexagons of 1.32 m from edge to edge, in two rings around an empty middle.
+  const mirrors: BufferGeometry[] = [];
+  const mirrorCenter = -4.9;
+  for (let q = -2; q <= 2; q++) {
+    for (let r = -2; r <= 2; r++) {
+      if (Math.abs(q + r) > 2 || (q === 0 && r === 0)) continue;
+      const hexagon = new CylinderGeometry(0.74, 0.74, 0.1, 6).rotateZ(Math.PI / 2);
+      const at: Triple = [0, 1.34 * (q + r / 2), mirrorCenter + 1.34 * Math.sqrt(0.75) * r];
+      mirrors.push(paint(hexagon, [1, 0.74, 0.2], at));
+    }
+  }
+  const strut = (y: number, z: number) => {
+    const length = Math.hypot(7.1, y, z);
+    const bar = new BoxGeometry(length, 0.12, 0.12);
+    bar.rotateZ(Math.atan2(-y, Math.hypot(7.1, z))).rotateY(Math.atan2(z, 7.1));
+    return paint(bar, SILVER, [3.55, y / 2, mirrorCenter + z / 2]);
+  };
+  return build([
+    ...[0, 1, 2, 3, 4].map(layer),
+    ...mirrors,
+    box([1.6, 3, 3], [-0.9, 0, mirrorCenter], [0.2, 0.21, 0.25]),
+    ...[strut(3, 1.8), strut(-3, 1.8), strut(0, -3.2)],
+    paint(new CylinderGeometry(0.37, 0.37, 0.1, 16).rotateZ(Math.PI / 2), GOLD, [
+      ...([7.1, 0, mirrorCenter] as const),
+    ]),
+    box([2.6, 2.6, 1.3], [0, 0, 0.9], GOLD),
+    box([5.8, 2.3, 0.08], [-4.2, 0, 1.6], BLUE),
+  ]);
+}
+
+/** The dish faces the Earth, with the long arm of the magnetometer and the power source aside. */
+function voyager(): SpacecraftGeometry {
+  return build([
+    antenna(3.66, [0, 0, -0.9], WHITE),
+    paint(new CylinderGeometry(0.89, 0.89, 0.47, 10).rotateX(Math.PI / 2), SILVER, [0, 0, 0]),
+    tube('z', 0.55, 0.7, [0, 0, -0.5], GOLD),
+    // 13 metres of magnetometer boom, so thin in reality that it would not show.
+    box([12, 0.09, 0.09], [6.5, 0, 0.1], GOLD),
+    tube('y', 1.6, 0.42, [0, -2.9, 0.2], [0.35, 0.35, 0.4]),
+    box([0.1, 1.3, 0.1], [0, -1.5, 0.1], SILVER),
+    box([0.1, 2, 0.1], [0, 1.8, 0.1], SILVER),
+    box([0.5, 0.6, 0.6], [0, 3, 0.2], WHITE),
+    tube('z', 0.6, 0.3, [0.35, 3, 0.35], [0.2, 0.2, 0.24]),
+    box([0.05, 7, 0.05], [-1.6, -3.6, 0.5], COPPER),
+    box([7, 0.05, 0.05], [-4, -1.2, 0.5], COPPER),
+  ]);
+}
+
+/** Parker hides behind its heat shield, which always faces the Sun (+x). */
+function parker(): SpacecraftGeometry {
+  const cone = new CylinderGeometry(0.95, 0.42, 0.7, 16, 1, true).rotateZ(-Math.PI / 2);
+  return build([
+    tube('x', 0.12, 2.3, [1.3, 0, 0], WHITE),
+    paint(cone, SILVER, [0.88, 0, 0]),
+    paint(new CylinderGeometry(0.5, 0.5, 1.5, 6).rotateZ(Math.PI / 2), GOLD, [-0.2, 0, 0]),
+    box([0.9, 0.06, 0.06], [-1.4, 0, 0], SILVER),
+    ...both((side) => [box([1.1, 0.65, 0.04], [-0.35, side * 0.78, 0], BLUE)]),
+    ...both((side) => [box([0.05, 1.7, 0.05], [1.1, side * 1.9, side * 0.6], COPPER)]),
+  ]);
+}
+
 /** Generic shapes, sized to the satellite's largest dimension `s`. */
 function generic(model: SpacecraftModel, s: number): SpacecraftGeometry {
   switch (model) {
@@ -127,6 +225,12 @@ function generic(model: SpacecraftModel, s: number): SpacecraftGeometry {
           box([s * 0.15, s * 0.34, s * 0.01], [-s * 0.24, side * s * 0.33, 0], BLUE),
         ]),
       );
+    case 'dish':
+      return build([
+        antenna(s * 0.78, [0, 0, -s * 0.22], WHITE),
+        box([s * 0.8, s * 0.7, s * 0.25], [0, 0, 0], GOLD),
+        tube('x', s * 0.42, s * 0.16, [s * 0.6, 0, 0], [0.35, 0.35, 0.4]),
+      ]);
     case 'one-wing':
       return build(
         [
@@ -162,6 +266,12 @@ export function createSpacecraft({ spacecraft, radius }: BodyDefinition): Spacec
       return tiangong();
     case 'hubble':
       return hubble();
+    case 'webb':
+      return webb();
+    case 'voyager':
+      return voyager();
+    case 'parker':
+      return parker();
     default:
       return generic(spacecraft?.model ?? 'two-wings', radius.mean * 2000);
   }

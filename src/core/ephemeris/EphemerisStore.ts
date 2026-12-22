@@ -1,5 +1,10 @@
 import { ChebyshevTrack } from '@/core/ephemeris/ChebyshevTrack.ts';
-import type { EphemerisManifest, Pack, SmallBodyPack } from '@/core/ephemeris/manifest.ts';
+import type {
+  EphemerisManifest,
+  Pack,
+  SmallBodyPack,
+  SpacecraftPack,
+} from '@/core/ephemeris/manifest.ts';
 import type { StateVector } from '@/core/ephemeris/types.ts';
 
 export type FetchBinary = (file: string) => Promise<ArrayBuffer>;
@@ -27,6 +32,7 @@ export class EphemerisStore {
   private readonly pending = new Map<string, Promise<void>>();
   private readonly retryAfter = new Map<string, number>();
   private readonly smallBodies = new Map<string, SmallBodyPack>();
+  private readonly spacecraft = new Map<string, SpacecraftPack>();
   private revisionCount = 0;
 
   constructor(manifest: EphemerisManifest, fetchBinary: FetchBinary) {
@@ -37,6 +43,7 @@ export class EphemerisStore {
     this.start = chunks[0].start;
     this.end = chunks[chunks.length - 1].end;
     for (const pack of manifest.smallBodies) this.smallBodies.set(pack.tracks[0].id, pack);
+    for (const pack of manifest.spacecraft) this.spacecraft.set(pack.tracks[0].id, pack);
   }
 
   /** Increases whenever new data arrives, so caches know when to rebuild. */
@@ -57,14 +64,31 @@ export class EphemerisStore {
     return this.smallBodies.get(id);
   }
 
+  spacecraftPack(id: string): SpacecraftPack | undefined {
+    return this.spacecraft.get(id);
+  }
+
+  /** The file with the whole path of one asteroid, comet, dwarf planet or probe. */
+  private ownPack(id: string): Pack | undefined {
+    return this.smallBodies.get(id) ?? this.spacecraft.get(id);
+  }
+
+  /** The whole path of one asteroid, comet, dwarf planet or probe, once it has arrived. */
+  ownTrack(id: string): ChebyshevTrack | undefined {
+    const pack = this.ownPack(id);
+    return pack && this.loaded.get(pack.file)?.tracks.get(id);
+  }
+
   /** Resolves once planets and the Moon are available at `tdb`. */
   async loadPlanets(tdb: number): Promise<void> {
     const chunk = this.chunkAt(this.clamp(tdb));
     if (chunk) await this.load(chunk);
   }
 
-  async loadSmallBodies(): Promise<void> {
-    await Promise.all(this.manifest.smallBodies.map((pack) => this.load(pack)));
+  /** Resolves once the paths of everything besides the planets are available. */
+  async loadPaths(): Promise<void> {
+    const { smallBodies, spacecraft } = this.manifest;
+    await Promise.all([...smallBodies, ...spacecraft].map((pack) => this.load(pack)));
   }
 
   /** Fire-and-forget: makes sure the chunk at `tdb` is loaded or on its way. */
@@ -73,14 +97,15 @@ export class EphemerisStore {
     if (chunk) this.request(chunk);
   }
 
-  /** Same as `prefetch`, for the asteroids, comets and dwarf planets. */
-  prefetchSmallBodies(): void {
+  /** Same as `prefetch`, for the asteroids, comets, dwarf planets and probes. */
+  prefetchPaths(): void {
     for (const pack of this.manifest.smallBodies) this.request(pack);
+    for (const pack of this.manifest.spacecraft) this.request(pack);
   }
 
-  /** True while the orbit of a small body still has to arrive. */
+  /** True while the path of one of those still has to arrive. */
   isWaitingFor(id: string): boolean {
-    const pack = this.smallBodies.get(id);
+    const pack = this.ownPack(id);
     return pack !== undefined && !this.loaded.has(pack.file);
   }
 
@@ -95,7 +120,7 @@ export class EphemerisStore {
   }
 
   stateAt(track: string, tdb: number, out: StateVector): boolean {
-    const pack = this.smallBodies.get(track) ?? this.chunkAt(tdb);
+    const pack = this.ownPack(track) ?? this.chunkAt(tdb);
     if (!pack) return false;
     return this.loaded.get(pack.file)?.tracks.get(track)?.stateAt(tdb, out) ?? false;
   }

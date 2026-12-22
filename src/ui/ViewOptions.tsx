@@ -5,7 +5,8 @@ const TOGGLES: readonly { id: ToggleId; label: string }[] = [
   { id: 'orbits', label: 'Orbits' },
   { id: 'labels', label: 'Names' },
   { id: 'asteroids', label: 'Asteroids' },
-  { id: 'satellites', label: 'Satellites of Earth' },
+  { id: 'satellites', label: 'Satellites and probes' },
+  { id: 'solarWind', label: 'Solar wind and its edges' },
   { id: 'constellations', label: 'Constellation lines' },
   { id: 'milkyWay', label: 'Milky Way' },
   { id: 'clouds', label: 'Clouds on Earth' },
@@ -72,9 +73,10 @@ export function ViewOptions({ onClose, onCopyFrame, onCopyLink, onHide }: ViewOp
           <Shortcut keys=", ." action="Slower, faster" />
           <Shortcut keys="R" action="Reverse time" />
           <Shortcut keys="N" action="Jump to now" />
-          <Shortcut keys="1 2 3" action="Inner, outer, Earth" />
+          <Shortcut keys="1 2 3 4" action="Inner, outer, Earth, heliosphere" />
           <Shortcut keys="M" action="Motion through space" />
-          <Shortcut keys="O L A S" action="Orbits, names, asteroids, satellites" />
+          <Shortcut keys="O L A S" action="Orbits, names, asteroids, spacecraft" />
+          <Shortcut keys="W" action="Solar wind" />
           <Shortcut keys="+ − arrows" action="Move the camera" />
           <Shortcut keys="H" action="Hide controls" />
         </dl>

@@ -20,7 +20,7 @@ const TOLERANCE_KM: Record<string, number> = {
 let store: EphemerisStore;
 beforeAll(async () => {
   store = await loadStore();
-  await store.loadSmallBodies();
+  await store.loadPaths();
 });
 
 describe('integrated orbits against JPL Horizons', () => {

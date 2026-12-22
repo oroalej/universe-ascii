@@ -1,3 +1,5 @@
+import type { Vec3 } from '@/core/math/vec3.ts';
+
 export type BodyKind =
   'star' | 'planet' | 'dwarf-planet' | 'moon' | 'asteroid' | 'comet' | 'spacecraft';
 
@@ -70,15 +72,26 @@ export interface BodyAppearance {
 }
 
 export type SpacecraftRole =
-  'station' | 'telescope' | 'earth-science' | 'weather' | 'navigation' | 'communications';
+  'station' | 'telescope' | 'probe' | 'earth-science' | 'weather' | 'navigation' | 'communications';
 
-/** Simple shapes, see scene/spacecraftModels.ts. Only the stations and Hubble copy the real layout. */
+/**
+ * Where a spacecraft spends its time, which decides when it comes into view and what path is drawn:
+ * low or high around the Earth, near it in space (`near-earth`, up to a few times the distance of
+ * the Moon), around the Sun, or on the way out of the solar system.
+ */
+export type SpacecraftRealm = 'earth' | 'near-earth' | 'sun' | 'outbound';
+
+/** Simple shapes, see scene/spacecraftModels.ts. The first group copies the real layout. */
 export type SpacecraftModel =
-  'iss' | 'tiangong' | 'hubble' | 'telescope' | 'one-wing' | 'two-wings' | 'drum' | 'sphere';
+  | ('iss' | 'tiangong' | 'hubble' | 'webb' | 'voyager' | 'parker')
+  | ('telescope' | 'dish' | 'one-wing' | 'two-wings' | 'drum' | 'sphere');
 
 /** What is known about a man-made satellite instead of a pole and a gravity. */
 export interface SpacecraftDetails {
   role: SpacecraftRole;
+  realm: SpacecraftRealm;
+  /** The balance point of Sun and Earth that it loops around, if any. */
+  lagrangePoint?: 'L1' | 'L2';
   model: SpacecraftModel;
   /** Date of the launch, or of the first module, UTC. */
   launched: string;
@@ -86,7 +99,7 @@ export interface SpacecraftDetails {
   massKg: number | null;
   /** Largest published dimension in metres, and what it measures. */
   size: readonly [metres: number, of: string] | null;
-  /** What it keeps facing: the ground, its targets in the sky, or the Sun. */
+  /** What it keeps facing: the body it circles, its targets in the sky, or the Sun. */
   points: 'earth' | 'sky' | 'sun';
 }
 
@@ -101,8 +114,11 @@ export interface BodyDefinition {
   parent: string | null;
   /** Gravitational parameter, km^3/s^2. Null when it has not been measured. */
   gm: number | null;
-  /** Radii in km. Polar equals equatorial for bodies treated as spheres. */
-  radius: { equatorial: number; polar: number; mean: number };
+  /**
+   * Radii in km. Polar equals equatorial for bodies treated as spheres. Bodies with a longer and a
+   * shorter equatorial axis list all three in `axes`, the first towards the prime meridian.
+   */
+  radius: { equatorial: number; polar: number; mean: number; axes?: Vec3 };
   /** Null when the spin state is unknown or chaotic (for example Hyperion). */
   rotation: RotationModel | null;
   /** Geometric (visual) albedo, if known. */

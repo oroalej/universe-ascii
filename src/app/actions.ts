@@ -5,10 +5,11 @@ import { describePaths, moonReach, outerMoon } from '@/app/paths.ts';
 import type { SharedView } from '@/app/shareLink.ts';
 import { OVERVIEW, type Simulation } from '@/app/Simulation.ts';
 import { SPEEDS, speedIndex } from '@/app/speeds.ts';
-import { bodyById } from '@/core/bodies/index.ts';
+import { HELIOSPHERE_AXES, solarWindAxes } from '@/app/winds.ts';
+import { bodyById, isSatellite } from '@/core/bodies/index.ts';
 import { AU_KM } from '@/core/constants.ts';
 import { direction, GALACTIC_TO_ICRF, ICRF_TO_ECLIPTIC } from '@/core/math/frames.ts';
-import { apply, identity } from '@/core/math/mat3.ts';
+import { apply, identity, type Mat3 } from '@/core/math/mat3.ts';
 import { add, sub, type Vec3 } from '@/core/math/vec3.ts';
 import { bodyToIcrf } from '@/core/orientation/index.ts';
 import { KPC_KM } from '@/core/physics/galacticOrbit.ts';
@@ -20,6 +21,14 @@ const CLOSE_UP_RATE = 1800;
 /** Slow enough for satellites to glide over the Earth, and for the Earth to pass below one. */
 const EARTH_RATE = 600;
 const SATELLITE_RATE = 60;
+const OVERVIEW_DISTANCE = {
+  inner: OVERVIEW.distance,
+  outer: 88 * AU_KM,
+  heliosphere: 520 * AU_KM,
+};
+const MAGNETOSPHERE_DISTANCE = 700_000;
+/** The solar wind needs a year to get to the edge. */
+const HELIOSPHERE_RATE = 30 * 86_400;
 const PATH_DISTANCE = 11 * AU_KM;
 /** The Sun's loops around the centre of mass are up to three solar radii wide. */
 const WOBBLE_DISTANCE = 7e6;
@@ -42,21 +51,45 @@ export function focusBody(simulation: Simulation, id: string): void {
     if (id === 'sun') return followPaths(simulation, 'wobble');
     if (outerMoon(id)) return followPaths(simulation, { system: id });
   }
-  const satellite = bodyById(id)?.kind === 'spacecraft';
-  const limit = satellite ? SATELLITE_RATE : id === 'earth' ? EARTH_RATE : CLOSE_UP_RATE;
+  const limit = isSatellite(bodyById(id))
+    ? SATELLITE_RATE
+    : id === 'earth'
+      ? EARTH_RATE
+      : CLOSE_UP_RATE;
   if (id !== 'sun' && Math.abs(clock.rate) > limit) clock.setRate(Math.sign(clock.rate) * limit);
   simulation.flyTo(id);
   useSettings.getState().setFocus(id);
   simulation.notify();
 }
 
-export type OverviewId = 'inner' | 'outer';
+export type OverviewId = 'inner' | 'outer' | 'heliosphere' | 'magnetosphere';
 
 export function showOverview(simulation: Simulation, id: OverviewId): void {
-  const distance = id === 'inner' ? OVERVIEW.distance : 88 * AU_KM;
-  simulation.flyTo('sun', { ...OVERVIEW, distance: simulation.fitOverview(distance) });
-  useSettings.getState().setFocus('sun');
+  const settings = useSettings.getState();
+  if (id === 'heliosphere' || id === 'magnetosphere') {
+    settings.setToggle('solarWind', true);
+    if (settings.motion !== null) settings.setMotion(null);
+    simulation.clock.setRate(id === 'heliosphere' ? HELIOSPHERE_RATE : EARTH_RATE);
+  }
+  if (id === 'magnetosphere') {
+    simulation.flyTo('earth', () => ({
+      ...acrossWind(solarWindAxes(simulation)),
+      distance: simulation.fitOverview(MAGNETOSPHERE_DISTANCE),
+    }));
+    settings.setFocus('earth');
+  } else {
+    const pose = id === 'heliosphere' ? acrossWind(HELIOSPHERE_AXES) : OVERVIEW;
+    const distance = simulation.fitOverview(OVERVIEW_DISTANCE[id]);
+    simulation.flyTo('sun', { ...pose, distance });
+    settings.setFocus('sun');
+  }
   simulation.notify();
+}
+
+/** From the side of a wind that then blows from left to right. */
+function acrossWind(axes: Readonly<Mat3> | null): Pick<CameraPose, 'yaw' | 'pitch'> {
+  const [x, y] = axes ? [axes[0], axes[3]] : [1, 0];
+  return { yaw: Math.atan2(y, x) + Math.PI / 2, pitch: 0.24 };
 }
 
 /** Sets the clock at once; the camera follows as soon as positions for the new date are loaded. */

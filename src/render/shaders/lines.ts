@@ -64,3 +64,21 @@ void main() {
   #include <logdepthbuf_fragment>
 }
 `;
+
+/**
+ * Path of a probe, drawn with the trail's vertex shader: where it has been, and dimly where it is
+ * going. Ages ahead of the present are negative.
+ */
+export const pathFragment = /* glsl */ `
+precision highp float;
+#include <common>
+#include <logdepthbuf_pars_fragment>
+uniform vec3 uColor;
+uniform float uStrength;
+varying float vAge;
+void main() {
+  float light = vAge >= 0.0 ? 0.3 + 0.7 * exp(-4.0 * vAge) : 0.22;
+  gl_FragColor = vec4(uColor * uStrength * light, 1.0);
+  #include <logdepthbuf_fragment>
+}
+`;

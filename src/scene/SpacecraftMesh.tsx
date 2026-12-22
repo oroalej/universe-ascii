@@ -2,11 +2,10 @@ import { useFrame } from '@react-three/fiber';
 import { useMemo } from 'react';
 import { Group, Mesh, ShaderMaterial, SphereGeometry, Vector3 } from 'three';
 import type { BodyView } from '@/app/BodyViews.ts';
-import { orbitalAxes } from '@/app/orbits.ts';
-import type { Simulation } from '@/app/Simulation.ts';
+import { attitudeOf } from '@/app/attitude.ts';
 import { useSimulation } from '@/app/SimulationContext.ts';
-import { applyTranspose, type Mat3 } from '@/core/math/mat3.ts';
-import { cross, dot, length, sub, type Vec3 } from '@/core/math/vec3.ts';
+import { applyTranspose } from '@/core/math/mat3.ts';
+import { dot, normalize, sub } from '@/core/math/vec3.ts';
 import { sunlitFraction } from '@/core/physics/sunlight.ts';
 import {
   spacecraftDotFragment,
@@ -31,6 +30,8 @@ function createObjects({ body }: BodyView) {
       uUp: { value: new Vector3() },
       uSunlight: { value: 1 },
       uEarthlight: { value: 1 },
+      // Far from the Earth, only starlight reaches the shaded side, such as the mirror of Webb.
+      uFill: { value: body.spacecraft?.realm === 'earth' ? 0.13 : 0.3 },
       uPresence: { value: 1 },
     },
   });
@@ -54,27 +55,7 @@ function createObjects({ body }: BodyView) {
   return { model, wings, material, marker, dotMaterial };
 }
 
-const unit = (v: Vec3): Vec3 => {
-  const size = length(v) || 1;
-  return [v[0] / size, v[1] / size, v[2] / size];
-};
-
-/**
- * Typical attitude, as the columns of a matrix. Nobody publishes where a telescope points in a
- * form the app could use, so those lie across the direction to the Sun, which they must avoid.
- */
-function attitude(simulation: Simulation, { body }: BodyView, toSun: Vec3): Mat3 | null {
-  const orbital = orbitalAxes(simulation, body);
-  const points = body.spacecraft?.points;
-  if (!orbital || points === 'earth') return orbital;
-  const side = unit(cross([0, 0, 0], toSun, [0.31, 0.12, 0.94]));
-  const third = cross([0, 0, 0], toSun, side);
-  const [x, z] = points === 'sun' ? [toSun, third] : [side, toSun];
-  const y = cross([0, 0, 0], z, x);
-  return [x[0], y[0], z[0], x[1], y[1], z[1], x[2], y[2], z[2]];
-}
-
-/** A man-made satellite: a dot from afar, and a simple model up close. */
+/** A spacecraft: a dot from afar, and a simple model up close. */
 export function SpacecraftMesh({ id }: { id: string }) {
   const simulation = useSimulation();
   const view = simulation.views.get(id);
@@ -107,9 +88,9 @@ export function SpacecraftMesh({ id }: { id: string }) {
       return;
     }
 
-    const toSun = unit(sub([0, 0, 0], sun.position, position));
-    const m = attitude(simulation, view, toSun);
+    const m = attitudeOf(simulation, view.body);
     if (!m) return;
+    const toSun = normalize([0, 0, 0], sub([0, 0, 0], sun.position, position));
     model.visible = true;
     const s = KM_PER_METRE * enlargement;
     const [x, y, z] = local;
@@ -123,12 +104,13 @@ export function SpacecraftMesh({ id }: { id: string }) {
     const sunInside = applyTranspose([0, 0, 0], m, toSun);
     if (wings) wings.rotation.y = Math.atan2(sunInside[0], sunInside[2]);
 
-    const up = unit(sub([0, 0, 0], position, earth.position));
+    const up = normalize([0, 0, 0], sub([0, 0, 0], position, earth.position));
     const { uniforms } = material;
     uniforms.uSun.value.set(...toSun);
     uniforms.uUp.value.set(...up);
     uniforms.uSunlight.value = sunlight;
-    uniforms.uEarthlight.value = Math.max(0, dot(up, toSun));
+    const near = view.body.spacecraft?.realm === 'earth';
+    uniforms.uEarthlight.value = near ? Math.max(0, dot(up, toSun)) : 0;
     uniforms.uPresence.value = strength;
   });
 

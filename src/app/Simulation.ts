@@ -1,15 +1,17 @@
 import { BodyViews } from '@/app/BodyViews.ts';
 import { type CameraPose, CameraRig, MAX_DISTANCE_KM, sunlitYaw } from '@/app/CameraRig.ts';
+import { attitudeOf } from '@/app/attitude.ts';
 import { orbitalAxes } from '@/app/orbits.ts';
 import type { PathView } from '@/app/paths.ts';
 import { SimulationClock } from '@/app/SimulationClock.ts';
-import { bodies, bodyById } from '@/core/bodies/index.ts';
+import { bodies, bodyById, isSatellite } from '@/core/bodies/index.ts';
+import { longestRadius } from '@/core/bodies/shape.ts';
 import type { BodyDefinition } from '@/core/bodies/types.ts';
 import { AU_KM } from '@/core/constants.ts';
 import { EphemerisStore } from '@/core/ephemeris/EphemerisStore.ts';
 import type { EphemerisManifest } from '@/core/ephemeris/manifest.ts';
 import { SolarSystem, SystemSnapshot } from '@/core/ephemeris/SolarSystem.ts';
-import { addScaled, copy, distance, dot, sub, type Vec3 } from '@/core/math/vec3.ts';
+import { addScaled, copy, distance, dot, length, sub, type Vec3 } from '@/core/math/vec3.ts';
 import { KPC_KM, SUN_GALACTIC_RADIUS_KPC } from '@/core/physics/galacticOrbit.ts';
 import { GALACTIC_TO_ICRF, ICRF_TO_ECLIPTIC } from '@/core/math/frames.ts';
 import { apply, applyTranspose, identity } from '@/core/math/mat3.ts';
@@ -28,10 +30,12 @@ export const OVERVIEW = { yaw: -1.9, pitch: 0.62, distance: 6.2 * AU_KM };
 const CLEARANCE = 1.08;
 /** Next to a satellite, which itself flies only a few percent above the ground. */
 const LOW_CLEARANCE = 1.004;
-/** Closest distance to a satellite, and extra room on arrival, km. The smallest is 60 cm wide. */
-const SATELLITE_ZOOM_KM = { min: 0.0025, room: 0.004 };
+/** Closest distance to a spacecraft, and extra room on arrival, km. The smallest is 60 cm wide. */
+const SPACECRAFT_ZOOM_KM = { min: 0.0025, room: 0.004 };
 /** Views of a satellite from behind and from ahead, on either side, off its line of flight. */
 const SATELLITE_YAWS = [Math.PI - 0.7, 0.7 - Math.PI, 0.7, -0.7];
+/** In front of the mirror, a little to the side and behind the sunshield. */
+const WEBB_VIEW: Readonly<Vec3> = [0.72, 0.42, -0.5];
 const MINUTE = 1 / 1440;
 
 /** A place the camera can circle that is not a body. */
@@ -108,7 +112,7 @@ export class Simulation {
     this.store.prefetch(this.clock.tdb);
     // Have the next chunk ready about 20 real seconds before the clock gets there.
     this.store.prefetch(this.clock.tdb + (this.clock.rate * 20) / 86_400);
-    this.store.prefetchSmallBodies();
+    this.store.prefetchPaths();
     this.refresh();
     if (this.waiting && this.knows(this.waiting.id)) {
       const { id, pose, instant } = this.waiting;
@@ -136,23 +140,23 @@ export class Simulation {
   /** Next to a satellite, the camera turns with the orbit, so that the ground stays below. */
   private rideAlong(): void {
     const body = bodyById(this.rig.focusId);
-    if (body?.kind !== 'spacecraft') return;
-    const axes = orbitalAxes(this, body);
+    if (!body?.spacecraft) return;
+    const axes = isSatellite(body) && orbitalAxes(this, body);
     if (axes) this.rig.followAxes(axes);
     // Before the launch, or too far ahead to predict.
-    else this.flyTo(body.id);
+    else if (!this.views.get(body.id)?.available) this.flyTo(body.id);
   }
 
   /** Flights cut straight across, so step around any planet that is in the way. */
   private avoidBodies(): void {
     const { position } = this.rig;
     const focus = bodyById(this.rig.focusId);
-    const below = focus?.kind === 'spacecraft' ? focus.parent : null;
+    const below = focus && isSatellite(focus) ? focus.parent : null;
     for (const { id, radius } of bodies) {
       const view = this.views.get(id);
       if (!view?.available) continue;
       const gap = distance(position, view.position);
-      const closest = radius.equatorial * (id === below ? LOW_CLEARANCE : CLEARANCE);
+      const closest = longestRadius(radius) * (id === below ? LOW_CLEARANCE : CLEARANCE);
       if (gap >= closest || gap === 0) continue;
       addScaled(position, view.position, sub([0, 0, 0], position, view.position), closest / gap);
     }
@@ -160,8 +164,8 @@ export class Simulation {
 
   /**
    * Flies to a body. Anything not given in `pose` gets a sunlit, full-frame default. If the body
-   * has no position yet, the trip starts when it does; a newer trip replaces it. Satellites are
-   * awaited next to their planet. Pass a function when the pose depends on where bodies are at
+   * has no position yet, the trip starts when it does; a newer trip replaces it. Spacecraft are
+   * awaited next to the Earth or the Sun. Pass a function when the pose depends on where bodies are at
    * that moment.
    */
   flyTo(id: string, pose: PoseRequest = {}, instant = prefersReducedMotion()): void {
@@ -169,9 +173,9 @@ export class Simulation {
     this.refresh();
     if (this.knows(id)) return this.startFlight(id, pose, instant);
     const body = bodyById(id);
-    const planet = body?.kind === 'spacecraft' ? body.parent : null;
-    if (planet && this.rig.focusId !== planet && this.knows(planet)) {
-      this.startFlight(planet, {}, instant);
+    const parent = body?.spacecraft && !this.store.isWaitingFor(id) ? body.parent : null;
+    if (parent && this.rig.focusId !== parent && this.knows(parent)) {
+      this.startFlight(parent, parent === 'sun' ? OVERVIEW : {}, instant);
     }
     this.waiting = { id, pose, instant };
   }
@@ -182,17 +186,17 @@ export class Simulation {
     if (!body) return;
     const view = this.views.get(id);
     const sun = this.views.get('sun');
-    const radius = body.radius.equatorial;
+    const radius = longestRadius(body.radius);
     const { rings } = body.appearance;
     const extent = Math.max(radius, rings?.texture ? rings.outerRadius * 0.75 : 0);
     const sunlit = view && sun && id !== 'sun' ? sunlitYaw(view.position, sun.position) : undefined;
     this.rig.maxDistance = MAX_DISTANCE_KM;
-    const satellite = body.kind === 'spacecraft';
+    const satellite = isSatellite(body);
     this.rig.setAxes((satellite && orbitalAxes(this, body)) || identity());
-    if (satellite) {
-      this.rig.flyTo(id, Math.max(radius * 1.15, SATELLITE_ZOOM_KM.min), {
-        distance: this.fitDistance(radius * 3.4 + SATELLITE_ZOOM_KM.room),
-        ...this.satellitePose(body),
+    if (body.spacecraft) {
+      this.rig.flyTo(id, Math.max(radius * 1.15, SPACECRAFT_ZOOM_KM.min), {
+        distance: this.fitDistance(radius * 3.4 + SPACECRAFT_ZOOM_KM.room),
+        ...(satellite ? this.satellitePose(body) : this.probePose(body, sunlit)),
         ...(typeof pose === 'function' ? pose() : pose),
       });
       if (instant) this.rig.settle();
@@ -221,6 +225,17 @@ export class Simulation {
     const distanceToCenter = distance(own.position, planet.position);
     const reach = Math.asin(Math.min(1, planet.body.radius.mean / distanceToCenter));
     return { yaw, pitch: Math.PI / 2 - reach - 0.14 * Math.cos(reach) };
+  }
+
+  /** From the sunlit side, except for Webb: its mirror is on the other side of the sunshield. */
+  private probePose(
+    body: BodyDefinition,
+    sunlit: number | undefined,
+  ): Partial<Pick<CameraPose, 'yaw' | 'pitch'>> {
+    const axes = body.spacecraft?.model === 'webb' && attitudeOf(this, body);
+    if (!axes) return { yaw: sunlit, pitch: DEFAULT_PITCH };
+    const [x, y, z] = apply([0, 0, 0], axes, WEBB_VIEW);
+    return { yaw: Math.atan2(y, x), pitch: Math.asin(z / length(WEBB_VIEW)) };
   }
 
   /** Backs out of the solar system to see the whole Milky Way. */

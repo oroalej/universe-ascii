@@ -23,8 +23,14 @@ export interface SmallBodyPack extends Pack {
   toYear: number;
 }
 
+/** The path of a telescope or probe. It starts soon after the launch. */
+export interface SpacecraftPack extends Pack {
+  source: string;
+}
+
 export interface EphemerisManifest {
   version: number;
   planets: { source: string; maxErrorKm: number; chunks: Pack[] };
   smallBodies: SmallBodyPack[];
+  spacecraft: SpacecraftPack[];
 }

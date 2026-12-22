@@ -20,6 +20,28 @@ const SMALL_BODY_ERROR_KM: Readonly<Record<string, number>> = {
   'churyumov-gerasimenko': 280_000,
 };
 
+/**
+ * Largest difference from positions in JPL Horizons that were kept out of the paths, km, rounded
+ * up; see tests/probes.test.ts.
+ */
+export const PROBE_ERROR_KM: Readonly<Record<string, number>> = {
+  jwst: 160,
+  roman: 20,
+  euclid: 50,
+  tess: 20,
+  soho: 10,
+  gaia: 330,
+  kepler: 3_500,
+  spitzer: 26_000,
+  herschel: 900,
+  planck: 200,
+  'solar-orbiter': 400,
+  parker: 200,
+  'voyager-1': 23_000,
+  'voyager-2': 2_500,
+  'new-horizons': 800,
+};
+
 /** Where a body's position comes from and how far to trust it. */
 export function provenanceOf(body: BodyDefinition, store: EphemerisStore): Provenance {
   const moon = satelliteModels[body.id];

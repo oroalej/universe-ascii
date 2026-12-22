@@ -69,6 +69,16 @@
     "meanAnomaly": 171.0162276,
     "bstar": 0
   },
+  "integral": {
+    "epoch": "2026-12-20T23:58:50.816Z",
+    "meanMotion": 0.375793468,
+    "eccentricity": 0.879062399,
+    "inclination": 87.9250571,
+    "ascendingNode": 338.1500437,
+    "argumentOfPerigee": 254.84283,
+    "meanAnomaly": 263.7766406,
+    "bstar": 0
+  },
   "terra": {
     "epoch": "2026-12-20T23:58:50.816Z",
     "meanMotion": 14.627346157,

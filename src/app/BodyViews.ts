@@ -2,7 +2,8 @@ import { ICRF_TO_ECLIPTIC } from '@/core/math/frames.ts';
 import { apply } from '@/core/math/mat3.ts';
 import { distance, sub, type Vec3 } from '@/core/math/vec3.ts';
 import { bodies } from '@/core/bodies/index.ts';
-import type { BodyDefinition } from '@/core/bodies/types.ts';
+import type { BodyDefinition, SpacecraftRealm } from '@/core/bodies/types.ts';
+import { AU_KM } from '@/core/constants.ts';
 import type { SystemSnapshot } from '@/core/ephemeris/SolarSystem.ts';
 import { revolutionsPerDay } from '@/core/ephemeris/spacecraft/index.ts';
 
@@ -47,7 +48,8 @@ function minimumPixels(body: BodyDefinition): number {
     case 'dwarf-planet':
       return 1.1;
     case 'spacecraft':
-      return body.spacecraft?.role === 'station' ? 1.4 : 0.8;
+      if (body.spacecraft?.role === 'station') return 1.4;
+      return body.spacecraft?.realm === 'earth' ? 0.8 : 1.1;
     default:
       return 0.75;
   }
@@ -56,15 +58,20 @@ function minimumPixels(body: BodyDefinition): number {
 /** Moons fade in once they are this many marks away from their planet. */
 const MOON_FADE_START = 5;
 const MOON_FADE_END = 12;
-/** Satellites come into view on the way to Earth, over this range of distances in km. */
-const SATELLITE_FADE = { start: 400_000, end: 200_000 };
+/** Spacecraft come into view on the way to their planet or to the Sun, over these distances in km. */
+const SPACECRAFT_FADE: Readonly<Record<SpacecraftRealm, { start: number; end: number }>> = {
+  earth: { start: 400_000, end: 200_000 },
+  'near-earth': { start: 25e6, end: 12e6 },
+  sun: { start: 12 * AU_KM, end: 7 * AU_KM },
+  outbound: { start: Infinity, end: Infinity },
+};
 /** Turns around the Earth per second of real time. */
 const FOLLOWED = { easily: 0.5, never: 1.5 };
 
 export interface ViewSettings {
   /** Extra factor on the minimum drawn size. */
   sizeBoost: number;
-  /** Whether to show satellites other than the one in focus. */
+  /** Whether to show satellites and probes other than the one in focus. */
   satellites: boolean;
   focusId: string;
   /** Simulated seconds per second; 0 while paused. */
@@ -123,11 +130,14 @@ export class BodyViews {
 
       // Parents come first in the catalogue, so the parent's values are already current.
       const parent = body.parent ? this.byId.get(body.parent) : undefined;
-      if (body.kind === 'spacecraft' && parent) {
+      if (body.spacecraft && parent) {
         const turns = (Math.abs(settings.clockRate) / 86_400) * revolutionsPerDay(body.id);
         view.steady = between(turns, FOLLOWED.never, FOLLOWED.easily);
-        const { start, end } = SATELLITE_FADE;
-        const fade = between(Math.log(parent.cameraDistance), Math.log(start), Math.log(end));
+        const { start, end } = SPACECRAFT_FADE[body.spacecraft.realm];
+        const fade =
+          start === Infinity
+            ? 1
+            : between(Math.log(parent.cameraDistance), Math.log(start), Math.log(end));
         if (body.id !== settings.focusId) view.presence *= settings.satellites ? fade : 0;
       } else if (body.kind === 'moon' && parent && view.available) {
         const separation = distance(view.position, parent.position);
