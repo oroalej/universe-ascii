@@ -28,6 +28,12 @@ export const DRIFT_SPEEDS: readonly Speed[] = [100, 200, 500, 1000, 2000, 5000, 
   (rate) => ({ rate, label: `${rate.toLocaleString('en-US')} years / s` }),
 );
 
+/** Speeds in the view of the whole Milky Way, in years per second. */
+export const GALAXY_SPEEDS: readonly Speed[] = [1, 2, 5, 10, 20].map((millions) => ({
+  rate: millions * 1e6,
+  label: `${millions} million years / s`,
+}));
+
 /** Index of the offered speed closest to `rate`, ignoring direction. */
 export function speedIndex(rate: number, speeds: readonly Speed[] = SPEEDS): number {
   const target = Math.log(Math.abs(rate) || 1);

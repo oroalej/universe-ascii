@@ -1,5 +1,5 @@
 import { galaxyParts } from '@/app/galaxy.ts';
-import { AU_KM } from '@/core/constants.ts';
+import { AU_KM, TAU } from '@/core/constants.ts';
 import {
   BLACK_HOLE,
   closestDistance,
@@ -11,7 +11,9 @@ import {
   SHADOW,
   sStars,
 } from '@/core/galaxy/sagittariusA.ts';
-import { globularClusters, starFormingRegions } from '@/core/galaxy/structure.ts';
+import { globularClusters } from '@/core/galaxy/globularClusters.ts';
+import { LIFETIMES, orbitRate, TURNING } from '@/core/galaxy/rotation.ts';
+import { starFormingRegions } from '@/core/galaxy/structure.ts';
 import { lapsOf, SUN_GALACTIC_RADIUS_KPC, turningPoints } from '@/core/physics/galacticOrbit.ts';
 import { lightYears, sunPath } from '@/scene/galaxyMarks.ts';
 import { type Fact, Facts } from '@/ui/Facts.tsx';
@@ -22,7 +24,10 @@ import { useLive } from '@/ui/useLive.ts';
 
 const GALAXY_SOURCES = [
   'Arms and star-forming regions: Reid et al. 2019, ApJ 885, 131; Sanna et al. 2017, Science 358, 227 for the far side',
-  'Star clusters: Harris 1996, AJ 112, 1487, 2010 edition, as listed by SEDS',
+  'Star clusters and their speeds: H. Baumgardt’s database, after Vasiliev & Baumgardt 2021, MNRAS 505, 5978; orbits in the gravity of Irrgang et al. 2013, A&A 549, A137',
+  'Turning of the arms: Dias et al. 2019, MNRAS 486, 5726; doubts: Castro-Ginard et al. 2021, A&A 652, A162',
+  'Turning of the bar and speeds of the stars: Khalil et al. 2025, arXiv 2411.12800; their swings: Robin et al. 2022, A&A 667, A98',
+  'Lives of massive stars: Crowther 2013, MNRAS 428, 1927',
   'Bar and bulge: Sormani et al. 2022, MNRAS 514, L1',
   'Warp of the disc: 2,815 Cepheids, arXiv 2507.06494',
   'Discs of stars: Bland-Hawthorn & Gerhard 2016, ARA&A 54, 529. Dust: Li et al. 2018, ApJ 858, 75',
@@ -71,6 +76,8 @@ const { near, far } = turningPoints(sunPath);
 const nearest = near.reduce((a, b) => (b.radius < a.radius ? b : a));
 const furthest = far.reduce((a, b) => (b.radius > a.radius ? b : a));
 const lap = sunPath.at(-1)!.myr / lapsOf(sunPath).at(-1)!;
+/** One turn at a rate in radians per million years. */
+const turn = (rate: number): string => `${Math.round(TAU / rate)} million years`;
 const highest = Math.max(...sunPath.map(({ position }) => Math.abs(position[2])));
 
 function MilkyWay() {
@@ -92,6 +99,20 @@ function MilkyWay() {
         ]}
       />
       <GalacticPathNote />
+      <Facts
+        title="One turn"
+        facts={[
+          ['Stars 6,500 light-years out', turn(orbitRate(2))],
+          ['Bar', turn(TURNING.bar)],
+          ['Arms', turn(TURNING.arms)],
+          ['Stars 49,000 light-years out', turn(orbitRate(15))],
+        ]}
+      />
+      <p>
+        The bar and the arms turn as a whole, and the stars pass through them. A blue star shines
+        for about {LIFETIMES.young} million years, so it never gets far from the arm it was born in.
+        Pause and speed are in the time bar. The camera circles slowly too, until you pause.
+      </p>
       <p>
         Distances are from the centre. The path is worked out from the Sun’s measured speed and the
         Galaxy’s gravity, with its bar and arms. The further back, the less certain it is. Published
@@ -102,14 +123,20 @@ function MilkyWay() {
         <p>
           Measured: {starFormingRegions.length} regions where stars form (pink dots) and{' '}
           {globularClusters.length} old star clusters (yellow dots around the disc), each at its own
-          place. The arms follow those regions. The shape of the bar and the bulge, the thickness of
-          the disc, the dust and the bend at its edge are fits to star counts.
+          place today, and the speed of every cluster. The arms follow those regions. The shape of
+          the bar and the bulge, the thickness of the disc, the dust and the bend at its edge are
+          fits to star counts.
         </p>
         <p>
           Not known: most of the far side is hidden by dust. The arms are continued there by their
           shape, through the one region that was measured. All other single stars and small clouds
           are examples, and the colours are stretched to show faint arms and the bright middle
           together.
+        </p>
+        <p>
+          The further from today, the more it is an example. New regions take the place of the
+          measured ones after some {LIFETIMES.nebula} million years. How fast the arms turn is
+          disputed: they may wind up and be replaced within one lap. Here they keep their shape.
         </p>
         <Sources sources={GALAXY_SOURCES} />
       </section>

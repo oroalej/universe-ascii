@@ -137,9 +137,15 @@ those with planets. A click flies there.
 "Milky Way" in the Go to panel shows the Galaxy from above and from the side, the stars around its black hole, and the
 black hole itself. You can also zoom all the way in from one to the other.
 
-- **Measured, each at its own place:** 198 regions where stars form (Reid et al. 2019), 157 globular star clusters
-  (Harris 2010), and 39 stars that orbit Sagittarius A\* (GRAVITY 2022, Gillessen et al. 2017). Those move with the
-  clock.
+- **Measured, each at its own place:** 198 regions where stars form (Reid et al. 2019), 166 globular star clusters with
+  their speeds (Vasiliev & Baumgardt 2021), and 39 stars that orbit Sagittarius A\* (GRAVITY 2022, Gillessen et al.
+  2017). The last ones move with the clock.
+- **It turns,** 5 million years per second and up to 450 million years each way. The time bar controls it while the whole
+  Galaxy is in view (`src/core/galaxy/rotation.ts`). The bar takes 166 million years for one turn, the arms 218. The stars
+  go at their own speeds, swing in and out, and pass through both. Young stars light up in an arm and fade before they
+  get far from it. The star clusters fly along orbits from their measured speeds; the furthest points agree with the
+  published ones within 3% for half of them (`src/core/galaxy/globularClusters.ts`).
+- **Disputed:** how fast the arms turn. They keep their shape here, but may really wind up and be replaced within a lap.
 - **Fitted to measurements:** the spiral arms, the bar and its peanut-shaped bulge, the thickness of the disc, the dust,
   and the bend at the edge of the disc (`src/core/galaxy/structure.ts`). The shader adds up starlight and dust along
   every line of sight, so the view from the side has real depth (`src/render/shaders/galaxy.ts`).

@@ -1,11 +1,14 @@
 import { readFile } from 'node:fs/promises';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { applyView, focusBody, visitGalaxy } from '@/app/actions.ts';
+import { FarTime } from '@/app/FarTime.ts';
 import { galaxyParts, GALAXY_POSITION, locateInGalaxy } from '@/app/galaxy.ts';
 import { formatView, parseView } from '@/app/shareLink.ts';
 import { Simulation } from '@/app/Simulation.ts';
 import { AU_KM, DAYS_PER_JULIAN_YEAR, DEG } from '@/core/constants.ts';
+import { ClusterOrbits, globularClusters } from '@/core/galaxy/globularClusters.ts';
 import { createCrowd, createMilkyWay } from '@/core/galaxy/milkyWay.ts';
+import { orbitRate, swingRate, TURNING, turned } from '@/core/galaxy/rotation.ts';
 import {
   BLACK_HOLE,
   closestDistance,
@@ -28,7 +31,7 @@ import {
   drawBarMap,
   drawGalaxyMap,
   finish,
-  globularClusters,
+  fromBar,
   placeAt,
   starFormingRegions,
   toBar,
@@ -39,6 +42,7 @@ import { apply, applyTranspose } from '@/core/math/mat3.ts';
 import { distance, dot, length, normalize, type Vec3 } from '@/core/math/vec3.ts';
 import {
   type GalacticPoint,
+  KMS,
   KPC_KM,
   lapsOf,
   SUN_GALACTIC_RADIUS_KPC,
@@ -46,8 +50,9 @@ import {
   turningPoints,
 } from '@/core/physics/galacticOrbit.ts';
 import { calendarToTdb } from '@/core/time/index.ts';
-import { galaxyMarks } from '@/scene/galaxyMarks.ts';
+import { galaxyMarks, sunPath, sunPlaceAt } from '@/scene/galaxyMarks.ts';
 import { useSettings } from '@/state/settings.ts';
+import published from './fixtures/globular-orbits.json' with { type: 'json' };
 
 const NOW = calendarToTdb(2026, 12, 22);
 const radiusOf = ([x, y]: Readonly<Vec3>): number => Math.hypot(x, y);
@@ -163,9 +168,9 @@ describe('the structure of the Milky Way', () => {
   it('puts star clusters where they are in the sky', () => {
     const find = (name: string) => globularClusters.find((g) => g.name === name)!.position;
     const fromSun = ([x, y, z]: Vec3): Vec3 => [x + SUN_GALACTIC_RADIUS_KPC, y, z];
-    // M 13: 7.1 kpc away at longitude 59.0 and latitude 40.9 degrees.
+    // M 13: 7.42 kpc away at longitude 59.0 and latitude 40.9 degrees.
     const m13 = fromSun(find('M 13'));
-    expect(length(m13)).toBeCloseTo(7.1, 0);
+    expect(length(m13)).toBeCloseTo(7.42, 6);
     expect(Math.atan2(m13[1], m13[0]) / DEG).toBeCloseTo(59, 0);
     expect(Math.asin(m13[2] / length(m13)) / DEG).toBeCloseTo(40.9, 0);
   });
@@ -180,6 +185,118 @@ describe('the structure of the Milky Way', () => {
     expect(positions.every(Number.isFinite)).toBe(true);
     expect(createMilkyWay(map, bar).positions).toEqual(positions);
     expect(createCrowd().positions.every(Number.isFinite)).toBe(true);
+  });
+});
+
+describe('the turning Milky Way', () => {
+  const azimuthOf = ([x, y]: Float32Array): number => Math.atan2(y, -x);
+  const angleBetween = (a: number, b: number) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
+
+  it('turns its stars as fast as Gaia measured, and faster near the centre', () => {
+    // Speeds of circular orbits near the Sun: Khalil et al. 2025. Swings: Binney & Tremaine 2008
+    // give 37 ± 3 km/s per kpc, for a Sun that is a little closer to the centre.
+    expect((orbitRate(8.275) / KMS) * 8.275).toBeCloseTo(240.9, 0);
+    expect(swingRate(8.275) / KMS).toBeGreaterThan(34);
+    expect(swingRate(8.275) / KMS).toBeLessThan(42);
+    expect(orbitRate(3)).toBeGreaterThan(TURNING.bar);
+    expect(orbitRate(5)).toBeGreaterThan(TURNING.arms);
+    expect(orbitRate(12)).toBeLessThan(TURNING.arms);
+  });
+
+  it('turns the way the Sun goes', () => {
+    const [x, y] = turned(-SUN_GALACTIC_RADIUS_KPC, 0, 0.1);
+    expect(y).toBeGreaterThan(0);
+    expect(Math.hypot(x, y)).toBeCloseTo(SUN_GALACTIC_RADIUS_KPC, 9);
+    expect(sunPlaceAt(4)[1]).toBeGreaterThan(0.5);
+    expect(toBar(...fromBar(2, 0.7))).toEqual([expect.closeTo(2, 9), expect.closeTo(0.7, 9)]);
+  });
+
+  it('has everything measured at its own place today, and brings it back there', () => {
+    const milkyWay = createMilkyWay(finish(drawGalaxyMap(96)), finish(drawBarMap()));
+    const today = milkyWay.positions.slice();
+    const find = (place: Readonly<Vec3>) => {
+      for (let i = 0; i < today.length; i += 3) {
+        if (distance([today[i], today[i + 1], today[i + 2]], place) < 1e-5) return i / 3;
+      }
+      return -1;
+    };
+    for (const place of [...starFormingRegions, ...globularClusters.map((g) => g.position)]) {
+      const at = find(place);
+      expect(at).toBeGreaterThanOrEqual(0);
+      expect(milkyWay.light[at]).toBe(1);
+    }
+    milkyWay.moveTo(130);
+    expect(milkyWay.positions.every(Number.isFinite)).toBe(true);
+    expect(milkyWay.light.every((light) => light >= 0 && light <= 1)).toBe(true);
+    const moved = today.filter((value, i) => Math.abs(value - milkyWay.positions[i]) > 0.1);
+    expect(moved.length).toBeGreaterThan(0.6 * today.length);
+    milkyWay.moveTo(0);
+    expect(milkyWay.positions).toEqual(today);
+  });
+
+  it('keeps young stars near their arms while the old ones move on', () => {
+    // The brightest young stars, seen from the arms, after most of a lap.
+    const milkyWay = createMilkyWay(finish(drawGalaxyMap(96)), finish(drawBarMap()));
+    const today = milkyWay.positions.slice();
+    milkyWay.moveTo(200);
+    const drifts = (first: number, last: number) => {
+      const angles: number[] = [];
+      for (let i = first; i < last; i++) {
+        const [a, b] = [today, milkyWay.positions].map((all) => all.subarray(i * 3, i * 3 + 2));
+        if (Math.hypot(...a) < 4.5) continue;
+        angles.push(Math.abs(angleBetween(azimuthOf(a) + TURNING.arms * 200, azimuthOf(b))));
+      }
+      return angles.sort((a, b) => a - b)[Math.floor(angles.length / 2)];
+    };
+    expect(drifts(0, 2600)).toBeLessThan(0.15);
+    expect(drifts(3200, 4500)).toBeGreaterThan(0.6);
+  });
+
+  it('sends the star clusters along their published orbits', () => {
+    const orbits = new ClusterOrbits();
+    const places = new Float32Array(globularClusters.length * 3);
+    const reach = globularClusters.map(() => [Infinity, 0]);
+    for (let myr = 0; myr >= -2000; myr -= 1) {
+      orbits.moveTo(myr, places);
+      reach.forEach((ends, i) => {
+        const far = Math.hypot(places[i * 3], places[i * 3 + 1], places[i * 3 + 2]);
+        ends[0] = Math.min(ends[0], far);
+        ends[1] = Math.max(ends[1], far);
+      });
+    }
+    const errors = globularClusters.flatMap(({ name }, i) => {
+      const [, far] = (published.orbits as Record<string, number[]>)[name] ?? [];
+      // Those that go further out need longer than this for one lap.
+      return far && far < 40 ? [Math.abs(reach[i][1] / far - 1)] : [];
+    });
+    errors.sort((a, b) => a - b);
+    expect(errors.length).toBeGreaterThan(130);
+    expect(errors[Math.floor(errors.length / 2)]).toBeLessThan(0.04);
+    expect(errors[Math.floor(errors.length * 0.9)]).toBeLessThan(0.17);
+    // Omega Centauri never leaves the inner Galaxy.
+    const omega = globularClusters.findIndex(({ name }) => name === 'Omega Cen');
+    expect(reach[omega][1]).toBeGreaterThan(6.4);
+    expect(reach[omega][1]).toBeLessThan(7.5);
+  });
+
+  it('carries the Sun along its path', () => {
+    expect(distance(sunPlaceAt(0), sunPath[0].position)).toBeLessThan(1e-9);
+    expect(distance(sunPlaceAt(-100), sunPath[400].position)).toBeLessThan(1e-9);
+    const step = distance(sunPlaceAt(0.01), sunPlaceAt(-0.01));
+    expect(step / 0.02 / KMS).toBeCloseTo(251.8, 0);
+    for (const myr of [-450, 450]) expect(length(sunPlaceAt(myr))).toBeGreaterThan(7.5);
+  });
+
+  it('counts the time in millions of years, and returns to today afterwards', () => {
+    const time = FarTime.galaxy(true);
+    time.active = true;
+    for (let i = 0; i < 100; i++) time.advance(0.1);
+    expect(time.years / 1e6).toBeCloseTo(50, 0);
+    time.set(1e12);
+    expect(time.years).toBe(450e6);
+    time.active = false;
+    for (let t = 0; t < 2; t += 0.1) time.advance(0.1);
+    expect(time.years).toBe(0);
   });
 });
 
@@ -296,11 +413,17 @@ describe('visiting the Galaxy', () => {
   it('puts every name where its thing is', () => {
     const toGalactic = (place: Vec3) =>
       applyTranspose([0, 0, 0], GALACTIC_TO_ICRF, apply([0, 0, 0], ECLIPTIC_TO_ICRF, place));
+    const moments = [-400, -300, -200, -100, 0, 100, 200, 300, 400].map((myr) => ({
+      tdb: NOW,
+      myr,
+      height: 1,
+    }));
     for (const { id, position } of galaxyMarks) {
-      const place = position(NOW, 1);
+      const places = moments.map((moment) => position(moment)).filter((place) => place !== null);
+      const place = places[0];
       expect(place.every(Number.isFinite), id).toBe(true);
       const [x, y, z] = toGalactic(place).map((km) => km / KPC_KM);
-      expect(Math.hypot(x - SUN_GALACTIC_RADIUS_KPC, y, z), id).toBeLessThan(17);
+      expect(Math.hypot(x - SUN_GALACTIC_RADIUS_KPC, y, z), id).toBeLessThan(26);
     }
     expect(length(locateInGalaxy([-SUN_GALACTIC_RADIUS_KPC, 0, 0]))).toBe(0);
     expect(new Set(galaxyMarks.map(({ id }) => id)).size).toBe(galaxyMarks.length);

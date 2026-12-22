@@ -448,6 +448,7 @@ export function applyView(simulation: Simulation, view: SharedView): void {
       },
       true,
     );
+    simulation.galaxyTime.set(view.years ?? 0);
   } else if (view.focus) {
     const pose: Partial<CameraPose> = {};
     if (view.distance !== null) pose.distance = view.distance;

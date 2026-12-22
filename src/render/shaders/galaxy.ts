@@ -12,17 +12,26 @@ uniform sampler2D uMap;
 uniform float uMapReach;
 uniform sampler3D uBar;
 uniform vec3 uBarReach;
+// How far the arms, the bar and the bend of the disc have turned since today: the first two as cosine
+// and sine, to undo the turn before looking up the maps.
+uniform vec2 uArmsTurned;
+uniform vec2 uBarTurned;
+uniform float uWarpTurned;
 const float EDGE = ${f(DISC.edge + 0.6)};
 const float HALF_HEIGHT = 3.2;
 
 // The same as warpAt in structure.ts.
 float warp(vec2 p) {
   float r = length(p);
-  float node = radians(3.87 * r - 41.79);
+  float node = radians(3.87 * r - 41.79) + uWarpTurned;
   return 0.00019 * pow(min(r, 18.5), 3.08) * sin(atan(p.y, -p.x) - node);
 }
+// The opposite of turned() in rotation.ts.
+vec2 turnBack(vec2 p, vec2 turn) {
+  return vec2(p.x * turn.x - p.y * turn.y, p.y * turn.x + p.x * turn.y);
+}
 vec4 mapAt(vec2 p) {
-  return texture(uMap, p / (2.0 * uMapReach) + 0.5);
+  return texture(uMap, turnBack(p, uArmsTurned) / (2.0 * uMapReach) + 0.5);
 }
 // Optical depth per kpc in green light. It averages one magnitude per kpc at the Sun's distance.
 float dustAt(float surface, float height) {
@@ -63,6 +72,7 @@ const int STEPS = 44;
 
 float barAt(vec3 p) {
   vec2 c = vec2(${f(Math.cos(BAR_ANGLE))}, ${f(Math.sin(BAR_ANGLE))});
+  p.xy = turnBack(p.xy, uBarTurned);
   vec3 q = abs(vec3(-p.x * c.x + p.y * c.y, p.x * c.y + p.y * c.x, p.z)) / uBarReach;
   if (max(q.x, max(q.y, q.z)) >= 1.0) return 0.0;
   float root = texture(uBar, q).r;
@@ -117,6 +127,7 @@ export const galaxyVertex = /* glsl */ `
 ${galaxyGlsl}
 attribute vec3 aColor;
 attribute float aSize;
+attribute float aLight;
 uniform float uLarger;
 uniform vec3 uEye;
 varying vec3 vColor;
@@ -139,7 +150,7 @@ void main() {
       depth += dustAt(mapAt(p.xy).a, abs(p.z - warp(p.xy))) * scale * cosh(v) * stepSize;
     }
   }
-  vColor = aColor * exp(-depth * vec3(0.75, 1.0, 1.35));
+  vColor = aColor * aLight * exp(-depth * vec3(0.75, 1.0, 1.35));
   // Example stars stay as fine as the picture allows; measured things have to stand out.
   gl_PointSize = aSize > 1.5 ? aSize * uLarger : aSize;
   gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(position, 1.0);
@@ -179,9 +190,10 @@ void main() {
 export const sunPathVertex = /* glsl */ `
 attribute float aAge;
 uniform float uHeight;
+uniform float uNow;
 varying float vAge;
 void main() {
-  vAge = aAge;
+  vAge = aAge + uNow;
   vec4 place = vec4(position.xy, position.z * uHeight, 1.0);
   gl_Position = projectionMatrix * viewMatrix * modelMatrix * place;
 }
@@ -190,15 +202,13 @@ void main() {
 export const sunPathFragment = /* glsl */ `
 precision highp float;
 uniform float uSpan;
-uniform float uPhase;
 uniform float uStrength;
 varying float vAge;
 void main() {
-  // Brighter dashes run along the path towards the Sun, to show which way it goes.
-  float wave = fract((vAge + uPhase) / 40.0);
-  float dash = smoothstep(0.75, 1.0, wave);
+  // Only the way the Sun has come. It fades with time.
+  if (vAge < 0.0 || vAge > uSpan) discard;
   float fade = 0.22 + 0.78 * pow(1.0 - vAge / uSpan, 1.4);
-  gl_FragColor = vec4(vec3(1.0, 0.78, 0.25) * uStrength * fade * (0.75 + 1.1 * dash), 1.0);
+  gl_FragColor = vec4(vec3(1.0, 0.78, 0.25) * uStrength * fade, 1.0);
 }
 `;
 
