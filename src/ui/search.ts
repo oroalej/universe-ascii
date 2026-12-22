@@ -21,6 +21,7 @@ import type { Simulation } from '@/app/Simulation.ts';
 import { weatherViews } from '@/app/weather.ts';
 import { CLOSE_UP } from '@/app/whereabouts.ts';
 import { bodies, bodyById } from '@/core/bodies/index.ts';
+import { bodyNotes } from '@/core/bodies/stories/index.ts';
 import type { CosmicPlace } from '@/core/cosmos/places.ts';
 import { landingSites } from '@/core/landings/index.ts';
 import { plumes } from '@/core/plumes/io.ts';
@@ -60,6 +61,10 @@ const PLUME_WORDS: Record<ActiveMoon, readonly string[]> = {
   triton: ['geysers', 'plumes', ...darkPlumes.map(({ id }) => id)],
 };
 
+/** "Golden record" finds Voyager 1. */
+const storyWords = (id: string): string =>
+  bodyNotes[id]?.stories.map(([title]) => title).join(' ') ?? '';
+
 const viewEntries = (what: string, views: readonly PlaceView[]): Entry[] =>
   views.map(({ id, label, go }) => entry(`${what} ${id}`, { title: label, what, go }));
 
@@ -80,7 +85,7 @@ const FIXED: readonly Entry[] = [
         what: kindText(body),
         go: (simulation) => focusBody(simulation, body.id),
       },
-      `${body.id} ${PLUME_WORDS[body.id as ActiveMoon]?.join(' ') ?? ''}`,
+      `${body.id} ${PLUME_WORDS[body.id as ActiveMoon]?.join(' ') ?? ''} ${storyWords(body.id)}`,
     ),
   ),
   ...STEPS.map(({ id, label, go }) => entry(id, { title: label, what: 'All of it', go })),

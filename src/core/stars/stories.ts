@@ -1,4 +1,4 @@
-/** What a star or planet is known for. */
+/** What a star or a planet of another star is known for. For the solar system see `core/bodies/stories`. */
 export interface Story {
   text: string;
   /** The article in the English Wikipedia that it comes from. */

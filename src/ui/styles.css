@@ -578,6 +578,23 @@ input::placeholder {
   font-variant-numeric: tabular-nums;
 }
 
+/* Values that are sentences stand below their label. */
+.text-facts .facts > div {
+  display: block;
+}
+
+.text-facts .facts dd {
+  text-align: left;
+}
+
+.text-facts .facts > div + div {
+  margin-top: 6px;
+}
+
+.text-facts:empty {
+  display: none;
+}
+
 .note a {
   color: inherit;
 }

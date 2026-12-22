@@ -6,7 +6,7 @@ import type { Moment } from '@/app/moments.ts';
 import { headingOf, nextCloud } from '@/app/eruptions.ts';
 import { cosmosParts } from '@/app/cosmosParts.ts';
 import { CLOSE, FARTHEST, LIFE_POSES, shotDistance } from '@/app/life.ts';
-import { currentOrbit } from '@/app/orbits.ts';
+import { currentOrbit, passingAxes } from '@/app/orbits.ts';
 import { MERGER_VIEWS, type MergerViewId } from '@/app/merger.ts';
 import { type ActiveMoon, enceladusPose, ioPose, tritonPose } from '@/app/plumes.ts';
 import { describePaths, moonReach, outerMoon } from '@/app/paths.ts';
@@ -23,6 +23,7 @@ import { LINE_SUN, neighbour } from '@/app/sizes.ts';
 import { shieldScale, solarWindAxes } from '@/app/winds.ts';
 import { weatherById, type WeatherView } from '@/app/weather.ts';
 import { bodyById, isSatellite } from '@/core/bodies/index.ts';
+import type { Flyby } from '@/core/bodies/stories/flybys.ts';
 import { AU_KM, DAYS_PER_JULIAN_YEAR, SECONDS_PER_DAY } from '@/core/constants.ts';
 import { MPC_KM } from '@/core/cosmos/cosmology.ts';
 import type { CosmicPlace } from '@/core/cosmos/places.ts';
@@ -644,6 +645,40 @@ export function visitMoment(simulation: Simulation, moment: Moment): void {
   });
   useSettings.getState().setFocus(moment.focus);
   useSettings.getState().setMotion(moment.motion ?? null);
+  simulation.notify();
+}
+
+const FLYBY = {
+  /** How far away the probe still is at the start, in closest distances. */
+  start: 5,
+  /** Roughly how fast the probes went by, km/s: from 14 at Pluto to 37 at Jupiter. */
+  speed: 20,
+  /** Seconds from there to the closest moment, or a little more at one of the offered speeds. */
+  seconds: 14,
+  /** The camera looks past the probe, so that the planet shows above it. */
+  pose: { yaw: 0.1, pitch: 0.2 },
+  /** From the probe, in its radii: far enough to leave room for the planet. */
+  distance: 11,
+};
+
+/** Rides along with a probe that passes a planet or moon, and keeps that in the background. */
+export function visitFlyby(simulation: Simulation, { probe, body, tdb, km }: Flyby): void {
+  const { clock } = simulation;
+  const settings = useSettings.getState();
+  const approach = (km * FLYBY.start) / FLYBY.speed;
+  const { rate } = SPEEDS[speedIndex(approach / FLYBY.seconds)];
+  const lead = Math.max(approach, rate * FLYBY.seconds);
+  clock.set(tdb - lead / SECONDS_PER_DAY);
+  clock.setRate(rate);
+  clock.playing = true;
+  simulation.flyToAnchor({
+    body: probe,
+    axes: passingAxes(simulation, probe, body),
+    pose: FLYBY.pose,
+    distance: FLYBY.distance,
+  });
+  settings.setFocus(probe);
+  settings.setMotion(null);
   simulation.notify();
 }
 

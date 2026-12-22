@@ -1,13 +1,14 @@
 import type { Simulation } from '@/app/Simulation.ts';
-import { bodies, gmOf, systemGm } from '@/core/bodies/index.ts';
+import { bodies, bodyById, gmOf, systemGm } from '@/core/bodies/index.ts';
 import type { BodyDefinition } from '@/core/bodies/types.ts';
 import { AU_KM } from '@/core/constants.ts';
 import { ICRF_TO_ECLIPTIC } from '@/core/math/frames.ts';
-import { apply, type Mat3 } from '@/core/math/mat3.ts';
+import { apply, identity, type Mat3 } from '@/core/math/mat3.ts';
 import { createState, type StateVector } from '@/core/ephemeris/types.ts';
-import { cross, length, sub, type Vec3 } from '@/core/math/vec3.ts';
+import { cross, length, scale, sub, type Vec3 } from '@/core/math/vec3.ts';
 import { osculatingOrbit, type OsculatingOrbit } from '@/core/physics/orbit.ts';
-import { rotationPeriodDays } from '@/core/physics/spin.ts';
+import { solarDay } from '@/core/physics/dayLength.ts';
+import { axialTilt, rotationPeriodDays } from '@/core/physics/spin.ts';
 
 /**
  * Beyond Jupiter, bodies circle the solar system's centre of mass. Measured from the Sun, which
@@ -66,6 +67,28 @@ export function orbitalAxes(simulation: Simulation, body: BodyDefinition): Mat3 
   return [forward[0], left[0], up[0], forward[1], left[1], up[1], forward[2], left[2], up[2]];
 }
 
+/**
+ * Axes for a probe that passes a planet: away from the planet, along the way, and up from the plane
+ * in which it passes. The planet is then always behind the probe for a camera on the first axis.
+ */
+export function passingAxes(simulation: Simulation, probe: string, passed: string) {
+  let axes = identity();
+  return (): Mat3 => {
+    const own = simulation.snapshot.get(probe);
+    const center = simulation.snapshot.get(passed);
+    // On a date without positions, stay as before.
+    if (!own || !center) return axes;
+    const away = unit(toEcliptic(sub([0, 0, 0], own.position, center.position)));
+    const velocity = toEcliptic(sub([0, 0, 0], own.velocity, center.velocity));
+    const normal = unit(cross([0, 0, 0], away, velocity));
+    // North stays on top, whichever way round the probe goes.
+    const up = normal[2] < 0 ? scale(normal, normal, -1) : normal;
+    const side = cross([0, 0, 0], up, away);
+    axes = [away[0], side[0], up[0], away[1], side[1], up[1], away[2], side[2], up[2]];
+    return axes;
+  };
+}
+
 const toEcliptic = (icrf: Vec3): Vec3 => apply([0, 0, 0], ICRF_TO_ECLIPTIC, icrf);
 const unit = (v: Vec3): Vec3 => {
   const size = length(v);
@@ -87,4 +110,15 @@ export function orbitalPeriodDays(body: BodyDefinition, orbit: OsculatingOrbit):
   const rotation = Math.abs(rotationPeriodDays(body.rotation));
   const locked = Math.abs(rotation / orbit.periodDays - 1) < 0.03;
   return locked ? rotation : orbit.periodDays;
+}
+
+/** Days from one sunrise to the next at the moment. Null where the spin or the orbit is not known. */
+export function currentSolarDay(simulation: Simulation, body: BodyDefinition): number | null {
+  const { rotation, kind, parent } = body;
+  // A moon goes around the Sun together with its planet.
+  const traveller = kind === 'moon' && parent ? bodyById(parent) : body;
+  const orbit = traveller && currentOrbit(simulation, traveller);
+  if (!rotation || !orbit || traveller.parent !== 'sun') return null;
+  const tilt = axialTilt(rotation, simulation.snapshot.tdb, orbit.normal);
+  return solarDay(rotationPeriodDays(rotation), orbit.periodDays, tilt);
 }

@@ -1,0 +1,448 @@
+import type { BodyNotes } from '@/core/bodies/stories/types.ts';
+
+/** Space stations, space telescopes and probes. */
+export const craftNotes: Readonly<Record<string, BodyNotes>> = {
+  iss: {
+    named: 'For the partners who built it: the USA, Russia, Europe, Japan and Canada',
+    stories: [
+      [
+        'Built in the air',
+        'The first module, Zarya, went up in November 1998. By 2011 astronauts had gone outside 159 times to put the rest together.',
+      ],
+      [
+        'Sixteen sunrises a day',
+        'One lap takes about 93 minutes, so the Sun comes up 15 or 16 times a day.',
+      ],
+      [
+        'A full guest book',
+        'So far 290 people from 26 countries have been on board. Someone has been there without a break since 2 November 2000.',
+      ],
+      [
+        'How it will end',
+        'It is to be used until the end of 2030. A special spacecraft will then push it down into the ocean.',
+      ],
+    ],
+    pages: ['International Space Station'],
+  },
+  tiangong: {
+    named: '“Heavenly Palace” in Chinese',
+    stories: [
+      [
+        'Three modules with poetic names',
+        'Harmony of the Heavens is the core. Quest for the Heavens and Dreaming of the Heavens are the laboratories. The first crew came on 17 June 2021.',
+      ],
+      [
+        'Home on another ship',
+        'In November 2025 debris seems to have hit a ship docked there. Its crew came home nine days late, in the ship of the next crew.',
+      ],
+      [
+        'A telescope as a neighbour',
+        'Xuntian, planned for 2027, will fly on the same orbit and dock now and then for repairs. The station itself is to grow to six modules.',
+      ],
+    ],
+    pages: ['Tiangong space station'],
+  },
+  hubble: {
+    named: 'After the astronomer Edwin Hubble',
+    stories: [
+      [
+        'Two thousandths of a millimetre',
+        'By that much the edge of its mirror was too flat, and the first pictures were blurred. In December 1993 astronauts put in optics that made up for it.',
+      ],
+      [
+        'Looking at nothing',
+        'In December 1995 it stared for ten days at a spot that seemed empty, one 24-millionth of the sky. The picture showed about 3,000 galaxies.',
+      ],
+      [
+        'The universe speeds up',
+        'Its pictures of far-off exploding stars helped to show that space grows faster and faster.',
+      ],
+      [
+        'Five visits',
+        'Astronauts repaired and improved it five times, the last time in May 2009. It may last until the 2030s. More than 22,000 papers use its data.',
+      ],
+    ],
+    pages: ['Hubble Space Telescope', 'Hubble Deep Field'],
+  },
+  chandra: {
+    named: 'After the astrophysicist Subrahmanyan Chandrasekhar',
+    stories: [
+      ['A heavy load', 'Nothing heavier was ever launched by a space shuttle.'],
+      [
+        'A note 57 octaves below middle C',
+        'In 2003 it showed ripples in the gas of the Perseus Cluster: sound waves from a giant black hole.',
+      ],
+      [
+        'Its first catch',
+        'Its first pictures showed a dot in the middle of the exploded star Cassiopeia A, probably the neutron star that was left.',
+      ],
+      [
+        'Matter you can’t see',
+        'In 2006 it watched two clusters of galaxies that had run through each other. The gas got stuck, but most of the mass flew on: strong evidence for dark matter.',
+      ],
+    ],
+    pages: ['Chandra X-ray Observatory'],
+    others: ['Pitch of the black hole in Perseus: NASA, 9 September 2003'],
+  },
+  'xmm-newton': {
+    named: 'After Isaac Newton, who split light into its colours',
+    stories: [
+      [
+        'Mirrors like an onion',
+        'X-rays go straight through a normal mirror. Each of its three telescopes has 58 shells, one inside the other, that the rays only graze.',
+      ],
+      [
+        'Lost for a few days',
+        'In October 2008 it fell silent because a switch for its radio had got stuck. Large antennas on Earth managed to get it back.',
+      ],
+      ['Old but busy', 'It was paid for two years at first, and is still at work after 27.'],
+    ],
+    pages: ['XMM-Newton'],
+  },
+  nustar: {
+    named: 'Short for Nuclear Spectroscopic Telescope Array',
+    stories: [
+      [
+        'Dropped from a plane',
+        'Its rocket did not start from the ground. An airliner carried it up and let it go.',
+      ],
+      [
+        'Folded like a tent',
+        'Its mast of 10 metres was folded up for the launch and unfolded nine days later. Each of its two sets of mirrors has 133 shells.',
+      ],
+      [
+        'How fast black holes spin',
+        'Together with XMM-Newton it measured the spin of a giant black hole. It also mapped radioactive titanium in the exploded star Cassiopeia A, which is scattered in clumps.',
+      ],
+    ],
+    pages: ['NuSTAR'],
+  },
+  spherex: {
+    named: 'Short for a long title about the history of the universe, its first light, and ices',
+    stories: [
+      [
+        'All of the sky, four times',
+        'In 25 months it is to map everything four times over, with a spectrum of about 450 million galaxies.',
+      ],
+      [
+        'Looking for water',
+        'It searches clouds where stars are born for ice, to learn how planets get their water.',
+      ],
+    ],
+    pages: ['SPHEREx'],
+  },
+  sdo: {
+    named: 'For what it watches: how the Sun changes',
+    stories: [
+      [
+        'It put out a sundog',
+        'On its way up in February 2010 the rocket flew past a sundog, a bright spot next to the Sun. The shock waves shook the ice crystals in the cloud, and the spot was gone.',
+      ],
+      [
+        'A picture every 12 seconds',
+        'Each has 4,096 by 4,096 points. That adds up to 1.5 terabytes a day.',
+      ],
+      ['Its mascot', 'Camilla, a rubber chicken, speaks for the mission.'],
+    ],
+    pages: ['Solar Dynamics Observatory'],
+  },
+  integral: {
+    named: 'Short for International Gamma-Ray Astrophysics Laboratory',
+    stories: [
+      [
+        'Two seconds that made history',
+        'On 17 August 2017 it caught a flash of gamma rays 1.7 seconds after gravitational waves from two colliding neutron stars. Never before had both been seen from one event.',
+      ],
+      ['A twin body', 'To save money, its body was copied from the X-ray telescope XMM-Newton.'],
+    ],
+    pages: ['INTEGRAL', 'GW170817'],
+  },
+  jwst: {
+    named: 'After James Webb, who led NASA from 1961 to 1968',
+    stories: [
+      [
+        '344 ways to fail',
+        'It had to be folded up for the launch. Any one of 344 parts could have ruined it while it unfolded, too far away for a repair. All of them worked.',
+      ],
+      [
+        'A golden mirror',
+        'It is made of 18 pieces of beryllium with a thin coat of gold, which reflects infrared light best.',
+      ],
+      [
+        'Cold enough to see warmth',
+        'Five layers of film, each about a tenth of a millimetre thick, keep it in the shade below 50 K. One camera is cooled down to 6 K.',
+      ],
+      [
+        'Close to the beginning',
+        'It found the galaxy MoM-z14, whose light left 280 million years after the Big Bang. The launch was so precise that its fuel may last 20 years instead of 10.',
+      ],
+    ],
+    pages: ['James Webb Space Telescope'],
+    others: ['MoM-z14: Naidu et al. 2026, OJAp 9, arXiv 2505.11263'],
+  },
+  roman: {
+    named: 'After Nancy Grace Roman, NASA’s first chief of astronomy',
+    stories: [
+      [
+        'A gift from the spies',
+        'In 2012 the agency that runs America’s spy satellites gave NASA two telescopes that it no longer needed. Each had a mirror as good as Hubble’s.',
+      ],
+      [
+        'What it is for',
+        'It will measure dark energy in three different ways, and find planets whose gravity bends the light of stars behind them.',
+      ],
+      [
+        'Just getting started',
+        'The first raw pictures came on 7 December 2026. The first for science are expected in early 2027.',
+      ],
+    ],
+    pages: ['Nancy Grace Roman Space Telescope'],
+  },
+  euclid: {
+    named: 'After the Greek mathematician Euclid, the father of geometry',
+    stories: [
+      [
+        'A ring next door',
+        'It found that the galaxy NGC 6505 bends the light of another one far behind it into a ring.',
+      ],
+      [
+        'A map in three dimensions',
+        'It is to show where up to two billion galaxies are. The first part of its data went online on 12 November 2026.',
+      ],
+    ],
+    pages: ['Euclid (spacecraft)'],
+  },
+  tess: {
+    named: 'Short for Transiting Exoplanet Survey Satellite',
+    stories: [
+      [
+        'Eight thousand candidates',
+        'It has found 8,148 possible planets, and 1,008 of them are confirmed by now. Each made its star a little dimmer when it passed in front.',
+      ],
+      [
+        'An Earth in the right place',
+        'TOI-700 d was its first planet about as large as the Earth where water could be liquid.',
+      ],
+      [
+        'Strip by strip',
+        'Four cameras watch a strip of 24 by 96 degrees for about a month, then the next one.',
+      ],
+    ],
+    pages: ['Transiting Exoplanet Survey Satellite'],
+  },
+  soho: {
+    named: 'Short for Solar and Heliospheric Observatory',
+    stories: [
+      [
+        'The best comet hunter',
+        'It has a disc that covers the Sun, so comets next to it show up. More than 5,000 were found on its pictures, about half of all that are known.',
+      ],
+      [
+        'Lost and saved',
+        'In June 1998 wrong commands sent it spinning, and contact was lost. It took until September to get it back. Then its last gyroscope broke, and it learned to fly without any.',
+      ],
+      ['Built for two years', 'It has been at work for over 30.'],
+    ],
+    pages: ['Solar and Heliospheric Observatory'],
+  },
+  gaia: {
+    named: 'First short for a technical name, then kept because it was pretty',
+    stories: [
+      [
+        'Black holes that sleep',
+        'It finds them because they make a star sway. The three known before were joined by 23 more in the data of December 2026.',
+      ],
+      [
+        'A galaxy that was swallowed',
+        'The motions of the stars showed that the Milky Way took in another galaxy about 10 billion years ago.',
+      ],
+      [
+        'Nearly a billion pixels',
+        'Its camera had 938 million. It was a hundred times as exact as Hipparcos, which did the same job before. Many distances of stars in this app come from it.',
+      ],
+    ],
+    pages: ['Gaia (spacecraft)'],
+    others: [
+      'Black holes: ESA, “Gaia’s new data release reveals 23 dormant black holes”, 2 December 2026',
+    ],
+  },
+  kepler: {
+    named: 'After Johannes Kepler, who found the laws of the planets’ orbits',
+    stories: [
+      [
+        'Staring at one patch',
+        'For four years it watched the same 150,000 stars and waited for one of them to blink.',
+      ],
+      [
+        'More planets than stars',
+        'Its counts suggest at least 50 billion planets in the Milky Way. By 2023 it had 2,778 confirmed ones of its own.',
+      ],
+      [
+        'Balanced by sunlight',
+        'Two of the four wheels that held it steady broke. Engineers used the pressure of sunlight as a third leg, and it went on for five more years.',
+      ],
+      [
+        'Goodnight',
+        'It ran out of fuel in October 2018. The last command that was sent to it was called “goodnight”.',
+      ],
+    ],
+    pages: ['Kepler space telescope'],
+    others: [
+      'Help from sunlight: NASA JPL, “NASA’s K2 mission: the Kepler space telescope’s second chance to shine”',
+    ],
+  },
+  spitzer: {
+    named: 'After the astronomer Lyman Spitzer, by a public contest',
+    stories: [
+      ['Seven sisters', 'It found five of the seven planets of TRAPPIST-1.'],
+      [
+        'First light from other worlds',
+        'In 2005 it was one of the first telescopes to catch light from planets of other stars.',
+      ],
+      [
+        'A ring nobody had seen',
+        'It discovered a huge, thin ring around Saturn that begins at 128 times the radius of the planet.',
+      ],
+      [
+        'A second life',
+        'Its helium ran out in 2009. Two of its cameras worked without it, for more than ten years.',
+      ],
+    ],
+    pages: ['Spitzer Space Telescope'],
+  },
+  herschel: {
+    named: 'After William Herschel, who discovered infrared light',
+    stories: [
+      [
+        'A mirror like a grindstone',
+        'It was not glass but silicon carbide. With 3.5 metres it was the largest in space until James Webb.',
+      ],
+      [
+        'Water like ours',
+        'It found that the water of comet Hartley 2 has the same mix as our seas. Comets of its kind may have brought some of it.',
+      ],
+      [
+        'Air between the stars',
+        'It was the first to prove beyond doubt that there is oxygen gas between the stars.',
+      ],
+      [
+        'Living on helium',
+        'It took along 2,300 litres of liquid helium. When that had boiled away in 2013, the mission was over.',
+      ],
+    ],
+    pages: ['Herschel Space Observatory'],
+  },
+  planck: {
+    named: 'After the physicist Max Planck',
+    stories: [
+      [
+        'Colder than space',
+        'Its detectors were cooled to a tenth of a degree above absolute zero. Space itself has 2.7.',
+      ],
+      [
+        'What everything is made of',
+        'From the oldest light it worked out the recipe: 68.5% dark energy, 26.6% dark matter, and 4.9% of what we know. The distances in this app rest on it.',
+      ],
+      ['How old everything is', '13.8 billion years, give or take 40 million.'],
+    ],
+    pages: ['Planck (spacecraft)'],
+  },
+  'solar-orbiter': {
+    named: 'For what it does: it circles the Sun',
+    stories: [
+      [
+        'The first look at a pole',
+        'All other pictures of the Sun come from near its equator. In March 2025 it took the first ones of the south pole.',
+      ],
+      [
+        'Little fires',
+        'Its very first pictures showed tiny flares all over the Sun. They were named campfires.',
+      ],
+      [
+        'Through the tails of two comets',
+        'By chance it crossed that of comet ATLAS in 2020 and that of comet Leonard in 2021.',
+      ],
+    ],
+    pages: ['Solar Orbiter'],
+  },
+  parker: {
+    named: 'After Eugene Parker, who predicted the solar wind and saw the launch himself',
+    stories: [
+      [
+        'It touched the Sun',
+        'On 28 April 2021 it was the first craft to fly through the corona, the Sun’s outer atmosphere.',
+      ],
+      [
+        'A thin shield',
+        'Only 11.4 cm of carbon foam and fibre keep off a heat of about 1,370 °C. In its shade the instruments stay at room temperature.',
+      ],
+      [
+        'A million names',
+        'It carries a memory card with the names of over 1.1 million people. Its mission now runs until 2029.',
+      ],
+    ],
+    pages: ['Parker Solar Probe'],
+  },
+  'voyager-1': {
+    stories: [
+      [
+        'The Pale Blue Dot',
+        'On 14 February 1990 it turned around for one last picture of the Earth, an idea of Carl Sagan. From 40 au away, our whole world covers less than one pixel.',
+      ],
+      [
+        'A golden record',
+        'It carries sounds of surf, thunder and animals, music, 115 pictures, and greetings in 55 languages, for anyone who may find it.',
+      ],
+      [
+        'Repaired from almost a light-day away',
+        'In 2023 a memory chip broke, and it sent nothing but nonsense. Engineers moved the program to other places in a computer from the 1970s, and it worked again.',
+      ],
+      [
+        'What is left',
+        'Two of its instruments still send data. Its power may last for simple signals until 2036. In 40,000 years it will pass the star Gliese 445.',
+      ],
+    ],
+    pages: ['Voyager 1', 'Pale Blue Dot', 'Voyager Golden Record'],
+  },
+  'voyager-2': {
+    stories: [
+      [
+        'Four planets on one trip',
+        'It is the only craft that visited all four giant planets. They stand in the right places for that once in about 175 years. It started 16 days before Voyager 1, which was faster.',
+      ],
+      [
+        'A shout across the solar system',
+        'In July 2023 a wrong command turned its antenna away from us. NASA sent a signal with all the power it had, and the probe heard it and turned back.',
+      ],
+      ['New moons', 'It found ten moons of Uranus and six of Neptune.'],
+      [
+        'Still listening',
+        'Three instruments are still on. In about 42,000 years it will pass the star Ross 248.',
+      ],
+    ],
+    pages: ['Voyager 2'],
+    others: ['Line-up of the planets and number of moons: NASA, Voyager fact sheet'],
+  },
+  'new-horizons': {
+    named: 'For the new places it was to reveal',
+    stories: [
+      [
+        'Its passenger',
+        'About 30 grams of the ashes of Clyde Tombaugh are on board. He discovered Pluto in 1930.',
+      ],
+      [
+        'The fastest start',
+        'No other craft has left the Earth at such a speed. It passed the orbit of the Moon after nine hours.',
+      ],
+      [
+        'Slower than an old modem',
+        'From Pluto it could send about 2,000 bits per second. It took 15 months until everything had arrived.',
+      ],
+      [
+        'A snowman',
+        'On New Year’s Day 2019 it passed Arrokoth, two balls of ice that touch. No body visited by a probe is further out.',
+      ],
+    ],
+    pages: ['New Horizons'],
+  },
+};
