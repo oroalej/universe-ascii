@@ -8,6 +8,7 @@ import { FIELD_OF_VIEW, type Simulation } from '@/app/Simulation.ts';
 import { useSimulation } from '@/app/SimulationContext.ts';
 import { starAxes } from '@/app/StarViews.ts';
 import type { PathView } from '@/app/paths.ts';
+import { locateWeather } from '@/app/weather.ts';
 import { windView } from '@/app/winds.ts';
 import { bodyById, isSatellite } from '@/core/bodies/index.ts';
 import { AU_KM, DEG } from '@/core/constants.ts';
@@ -29,6 +30,7 @@ import { useSettings } from '@/state/settings.ts';
 export const APEX_LABEL = 'solar-apex';
 export const ECLIPSE_LABEL = 'eclipse';
 export const FLARE_LABEL = 'flare';
+export const WEATHER_LABEL = 'weather';
 /** Label text metrics in CSS pixels; keep in step with `.label` in styles.css. */
 const LETTER_WIDTH = 7.3;
 const LINE_HEIGHT = 16;
@@ -135,6 +137,16 @@ export function LabelProjector() {
     if (flareName && flare && flareAt) {
       if (flareName.textContent !== flare.name) flareName.textContent = flare.name;
       place(FLARE_LABEL, flareAt.x + 14, flareAt.y, true);
+    }
+
+    const stormName = simulation.labels.get(WEATHER_LABEL);
+    if (stormName) stormName.hidden = true;
+    const storm = toggles.labels && !outside && motion === null && locateWeather(simulation);
+    const stormAt = storm && project(...storm.at);
+    if (stormName && storm && stormAt) {
+      const pixelsPerRadian = size.height / (FIELD_OF_VIEW * DEG);
+      const outline = (storm.radius / length(storm.at)) * pixelsPerRadian;
+      place(WEATHER_LABEL, stormAt.x + outline + 10, stormAt.y, true);
     }
 
     if (outside) {

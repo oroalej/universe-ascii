@@ -128,7 +128,7 @@ export function FieldLines() {
   const time = useMemo(() => ({ beads: 0 }), []);
 
   useFrame((_, delta) => {
-    const { toggles, motion, eruptions, focusId } = useSettings.getState();
+    const { toggles, motion, eruptions, focusId, weatherId } = useSettings.getState();
     const origin = bodyById(focusId)?.kind === 'moon' ? bodyById(focusId)?.parent : focusId;
     const { snapshot, clock } = simulation;
     if (clock.playing) time.beads += Math.min(delta, 0.1) * BEADS;
@@ -136,7 +136,11 @@ export function FieldLines() {
     for (const shown of all) {
       const { source, object } = shown;
       const view = simulation.views.get(source.id);
-      const hidden = !toggles.magnetism || motion !== null || (eruptions && source.id === origin);
+      const hidden =
+        !toggles.magnetism ||
+        motion !== null ||
+        (eruptions && source.id === origin) ||
+        weatherId !== null;
       const strength = hidden ? 0 : fieldStrength(simulation, source);
       object.visible = false;
       if (strength === 0 || !view?.body.rotation) continue;

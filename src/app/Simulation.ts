@@ -68,12 +68,24 @@ const FAR_TRIP_KM = 1e12;
 /** From behind another star, so that our Sun shines in the sky above it. */
 const STAR_POSE = { yaw: Math.PI + 0.22, pitch: 0.34 };
 
+/** A place that a camera stays above while the body turns. */
+export interface Anchor {
+  body: string;
+  /** What yaw and pitch refer to, on ecliptic axes. */
+  axes: (tdb: number) => Mat3;
+  pose: Pick<CameraPose, 'yaw' | 'pitch'>;
+  /** From the centre of the body, in its radii. */
+  distance: number;
+  /** Speed of the clock once the camera is there. Until then it would swing around too fast. */
+  rate?: number;
+}
+
 interface Trip {
   id: string;
   pose: PoseRequest;
   instant: boolean;
-  /** Set when the trip ends above a landing site. */
-  site: LandingSite | null;
+  /** Set when the camera then turns with a place on the body. */
+  anchor: Anchor | null;
 }
 
 export type PoseRequest = Partial<CameraPose> | (() => Partial<CameraPose>);
@@ -109,8 +121,10 @@ export class Simulation {
   private sinceNotify = 0;
   /** A trip to a body whose position is not known yet, or not known for this date. */
   private waiting: Trip | null = null;
-  /** The landing site that the camera stays above while the body turns. */
-  private site: LandingSite | null = null;
+  /** The landing site or the storm that the camera stays above while the body turns. */
+  private anchor: Anchor | null = null;
+  /** What the clock changes to on arrival, unless somebody picks another speed on the way. */
+  private arrival: { rate: number; until: number } | null = null;
 
   private constructor(store: EphemerisStore) {
     this.store = store;
@@ -169,9 +183,23 @@ export class Simulation {
     }
     this.rideAlong();
     this.rig.update(realSeconds, this.locate);
+    this.arrive();
     this.avoidBodies();
     this.sinceNotify += realSeconds;
     if (this.sinceNotify >= NOTIFY_SECONDS) this.notify();
+  }
+
+  /** Speeds the clock up once the camera has reached the place it was sent to. */
+  private arrive(): void {
+    if (!this.arrival || this.rig.flying || this.waiting) return;
+    const { rate, until } = this.arrival;
+    this.arrival = null;
+    if (this.clock.rate === until) this.clock.setRate(rate);
+  }
+
+  /** The body that the camera turns with, if any. */
+  get anchoredTo(): string | null {
+    return this.anchor && this.anchor.body === this.rig.focusId ? this.anchor.body : null;
   }
 
   private refresh(): void {
@@ -188,11 +216,11 @@ export class Simulation {
 
   /**
    * Next to a satellite, the camera turns with the orbit, so that the ground stays below. Above a
-   * landing site it turns with the ground.
+   * landing site or a storm it turns with that.
    */
   private rideAlong(): void {
     const body = bodyById(this.rig.focusId);
-    if (body && this.site) this.rig.followAxes(groundAxes(body, this.snapshot.tdb));
+    if (this.anchor) this.rig.followAxes(this.anchor.axes(this.snapshot.tdb));
     if (!body?.spacecraft) return;
     const axes = isSatellite(body) && orbitalAxes(this, body);
     if (axes) this.rig.followAxes(axes);
@@ -227,7 +255,7 @@ export class Simulation {
    * that moment.
    */
   flyTo(id: string, pose: PoseRequest = {}, instant = prefersReducedMotion()): void {
-    this.travel({ id, pose, instant, site: null });
+    this.travel({ id, pose, instant, anchor: null });
   }
 
   /** Flies to a place straight above a landing site. Yaw and pitch are its longitude and latitude. */
@@ -236,7 +264,25 @@ export class Simulation {
     pose: Partial<CameraPose> = {},
     instant = prefersReducedMotion(),
   ): void {
-    this.travel({ id: site.body, pose, instant, site });
+    this.flyToAnchor(
+      {
+        body: site.body,
+        axes: (tdb) => groundAxes(bodyById(site.body)!, tdb),
+        pose: { yaw: site.lon * DEG, pitch: site.lat * DEG },
+        distance: SITE_DISTANCE,
+      },
+      pose,
+      instant,
+    );
+  }
+
+  /** Flies to a place on a body, and stays above it. */
+  flyToAnchor(
+    anchor: Anchor,
+    pose: Partial<CameraPose> = {},
+    instant = prefersReducedMotion(),
+  ): void {
+    this.travel({ id: anchor.body, pose, instant, anchor });
   }
 
   private travel(trip: Trip): void {
@@ -251,15 +297,16 @@ export class Simulation {
         id: parent,
         pose: parent === 'sun' ? OVERVIEW : {},
         instant,
-        site: null,
+        anchor: null,
       });
     }
     this.waiting = trip;
   }
 
-  private startFlight({ id, pose, instant, site }: Trip): void {
+  private startFlight({ id, pose, instant, anchor }: Trip): void {
     this.waiting = null;
-    this.site = site;
+    this.anchor = anchor;
+    this.arrival = null;
     const body = bodyById(id);
     if (!body) return;
     const view = this.views.get(id);
@@ -270,12 +317,12 @@ export class Simulation {
     const sunlit = view && sun && id !== 'sun' ? sunlitYaw(view.position, sun.position) : undefined;
     this.rig.maxDistance = id === 'sun' ? NEIGHBOURHOOD_KM : MAX_DISTANCE_KM;
     const satellite = isSatellite(body);
-    if (site) {
-      this.rig.setAxes(groundAxes(body, this.snapshot.tdb));
+    if (anchor) {
+      if (anchor.rate) this.arrival = { rate: anchor.rate, until: this.clock.rate };
+      this.rig.setAxes(anchor.axes(this.snapshot.tdb));
       this.rig.flyTo(id, radius * 1.15, {
-        yaw: site.lon * DEG,
-        pitch: site.lat * DEG,
-        distance: this.fitDistance(radius * SITE_DISTANCE),
+        ...anchor.pose,
+        distance: this.fitDistance(radius * anchor.distance),
         ...pose,
       });
       if (instant) this.rig.settle();
@@ -317,7 +364,7 @@ export class Simulation {
   /** Flies to another star or one of its planets. Yaw and pitch are relative to its orbits. */
   flyToStar(place: StarPlace, pose: Partial<CameraPose> = {}, instant = prefersReducedMotion()) {
     this.waiting = null;
-    this.site = null;
+    this.anchor = null;
     const { star, planet, partner } = place;
     const radius = radiusOf(place);
     const axes = starAxes(star) ?? identity();
@@ -369,7 +416,7 @@ export class Simulation {
   /** Flies to a view of the Milky Way or of its centre. Yaw and pitch are on galactic axes. */
   flyToGalaxy(pose: CameraPose, instant = prefersReducedMotion()): void {
     this.waiting = null;
-    this.site = null;
+    this.anchor = null;
     this.rig.setAxes(GALACTIC_TO_ECLIPTIC);
     this.rig.maxDistance = GALAXY_ZOOM.max;
     this.rig.flyTo(GALAXY_CENTER, GALAXY_ZOOM.min, pose);
