@@ -28,6 +28,7 @@ browser. There is no backend: the build is a folder of static files.
   Sun, the Sun loops around the centre of mass, and the whole system goes around the Galaxy
 - The Milky Way from outside, built from measured star-forming regions and star clusters, with the black hole at its
   centre and the stars that orbit it
+- Two black holes that collide: the first gravitational wave ever detected, in slow motion and with its sound
 - 413 stars near the Sun and 237 planets that circle them: fly to Proxima Centauri or TRAPPIST-1, stand next to a
   planet, and look back at the Sun as one star among the others
 - Works on phones, and a link reproduces the exact view
@@ -164,6 +165,25 @@ black hole itself. You can also zoom all the way in from one to the other.
   small clouds are examples, and the brightness is stretched so that faint arms and the bright middle show together.
 
 [tools/galaxy](tools/galaxy/README.md) builds the table of gravity and explains the lists.
+
+### The first gravitational wave
+
+"First gravitational wave" in the Go to panel replays GW150914: two black holes of 36 and 31 Suns that became one, and
+the waves that reached the Earth on 14 September 2015. It runs 50 times slower than it was, and starts over at the end.
+
+- **Way and wave** come from SEOBNRv4 (Bohé et al. 2017), a model fitted to supercomputer solutions of Einstein's
+  equations, for the masses in the catalogue GWTC-1 (`src/core/gravity/firstWave.ts`). The energy of its waves comes out
+  at 3.1 Suns and their peak power at 3.6 × 10⁴⁹ W, both as published. The new hole rings at the pitch, and fades at the
+  pace, that Berti et al. 2006 give for its mass and spin.
+- **Light** is followed through the pull of both holes (`src/render/shaders/merger.ts`). Each bends it exactly as a hole
+  that does not spin would alone, and the two effects are added, which is an approximation. The picture stands still while the
+  light crosses it. Bohn et al. 2015 show the full solution.
+- **Waves:** orange is stretched and blue is squeezed, along the line to the middle. Their pattern and speed are to scale,
+  their height and brightness are not.
+- **Not known:** in which galaxy it was, and how the orbit was tilted. The sky behind the holes is a stand-in.
+- **The sound** is the calculated wave at its real pitch, and once more 400 hertz higher for small speakers.
+
+[tools/gravity](tools/gravity/README.md) builds the table.
 
 ### Solar wind and heliosphere
 
@@ -377,5 +397,5 @@ Known limits:
 
 Sources and licences are in [public/credits.html](public/credits.html), which the app links to. The data
 pipelines are described in [tools/ephemeris](tools/ephemeris/README.md), [tools/assets](tools/assets/README.md),
-[tools/spacecraft](tools/spacecraft/README.md), [tools/stars](tools/stars/README.md), [tools/aurora](tools/aurora/README.md) and
-[tools/magnetism](tools/magnetism/README.md).
+[tools/spacecraft](tools/spacecraft/README.md), [tools/stars](tools/stars/README.md), [tools/aurora](tools/aurora/README.md),
+[tools/gravity](tools/gravity/README.md) and [tools/magnetism](tools/magnetism/README.md).

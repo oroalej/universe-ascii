@@ -8,7 +8,7 @@ import { useLive } from '@/ui/useLive.ts';
 
 export function TimeBar() {
   const simulation = useLive();
-  const { clock, drift, galaxyTime } = simulation;
+  const { clock, drift, galaxyTime, mergerTime } = simulation;
   const { control, speeds } = simulation.time;
   const [draft, setDraft] = useState<string | null>(null);
   const [invalid, setInvalid] = useState(false);
@@ -32,7 +32,7 @@ export function TimeBar() {
     setDraft(null);
   };
 
-  const far = drift.active || galaxyTime.active;
+  const far = drift.active || galaxyTime.active || mergerTime.active;
   const status = far
     ? speed
     : clock.atLimit
@@ -50,6 +50,10 @@ export function TimeBar() {
         </p>
       ) : galaxyTime.active ? (
         <p className="date">{format.capitalised(format.millionsAway(galaxyTime.years / 1e6))}</p>
+      ) : mergerTime.active ? (
+        <p className="date">
+          {format.toCrash(mergerTime.seconds)} <span className="muted">on arrival</span>
+        </p>
       ) : draft === null ? (
         <button
           type="button"
@@ -105,7 +109,7 @@ export function TimeBar() {
           Reverse
         </button>
         <button type="button" className="button" onClick={() => change(() => control.now())}>
-          Now
+          {mergerTime.active ? 'Replay' : 'Now'}
         </button>
       </div>
 

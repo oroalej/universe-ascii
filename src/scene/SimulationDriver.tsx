@@ -26,7 +26,8 @@ export function SimulationDriver() {
   const pixelRatio = useThree((state) => state.viewport.dpr);
 
   useFrame((_, delta) => {
-    const { fontPx, toggles, motion, trueLength, galaxy, focusId, star } = useSettings.getState();
+    const { fontPx, toggles, motion, trueLength, galaxy, merger, focusId, star } =
+      useSettings.getState();
     simulation.aspect = size.width / size.height;
     simulation.tick(Math.min(delta, MAX_STEP_SECONDS));
 
@@ -46,8 +47,11 @@ export function SimulationDriver() {
       focusId,
       clockRate: simulation.clock.playing ? simulation.clock.rate : 0,
     });
-    const { drift, galaxyTime, rig, clock } = simulation;
-    drift.active = !galaxy && star === null && galaxyParts(simulation).neighbours > 0.5;
+    const { drift, galaxyTime, mergerTime, rig, clock } = simulation;
+    mergerTime.active = merger;
+    // The collision waits for the camera.
+    if (!rig.flying) mergerTime.advance(Math.min(delta, MAX_STEP_SECONDS));
+    drift.active = !galaxy && !merger && star === null && galaxyParts(simulation).neighbours > 0.5;
     drift.advance(Math.min(delta, MAX_STEP_SECONDS));
     galaxyTime.active = galaxy && galaxyParts(simulation).disc > 0.5;
     galaxyTime.advance(Math.min(delta, MAX_STEP_SECONDS));
@@ -55,7 +59,7 @@ export function SimulationDriver() {
       rig.rotate(GALAXY_SWEEP * Math.min(delta, MAX_STEP_SECONDS), 0);
     }
     simulation.starViews.update(rig.position, markAngle, clock.tdb, drift);
-    const outside = galaxy || !galaxyParts(simulation).home;
+    const outside = galaxy || merger || !galaxyParts(simulation).home;
     simulation.paths = outside ? null : describePaths(simulation, motion, trueLength);
   }, FRAME.simulate);
 

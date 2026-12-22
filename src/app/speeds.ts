@@ -34,6 +34,14 @@ export const GALAXY_SPEEDS: readonly Speed[] = [1, 2, 5, 10, 20].map((millions) 
   label: `${millions} million years / s`,
 }));
 
+/** Speeds while two black holes collide, in seconds per second. */
+export const MERGER_SPEEDS: readonly Speed[] = [1000, 500, 200, 100, 50, 20, 10, 5, 1].map(
+  (slower) => ({
+    rate: 1 / slower,
+    label: slower === 1 ? 'real time' : `${slower.toLocaleString('en-US')} times slower`,
+  }),
+);
+
 /** Index of the offered speed closest to `rate`, ignoring direction. */
 export function speedIndex(rate: number, speeds: readonly Speed[] = SPEEDS): number {
   const target = Math.log(Math.abs(rate) || 1);

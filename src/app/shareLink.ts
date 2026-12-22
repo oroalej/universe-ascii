@@ -21,6 +21,10 @@ export interface SharedView {
   /** Whether the way forward is drawn at its real length. */
   trueLength: boolean;
   galaxy: boolean;
+  /** The black holes of the first gravitational wave. */
+  merger: boolean;
+  /** Seconds before or after their crash. */
+  seconds: number | null;
   /** Time on the map of nearby stars, in years from the date. */
   years: number | null;
 }
@@ -49,6 +53,8 @@ export function parseView(hash: string): SharedView {
     motion: motionFrames.find((frame) => frame.id === params.get('motion'))?.id ?? null,
     trueLength: params.get('length') === 'true',
     galaxy: params.get('view') === 'galaxy',
+    merger: params.get('view') === 'black-holes',
+    seconds: finite(params.get('seconds')),
     years: finite(params.get('years')),
   };
 }
@@ -64,17 +70,21 @@ export function formatView(view: {
   motion: MotionFrameId | null;
   trueLength: boolean;
   galaxy: boolean;
+  /** Seconds before or after two black holes collide, while that is in view. */
+  mergerSeconds?: number | null;
   years?: number;
 }): string {
   const params = new URLSearchParams({
     t: `${formatUtc(view.tdb).replace(' ', 'T')}Z`,
     ...(view.galaxy
       ? { view: 'galaxy' }
-      : view.site
-        ? { site: view.site }
-        : view.weather
-          ? { storm: view.weather }
-          : { focus: view.focus }),
+      : typeof view.mergerSeconds === 'number'
+        ? { view: 'black-holes', seconds: view.mergerSeconds.toFixed(4) }
+        : view.site
+          ? { site: view.site }
+          : view.weather
+            ? { storm: view.weather }
+            : { focus: view.focus }),
     d: view.distance.toPrecision(5),
     yaw: view.yaw.toFixed(3),
     pitch: view.pitch.toFixed(3),

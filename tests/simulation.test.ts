@@ -8,6 +8,7 @@ import {
   visitEruptions,
   visitField,
   visitLanding,
+  visitMerger,
   visitMoment,
   visitPlumes,
   visitShower,
@@ -21,6 +22,8 @@ import { landingMarks, sunAltitude } from '@/app/landings.ts';
 import { activeShowers, streamStrengths, upcomingShowers } from '@/app/meteors.ts';
 import { upcomingEclipses } from '@/app/eclipseDates.ts';
 import { moments } from '@/app/moments.ts';
+import { galaxyParts } from '@/app/galaxy.ts';
+import { MERGER_PLACE, MERGER_VIEWS, mergerView } from '@/app/merger.ts';
 import { currentOrbit, orbitalPeriodDays } from '@/app/orbits.ts';
 import { activeMoons, enceladusAnomaly, plumeStrength, tritonSunLatitude } from '@/app/plumes.ts';
 import { journeyOf, loopOf } from '@/app/ProbePath.ts';
@@ -31,11 +34,13 @@ import { shieldedPlanets, shieldNow, shieldStrength, windView } from '@/app/wind
 import { bodyById } from '@/core/bodies/index.ts';
 import { AU_KM } from '@/core/constants.ts';
 import { landingById, landingSites, landingsOn } from '@/core/landings/index.ts';
-import { distance, dot, sub } from '@/core/math/vec3.ts';
+import { LENGTH_KM } from '@/core/gravity/firstWave.ts';
+import { distance, dot, length, sub } from '@/core/math/vec3.ts';
 import { HELIOSPHERE_NOSE } from '@/core/physics/heliosphere.ts';
 import { showers } from '@/core/physics/meteors.ts';
 import { locateEclipse } from '@/scene/eclipseMark.ts';
 import { locateFlare } from '@/scene/flareMark.ts';
+import { locateMergerMarks } from '@/scene/mergerMarks.ts';
 import { locatePlumeMarks } from '@/scene/plumeMarks.ts';
 import { useSettings } from '@/state/settings.ts';
 import { calendarToTdb, formatUtc } from '@/core/time/index.ts';
@@ -674,5 +679,73 @@ describe('plumes on moons', () => {
     const along = dot(tvashtar, local) / dot(local, local);
     const aside = distance(tvashtar, local.map((value) => value * along) as typeof tvashtar);
     expect(aside).toBeGreaterThan(bodyById('io')!.radius.mean);
+  });
+});
+
+describe('the colliding black holes', () => {
+  it('are reached from the Earth without losing the last kilometres to rounding', async () => {
+    const simulation = await start(calendarToTdb(2026, 12, 22));
+    simulation.flyTo('earth', {}, true);
+    simulation.tick(FRAME);
+    const { tdb } = simulation.clock;
+    visitMerger(simulation, 'holes');
+    expect(mergerView(simulation)).toBeNull();
+    let last = Infinity;
+    while (simulation.rig.flying) {
+      simulation.tick(FRAME);
+      const view = mergerView(simulation);
+      if (!view) continue;
+      const away = length(view.offset);
+      expect(away).toBeLessThan(last * 1.0001);
+      expect(last / away === Infinity || last / away < 2.5).toBe(true);
+      last = away;
+    }
+    run(simulation, 1);
+    const { offset, strength } = mergerView(simulation)!;
+    const wanted = simulation.fitDistance(MERGER_VIEWS.holes.distance);
+    expect(length(offset) / wanted).toBeCloseTo(1, 3);
+    expect(strength).toBe(1);
+    // Nothing of the Galaxy is left around them, and the clock of the solar system was left alone.
+    expect(Object.values(galaxyParts(simulation)).every((part) => !part)).toBe(true);
+    expect(simulation.clock.tdb - tdb).toBeLessThan(1);
+  });
+
+  it('carry names, first two and then one', async () => {
+    const simulation = await start(calendarToTdb(2026, 12, 22));
+    const { mergerTime } = simulation;
+    visitMerger(simulation, 'holes');
+    while (simulation.rig.flying) simulation.tick(FRAME);
+    const names = (seconds: number) => {
+      mergerTime.set(seconds);
+      return locateMergerMarks(simulation, true).map(({ id }) => id);
+    };
+    expect(names(-0.1)).toEqual(['merger-heavier', 'merger-lighter']);
+    const [heavier, lighter] = locateMergerMarks(simulation, true);
+    expect(distance(heavier.at, lighter.at) / LENGTH_KM).toBeCloseTo(8.46, 1);
+    expect(names(-0.002)).toEqual(['merger-touching']);
+    expect(names(0.01)).toEqual(['merger-final']);
+    expect(locateMergerMarks(simulation, false)).toEqual([]);
+  });
+
+  it('are kept by a link, and left behind by a trip to a body', async () => {
+    const simulation = await start(calendarToTdb(2026, 12, 22));
+    applyView(simulation, parseView('#view=black-holes&seconds=-0.03'));
+    simulation.tick(FRAME);
+    expect(simulation.rig.focusId).toBe(MERGER_PLACE);
+    expect(simulation.mergerTime.seconds).toBeCloseTo(-0.03, 6);
+    expect(useSettings.getState().merger).toBe(true);
+    const { rig, clock, mergerTime } = simulation;
+    const link = formatView({
+      ...{ tdb: clock.tdb, focus: 'sun', site: null, motion: null },
+      ...{ trueLength: false, galaxy: false, mergerSeconds: mergerTime.seconds },
+      ...{ distance: rig.distance, yaw: rig.yaw, pitch: rig.pitch },
+    });
+    expect(parseView(link)).toMatchObject({ merger: true, seconds: -0.03 });
+    focusBody(simulation, 'mars');
+    expect(useSettings.getState().merger).toBe(false);
+    run(simulation, 9);
+    expect(mergerView(simulation)).toBeNull();
+    expect(rig.focusId).toBe('mars');
+    expect(rig.distance).toBeLessThan(1e5);
   });
 });

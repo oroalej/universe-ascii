@@ -168,7 +168,8 @@ button {
   color: #ffc933;
 }
 
-.label-apex {
+.label-apex,
+.label-hole {
   pointer-events: none;
 }
 
@@ -588,4 +589,34 @@ summary {
   .check {
     align-items: center;
   }
+}
+
+/* The wave of two black holes, in the colours of render/shaders/merger.ts. */
+.wave-chart {
+  display: block;
+  width: 100%;
+  margin: 6px 0;
+}
+
+.wave-chart line {
+  stroke: var(--rule);
+}
+
+.wave-chart polyline {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+
+.wave-chart .wave-now {
+  stroke: var(--sun);
+}
+
+.wave-stretch {
+  color: #ffa24a;
+}
+
+.wave-squeeze {
+  color: #5fa8ff;
 }
