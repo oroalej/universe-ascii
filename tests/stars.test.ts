@@ -2,9 +2,9 @@ import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { applyView, focusBody, showStarMap, visitLanding, watchPass } from '@/app/actions.ts';
 import { galaxyParts } from '@/app/galaxy.ts';
+import { FarTime } from '@/app/FarTime.ts';
 import { formatView, parseView } from '@/app/shareLink.ts';
 import { Simulation } from '@/app/Simulation.ts';
-import { StarDrift } from '@/app/StarDrift.ts';
 import { StarSky } from '@/app/starSky.ts';
 import { StarViews } from '@/app/StarViews.ts';
 import { bodyById } from '@/core/bodies/index.ts';
@@ -122,7 +122,7 @@ describe('the drift of the stars', () => {
   });
 
   it('only shows while the map is in view, and turns around at the end', () => {
-    const drift = new StarDrift(true);
+    const drift = FarTime.nearbyStars(true);
     drift.active = true;
     drift.setRate(10_000);
     for (let t = 0; t < 10.5; t += 0.1) drift.advance(0.1);

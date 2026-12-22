@@ -84,6 +84,15 @@ export function farYear(year: number): string {
   return `Year ${plain(hundreds, 0)}${year < 0 ? ' BC' : ''}`;
 }
 
+/** "in 120 million years", "45 million years ago", or "today". */
+export function millionsAway(myr: number): string {
+  const whole = Math.round(Math.abs(myr));
+  if (whole === 0) return 'today';
+  return myr > 0 ? `in ${whole} million years` : `${whole} million years ago`;
+}
+
+export const capitalised = (text: string): string => text[0].toUpperCase() + text.slice(1);
+
 /** "in 36,300 years", "79,800 years ago", or "today". */
 export function yearsAway(years: number): string {
   if (Math.abs(years) < 50) return 'today';

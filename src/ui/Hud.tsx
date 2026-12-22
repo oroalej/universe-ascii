@@ -51,7 +51,7 @@ export function Hud() {
   };
 
   const copyLink = () => {
-    const { rig, clock, drift } = simulation;
+    const { rig, clock, drift, galaxyTime } = simulation;
     const { focusId, siteId, weatherId, star, motion, trueLength, galaxy } = useSettings.getState();
     const hash = formatView({
       tdb: clock.tdb,
@@ -64,7 +64,7 @@ export function Hud() {
       motion,
       trueLength,
       galaxy,
-      years: drift.active ? drift.years : 0,
+      years: [drift, galaxyTime].find(({ active }) => active)?.years ?? 0,
     });
     window.history.replaceState(null, '', hash);
     void copy(window.location.href, 'Copied a link to this view.');

@@ -4,8 +4,10 @@ import {
   AdditiveBlending,
   BackSide,
   BoxGeometry,
+  BufferAttribute,
   BufferGeometry,
   Data3DTexture,
+  DynamicDrawUsage,
   DataTexture,
   DataUtils,
   Float32BufferAttribute,
@@ -19,12 +21,14 @@ import {
   RedFormat,
   RGBAFormat,
   ShaderMaterial,
+  Vector2,
   Vector3,
 } from 'three';
 import { GALACTIC_TO_ECLIPTIC, GALAXY_POSITION, galaxyParts, HEIGHT_FACTOR } from '@/app/galaxy.ts';
 import { useSimulation } from '@/app/SimulationContext.ts';
 import { TAU } from '@/core/constants.ts';
-import { createMilkyWay, type MilkyWayPoints } from '@/core/galaxy/milkyWay.ts';
+import { createMilkyWay, type MilkyWay } from '@/core/galaxy/milkyWay.ts';
+import { TURNING } from '@/core/galaxy/rotation.ts';
 import { type BarMap, drawBarMap, drawGalaxyMap, type GalaxyMap } from '@/core/galaxy/structure.ts';
 import { applyTranspose } from '@/core/math/mat3.ts';
 import { sub, type Vec3 } from '@/core/math/vec3.ts';
@@ -39,11 +43,9 @@ import {
   sunPathVertex,
 } from '@/render/shaders/galaxy.ts';
 import { createMark, keepSize } from '@/scene/createMark.ts';
-import { SUN_PATH_MYR, sunPath } from '@/scene/galaxyMarks.ts';
+import { SUN_PATH_MYR, sunPlaceAt, wholeSunPath } from '@/scene/galaxyMarks.ts';
 import { useSettings } from '@/state/settings.ts';
 
-/** Dashes on the Sun's path, millions of years per second. */
-const FLOW = 12;
 /** Dots around the circle that the Sun's path is compared with. */
 const DOTS = 96;
 /** Cells of the map along each side. */
@@ -61,7 +63,8 @@ const halfFloats = (values: Float32Array): Uint16Array<ArrayBuffer> =>
   Uint16Array.from(values, (value) => DataUtils.toHalfFloat(value));
 
 /** The arms, the bar and the stars, once their maps have been worked out. */
-function createStars(map: GalaxyMap, bar: BarMap, { positions, colors, sizes }: MilkyWayPoints) {
+function createStars(map: GalaxyMap, bar: BarMap, milkyWay: MilkyWay) {
+  const { positions, colors, sizes, light } = milkyWay;
   const mapTexture = new DataTexture(
     halfFloats(map.values),
     map.size,
@@ -84,6 +87,9 @@ function createStars(map: GalaxyMap, bar: BarMap, { positions, colors, sizes }: 
     uBar: { value: barTexture },
     uBarReach: { value: new Vector3(...bar.reach) },
     uEye: { value: new Vector3() },
+    uArmsTurned: { value: new Vector2(1, 0) },
+    uBarTurned: { value: new Vector2(1, 0) },
+    uWarpTurned: { value: 0 },
   };
   const disc = new Mesh(
     new BoxGeometry(36, 36, 7),
@@ -96,7 +102,10 @@ function createStars(map: GalaxyMap, bar: BarMap, { positions, colors, sizes }: 
     }),
   );
   const geometry = new BufferGeometry();
-  geometry.setAttribute('position', new Float32BufferAttribute(positions, 3));
+  const places = new BufferAttribute(positions, 3).setUsage(DynamicDrawUsage);
+  const lights = new BufferAttribute(light, 1).setUsage(DynamicDrawUsage);
+  geometry.setAttribute('position', places);
+  geometry.setAttribute('aLight', lights);
   geometry.setAttribute('aColor', new Float32BufferAttribute(colors, 3));
   geometry.setAttribute('aSize', new Float32BufferAttribute(sizes, 1));
   const stars = new Points(
@@ -109,7 +118,20 @@ function createStars(map: GalaxyMap, bar: BarMap, { positions, colors, sizes }: 
     }),
   );
   keepSize(stars);
-  return { disc, stars, eye: shared.uEye.value };
+  let shown = 0;
+  /** Turns everything to where it is at a time in millions of years from today. */
+  const moveTo = (myr: number) => {
+    if (myr === shown) return;
+    shown = myr;
+    milkyWay.moveTo(myr);
+    places.needsUpdate = true;
+    lights.needsUpdate = true;
+    const [arms, turn] = [TURNING.arms * myr, TURNING.bar * myr];
+    shared.uArmsTurned.value.set(Math.cos(arms), Math.sin(arms));
+    shared.uBarTurned.value.set(Math.cos(turn), Math.sin(turn));
+    shared.uWarpTurned.value = TURNING.warp * myr;
+  };
+  return { disc, stars, eye: shared.uEye.value, moveTo };
 }
 
 const line = (positions: number[], ages: number[]): BufferGeometry => {
@@ -123,15 +145,15 @@ const line = (positions: number[], ages: number[]): BufferGeometry => {
 function createPath() {
   const path = new Line(
     line(
-      sunPath.flatMap((point) => point.position),
-      sunPath.map((point) => -point.myr),
+      wholeSunPath.flatMap((point) => point.position),
+      wholeSunPath.map((point) => -point.myr),
     ),
     new ShaderMaterial({
       vertexShader: sunPathVertex,
       fragmentShader: sunPathFragment,
       uniforms: {
         uSpan: { value: SUN_PATH_MYR },
-        uPhase: { value: 0 },
+        uNow: { value: 0 },
         uHeight: { value: 1 },
         uStrength: { value: 1.7 },
       },
@@ -151,11 +173,11 @@ function createPath() {
     new ShaderMaterial({
       vertexShader: sunPathVertex,
       fragmentShader: dottedFragment,
-      uniforms: { uHeight: { value: 1 }, uStrength: { value: 1.9 } },
+      uniforms: { uHeight: { value: 1 }, uNow: { value: 0 }, uStrength: { value: 1.9 } },
       ...OVERLAY,
     }),
   );
-  return { path, circle, sun: createMark([-SUN_GALACTIC_RADIUS_KPC, 0, 0], [2.4, 2.0, 0.6], 26) };
+  return { path, circle, sun: createMark([0, 0, 0], [2.4, 2.0, 0.6], 26) };
 }
 
 /** Everything in the view. The arms and the bar join in when `prepare` has worked them out. */
@@ -200,7 +222,7 @@ export function GalaxyView() {
     return new Matrix4().set(a, b, c, 0, d, e, f, 0, g, h, i, 0, 0, 0, 0, 1);
   }, []);
 
-  useFrame(({ clock }, delta) => {
+  useFrame((_, delta) => {
     const { galaxy, trueLength } = useSettings.getState();
     const parts = galaxyParts(simulation);
     const drawn = galaxy ? prepare(delta * 1000) : null;
@@ -213,11 +235,14 @@ export function GalaxyView() {
     group.matrix.copy(turn).setPosition(-eye[0], -eye[1], -eye[2]);
     group.matrixWorldNeedsUpdate = true;
     const height = trueLength ? 1 : HEIGHT_FACTOR;
-    path.material.uniforms.uPhase.value = (clock.elapsedTime * FLOW) % 40;
+    const myr = simulation.galaxyTime.years / 1e6;
+    path.material.uniforms.uNow.value = myr;
     path.material.uniforms.uHeight.value = height;
-    sun.position.z = sunPath[0].position[2] * height;
+    const [x, y, z] = sunPlaceAt(myr);
+    sun.position.set(x, y, z * height);
     for (const object of [path, circle, sun]) object.visible = parts.disc > 0.5;
     if (!drawn) return;
+    if (parts.disc > 0) drawn.moveTo(myr);
     for (const object of [drawn.disc, drawn.stars]) {
       object.visible = parts.disc > 0;
       object.material.uniforms.uStrength.value = parts.disc;

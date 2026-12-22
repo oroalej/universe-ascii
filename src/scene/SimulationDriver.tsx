@@ -15,6 +15,8 @@ const ORIGIN = new Vector3();
 const target = new Vector3();
 /** A background tab resumes with a huge delta; cap it so the clock does not leap. */
 const MAX_STEP_SECONDS = 0.1;
+/** The camera slowly circles the turning Galaxy, which shows its depth. Radians per second. */
+const GALAXY_SWEEP = 1 * DEG;
 
 /** Advances the simulation and points the camera, before anything else reads them. */
 export function SimulationDriver() {
@@ -44,9 +46,14 @@ export function SimulationDriver() {
       focusId,
       clockRate: simulation.clock.playing ? simulation.clock.rate : 0,
     });
-    const { drift, rig, clock } = simulation;
+    const { drift, galaxyTime, rig, clock } = simulation;
     drift.active = !galaxy && star === null && galaxyParts(simulation).neighbours > 0.5;
     drift.advance(Math.min(delta, MAX_STEP_SECONDS));
+    galaxyTime.active = galaxy && galaxyParts(simulation).disc > 0.5;
+    galaxyTime.advance(Math.min(delta, MAX_STEP_SECONDS));
+    if (galaxyTime.active && galaxyTime.playing && !rig.flying) {
+      rig.rotate(GALAXY_SWEEP * Math.min(delta, MAX_STEP_SECONDS), 0);
+    }
     simulation.starViews.update(rig.position, markAngle, clock.tdb, drift);
     const outside = galaxy || !galaxyParts(simulation).home;
     simulation.paths = outside ? null : describePaths(simulation, motion, trueLength);
