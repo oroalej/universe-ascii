@@ -84,6 +84,8 @@ python3 tools/cosmos/build_pictures.py /tmp/pictures orion ngc-4594
 | Flame Nebula             | [eso0949a](https://www.eso.org/public/images/eso0949a/)                                |
 | Thor’s Helmet            | [eso1238a](https://www.eso.org/public/images/eso1238a/)                                |
 | Rosette Nebula           | [noirlab2424a](https://noirlab.edu/public/images/noirlab2424a/)                        |
+| North America Nebula     | [noao-n7000mosblock](https://noirlab.edu/public/images/noao-n7000mosblock/)            |
+| Veil Nebula              | [noao1209a](https://noirlab.edu/public/images/noao1209a/)                              |
 | Bubble Nebula            | [heic1608a](https://esahubble.org/images/heic1608a/)                                   |
 | Cat’s Eye Nebula         | [heic0414a](https://esahubble.org/images/heic0414a/)                                   |
 | Ant Nebula               | [heic0101a](https://esahubble.org/images/heic0101a/)                                   |

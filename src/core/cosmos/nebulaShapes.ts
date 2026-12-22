@@ -306,7 +306,7 @@ function rosette(): NebulaShape {
 
 function northAmerica(): NebulaShape {
   return {
-    reach: 19,
+    reach: 27,
     stars: [star([-6.5, -1.5, -2], 6)],
     cluster: { count: 200, radius: 8 },
     fill: (x, y, z, out) => {

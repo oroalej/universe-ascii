@@ -305,6 +305,40 @@
     "credit": "CTIO/NOIRLab/DOE/NSF/AURA. Image Processing: T.A. Rector (University of Alaska Anchorage/NSF NOIRLab), D. de Martin & M. Zamani (NSF NOIRLab)",
     "page": "https://noirlab.edu/public/images/noirlab2424a/"
   },
+  "north-america": {
+    "ra": 314.00798,
+    "dec": 44.41975,
+    "width": 193.653,
+    "around": [
+      1.0,
+      0.19,
+      0.3
+    ],
+    "outside": 0.3,
+    "closer": 1,
+    "facing": false,
+    "light": "in visible light",
+    "by": "a telescope of NOIRLab",
+    "credit": "KPNO/NOIRLab/NSF/AURA/Adam Block",
+    "page": "https://noirlab.edu/public/images/noao-n7000mosblock/"
+  },
+  "veil": {
+    "ra": 312.91037,
+    "dec": 31.03708,
+    "width": 175.678,
+    "around": [
+      1.0,
+      0.57,
+      0.42
+    ],
+    "outside": 0,
+    "closer": 1,
+    "facing": false,
+    "light": "in visible light. Filters let through the light of one kind of gas at a time, and each kind has a colour of its own",
+    "by": "a telescope of NOIRLab",
+    "credit": "T.A. Rector (University of Alaska Anchorage) and WIYN/NOIRLab/NSF/AURA",
+    "page": "https://noirlab.edu/public/images/noao1209a/"
+  },
   "bubble": {
     "ra": 350.17539,
     "dec": 61.19122,
@@ -618,8 +652,8 @@
     "width": 10.005,
     "around": [
       1.0,
-      0.95,
-      0.85
+      0.9,
+      0.8
     ],
     "outside": 0.06,
     "closer": 0.75,

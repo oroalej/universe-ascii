@@ -258,7 +258,7 @@ names, and a click on a dot flies there.
   Size, tilt and the order of the layers follow the papers named on the cards: the Ring Nebula is an egg that we look into
   from its end, the Crab is heart-shaped, Orion is a hollow in the front of a dark cloud. The fine clouds and threads are
   examples.
-- **Real pictures from telescopes:** 24 nebulae and 22 galaxies show one, taken by Webb, Hubble, and telescopes of ESO and
+- **Real pictures from telescopes:** all nebulae and 22 galaxies show one, taken by Webb, Hubble, and telescopes of ESO and
   NOIRLab. Their place, size and turn on the sky come from the files. From where you arrive, a nebula looks like its picture.
   A picture is flat, so the depth of each thread follows from the shape and is an estimate. Most stars were taken out and
   the contrast was raised. What lies around a picture is an example (`src/core/cosmos/pictures.ts`).

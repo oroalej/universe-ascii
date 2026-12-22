@@ -56,6 +56,8 @@ PICTURES = {
     "flame": ("eso0949a", INFRARED),
     "thors-helmet": ("eso1238a", VISIBLE),
     "rosette": ("noirlab2424a", FILTERED),
+    "north-america": ("noao-n7000mosblock", VISIBLE),
+    "veil": ("noao1209a", FILTERED),
     "bubble": ("heic1608a", FILTERED),
     "cats-eye": ("heic0414a", FILTERED),
     "ant": ("heic0101a", FILTERED),
@@ -103,24 +105,38 @@ FACING = ("ngc-3034", "ngc-4038", "ngc-4565", "ngc-4594", "ngc-5128", "ngc-5195"
 COVERS = {"ngc-4038": "ngc-4039"}
 GALAXIES = [place for place in PICTURES if place.startswith("ngc")] + ["cartwheel-galaxy", "hoags-object"]
 # The part of a picture to use, as shares of its width and height: left, top, right, bottom.
-PARTS_OF = {"flame": (0, 0, 1, 0.46), "ngc-5195": (0.7, 0.02, 1, 0.62), "ngc-5194": (0, 0, 0.8, 1)}
+PARTS_OF = {
+    **{"flame": (0, 0, 1, 0.46), "north-america": (0, 0, 0.74, 1)},
+    **{"ngc-5195": (0.7, 0.02, 1, 0.62), "ngc-5194": (0, 0, 0.8, 1)},
+}
 # What does not belong to the sky, as corners in shares of the picture. The first is left out, and the second
 # filled with what is around it.
 CUT = {"eso0902a": [(0.515, 0.47), (0.6, 0.0), (1.0, 0.0), (1.0, 0.42), (0.53, 0.5)]}
 HIDDEN = {"eso0902a": [(0.495, 0.49), (0.515, 0.49), (0.515, 0.512), (0.495, 0.512)]}
+# Stars in front of a wide smooth glow are taken out up to this brightness.
+HALO = {"opo0328a": 105, "noao1209a": 22}
+# So many stars that they touch: each pixel becomes one of the darker ones around it. How far around, in pixels,
+# and the share of them that is darker still.
+CROWDED = {"noao-n7000mosblock": (13, 0.25), "noao1209a": (5, 0.4)}
 # How strong the colours of a picture with a cast are.
 COLOR = {"noao0001a": 0.35}
-# Share of a picture of a galaxy that is empty sky, percent.
-EMPTY = {"eso0525a": 55, "noao0001a": 25}
-# Stars with long spikes, from the mirrors of the telescope: place and length as shares of the picture.
+# Share of a picture that is empty sky, percent. Pictures of galaxies always have some.
+EMPTY = {"eso0525a": 55, "noao0001a": 25, "noao1209a": 60}
+# Stars with six long spikes and two short ones, from the mirrors of the telescope: place and length as shares
+# of the picture.
 BRIGHT = {
     "pillarsofcreation_composite": [(0.649, 0.353, 0.05), (0.275, 0.675, 0.06)],
     "weic2212a": [(0.482, 0.466, 0.06), (0.971, 0.459, 0.05)],
     "weic2320b": [(0.882, 0.194, 0.17), (0.803, 0.953, 0.07), (0.155, 0.117, 0.05), (0.186, 0.73, 0.04)],
     "weic2330a": [(0.232, 0.97, 0.12), (0.302, 0.911, 0.06)],
 }
+# The same for four rays, up, down and to the sides.
+CROSSED = {"opo0328a": [(0.846, 0.827, 0.15), (0.483, 0.236, 0.04)]}
 # Large stars without spikes: place and radius as shares of the part that is used.
-ROUND = {"eso0930a": [(0.896, 0.07, 0.11)], "eso0949a": [(0.812, 0.65, 0.075)], "eso1238a": [(0.92, 0.7, 0.035)]}
+ROUND = {
+    **{"eso0930a": [(0.896, 0.07, 0.11)], "eso0949a": [(0.812, 0.65, 0.075)]},
+    **{"eso1238a": [(0.92, 0.7, 0.035)], "noao1209a": [(0.945, 0.615, 0.016)]},
+}
 # How close the camera stops, as a share of the usual distance, where the picture shows the middle only.
 CLOSER = {
     **{"tarantula": 0.4, "pillars": 0.8, "orion": 0.42, "horsehead": 0.42},
@@ -137,6 +153,8 @@ EDGES = {
     "pillars": (0.3, 0.2),
     "horsehead": (0.45, 0.25),
     "orion": (0.15, 0.12),
+    # Its brightest part is close to the edge.
+    "veil": (0, 0.03),
     # The discs go on around these.
     "ngc-628": (0.17, 0.25),
     "ngc-224": (0.3, 0.12),
@@ -147,9 +165,11 @@ EDGES = {
 # Here the gas goes on beyond the picture, so it ends in a ragged round edge instead of a straight one.
 # The number is where it ends, as a share of half the picture.
 RAGGED = {
-    **dict.fromkeys(("orion", "eagle", "trifid", "carina", "omega", "flame", "rosette"), 1.02),
+    **dict.fromkeys(("orion", "eagle", "trifid", "carina", "omega", "flame", "rosette", "north-america"), 1.02),
     **{"thors-helmet": 1.02, "lagoon": 0.84},
 }
+# A wide glow that goes on beyond the picture fades out in an oval. The number is how wide that edge is.
+OVAL = {"ngc-4594": 0.45}
 # How much the differences between places next to each other are raised, so that they show in characters.
 CLEARER = 1.7
 # These are dark between their brightest places: how much brighter those parts become.
@@ -238,7 +258,7 @@ def star_mask(light):
 
 
 def drawn_mask(shape, name):
-    """What the lists name by hand. Each bright star has six long rays and two short ones."""
+    """What the lists name by hand."""
     mask = Image.new("L", shape[::-1])
     draw = ImageDraw.Draw(mask)
     wide = shape[1]
@@ -247,11 +267,13 @@ def drawn_mask(shape, name):
     for x, y, radius in ROUND.get(name, []):
         cx, cy, reach = x * wide, y * shape[0], radius * wide
         draw.ellipse((cx - reach, cy - reach, cx + reach, cy + reach), fill=255)
-    for x, y, length in BRIGHT.get(name, []):
+    six, four = ((30, 1), (90, 1), (150, 1), (0, 0.4)), ((0, 1), (90, 1))
+    bright = [(*star, six) for star in BRIGHT.get(name, [])] + [(*star, four) for star in CROSSED.get(name, [])]
+    for x, y, length, rays in bright:
         cx, cy, reach = x * wide, y * shape[0], length * wide
         core = 0.012 * wide + 0.1 * min(reach, 0.2 * wide)
         draw.ellipse((cx - core, cy - core, cx + core, cy + core), fill=255)
-        for angle, share in ((30, 1), (90, 1), (150, 1), (0, 0.4)):
+        for angle, share in rays:
             dx, dy = (share * reach * f(math.radians(angle)) for f in (math.cos, math.sin))
             thick = round(max(8, 0.03 * reach))
             draw.line((cx - dx, cy - dy, cx + dx, cy + dy), fill=255, width=thick)
@@ -260,11 +282,14 @@ def drawn_mask(shape, name):
 
 def without_stars(picture, name, galaxy):
     """Fills the place of the stars with what is around them. Bright spots in a galaxy are part of it."""
+    if name in CROWDED:
+        around, share = CROWDED[name]
+        picture = picture.filter(ImageFilter.RankFilter(around, round(share * around**2)))
     rgb = np.asarray(picture, np.float32)
     light = rgb.mean(axis=2)
     hidden = star_mask(light)
-    if galaxy:
-        hidden &= (blurred(light, 24) < SKY) & (name not in DUSTY)
+    if galaxy or name in HALO:
+        hidden &= (blurred(light, 24) < HALO.get(name, SKY)) & (name not in DUSTY)
     hidden |= drawn_mask(light.shape, name)
     filled = np.where(hidden[..., None], 0, rgb)
     known = (~hidden).astype(np.float32)
@@ -284,7 +309,7 @@ def clearer(picture, name, galaxy):
     """Raises the differences over small distances. For galaxies the sky becomes black, and the bright
     middle is held back."""
     rgb = np.asarray(picture, np.float32)
-    if galaxy:
+    if galaxy or name in EMPTY:
         rgb = np.maximum(0, rgb - 0.9 * np.percentile(rgb[::4, ::4], EMPTY.get(name, 6), axis=(0, 1)))
     grey = rgb.mean(axis=2, keepdims=True)
     rgb = grey + (rgb - grey) * COLOR.get(name, 1)
@@ -305,6 +330,8 @@ def north_up(picture, place, width, turn, edge):
     side = max(cos * w + sin * h, sin * w + cos * h)
     x, y = np.meshgrid(np.arange(w) + 0.5, np.arange(h) + 0.5)
     rim = np.minimum(np.minimum(x, w - x), np.minimum(y, h - y)) / (edge * min(w, h))
+    if place in OVAL:
+        rim = (1 - np.hypot(2 * x / w - 1, 2 * y / h - 1)) / OVAL[place]
     if place in RAGGED:
         noise = np.random.default_rng(7).random((h, w), np.float32)
         noise = sum(blurred(noise, size) / blurred(noise, size).std() for size in (30, 70))
