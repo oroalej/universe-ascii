@@ -40,6 +40,8 @@ export interface SizeEntry {
   text: string;
   /** How sure the size is, and how it was found. */
   measured: string;
+  /** What is known about how it looks from close by. */
+  looks?: string;
   sources: readonly string[];
 }
 
@@ -127,7 +129,12 @@ export const sizes: readonly SizeEntry[] = [
     temperature: 5772,
     text: 'Our star. Everything here is compared with it, so keep an eye on it: it soon becomes a dot.',
     measured: 'The radius that astronomers agreed on as a unit.',
-    sources: ['Radius and temperature: IAU 2015 Resolution B3'],
+    looks:
+      'The surface is a map from photos in ultraviolet light. The net of bubbles about 30,000 km wide and the threads on top are drawn at their real size, but not where they really were.',
+    sources: [
+      'Radius and temperature: IAU 2015 Resolution B3',
+      'Bubbles: Rieutord & Rincon 2010, Living Reviews in Solar Physics 7, 2',
+    ],
   }),
   star({
     id: 'size-sirius',
@@ -151,7 +158,12 @@ export const sizes: readonly SizeEntry[] = [
     lightYears: 27_000,
     text: 'The black hole that our whole Galaxy turns around weighs as much as four million Suns, but many stars are wider.',
     measured: 'The mass comes from the orbits of the stars around it, to better than one percent.',
-    sources: ['Mass and distance: GRAVITY Collaboration 2022, A&A 657, L12'],
+    looks:
+      'We probably look at its gas from fairly far above: a tilt of more than 50 degrees is unlikely. It is drawn with 32.',
+    sources: [
+      'Mass and distance: GRAVITY Collaboration 2022, A&A 657, L12',
+      'Tilt: Event Horizon Telescope Collaboration 2022, ApJL 930, L16',
+    ],
   }),
   star({
     id: 'size-r136a1',
@@ -164,8 +176,10 @@ export const sizes: readonly SizeEntry[] = [
     text: 'The heaviest star known. It shines as bright as six million Suns, and blows itself away in a strong wind. The heaviest stars are not the widest: those are lighter ones that have swollen.',
     measured:
       'Worked out from its brightness and temperature. Published masses run from about 180 to 340 Suns.',
+    looks: 'Its wind blows at 3,150 km/s and is full of lumps, which is why it looks torn here.',
     sources: [
       'Radius and temperature: Bestenlehner et al. 2020, MNRAS 499, 1918',
+      'Wind: Brands et al. 2022, A&A 663, A36',
       'Mass: the same, 215 Suns, and Keszthelyi et al. 2025, A&A 700, A186, 291 Suns',
     ],
   }),
@@ -194,7 +208,10 @@ export const sizes: readonly SizeEntry[] = [
     lightYears: 861,
     text: 'The bright blue foot of Orion. Where the Sun is, it would almost reach Mercury.',
     measured: 'Its width on the sky is known well. Its distance is less certain.',
+    looks:
+      'One arm in its wind turns with the star, and starts to shine at a quarter of its radius above the surface.',
     sources: [
+      'Arm: Chesneau et al. 2014, A&A, doi 10.1051/0004-6361/201322894',
       'Radius: Moravveji et al. 2012, ApJ 747, 108, from the width measured by Aufdenberg et al. 2008',
       'Mass and temperature: Przybilla et al. 2010, A&A 517, A38',
     ],
@@ -221,7 +238,12 @@ export const sizes: readonly SizeEntry[] = [
     lightYears: 554,
     text: 'The red heart of the Scorpion.',
     measured: 'Its width on the sky is known well. Its distance is only known to about 17%.',
-    sources: ['Radius, mass and temperature: Ohnaka et al. 2013, A&A 555, A24'],
+    looks:
+      'Its surface and air were mapped in 2014: huge clumps of gas rise and fall out to 1.7 times its radius.',
+    sources: [
+      'Radius, mass and temperature: Ohnaka et al. 2013, A&A 555, A24',
+      'Clumps: Ohnaka et al. 2017, Nature 548, 310',
+    ],
   }),
   star({
     id: 'size-betelgeuse',
@@ -234,7 +256,10 @@ export const sizes: readonly SizeEntry[] = [
     lightYears: 548,
     text: 'The red shoulder of Orion. It will explode one day, probably within a hundred thousand years. Until then its surface boils in bubbles wider than half of its own radius.',
     measured: 'From how it pulsates, together with its width on the sky.',
+    looks:
+      'Models show a few bubbles of 400 to 500 Suns at a time, with smaller ones of 50 to 100 Suns inside.',
     sources: [
+      'Sizes of the bubbles: Chiavassa et al. 2009, A&A 506, 1351',
       'Radius, mass, distance: Joyce et al. 2020, ApJ 902, 63',
       'Temperature: Levesque & Massey 2020, ApJL 891, L37',
       'Bubbles: López Ariste et al. 2018, A&A 620, A199',
@@ -251,7 +276,10 @@ export const sizes: readonly SizeEntry[] = [
     lightYears: 3816,
     text: 'One of the largest stars in the Milky Way. It throws off so much gas and dust that it hides behind its own clouds.',
     measured: 'Its width on the sky and its distance were both measured directly, which is rare.',
+    looks:
+      'The big clumps that it threw off about a hundred years ago are now far outside this picture. The dust close to it is an example.',
     sources: [
+      'Clumps: Humphreys et al. 2024, arXiv 2401.14467',
       'Radius and temperature: Wittkowski et al. 2012, A&A 540, L12',
       'Mass: Wikipedia, “VY Canis Majoris”, read in December 2026',
     ],
@@ -268,7 +296,10 @@ export const sizes: readonly SizeEntry[] = [
     text: 'Perhaps the largest star known, in a small galaxy next to ours. Theory says that stars can hardly get any larger.',
     measured:
       'Worked out from its brightness and temperature in 2009. The star has changed since then: one team calls it a yellow star half as wide, another still finds a red supergiant. The famous UY Scuti was once given 1,700 Suns, but it is closer than thought and has about 909. Stephenson 2-18 is often listed with 2,150, but its distance may be wrong by half.',
+    looks:
+      'A photo from 2024 shows an egg of dust around it, about 13 times as wide as the star. That would fill this picture, so only a little dust is drawn.',
     sources: [
+      'Dust: Ohnaka et al. 2024, A&A, doi 10.1051/0004-6361/202451820',
       'Radius and temperature: Levesque et al. 2009, AJ 137, 4744',
       'Changes since: Muñoz-Sanchez et al. 2026, Nature Astronomy; van Loon & Ohnaka 2026, MNRAS, doi 10.1093/mnras/stag012',
       'UY Scuti: Healy et al. 2024, MNRAS 529, 3630. Stephenson 2-18: Wikipedia, “List of largest stars”, read in December 2026',
@@ -295,7 +326,12 @@ export const sizes: readonly SizeEntry[] = [
     text: 'The first black hole that was ever photographed, in 2017. The orbits of all the planets would fit inside.',
     measured:
       'The mass comes from the size of the ring in the picture, and from the stars around it.',
-    sources: ['Mass and distance: Event Horizon Telescope Collaboration 2019, ApJL 875, L6'],
+    looks:
+      'It shoots out a jet that points almost at us, 17 degrees off. The jet is brightest along its edges, so it looks like a blue veil around the ring. Its real colour is not known this close to the hole.',
+    sources: [
+      'Jet: Lu et al. 2023, Nature 616, 686',
+      'Mass and distance: Event Horizon Telescope Collaboration 2019, ApJL 875, L6',
+    ],
   }),
   hole({
     id: 'size-cosmic-horseshoe',
@@ -318,7 +354,10 @@ export const sizes: readonly SizeEntry[] = [
     text: 'Usually called the largest black hole known. So much hot gas falls towards it that it outshines whole galaxies.',
     measured:
       'An estimate from the light of the gas around it, which can be off by a factor of two or more. An older one gives 66 billion Suns. Phoenix A is sometimes listed with 100 billion, but that comes from a model and nobody has measured it.',
+    looks:
+      'Gas that falls in this fast piles up in a flat, dense disc, white-hot near the middle. It hides what is behind it. The bright band above the hole is the far side of the disc, bent into view.',
     sources: [
+      'Disc: Shakura & Sunyaev 1973, A&A 24, 337',
       'Mass: Ge et al. 2019, AJ 157, 148. The older one: Shemmer et al. 2004, ApJ 614, 547',
       'Phoenix A: Brockamp et al. 2016, A&A 585, A153',
       'Largest possible, about 50 billion Suns for most: King 2016, MNRAS 456, L109',

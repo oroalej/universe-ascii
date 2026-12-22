@@ -93,20 +93,22 @@ export function SizeInspector({ entry, onClose }: { entry: SizeEntry; onClose: (
       <section>
         <h3>What is real here</h3>
         <p>{entry.measured}</p>
+        {entry.looks && <p>{entry.looks}</p>}
         {entry.kind === 'black-hole' && (
           <p>
             Everything stands at its true size. Nothing that crosses the point of no return comes
             back. A hole bends the light around it, so its dark disc looks 2.6 times as wide as
             that. The width is for a hole that does not spin; one that spins fast is up to half as
-            wide. The gas, its colours and its tilt are examples, and it moves at the same pace
-            around all of them, so that you can see it.
+            wide. Unless it says so above, the gas, its colours and its tilt are examples. It moves
+            at the same pace around all of them, so that you can see it.
           </p>
         )}
         {entry.kind === 'star' && (
           <p>
             Everything stands at its true size, but not at its real place. When the Sun gets too
-            small to see, a dot marks it. Colours follow the temperature. The patterns on the
-            surface are examples. Large red stars have no sharp edge, and swell and shrink.
+            small to see, a dot marks it. Colours follow the temperature. The exact patterns on the
+            surface and the light around it are examples. Large red stars have no sharp edge, and
+            swell and shrink.
           </p>
         )}
         <details>

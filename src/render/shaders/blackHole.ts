@@ -24,14 +24,7 @@ uniform vec3 uSide;
 uniform float uTime;
 uniform float uStrength;
 varying vec3 vRay;
-#ifdef IN_FRONT
-// Others stand next to it, so the gas ends early.
-const float FAR = 11.0;
-const vec2 GAS_ENDS = vec2(4.5, 10.0);
-#else
 const float FAR = 36.0;
-const vec2 GAS_ENDS = vec2(9.0, 30.0);
-#endif
 
 // Lumps in the gas that go around as fast as its orbit; two sets take turns, so that they never
 // get wound up into fine threads.
@@ -85,10 +78,10 @@ void main() {
       vec3 flatPart = place - uAxis * height;
       float round = length(flatPart);
       float puff = height / (0.34 * round + 0.2);
-      if (abs(puff) > 2.3 || round < 2.4 || round > GAS_ENDS.y) continue;
+      if (abs(puff) > 2.3 || round < 2.4 || round > 30.0) continue;
       float angle = atan(dot(flatPart, normalB), dot(flatPart, normalA));
       float gas = exp(-0.5 * puff * puff) * smoothstep(2.4, 5.0, round) * pow(round / 5.0, -3.5)
-        * (1.0 - smoothstep(GAS_ENDS.x, GAS_ENDS.y, round));
+        * (1.0 - smoothstep(9.0, 30.0, round));
       gas *= 0.25 + 2.4 * pow(lumps(angle, round, height), 2.0);
       // Gas that comes towards the camera looks brighter, and light loses energy on its way out.
       vec3 heading = cross(uAxis, flatPart) / round;
@@ -103,13 +96,8 @@ void main() {
     ray = normalize(ray - normalize(place + ray * along) * 4.0 / miss);
   }
   vec3 seen = 1.0 - exp(-1.15 * light);
-#ifdef IN_FRONT
-  // The sky behind shows through, unless the hole has swallowed its light.
-  gl_FragColor = vec4(seen * uStrength, caught ? 1.0 : 0.0);
-#else
   if (!caught) seen += starlight(normalize(ray)) * (1.0 - seen);
   gl_FragColor = vec4(seen * uStrength, 1.0);
-#endif
 }
 `;
 

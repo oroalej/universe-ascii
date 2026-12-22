@@ -180,8 +180,11 @@ the Sun is.
 - **Which one is the biggest is not settled.** The mass of TON 618 is an estimate from the light of its gas and can be off by a
   factor of two or more. That of the Cosmic Horseshoe was measured from its pull. Phoenix A is left out: its 100 billion Suns come from
   a model.
-- **Examples:** the patterns on the stars, and the gas around the black holes with its colours and tilt. It moves at the same
-  pace around all of them; the Info panel has the real time for one lap. Light from the stars behind is not bent here. The gas of
+- **Looks follow what was measured** where something is known: the size of the bubbles on the Sun and on red supergiants, clumps
+  around Antares, lumps in the wind of R136a1, one arm in that of Rigel, the jet of M87\* and how it is tilted, and the flat disc
+  of a quasar for TON 618.
+- **Examples:** where exactly the patterns on the stars are, and the gas around the other black holes with its colours and tilt. It
+  moves at the same pace around all of them; the Info panel has the real time for one lap. Light from the stars behind is not bent here. The gas of
   a much larger neighbour stays dark until you back away, or it would fill the sky.
 
 The list with all sources is `src/core/sizes/index.ts`.

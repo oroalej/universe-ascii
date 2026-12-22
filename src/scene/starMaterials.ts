@@ -22,8 +22,8 @@ export const SUN_COLORS: StarColors = {
   corona: { cool: [1, 0.36, 0.06], hot: [1, 0.74, 0.34] },
 };
 
-/** The glowing surface of a star, and the light around it. See `uGrain` in the shader. */
-export function createStarMaterials(colors: StarColors, grain = 1) {
+/** The glowing surface of a star, and the light around it. */
+export function createStarMaterials(colors: StarColors) {
   const disc = new ShaderMaterial({
     vertexShader: bodyVertex,
     fragmentShader: sunFragment,
@@ -34,7 +34,7 @@ export function createStarMaterials(colors: StarColors, grain = 1) {
       uHasMap: { value: false },
       uMapLod: { value: 0 },
       uFlat: { value: 0 },
-      uGrain: { value: grain },
+      uGrain: { value: 1 },
       uSmooth: { value: 0 },
       ...tones(colors.disc),
     },
