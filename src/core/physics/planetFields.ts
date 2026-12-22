@@ -1,5 +1,8 @@
-import { TAU } from '@/core/constants.ts';
+import type { RotationModel } from '@/core/bodies/types.ts';
+import { DAYS_PER_JULIAN_YEAR, TAU } from '@/core/constants.ts';
+import { apply, identity } from '@/core/math/mat3.ts';
 import { cross, normalize, type Vec3 } from '@/core/math/vec3.ts';
+import { bodyToIcrf } from '@/core/orientation/index.ts';
 import {
   dipoleOf,
   fieldLine,
@@ -8,7 +11,6 @@ import {
   planetField,
 } from '@/core/physics/magneticField.ts';
 import models from '@/core/physics/magneticModels.json';
-import { BOW_SHOCK_NOSE, MAGNETOPAUSE_NOSE } from '@/core/physics/magnetosphere.ts';
 
 /**
  * Planets with a magnetic field of their own. Coefficients (tools/magnetism builds the file):
@@ -19,41 +21,19 @@ import { BOW_SHOCK_NOSE, MAGNETOPAUSE_NOSE } from '@/core/physics/magnetosphere.
  */
 export type MagneticPlanet = keyof typeof models;
 
-export interface Magnetosphere {
-  /** Distance in radii at which the field holds off the solar wind, on the side of the Sun. */
-  nose: number;
-  /** Distance of the bow shock in front of it. */
-  shock: number;
-  /** How far the field lines are drawn, radii. Further out the solar wind bends them. */
-  reach: number;
-}
-
-/** How much further out the shock stands at the Earth, used where no usual value was found. */
-const SHOCK_RATIO = BOW_SHOCK_NOSE / MAGNETOPAUSE_NOSE;
-
-/**
- * Noses: Mercury: Winslow et al. 2013. Jupiter: the closer of its two usual sizes, McComas et al.
- * 2014. Saturn: the same, Achilleos et al. 2008. Uranus and Neptune: the only crossings, by Voyager
- * 2, as listed with the shocks by Treumann & Jaroschek 2008, arXiv 0808.1701.
- */
-export const magnetospheres: Record<MagneticPlanet, Magnetosphere> = {
-  mercury: { nose: 1.45, shock: 1.96, reach: 1.45 },
-  earth: { nose: MAGNETOPAUSE_NOSE, shock: BOW_SHOCK_NOSE, reach: 7.5 },
-  jupiter: { nose: 63, shock: 63 * SHOCK_RATIO, reach: 12 },
-  saturn: { nose: 22, shock: 22 * SHOCK_RATIO, reach: 12 },
-  uranus: { nose: 18, shock: 23.5, reach: 10 },
-  neptune: { nose: 26, shock: 34.9, reach: 11 },
+/** How far the field lines are drawn, radii. Further out the solar wind bends them. */
+export const fieldReach: Record<MagneticPlanet, number> = {
+  ...{ mercury: 1.45, earth: 7.5, jupiter: 12, saturn: 12, uranus: 10, neptune: 11 },
 };
 
 /**
  * Planets without a field of their own. The solar wind stops at the top of their atmosphere, radii:
  * Venus: Zhang et al. 2007, Nature 450, 654. Mars: Vignes et al. 2000, GRL 27, 49.
  */
-export const barePlanets = {
-  venus: { obstacle: 1 + 300 / 6051.8, shock: 1.32 },
-  mars: { obstacle: 1.29, shock: 1.64 },
-} as const;
+export const obstacles = { venus: 1 + 300 / 6051.8, mars: 1.29 } as const;
+export type BarePlanet = keyof typeof obstacles;
 
+export const isBare = (id: string): id is BarePlanet => id in obstacles;
 export const isMagnetic = (id: string): id is MagneticPlanet => id in models;
 
 /** The field in nT as it was in a year; only the Earth's has been followed for long enough. */
@@ -67,6 +47,20 @@ export function harmonicsOf(id: MagneticPlanet, year: number): Harmonics {
   const part = at % 1;
   return { degree, coefficients: before.map((value, i) => value + (after[i] - value) * part) };
 }
+
+/**
+ * Where the magnetic north pole points at a moment, on the axes of the ICRF.
+ * The model of Uranus has its z axis where the thumb of a right hand points that curls with the
+ * spin. The IAU calls the other pole north.
+ */
+export function magneticAxis(id: MagneticPlanet, rotation: RotationModel, tdb: number): Vec3 {
+  const { pole } = dipoleOf(harmonicsOf(id, 2000 + tdb / DAYS_PER_JULIAN_YEAR));
+  const [x, y, z] = pole;
+  const own: Vec3 = isFlipped(id) ? [x, -y, -z] : [x, y, z];
+  return apply(own, bodyToIcrf(rotation, tdb, identity()), own);
+}
+
+export const isFlipped = (id: string): boolean => id === 'uranus';
 
 /** Radius that the coefficients refer to, km. */
 export const modelRadius = (id: MagneticPlanet): number => models[id].radius;

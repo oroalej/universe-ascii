@@ -1,11 +1,5 @@
 import type { Simulation } from '@/app/Simulation.ts';
-import {
-  type ShieldedPlanet,
-  shields,
-  shieldStrength,
-  solarWindAxes,
-  type WindView,
-} from '@/app/winds.ts';
+import { shieldedPlanets, shieldNow, solarWindAxes, type WindView } from '@/app/winds.ts';
 import { bodyById } from '@/core/bodies/index.ts';
 import { AU_KM, DEG } from '@/core/constants.ts';
 import { apply, applyTranspose, type Mat3 } from '@/core/math/mat3.ts';
@@ -17,21 +11,21 @@ import {
   edgeAt,
   HELIOSPHERE_AXES,
 } from '@/core/physics/heliosphere.ts';
+import { magnetopauseAt } from '@/core/physics/magnetosphere.ts';
 import {
-  BOW_SHOCK_NOSE,
-  bowShockAt,
-  MAGNETOPAUSE_NOSE,
-  magnetopauseAt,
-  shieldAt,
-} from '@/core/physics/magnetosphere.ts';
+  type PlanetShield,
+  shockAt,
+  type ShieldedPlanet,
+  usualShields,
+} from '@/core/physics/planetShields.ts';
 
 interface WindMark {
   id: string;
   label: string;
   /** What has to be shown for it: a part of the solar wind, or the shield of a planet. */
-  part: 'inner' | 'outer' | 'heliosphere' | ShieldedPlanet;
+  part: 'inner' | 'outer' | 'heliosphere' | ShieldedPlanet | 'any-shield';
   /** Position on the axes of the wind, given the way off its axis that is up on the screen. */
-  at: (up: readonly [y: number, z: number], tdb: number) => Vec3;
+  at: (up: readonly [y: number, z: number], tdb: number, shield: PlanetShield | null) => Vec3;
 }
 
 /** A place by its distance along the axis of the wind and off it. */
@@ -50,24 +44,23 @@ const onEdge =
 
 /** The edge of a planet's magnetism and the shock in front of it, in radii of the planet. */
 function shieldMarks(id: ShieldedPlanet): WindMark[] {
-  const sizes = shields[id];
-  const shock = sizes.shock / BOW_SHOCK_NOSE;
-  // Only the Earth's moves with the wind.
-  const sizeAt = (tdb: number) => (id === 'earth' ? shieldAt(tdb).size : 1);
+  const usual = usualShields[id];
   const marks: WindMark[] = [
     {
       ...{ id: `bow-shock-${id}`, label: 'Bow shock', part: id },
-      at: (up, tdb) => {
-        const size = shock * sizeAt(tdb);
-        return place(2 * size, bowShockAt(2) * size)(up, tdb);
+      at: (up, tdb, shield) => {
+        const x = 0.15 * usual.shock;
+        const size = (shield ?? usual).shock / usual.shock;
+        return place(x * size, shockAt(id, x) * size)(up, tdb, shield);
       },
     },
   ];
-  if ('nose' in sizes) {
-    const edge = (sizes.nose / MAGNETOPAUSE_NOSE) * magnetopauseAt(105 * DEG);
+  const { edge } = usual;
+  if (edge) {
     marks.push({
       ...{ id: `magnetopause-${id}`, label: `Edge of ${nameOf(id)}’s magnetism`, part: id },
-      at: onEdge((tdb) => () => edge * sizeAt(tdb), -105),
+      at: (up, tdb, shield) =>
+        onEdge(() => () => magnetopauseAt(105 * DEG, shield?.edge ?? edge), -105)(up, tdb, shield),
     });
   }
   return marks;
@@ -93,29 +86,30 @@ export const windMarks: readonly WindMark[] = [
     ...{ id: 'interstellar-wind', label: 'Wind between the stars', part: 'heliosphere' },
     at: place(BOW_WAVE_NOSE_AU * 1.12, -30),
   },
-  ...(Object.keys(shields) as ShieldedPlanet[]).flatMap(shieldMarks),
+  ...shieldedPlanets.flatMap(shieldMarks),
   {
-    ...{ id: 'solar-wind', label: 'Solar wind', part: 'earth' },
-    at: place(BOW_SHOCK_NOSE * 2.2, -6),
+    ...{ id: 'solar-wind', label: 'Solar wind', part: 'any-shield' },
+    at: (up, tdb, shield) => {
+      const size = shield?.shock ?? 0;
+      return place(2.2 * size, -0.45 * size)(up, tdb, shield);
+    },
   },
 ];
 
 /** Where each name goes, relative to the camera; null while its part is hidden. */
 export function locateWindMarks(simulation: Simulation, view: WindView): (Vec3 | null)[] {
   const sun = simulation.views.get('sun');
-  // Two planets are never close enough together to need the axes of both.
-  const near = (Object.keys(shields) as ShieldedPlanet[]).find(
-    (id) => view.shown && shieldStrength(simulation, id) > 0.5,
-  );
+  const near = view.shield > 0.5 ? view.near : null;
   const planet = near && simulation.views.get(near);
-  const axes = near ? solarWindAxes(simulation, near) : null;
+  const axes = near && solarWindAxes(simulation, near);
+  const shield = near && shieldNow(simulation, near);
   return windMarks.map(({ part, at }) => {
     if (part === 'inner' || part === 'outer' || part === 'heliosphere') {
       if (view[part] <= 0.5 || !sun) return null;
-      return locate(simulation, HELIOSPHERE_AXES, at, AU_KM, sun.local);
+      return locate(simulation, HELIOSPHERE_AXES, at, null, AU_KM, sun.local);
     }
-    if (part !== near || !axes || !planet) return null;
-    return locate(simulation, axes, at, planet.body.radius.equatorial, planet.local);
+    if ((part !== near && part !== 'any-shield') || !axes || !planet) return null;
+    return locate(simulation, axes, at, shield, planet.body.radius.equatorial, planet.local);
   });
 }
 
@@ -123,12 +117,13 @@ function locate(
   { rig, snapshot }: Simulation,
   axes: Readonly<Mat3>,
   at: WindMark['at'],
+  shield: PlanetShield | null,
   unit: number,
   center: Readonly<Vec3>,
 ): Vec3 {
   // Off the axis, go the way that is up on the screen.
   const [, y, z] = applyTranspose([0, 0, 0], axes, rig.up);
   const size = Math.hypot(y, z) || 1;
-  const position = apply([0, 0, 0], axes, at([y / size, z / size], snapshot.tdb));
+  const position = apply([0, 0, 0], axes, at([y / size, z / size], snapshot.tdb, shield));
   return add(position, scale(position, position, unit), center);
 }

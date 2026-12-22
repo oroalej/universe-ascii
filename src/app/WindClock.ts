@@ -13,8 +13,9 @@ export class WindClock {
     this.maxDaysPerSecond = maxDaysPerSecond;
   }
 
-  update({ snapshot }: Simulation, realSeconds: number): void {
-    const passed = snapshot.tdb - this.last;
+  /** @param scale how many times longer than usual the wind needs for everything */
+  update({ snapshot }: Simulation, realSeconds: number, scale = 1): void {
+    const passed = (snapshot.tdb - this.last) / scale;
     this.last = snapshot.tdb;
     if (Number.isNaN(passed)) return;
     // A jump to another date is no reason for the wind to race.
