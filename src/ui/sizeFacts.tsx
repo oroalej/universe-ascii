@@ -1,6 +1,4 @@
-import { visitSize } from '@/app/actions.ts';
 import { threeFigures, timesSun, widthInSuns } from '@/app/sizes.ts';
-import { useSimulation } from '@/app/SimulationContext.ts';
 import { bodyById } from '@/core/bodies/index.ts';
 import { AU_KM, SECONDS_PER_DAY, SPEED_OF_LIGHT_KMS } from '@/core/constants.ts';
 import {
@@ -11,8 +9,8 @@ import {
   swallows,
 } from '@/core/sizes/index.ts';
 import { SUN_RADIUS_KM } from '@/core/stars/position.ts';
-import { type Fact, Facts } from '@/ui/Facts.tsx';
-import { Panel } from '@/ui/Panel.tsx';
+import { Card, Chapter, KeyFacts } from '@/ui/Card.tsx';
+import { type Fact, Sources } from '@/ui/Facts.tsx';
 import * as format from '@/ui/format.ts';
 
 /** "6.5 billion Suns" */
@@ -83,15 +81,12 @@ function otherFacts(entry: SizeEntry): Fact[] {
 }
 
 /** One entry of the line-up of sizes. */
-export function SizeInspector({ entry, onClose }: { entry: SizeEntry; onClose: () => void }) {
+export function SizeInspector({ entry }: { entry: SizeEntry }) {
   return (
-    <Panel title={entry.name} side="right" onClose={onClose}>
-      <p className="muted">{entry.type}</p>
+    <Card title={entry.name} kind={entry.type}>
       <p>{entry.text}</p>
-      <Facts title="Size" facts={sizeFacts(entry)} />
-      <Facts title="More" facts={otherFacts(entry)} />
-      <section>
-        <h3>What is real here</h3>
+      <KeyFacts facts={[...sizeFacts(entry), ...otherFacts(entry)]} />
+      <Chapter title="What is real here">
         <p>{entry.measured}</p>
         {entry.looks && <p>{entry.looks}</p>}
         {entry.kind === 'black-hole' && (
@@ -111,53 +106,8 @@ export function SizeInspector({ entry, onClose }: { entry: SizeEntry; onClose: (
             swell and shrink.
           </p>
         )}
-        <details>
-          <summary>Sources</summary>
-          <ul className="sources">
-            {entry.sources.map((text) => (
-              <li key={text}>{text}</li>
-            ))}
-          </ul>
-        </details>
-      </section>
-    </Panel>
-  );
-}
-
-const MARKS = { planet: 'o', star: '*', 'black-hole': '●', orbits: '◎' } as const;
-
-/** What a search found in the line-up. */
-export function SizeList({
-  entries,
-  chosen,
-}: {
-  entries: readonly SizeEntry[];
-  chosen: string | null;
-}) {
-  const simulation = useSimulation();
-  return (
-    <ul className="body-list">
-      {entries.map((entry) => (
-        <li key={entry.id}>
-          <button
-            type="button"
-            className="body-link"
-            aria-current={entry.id === chosen || undefined}
-            onClick={() => visitSize(simulation, entry)}
-          >
-            <span className="swatch" aria-hidden="true">
-              {MARKS[entry.kind]}
-            </span>
-            {entry.name}
-            {entry.id !== 'size-sun' && (
-              <span className="muted">
-                {' '}
-                {timesSun(widthInSuns(entry)).replaceAll(' ', '\u00a0')}
-              </span>
-            )}
-          </button>
-        </li>
-      ))}
-    </ul>
+        <Sources sources={entry.sources} />
+      </Chapter>
+    </Card>
   );
 }

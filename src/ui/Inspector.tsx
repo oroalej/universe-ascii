@@ -1,15 +1,17 @@
 import { currentOrbit, orbitalPeriodDays } from '@/app/orbits.ts';
 import { galaxyParts } from '@/app/galaxy.ts';
+import { MANY_LANDINGS, SOLAR_SYSTEM_VIEWS, viewsOf } from '@/app/placeViews.ts';
 import type { Simulation } from '@/app/Simulation.ts';
-import { bodyById, isSatellite } from '@/core/bodies/index.ts';
+import { isWholeSystem } from '@/app/whereabouts.ts';
+import { bodies, bodyById, isSatellite } from '@/core/bodies/index.ts';
 import { flattening, semiAxes } from '@/core/bodies/shape.ts';
-import type { BodyDefinition } from '@/core/bodies/types.ts';
+import type { BodyDefinition, SpacecraftDetails } from '@/core/bodies/types.ts';
 import { AU_KM, DEG } from '@/core/constants.ts';
 import { provenanceOf } from '@/core/ephemeris/provenance.ts';
 import { ICRF_TO_ECLIPTIC } from '@/core/math/frames.ts';
 import { apply } from '@/core/math/mat3.ts';
-import { landingById } from '@/core/landings/index.ts';
-import { distance } from '@/core/math/vec3.ts';
+import { landingById, landingsOn } from '@/core/landings/index.ts';
+import { distance, length } from '@/core/math/vec3.ts';
 import {
   escapeVelocity,
   massKg,
@@ -23,11 +25,11 @@ import { sizeEntry } from '@/core/sizes/index.ts';
 import { starPlace } from '@/core/stars/catalogue.ts';
 import { formatUtc } from '@/core/time/index.ts';
 import { useSettings } from '@/state/settings.ts';
+import { kindText } from '@/ui/bodyKinds.ts';
+import { Card, Chapter } from '@/ui/Card.tsx';
 import { CosmosInspector } from '@/ui/cosmosFacts.tsx';
-import { type Fact, Facts } from '@/ui/Facts.tsx';
-import { Panel } from '@/ui/Panel.tsx';
+import { type Fact, FactList, Facts, shownFacts, Sources } from '@/ui/Facts.tsx';
 import {
-  roleLabel,
   satelliteLiveFacts,
   satelliteOrbitFacts,
   spacecraftFacts,
@@ -38,7 +40,7 @@ import { MergerInspector } from '@/ui/mergerFacts.tsx';
 import { MotionSection } from '@/ui/motionFacts.tsx';
 import { ProbeAccuracy, probeLiveFacts, probePathFacts } from '@/ui/probeFacts.tsx';
 import { GalaxyInspector } from '@/ui/galaxyFacts.tsx';
-import { LandingInspector } from '@/ui/landingFacts.tsx';
+import { LandingInspector, LandingList } from '@/ui/landingFacts.tsx';
 import { LifeInspector } from '@/ui/lifeFacts.tsx';
 import { MagneticSection } from '@/ui/magneticFacts.tsx';
 import { SizeInspector } from '@/ui/sizeFacts.tsx';
@@ -52,92 +54,169 @@ import * as format from '@/ui/format.ts';
 import { useLive } from '@/ui/useLive.ts';
 import { WeatherSection } from '@/ui/weatherFacts.tsx';
 
-const KIND_LABEL: Record<Exclude<BodyDefinition['kind'], 'spacecraft'>, string> = {
-  star: 'Star',
-  planet: 'Planet',
-  'dwarf-planet': 'Dwarf planet',
-  moon: 'Moon',
-  asteroid: 'Asteroid',
-  comet: 'Comet',
-};
-
-export function Inspector({ onClose }: { onClose: () => void }) {
+/** The card about what is in view. */
+export function Inspector() {
   const simulation = useLive();
-  const galaxy = useSettings((state) => state.galaxy);
-  const merger = useSettings((state) => state.merger);
-  const life = useSettings((state) => state.life);
-  const star = useSettings((state) => state.star);
-  const sizeId = useSettings((state) => state.size);
-  const cosmos = useSettings((state) => state.cosmos);
-  if (merger) return <MergerInspector onClose={onClose} />;
-  if (galaxy) return <GalaxyInspector onClose={onClose} />;
+  const { galaxy, merger, life, star, size: sizeId, cosmos } = useSettings();
+  if (merger) return <MergerInspector />;
+  if (galaxy) return <GalaxyInspector />;
   const size = sizeId && sizeEntry(sizeId);
-  if (size) return <SizeInspector entry={size} onClose={onClose} />;
+  if (size) return <SizeInspector entry={size} />;
   const distant = cosmos && simulation.cosmos.place(cosmos);
-  if (distant) return <CosmosInspector key={distant.id} place={distant} onClose={onClose} />;
-  if (life) return <LifeInspector onClose={onClose} />;
+  if (distant) return <CosmosInspector place={distant} />;
+  if (life) return <LifeInspector />;
   const place = star && starPlace(star);
-  if (place) return <StarInspector place={place} onClose={onClose} />;
+  if (place) return <StarInspector place={place} />;
   // Zoomed out from the Sun as far as this, its neighbours are what is in view.
-  if (galaxyParts(simulation).neighbours > 0.5) return <StarMapInspector onClose={onClose} />;
-  return <BodyInspector onClose={onClose} />;
+  if (galaxyParts(simulation).neighbours > 0.5) return <StarMapInspector />;
+  if (isWholeSystem(simulation)) return <SystemInspector />;
+  return <BodyInspector />;
 }
 
-function BodyInspector({ onClose }: { onClose: () => void }) {
+const count = (...kinds: BodyDefinition['kind'][]): string =>
+  String(bodies.filter(({ kind }) => kinds.includes(kind)).length);
+
+/** The Sun and everything that moves around it. */
+function SystemInspector() {
   const simulation = useLive();
-  const focusId = useSettings((state) => state.focusId);
-  const site = useSettings((state) => (state.siteId ? landingById(state.siteId) : undefined));
+  const { paths } = simulation;
+  return (
+    <Card title="Solar system" kind="One star, eight planets" views={SOLAR_SYSTEM_VIEWS}>
+      <p>
+        Everything circles the Sun, while the Sun itself moves around the middle of the Milky Way.
+      </p>
+      <FactList
+        facts={
+          paths
+            ? [
+                ['Sun moves at', format.speed(length(paths.velocity))],
+                ['Trails cover', format.roughDuration(paths.spanDays)],
+              ]
+            : [
+                ['Dwarf planets', count('dwarf-planet')],
+                ['Moons', count('moon')],
+                ['Asteroids and comets', count('asteroid', 'comet')],
+                ['Spacecraft', count('spacecraft')],
+              ]
+        }
+      />
+      {!paths && (
+        <p className="muted">The numbers are those shown here. Far more are known, mostly small.</p>
+      )}
+      <MotionSection simulation={simulation} />
+      <SolarWindSection simulation={simulation} />
+      <Chapter title="Accuracy and sources">
+        <p>
+          Everything stands where it is on the date in the time bar. The card of each body says how
+          exact its position is and where its numbers come from.
+        </p>
+      </Chapter>
+    </Card>
+  );
+}
+
+function BodyInspector() {
+  const simulation = useLive();
+  const { focusId, siteId, weatherId, look } = useSettings();
   const body = bodyById(focusId);
-  if (site) return <LandingInspector simulation={simulation} site={site} onClose={onClose} />;
   if (!body) return null;
-  const parent = body.parent ? bodyById(body.parent) : undefined;
+  const site = siteId && landingById(siteId);
+  const sites = landingsOn(body.id);
+  const landings = sites.length >= MANY_LANDINGS && <LandingList sites={sites} />;
+  if (site) {
+    return (
+      <LandingInspector simulation={simulation} site={site}>
+        {landings}
+      </LandingInspector>
+    );
+  }
 
   return (
-    <Panel title={body.name} side="right" onClose={onClose}>
-      <p className="muted">
-        {body.kind === 'spacecraft' ? roleLabel(body) : KIND_LABEL[body.kind]}
-        {parent && body.kind === 'moon' && ` of ${parent.name}`}
-      </p>
+    <Card
+      title={body.name}
+      kind={kindText(body)}
+      views={viewsOf(body)}
+      // The field winds up into the spiral.
+      chapter={weatherId ? 'weather' : look === 'spiral' ? 'field' : undefined}
+    >
       <p>{body.summary}</p>
-      <MotionSection simulation={simulation} />
       {body.spacecraft ? (
-        <>
-          {isSatellite(body) ? (
-            <>
-              <Facts title="At this moment" facts={satelliteLiveFacts(simulation, body)} />
-              <Facts title="Orbit" facts={satelliteOrbitFacts(simulation, body)} />
-            </>
-          ) : (
-            <>
-              <Facts title="At this moment" facts={probeLiveFacts(simulation, body)} />
-              <Facts title="Path" facts={probePathFacts(simulation, body)} />
-            </>
-          )}
-          <Facts title="Spacecraft" facts={spacecraftFacts(body.spacecraft)} />
-        </>
+        <SpacecraftFacts simulation={simulation} body={body} details={body.spacecraft} />
       ) : (
+        <BodyFacts simulation={simulation} body={body} />
+      )}
+      {landings}
+      <Accuracy simulation={simulation} body={body} />
+    </Card>
+  );
+}
+
+interface BodyProps {
+  simulation: Simulation;
+  body: BodyDefinition;
+}
+
+function SpacecraftFacts({
+  simulation,
+  body,
+  details,
+}: BodyProps & { details: SpacecraftDetails }) {
+  const [live, path, title] = isSatellite(body)
+    ? [satelliteLiveFacts(simulation, body), satelliteOrbitFacts(simulation, body), 'Orbit']
+    : [probeLiveFacts(simulation, body), probePathFacts(simulation, body), 'Path'];
+  return (
+    <>
+      <FactList facts={live} />
+      <MotionSection simulation={simulation} />
+      <Chapter title="Orbit and size">
+        <Facts title={title} facts={path} />
+        <Facts title="Spacecraft" facts={spacecraftFacts(details)} />
+      </Chapter>
+    </>
+  );
+}
+
+/** What the card says at once, in this order. The rest is in the first chapter. */
+const HEADLINES = ['From the Sun', 'From Earth', 'Light takes', 'Orbital speed'];
+const AT_ONCE = 2;
+
+function BodyFacts({ simulation, body }: BodyProps) {
+  const parent = body.parent ? bodyById(body.parent) : undefined;
+  const live = shownFacts(liveFacts(simulation, body, parent));
+  const physical = shownFacts(physicalFacts(body));
+  const wanted = parent && body.kind === 'moon' ? [`From ${parent.name}`, ...HEADLINES] : HEADLINES;
+  // The Sun is its own centre, so its distance from Earth takes that place.
+  const first = wanted
+    .filter((label) => body.id === 'sun' || label !== 'From Earth' || parent?.id === 'earth')
+    .flatMap((label) => live.filter((fact) => fact[0] === label))
+    .slice(0, AT_ONCE);
+  const size = physical.filter(([label]) => label === 'Mean radius' || label === 'Temperature');
+  const rest = (facts: typeof live) =>
+    facts.filter((fact) => !first.includes(fact) && !size.includes(fact));
+  return (
+    <>
+      <FactList facts={[...first, ...size]} />
+      <MotionSection simulation={simulation} />
+      <Chapter title="Orbit and size">
+        <Facts title="At this moment" facts={rest(live)} />
+        <Facts title="Orbit" facts={orbitFacts(simulation, body)} />
+        <Facts title="Physical" facts={rest(physical)} />
+      </Chapter>
+      {body.id === 'earth' && <EclipseSection simulation={simulation} />}
+      <WeatherSection simulation={simulation} id={body.id} />
+      {body.id === 'sun' && <EruptionSection simulation={simulation} />}
+      {isComet(body.id) && <CometSection simulation={simulation} id={body.id} />}
+      <PlumeSection simulation={simulation} id={body.id} />
+      <MagneticSection simulation={simulation} id={body.id} />
+      <ShieldSection simulation={simulation} id={body.id} />
+      {body.id === 'sun' && <SolarWindSection simulation={simulation} />}
+      {body.id === 'earth' && (
         <>
-          <Facts title="At this moment" facts={liveFacts(simulation, body, parent)} />
-          {body.id === 'earth' && <EclipseSection simulation={simulation} />}
-          <WeatherSection simulation={simulation} id={body.id} />
-          <Facts title="Orbit" facts={orbitFacts(simulation, body)} />
-          <Facts title="Physical" facts={physicalFacts(body)} />
-          {body.id === 'sun' && <EruptionSection simulation={simulation} />}
-          {isComet(body.id) && <CometSection simulation={simulation} id={body.id} />}
-          <PlumeSection simulation={simulation} id={body.id} />
-          <MagneticSection simulation={simulation} id={body.id} />
-          <ShieldSection simulation={simulation} id={body.id} />
-          {body.id === 'sun' && <SolarWindSection simulation={simulation} />}
-          {body.id === 'earth' && (
-            <>
-              <AuroraSection simulation={simulation} />
-              <MeteorSection simulation={simulation} />
-            </>
-          )}
+          <AuroraSection simulation={simulation} />
+          <MeteorSection simulation={simulation} />
         </>
       )}
-      <Accuracy simulation={simulation} body={body} />
-    </Panel>
+    </>
   );
 }
 
@@ -229,8 +308,7 @@ function Accuracy({ simulation, body }: { simulation: Simulation; body: BodyDefi
   const missing = simulation.snapshot.get(body.id) === undefined;
   const enlargement = simulation.views.get(body.id)?.enlargement ?? 1;
   return (
-    <section>
-      <h3>Accuracy</h3>
+    <Chapter title="Accuracy and sources">
       {source ? (
         <p>
           Position from {source.model}. Typical error {format.errorSize(source.errorKm)} between{' '}
@@ -259,14 +337,7 @@ function Accuracy({ simulation, body }: { simulation: Simulation; body: BodyDefi
         </p>
       )}
       {body.appearance.note && <p>{body.appearance.note}</p>}
-      <details>
-        <summary>Sources</summary>
-        <ul className="sources">
-          {body.sources.map((text) => (
-            <li key={text}>{text}</li>
-          ))}
-        </ul>
-      </details>
-    </section>
+      <Sources sources={body.sources} />
+    </Chapter>
   );
 }

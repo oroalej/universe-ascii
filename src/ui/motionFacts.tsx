@@ -6,6 +6,7 @@ import { length } from '@/core/math/vec3.ts';
 import { motionFrames } from '@/core/physics/solarMotion.ts';
 import { SUN_PATH_MYR } from '@/scene/galaxyMarks.ts';
 import { useSettings } from '@/state/settings.ts';
+import { Chapter } from '@/ui/Card.tsx';
 import * as format from '@/ui/format.ts';
 
 function TrueLength({ label }: { label: string }) {
@@ -31,8 +32,7 @@ export function MotionSection({ simulation }: { simulation: Simulation }) {
   const { subject, velocity, frame, shortening, spanDays } = paths;
   const name = bodyById(typeof subject === 'object' ? subject.system : 'sun')?.name;
   return (
-    <section>
-      <h3>Paths through space</h3>
+    <Chapter id={subject === 'wobble' ? 'wobble' : 'paths'} title="Paths through space">
       <p>
         {name} moves at {format.speed(length(velocity))} relative to {frame.relativeTo}.{' '}
         {shortening < 0.95
@@ -58,7 +58,7 @@ export function MotionSection({ simulation }: { simulation: Simulation }) {
         ))}
         <p className="note">Source: {frame.source}.</p>
       </details>
-    </section>
+    </Chapter>
   );
 }
 

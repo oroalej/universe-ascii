@@ -115,7 +115,7 @@ python3 tools/cosmos/build_pictures.py /tmp/pictures orion ngc-4594
 
 It reads the place, scale and turn on the sky from the tags in each file (Astronomy Visualization Metadata), takes the
 stars out, raises the contrast so that it shows in characters, turns north up, fades the edges, and writes `public/data/cosmos/pictures` and `src/core/cosmos/pictures.json`.
-Bright stars with spikes are listed in the script by hand. Every credit has to be shown word for word, as in the Info panel.
+Bright stars with spikes are listed in the script by hand. Every credit has to be shown word for word, as on the card.
 
 The scale in the file of the Carina Nebula has the wrong sign, so only its size is used.
 

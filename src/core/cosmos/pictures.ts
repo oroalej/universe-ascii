@@ -18,7 +18,7 @@ export interface SkyPicture {
   facing: boolean;
   /** Another galaxy that is in the picture as well. */
   covers?: string;
-  /** The light it was taken in, for the Info panel. */
+  /** The light it was taken in, for the card. */
   light: string;
   /** The telescope. */
   by: string;

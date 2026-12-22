@@ -2,6 +2,7 @@ import { activeShowers } from '@/app/meteors.ts';
 import type { Simulation } from '@/app/Simulation.ts';
 import { auroraReach, stormName } from '@/core/physics/aurora.ts';
 import { solarLongitude, worldwideRate } from '@/core/physics/meteors.ts';
+import { Chapter } from '@/ui/Card.tsx';
 import { type Fact, Facts } from '@/ui/Facts.tsx';
 import * as format from '@/ui/format.ts';
 
@@ -21,8 +22,8 @@ export function AuroraSection({ simulation }: { simulation: Simulation }) {
     ['Reach at midnight', `${auroraReach(kp).toFixed(0)}° magnetic latitude`],
   ];
   return (
-    <>
-      <Facts title="Auroras" facts={facts} />
+    <Chapter title="Auroras">
+      <Facts facts={facts} />
       <p>
         {measured
           ? 'The activity is what observatories measured in these three hours.'
@@ -30,7 +31,7 @@ export function AuroraSection({ simulation }: { simulation: Simulation }) {
         The rings follow the Earth’s real magnetic field. The folds of the curtains are invented,
         and daylight hides them.
       </p>
-    </>
+    </Chapter>
   );
 }
 
@@ -41,9 +42,8 @@ export function MeteorSection({ simulation }: { simulation: Simulation }) {
   const longitude = solarLongitude(tdb);
   const perSecond = active.reduce((sum, { shower }) => sum + worldwideRate(shower, longitude), 0);
   return (
-    <>
+    <Chapter id="shower" title="Meteor showers">
       <Facts
-        title="Meteor showers"
         facts={
           active.length > 0
             ? active.map(({ shower, rate }) => [
@@ -60,6 +60,6 @@ export function MeteorSection({ simulation }: { simulation: Simulation }) {
           are, so that you can see them.
         </p>
       )}
-    </>
+    </Chapter>
   );
 }

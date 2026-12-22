@@ -66,10 +66,10 @@ To publish on GitHub Pages, open Settings, Pages and set the source to "GitHub A
 
 ```
 src/core     Physics and data. Plain TypeScript, no React or three.js (ESLint enforces this).
-src/app      Simulation: clock, camera, trails, moments, share links.
+src/app      Simulation: clock, camera, views, trails, moments, share links.
 src/render   ASCII pipeline and shaders.
 src/scene    React Three Fiber components.
-src/ui       Panels, labels, time bar, input.
+src/ui       Menus, cards, labels, time bar, input.
 src/state    View settings.
 tools        Offline scripts that build public/data.
 ```
@@ -80,8 +80,22 @@ tools        Offline scripts that build public/data.
 4. The scene renders with 3x5 samples per character cell. A shader compares the light pattern in
    each cell with the ink of all 95 printable characters, and draws the closest one with a glow.
    Each pixel of a character takes the colour of the scene behind it, so one character can hold several
-   colours. "Stronger colours" in the View panel spreads faint colour differences, as NASA's
+   colours. "Stronger colours" under Display spreads faint colour differences, as NASA's
    enhanced-colour pictures do. Switch it off for calmer colours.
+
+### Menus
+
+Each menu answers one question, so a new feature has one place to go:
+
+- **Where?** Five steps on top go from near to far, and the lit one follows the camera. Each has its own list on the left,
+  with one group open at a time (`src/ui/placeLists.ts`).
+- **What?** One card on the right is about the place in view. On top are the views of it (`src/app/placeViews.ts`), then
+  four facts, then chapters to open. Choosing a view opens the chapter about it.
+- **When?** "Events" stands next to the date.
+- **Stories** play from start to end: the life of a star, the biggest stars and black holes, two black holes that collide.
+
+"Find anything" (`/`) also finds views, stories and events. "Display" only has the switches that change something in the
+view of the moment (`src/app/layers.ts`).
 
 To add a body, add an entry to `src/core/bodies/catalog` and a source for its position: a row in
 `tools/ephemeris/small_bodies.json`, or a satellite model in `src/core/ephemeris/satellites`. For spacecraft
@@ -89,7 +103,7 @@ see [tools/spacecraft](tools/spacecraft/README.md).
 
 ### Landing sites
 
-Pick the Moon, Mars or Venus in the Go to panel and open the list below its name, or type a name such as "Apollo" or
+Pick the Moon, Mars or Venus and open the landing sites on its card, or type a name such as "Apollo" or
 "Curiosity". The clock goes to the moment of touchdown and the camera stays above the place while the ground turns, so you
 see the light the lander had. A click on a name on the ground goes there without changing the date. Marks appear on the
 date of the landing. `S` hides them together with the spacecraft.
@@ -97,18 +111,18 @@ date of the landing. `S` hides them together with the spacecraft.
 - **Included:** everything that came down in one piece on a body in the app, up to December 2026 (`src/core/landings`). Yellow
   marks are the six Apollo crews. Crashes are left out, and so are Hayabusa, Hayabusa2 and OSIRIS-REx, whose asteroids are not in the app.
 - **Measured in pictures from orbit:** most sites, on the Moon usually to within 15 m and on Mars to about 300 m.
-- **Rough:** Venus, to 100 or 150 km. Luna 9, Luna 13 and Mars 3 have not been found for certain; the Info panel says so.
+- **Rough:** Venus, to 100 or 150 km. Luna 9, Luna 13 and Mars 3 have not been found for certain; the card says so.
 - **Checked:** the places on the turning bodies against JPL Horizons, the height of the Sun at touchdown against the values
   NASA wrote down for Apollo, and the time of day on Mars against NASA's Mars24.
 - Eros has a simpler shape here than in reality, so only the direction of the place is right.
 
 ### Paths through space
 
-"Paths in space" in the Go to panel (or the `M` key) follows the planets on their way, and "Moon paths" under a planet
+"Paths in space" on the card of the solar system (or the `M` key) follows the planets on their way, and "Moon paths" on the card of a planet
 follows its moons. The app opens with the planets on their paths, at 180 days per second. The Sun covers 252 km/s through the Galaxy and
 Earth only 30 km/s around the Sun, so at real length the coils are stretched until they look straight.
 The app therefore shortens the way forward, says by how much, and keeps the orbits themselves to scale.
-"Real length" in the Info panel turns that off. Two of these views rest on more than an ephemeris:
+"Real length" on the card turns that off. Two of these views rest on more than an ephemeris:
 
 - **The Sun's own loops** (under the Sun in the list) show its path around the centre of mass of the solar system, straight from DE440.
 - **The Sun around the Galaxy** integrates its path back 450 million years, about two laps, through the gravity that
@@ -117,8 +131,8 @@ The app therefore shortens the way forward, says by how much, and keeps the orbi
 
 ### Lives of stars
 
-Pick the Sun in the Go to panel, and then "Life story" below its name, or type "red giant" or "white dwarf". The story
-plays in about two minutes. The time bar has a second slider for any point in it, and the Info panel a button for each stage.
+Pick "Life of a star" under Stories, or type "red giant" or "white dwarf". The story
+plays in about two minutes. The time bar has a second slider for any point in it, and the card a button for each stage.
 
 - **From models of the Sun:** size, light, warmth and mass (`src/core/stars/sunLife.json`). The giant is the one of
   Schröder & Smith 2008, 256 times as wide as the Sun today. Between the published points the course follows the tracks of
@@ -136,7 +150,7 @@ stars, a slow wind on giants, a fast one on hot stars, a ring and jets around a 
 dwarfs. How much there is comes from published measurements and models. Single arcs, flares and clouds are examples,
 because the story runs too fast to show real ones. `W` hides them.
 
-The buttons at the top of the Info panel tell the lives of three other stars. Mass decides how a star ends:
+The buttons at the top of the card tell the lives of three other stars. Mass decides how a star ends:
 
 - **Red dwarf, a tenth of the Sun:** burns for six trillion years and never becomes a giant.
 - **15 Suns:** a red supergiant that explodes after 14 million years and leaves a neutron star. The explosion follows the
@@ -147,12 +161,12 @@ The buttons at the top of the Info panel tell the lives of three other stars. Ma
 
 ### Nearby stars
 
-"Nearby stars" in the Go to panel opens a map of the stars around the Sun, and a list of the closest, the brightest and
+"Stars" at the top opens a map of the stars around the Sun, and a list of the closest, the brightest and
 those with planets. A click flies there.
 
 - **The map moves.** The stars drift past the Sun along straight lines, by their measured motion across the sky and
   towards or away from us, 1,000 years per second and up to 100,000 years each way. The time bar controls it while the
-  map is in view, and each star trails the way it came in 6,000 years. The Info panel lists the close passes: Scholz's
+  map is in view, and each star trails the way it came in 6,000 years. The card lists the close passes: Scholz's
   Star 80,000 years ago, Ross 248 in 36,000 years. They agree with the published ones within 3.5% in distance and 3% in
   time (`src/core/stars/drift.ts`). For 87 dim stars nobody has measured the speed towards or away from us, so those
   only move sideways.
@@ -163,7 +177,7 @@ those with planets. A click flies there.
   confirmed planets out to about 52 light-years, and a few bright ones up to there.
 - **Measured:** place, distance and motion of the stars; period, distance and least mass of the planets. Alpha Centauri,
   Sirius and Procyon circle with their partners as published.
-- **Estimated, and the Info panel says so:** the size of a planet that never passes in front of its star, and the tilt
+- **Estimated, and the card says so:** the size of a planet that never passes in front of its star, and the tilt
   of its orbit. No telescope shows a surface, so colours and patterns are made up to fit the size and the warmth
   (`src/scene/exoplanetLook.ts`). Which way an orbit is turned around our line of sight is never known.
 - **The green belt** is where a planet like the Earth could have liquid water (Kopparapu et al. 2014).
@@ -175,7 +189,7 @@ those with planets. A click flies there.
 
 ### Biggest stars and black holes
 
-"Compare with the Sun" in the Go to panel (or the `6` key) flies to a line of planets, stars and black holes, from small on the
+"Biggest stars and black holes" under Stories (or the `6` key) flies to a line of planets, stars and black holes, from small on the
 left to big on the right. A tour goes from the Sun to ever bigger ones until you take the camera.
 
 The bar at the bottom takes the place of the time bar here. It holds all of them from small to big, each with its width in Suns:
@@ -186,7 +200,7 @@ the Sun is.
 - **True to scale:** the width of everything in the line, from the 193 km of the black hole Gaia BH3 to the 1,600 au of TON 618.
   The Sun stays as a dot when it gets too small to see, and its name says so. The line itself is made up: it stands in an empty
   place 2.6 light-years from the Sun.
-- **Stars** have the radius from the paper named in the Info panel, with its range where one is given. Only the width of a few
+- **Stars** have the radius from the paper named on the card, with its range where one is given. Only the width of a few
   was measured directly. The largest, WOH G64, is worked out from its light and is disputed. UY Scuti and Stephenson 2-18 are left
   out, because their distances turned out to be wrong or are not known.
 - **Black holes** have the size that follows from their mass if they do not spin. The dark disc that you see is 2.6 times as wide
@@ -199,14 +213,14 @@ the Sun is.
   around Antares, lumps in the wind of R136a1, one arm in that of Rigel, the jet of M87\* and how it is tilted, and the flat disc
   of a quasar for TON 618.
 - **Examples:** where exactly the patterns on the stars are, and the gas around the other black holes with its colours and tilt. It
-  moves at the same pace around all of them; the Info panel has the real time for one lap. Light from the stars behind is not bent here. The gas of
+  moves at the same pace around all of them; the card has the real time for one lap. Light from the stars behind is not bent here. The gas of
   a much larger neighbour stays dark until you back away, or it would fill the sky.
 
 The list with all sources is `src/core/sizes/index.ts`.
 
 ### Milky Way
 
-"Milky Way" in the Go to panel shows the Galaxy from above and from the side, the stars around its black hole, and the
+"Milky Way" at the top shows the Galaxy from above and from the side, the stars around its black hole, and the
 black hole itself. You can also zoom all the way in from one to the other.
 
 - **Measured, each at its own place:** 198 regions where stars form (Reid et al. 2019), 166 globular star clusters with
@@ -222,7 +236,7 @@ black hole itself. You can also zoom all the way in from one to the other.
   and the bend at the edge of the disc (`src/core/galaxy/structure.ts`). The shader adds up starlight and dust along
   every line of sight, so the view from the side has real depth (`src/render/shaders/galaxy.ts`).
 - **The Sun's path is no circle.** It swings between 26,000 and 31,700 light-years from the centre and bobs up and down
-  by up to 400. The view draws the height 10 times larger, unless you tick "Real height" in the Info panel. Between
+  by up to 400. The view draws the height 10 times larger, unless you tick "Real height" on the card. Between
   published models the far point moves by about 5%.
 - **The black hole:** light is traced through the bent space around a mass of 4.3 million Suns that does not spin
   (`src/render/shaders/blackHole.ts`). Its shadow comes out 53 millionths of an arcsecond wide; the Event Horizon
@@ -236,12 +250,12 @@ black hole itself. You can also zoom all the way in from one to the other.
 ### Nebulae, galaxies and the edge of the universe
 
 Zoom out from the Sun, and the map goes on: nebulae and star clusters, the whole Milky Way, the Local Group, thousands of
-galaxies, superclusters, and the shell from which the oldest light comes. "Milky Way" and "Beyond the Milky Way" in the
-Go to panel have a button for each step and lists of the best known places. The search finds every galaxy by any of its
+galaxies, superclusters, and the shell from which the oldest light comes. "Milky Way", "Galaxies" and
+"Universe" at the top go there too, each with a list of its best known places. The search finds every galaxy by any of its
 names, and a click on a dot flies there.
 
 - **Nebulae, shaped after measurements:** 26 of them, as clouds with depth that you can circle (`src/core/cosmos/nebulaShapes.ts`).
-  Size, tilt and the order of the layers follow the papers named under Info: the Ring Nebula is an egg that we look into
+  Size, tilt and the order of the layers follow the papers named on the cards: the Ring Nebula is an egg that we look into
   from its end, the Crab is heart-shaped, Orion is a hollow in the front of a dark cloud. The fine clouds and threads are
   examples.
 - **Real pictures from telescopes:** 24 nebulae and 22 galaxies show one, taken by Webb, Hubble, and telescopes of ESO and
@@ -259,8 +273,8 @@ names, and a click on a dot flies there.
 - **How galaxies look:** the tilt follows from the outline, the arms, bars and rings from measurements for the best known,
   and from the type for all others (`src/core/cosmos/galaxyLooks.ts`). The arms wind as they do in
   the pictures. Which side is nearer to us comes from papers, or from the winding and the side that moves away from us.
-  Where neither is known, the Info panel says so. A galaxy with a picture opens as we see it from here.
-- **Drawn larger:** galaxies in the view of the Local Group, 2.2 times. The Info panel says so.
+  Where neither is known, the card says so. A galaxy with a picture opens as we see it from here.
+- **Drawn larger:** galaxies in the view of the Local Group, 2.2 times. The card says so.
 - **Superclusters:** 44 at their measured places. Their dots are examples.
 - **Far away:** 470 quasars, and eight named objects up to MoM-z14, whose light left 280 million years after the
   beginning. All distances are those of today, in a universe that grows by the numbers of Planck 2020
@@ -272,7 +286,7 @@ names, and a click on a dot flies there.
 
 ### The first gravitational wave
 
-"First gravitational wave" in the Go to panel replays GW150914: two black holes of 36 and 31 Suns that became one, and
+"Two black holes collide" under Stories replays GW150914: two black holes of 36 and 31 Suns that became one, and
 the waves that reached the Earth on 14 September 2015. It runs 20 times slower than it was, and up to 200 times slower at the crash, so that the eye
 can follow. The camera pulls back with the waves, and it all starts over at the end.
 
@@ -285,7 +299,7 @@ can follow. The camera pulls back with the waves, and it all starts over at the 
   light crosses it. Bohn et al. 2015 show the full solution.
 - **Gas** is an assumption: nobody knows if this pair had any, and no light was confirmed. Its ring at 20 G M / c², the
   hollow with two streams, and the jets follow the simulations that Khan et al. 2018 made of this pair. The two colours
-  follow NASA's picture of such a pair (Schnittman and Powell 2021). A switch in the Info panel takes it away.
+  follow NASA's picture of such a pair (Schnittman and Powell 2021). A switch on the card takes it away.
 - **Space as a sheet**, from further out, after the film by LIGO and SXS: funnels where time runs slowly, and ripples for
   the waves. Pink is stretched and blue is squeezed, along the line to the middle. The pattern and speed of the waves are
   to scale, their height and the depth of the funnels are not.
@@ -296,7 +310,7 @@ can follow. The camera pulls back with the waves, and it all starts over at the 
 
 ### Solar wind and heliosphere
 
-"Heliosphere" in the Go to panel (or the `4` key) backs out to where the solar wind ends. The grains move
+"Heliosphere" on the card of the solar system (or the `4` key) backs out to where the solar wind ends. The grains move
 at the true speed of the wind for the date on the clock, up to a limit where they would only flicker.
 
 - **Measured:** where the two Voyagers crossed the termination shock and the heliopause, and the direction and
@@ -315,14 +329,14 @@ at the true speed of the wind for the date on the clock, up to a limit where the
 - **Debated:** the bow shock of the Sun. It was expected about 230 au out until the IBEX satellite found in 2012
   that the Sun moves too slowly for one. The app draws a dim bow wave there and says so.
 
-The Earth has a real bow shock. "Magnetic shield" below the Earth in the list shows it, with the published formulas
+The Earth has a real bow shock. "Magnetic shield" on its card shows it, with the published formulas
 (`src/core/physics/magnetosphere.ts`) in a wind that changes from hour to hour. Those hours are real: 27 days from
 October and November 2026, one turn of the Sun, from the OMNI archive ([tools/solarwind](tools/solarwind/README.md)). On
 other dates they repeat as an example, made as strong as the wind was in that year. Gusts push both edges in and out, the
 whole shield turns with the wind like a windsock, and waves run down its sides, as long and as frequent as the Cluster
 satellites found them.
 
-Every other planet has the same view below its name: "Magnetic shield", or "Bow shock" for Venus and Mars, which have no
+Every other planet has the same view on its card: "Magnetic shield", or "Bow shock" for Venus and Mars, which have no
 field to hold off the wind. Each follows its own published formula (`src/core/physics/planetShields.ts`).
 
 - **Estimated:** the wind there. Nobody measures it all the time, so the hours from the Earth are carried over: the
@@ -339,7 +353,7 @@ field to hold off the wind. Each follows its own published formula (`src/core/ph
 
 ### Magnetic fields
 
-Pick the Sun or a planet in the Go to panel, and then "Magnetic field" below its name (`F` switches the fields off). Lines
+Pick the Sun or a planet, and then "Magnetic field" on its card (`F` switches the fields off). Lines
 leave a body where they are orange and return where they are blue, and the lights on them run the way a compass
 needle points. They turn with the body.
 
@@ -356,17 +370,17 @@ needle points. They turn with the body.
   the lines are a potential field, and the wind pulls them straight from there (`src/core/physics/solarField.ts`). The
   number and latitude of the sunspot groups follow the cycle, their places are made up.
 - **Between the planets:** the spiral that the Sun's rotation winds, for a wind of 400 km/s (Parker 1958). Pick
-  "Field spiral" below the Sun to see it. The streams of the meteor showers are hidden meanwhile.
+  "Field spiral" on the card of the Sun to see it. The streams of the meteor showers are hidden meanwhile.
 
 [tools/magnetism](tools/magnetism/README.md) builds the coefficients.
 
 ### Plasma bursts
 
-Pick the Sun in the Go to panel, and then "Plasma bursts" below its name. The clock goes to the next burst and the camera
+Pick the Sun, and then "Plasma bursts" on its card. The clock goes to the next burst and the camera
 looks at it from the side. `W` switches the bursts off together with the solar wind.
 
 - **Measured:** 21 eruptions of 8 to 15 May 2024, with time, place, strength and speed (`src/core/physics/solarStorm.ts`).
-  Eight of the clouds also have the shape that was fitted to them. "Past events" goes there.
+  Eight of the clouds also have the shape that was fitted to them. "Past" under Events goes there.
 - **Checked:** places on the Sun against JPL Horizons and against the daily positions of the spots. The cloud that
   began the storm reaches the Earth an hour after the real one, without drag. For all others the usual drag of the
   solar wind is assumed, which misses real arrivals by 14.5 hours on average.
@@ -376,7 +390,7 @@ looks at it from the side. `W` switches the bursts off together with the solar w
 
 ### Weather
 
-"Great Red Spot" below Jupiter, "Hexagon storm" below Saturn and "global dust storms" below Mars in the Go to panel fly there.
+"Great Red Spot" on the card of Jupiter, "Hexagon storm" on that of Saturn and the dust storms on that of Mars fly there.
 The camera then turns with the planet. A day of Jupiter would last less than two seconds at that speed, so the light is
 the average of a whole day; slow the clock down to 1 hour per second to see day and night again.
 
@@ -395,11 +409,11 @@ the average of a whole day; slow the clock down to 1 hour per second to see day 
 
 ### Active moons
 
-Pick Io, Enceladus or Triton in the Go to panel, and then "Volcanoes" or "Geysers" below its name. `U` switches them off
+Pick Io, Enceladus or Triton, and then "Volcanoes" or "Geysers" on its card. `U` switches them off
 together with auroras and meteors.
 
 - **Io, measured:** 75 glowing spots that the Keck and Gemini telescopes saw from 2013 to 2018, and 20 plumes that
-  spacecraft saw, with place, height and width (`src/core/plumes/io.ts`). "Past events" goes to the days on which
+  spacecraft saw, with place, height and width (`src/core/plumes/io.ts`). "Past" under Events goes to the days on which
   Voyager 1 and New Horizons saw them.
 - **Io, example:** which plumes are active on all other dates. Nobody watches them all the time. Each is active as often as
   the visiting spacecraft found it so, which makes about nine at once. The brightness of the lava lake Loki Patera
@@ -429,7 +443,7 @@ it reaches depends on the magnetic activity of the date (`src/core/physics/auror
 
 ### Comet tails
 
-Pick a comet in the Go to panel, and then "Tails" below its name. If the comet is far from the Sun, the clock goes to
+Pick a comet, and then "Tails" on its card. If the comet is far from the Sun, the clock goes to
 25 days before its closest passage. The dust is followed on its own orbits (`src/core/physics/cometTails.ts`):
 sunlight takes away part of the Sun's pull, more so for small grains, and that bends the tail. The gas is
 carried by the solar wind. Lengths come from formulas fitted to visual observations, good to about 30 percent.
@@ -459,7 +473,7 @@ other. No other body is lumpier than its three axes yet, so Eros, for one, is to
 
 These four are mosaics of spacecraft pictures, joined by the USGS and NASA. What was never photographed is left plain
 instead of being made up: the far south of Pluto and Europa, and a few patches on Titan. The USGS filled in Io's poles.
-Titan is drawn as infrared light shows the ground, because to the eye it is a plain orange ball. The Info panel says
+Titan is drawn as infrared light shows the ground, because to the eye it is a plain orange ball. The card says
 this for each of them.
 
 ## Accuracy
@@ -493,17 +507,17 @@ Horizons has no stars or galaxies. The tests compare them with other published m
 Known limits:
 
 - Galaxies, nebulae and star clusters stand still: they are shown where they are today, on every date.
-- Stars move in straight lines across the sky, without their motion towards or away from us. Close companions of a star are counted in its Info panel, but only the three pairs above are drawn as two stars.
-- Planets drift from their computed places over the years, as far as the measured period is uncertain. Some have no measured date at all, and the Info panel says so.
+- Stars move in straight lines across the sky, without their motion towards or away from us. Close companions of a star are counted on its card, but only the three pairs above are drawn as two stars.
+- Planets drift from their computed places over the years, as far as the measured period is uncertain. Some have no measured date at all, and the card says so.
 - Apophis is only shown for 1950 to 2060, Encke and 67P for 1980 to 2060. Their orbits are not predictable enough outside that.
 - Moons outside 1950 to 2050 are extrapolated and unchecked.
-- Orbits of satellites age quickly, because of air drag and engine burns. A week away from the measurement the six we checked were 1 to 162 km off. Months away, only the height and tilt of the orbit mean anything. They are shown from launch until 2031, and the Info panel says how old the measurement is.
+- Orbits of satellites age quickly, because of air drag and engine burns. A week away from the measurement the six we checked were 1 to 162 km off. Months away, only the height and tilt of the orbit mean anything. They are shown from launch until 2031, and the card says how old the measurement is.
 - Paths of telescopes and probes run from a day or so after launch to 2027 or later. After December 2026 they are JPL's forecast. SOHO's and TESS's forecasts end in January 2027, Solar Orbiter is shown from March 2025, Parker from December 2024, SOHO from 2024, TESS from 2026, and Herschel and Planck from the year they were switched off.
 - Only spacecraft that JPL Horizons tracks are included. It has no data for Fermi, IXPE, XRISM, Einstein Probe, CHEOPS and Hinode, among others.
 - Spacecraft are drawn as simple models. The stations, Hubble, James Webb, the Voyagers and Parker have their main parts in place; the others are generic shapes of the right size.
 - The city lights are one map of 2016. They are the same for every date after 1882, and absent before.
 - Asteroids in the background cloud follow fixed ellipses, without planetary pulls.
-- Brightness is compressed so that Neptune is visible next to the Sun. Bodies too small to see are drawn larger, and the Info panel says by how much; close up, every size is true.
+- Brightness is compressed so that Neptune is visible next to the Sun. Bodies too small to see are drawn larger, and the card says by how much; close up, every size is true.
 
 ## Data and credits
 

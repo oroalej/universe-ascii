@@ -1,0 +1,208 @@
+import {
+  focusBody,
+  visitCosmos,
+  visitLanding,
+  visitLife,
+  visitSize,
+  visitWeather,
+} from '@/app/actions.ts';
+import {
+  GALAXY_VIEWS,
+  MILKY_WAY_VIEWS,
+  type PlaceView,
+  SOLAR_SYSTEM_VIEWS,
+  STEPS,
+  STORIES,
+  UNIVERSE_VIEWS,
+  viewsOf,
+} from '@/app/placeViews.ts';
+import type { ActiveMoon } from '@/app/plumes.ts';
+import type { Simulation } from '@/app/Simulation.ts';
+import { weatherViews } from '@/app/weather.ts';
+import { CLOSE_UP } from '@/app/whereabouts.ts';
+import { bodies, bodyById } from '@/core/bodies/index.ts';
+import type { CosmicPlace } from '@/core/cosmos/places.ts';
+import { landingSites } from '@/core/landings/index.ts';
+import { plumes } from '@/core/plumes/io.ts';
+import { darkPlumes } from '@/core/plumes/triton.ts';
+import { sizes } from '@/core/sizes/index.ts';
+import { allStarPlaces, starMatches } from '@/core/stars/catalogue.ts';
+import { lives } from '@/core/stars/lives.ts';
+import { kindText } from '@/ui/bodyKinds.ts';
+import { pastEvents, upcomingEvents } from '@/ui/events.ts';
+import { timeUntil } from '@/ui/format.ts';
+
+export interface Hit {
+  title: string;
+  /** What it is, or what it belongs to. */
+  what: string;
+  go: (simulation: Simulation) => void;
+}
+interface Entry extends Hit {
+  id: string;
+  /** Comes after what fits about as well: places are asked for more often than dates. */
+  late?: boolean;
+  /** Everything it can be found by. */
+  words: string;
+}
+
+const plain = (text: string): string => text.toLowerCase().replace(/['’]/g, '');
+const entry = (id: string, hit: Hit, words = ''): Entry => ({
+  ...{ id, title: hit.title, what: hit.what, go: hit.go },
+  // "1P/Halley" is found as "halley" too.
+  words: plain(`${hit.title} ${hit.title.replaceAll('/', ' ')} ${hit.what} ${words}`),
+});
+
+/** Other words that find a moon with plumes. */
+const PLUME_WORDS: Record<ActiveMoon, readonly string[]> = {
+  io: ['volcanoes', 'lava', 'plumes', 'loki patera', ...plumes.map(({ id }) => id)],
+  enceladus: ['geysers', 'plumes', 'tiger stripes'],
+  triton: ['geysers', 'plumes', ...darkPlumes.map(({ id }) => id)],
+};
+
+const viewEntries = (what: string, views: readonly PlaceView[]): Entry[] =>
+  views.map(({ id, label, go }) => entry(`${what} ${id}`, { title: label, what, go }));
+
+/** Storms and landings are listed by themselves, with more words. */
+const LISTED_APART: ReadonlySet<string> = new Set([
+  CLOSE_UP,
+  ...weatherViews.map(({ id }) => id),
+  ...landingSites.map(({ id }) => id),
+]);
+
+/** All that does not depend on the date, the most wanted first. */
+const FIXED: readonly Entry[] = [
+  ...bodies.map((body) =>
+    entry(
+      body.id,
+      {
+        title: body.name,
+        what: kindText(body),
+        go: (simulation) => focusBody(simulation, body.id),
+      },
+      `${body.id} ${PLUME_WORDS[body.id as ActiveMoon]?.join(' ') ?? ''}`,
+    ),
+  ),
+  ...STEPS.map(({ id, label, go }) => entry(id, { title: label, what: 'All of it', go })),
+  ...STORIES.map(({ id, title, words, go }) => entry(id, { title, what: 'Story', go }, words)),
+  ...viewEntries('Solar system', SOLAR_SYSTEM_VIEWS),
+  ...viewEntries('Milky Way', MILKY_WAY_VIEWS),
+  ...viewEntries('Galaxies', GALAXY_VIEWS),
+  ...viewEntries('Universe', UNIVERSE_VIEWS),
+  ...weatherViews.map((storm) =>
+    entry(storm.id, {
+      title: storm.name,
+      what: `Storm on ${bodyById(storm.body)?.name}`,
+      go: (simulation) => visitWeather(simulation, storm),
+    }),
+  ),
+  ...bodies.flatMap((body) =>
+    viewEntries(
+      body.name,
+      viewsOf(body).filter(({ id }) => !LISTED_APART.has(id)),
+    ),
+  ),
+  ...lives.flatMap((life) =>
+    life.stages.map((stage) =>
+      entry(
+        `${life.id} ${stage.id}`,
+        {
+          title: stage.name,
+          what: life.title,
+          go: (simulation) => visitLife(simulation, life, stage.start),
+        },
+        stage.also,
+      ),
+    ),
+  ),
+  ...landingSites.map((site) =>
+    entry(
+      site.id,
+      {
+        title: site.name,
+        what: `Landing on ${site.body === 'moon' ? 'the Moon' : bodyById(site.body)?.name}`,
+        go: (simulation) => visitLanding(simulation, site),
+      },
+      site.also,
+    ),
+  ),
+  // The others are in one of the lists already.
+  ...sizes
+    .filter(({ id }) => !bodyById(id.replace('size-', '')))
+    .map((size) =>
+      entry(
+        size.id,
+        {
+          title: size.name,
+          what: 'Size comparison',
+          go: (simulation) => visitSize(simulation, size),
+        },
+        size.type,
+      ),
+    ),
+];
+
+const eventEntries = (now: number): Entry[] =>
+  [
+    ...upcomingEvents(now).map(({ id, title, tdb, go }) =>
+      entry(id, { title, what: `Event ${timeUntil(tdb - now)}`, go }),
+    ),
+    ...pastEvents(now).map(({ id, title, go }) => entry(id, { title, what: 'Past event', go })),
+  ].map((event) => ({ ...event, late: true }));
+
+const COSMIC_KINDS: Record<CosmicPlace['kind'], string> = {
+  nebula: 'Nebula',
+  'star cluster': 'Star cluster',
+  galaxy: 'Galaxy',
+  landmark: 'Far away',
+};
+
+/** Hits after this many are left out. */
+const MOST = 40;
+
+/** How well a name fits, from 0. */
+function rank(title: string, words: string, query: string): number {
+  const name = plain(title);
+  if (name === query) return 0;
+  if (name.startsWith(query)) return 1;
+  if (` ${words} `.includes(` ${query} `)) return 2;
+  if (name.includes(` ${query}`)) return 3;
+  return name.includes(query) ? 4 : 5;
+}
+
+/** Bodies, views, stories, events, stars and all the rest, the best fit first. */
+export function search(simulation: Simulation, text: string, now: number): Hit[] {
+  const typed = text.trim().toLowerCase();
+  const query = plain(typed);
+  if (!query) return [];
+  const parts = query.split(/\s+/);
+  const found = [...FIXED, ...eventEntries(now)].filter(({ words }) =>
+    parts.every((part) => words.includes(part)),
+  );
+  const near = allStarPlaces
+    .filter((place) => starMatches(place, typed) || plain(place.name).includes(query))
+    .slice(0, MOST)
+    .map((place) =>
+      entry(place.id, {
+        title: place.name,
+        what: place.planet ? `Planet of ${place.star.name}` : `Star in ${place.star.constellation}`,
+        go: (home) => focusBody(home, place.id),
+      }),
+    );
+  const far = simulation.cosmos.find(query, MOST).map((place) =>
+    entry(
+      place.id,
+      {
+        title: place.name,
+        what: COSMIC_KINDS[place.kind],
+        go: (home) => visitCosmos(home, place),
+      },
+      place.words,
+    ),
+  );
+  return [...found, ...near, ...far]
+    .map((hit) => ({ hit, rank: rank(hit.title, hit.words, query) + (hit.late ? 1.5 : 0) }))
+    .sort((a, b) => a.rank - b.rank)
+    .slice(0, MOST)
+    .map(({ hit }) => hit);
+}

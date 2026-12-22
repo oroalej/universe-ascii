@@ -35,7 +35,7 @@ const FORWARD = { planets: 0.4, moons: 0.24 };
 /** The Sun's speed around the solar system's centre of mass, mostly due to Jupiter, km/s. */
 const WOBBLE_SPEED = 0.0125;
 /** Closer to the Sun than this, only its own loops are in view; further out, the planets are. */
-const WOBBLE_VIEW_KM = 0.15 * AU_KM;
+export const WOBBLE_VIEW_KM = 0.15 * AU_KM;
 const PLANET_VIEW_KM = 1.2 * AU_KM;
 /** Moons fill the view up to this many times the distance of the outermost large one. */
 const MOON_VIEW = 12;

@@ -1,4 +1,6 @@
 import { galaxyParts } from '@/app/galaxy.ts';
+import { GALAXY_VIEWS, MILKY_WAY_VIEWS, UNIVERSE_VIEWS } from '@/app/placeViews.ts';
+import { stepOf } from '@/app/whereabouts.ts';
 import { AU_KM, TAU } from '@/core/constants.ts';
 import {
   BLACK_HOLE,
@@ -16,10 +18,10 @@ import { LIFETIMES, orbitRate, TURNING } from '@/core/galaxy/rotation.ts';
 import { starFormingRegions } from '@/core/galaxy/structure.ts';
 import { lapsOf, SUN_GALACTIC_RADIUS_KPC, turningPoints } from '@/core/physics/galacticOrbit.ts';
 import { lightYears, sunPath } from '@/scene/galaxyMarks.ts';
-import { type Fact, Facts, Sources } from '@/ui/Facts.tsx';
+import { Card, Chapter, KeyFacts } from '@/ui/Card.tsx';
+import { type Fact, FactList, Facts, Sources } from '@/ui/Facts.tsx';
 import { wideView } from '@/ui/cosmosFacts.tsx';
 import { GalacticPathNote } from '@/ui/motionFacts.tsx';
-import { Panel } from '@/ui/Panel.tsx';
 import * as format from '@/ui/format.ts';
 import { useLive } from '@/ui/useLive.ts';
 
@@ -44,29 +46,39 @@ const about = (kpc: number): string => `${lightYears(kpc)} light-years`;
 const ago = (myr: number): string => `${Math.round(-myr)} million years ago`;
 
 /** About the Milky Way, its central stars or its black hole, depending on what is in view. */
-export function GalaxyInspector({ onClose }: { onClose: () => void }) {
+export function GalaxyInspector() {
   const simulation = useLive();
   const { hole, stars } = galaxyParts(simulation);
+  const step = stepOf(simulation);
+  const views =
+    step === 'galaxies' ? GALAXY_VIEWS : step === 'universe' ? UNIVERSE_VIEWS : MILKY_WAY_VIEWS;
   const wide = wideView(simulation);
   if (wide) {
     return (
-      <Panel title={wide.title} side="right" onClose={onClose}>
+      <Card title={wide.title} kind={wide.kind} views={views}>
         <wide.Content simulation={simulation} />
-      </Panel>
+      </Card>
     );
   }
-  const [title, Content] =
-    hole > 0.5
-      ? ['Sagittarius A*', BlackHole]
-      : stars > 0.5
-        ? ['Stars around the black hole', CentralStars]
-        : ['Milky Way', MilkyWay];
+  const { title, kind, Content } = hole > 0.5 ? BLACK_HOLE_CARD : stars > 0.5 ? CENTRE : WHOLE;
   return (
-    <Panel title={title} side="right" onClose={onClose}>
+    <Card title={title} kind={kind} views={views}>
       <Content tdb={simulation.snapshot.tdb} />
-    </Panel>
+    </Card>
   );
 }
+
+const WHOLE = { title: 'Milky Way', kind: 'Barred spiral galaxy', Content: MilkyWay };
+const CENTRE = {
+  title: 'Stars around the black hole',
+  kind: 'Centre of the Milky Way',
+  Content: CentralStars,
+};
+const BLACK_HOLE_CARD = {
+  title: 'Sagittarius A*',
+  kind: 'Black hole at the centre of the Milky Way',
+  Content: BlackHole,
+};
 
 const { near, far } = turningPoints(sunPath);
 const nearest = near.reduce((a, b) => (b.radius < a.radius ? b : a));
@@ -79,43 +91,47 @@ const highest = Math.max(...sunPath.map(({ position }) => Math.abs(position[2]))
 function MilkyWay() {
   return (
     <>
-      <p className="muted">Barred spiral galaxy</p>
       <p>
         Our home: a disc of stars, gas and dust with a bar in the middle, seen here from outside. No
         spacecraft has ever been out here, so no photo of this view exists.
       </p>
-      <Facts
-        title="The Sun’s path"
+      <FactList
         facts={[
-          ['Now', about(SUN_GALACTIC_RADIUS_KPC)],
-          ['Closest', `${about(nearest.radius)}, ${ago(nearest.myr)}`],
-          ['Furthest', `${about(furthest.radius)}, ${ago(furthest.myr)}`],
-          ['One lap', `${Math.round(Math.abs(lap))} million years`],
-          ['Up and down', `up to ${about(highest)}`],
+          ['To the centre', about(SUN_GALACTIC_RADIUS_KPC)],
+          ['Lap of the Sun', `${Math.round(Math.abs(lap))} million years`],
         ]}
       />
-      <GalacticPathNote />
-      <Facts
-        title="One turn"
-        facts={[
-          ['Stars 6,500 light-years out', turn(orbitRate(2))],
-          ['Bar', turn(TURNING.bar)],
-          ['Arms', turn(TURNING.arms)],
-          ['Stars 49,000 light-years out', turn(orbitRate(15))],
-        ]}
-      />
-      <p>
-        The bar and the arms turn as a whole, and the stars pass through them. A blue star shines
-        for about {LIFETIMES.young} million years, so it never gets far from the arm it was born in.
-        Pause and speed are in the time bar. The camera circles slowly too, until you pause.
-      </p>
-      <p>
-        Distances are from the centre. The path is worked out from the Sun’s measured speed and the
-        Galaxy’s gravity, with its bar and arms. The further back, the less certain it is. Published
-        models differ by about 5% in how far it swings.
-      </p>
-      <section>
-        <h3>What is real here</h3>
+      <Chapter title="The Sun’s path">
+        <FactList
+          facts={[
+            ['Closest', `${about(nearest.radius)}, ${ago(nearest.myr)}`],
+            ['Furthest', `${about(furthest.radius)}, ${ago(furthest.myr)}`],
+            ['Up and down', `up to ${about(highest)}`],
+          ]}
+        />
+        <GalacticPathNote />
+        <p>
+          Distances are from the centre. The path is worked out from the Sun’s measured speed and
+          the Galaxy’s gravity, with its bar and arms. The further back, the less certain it is.
+          Published models differ by about 5% in how far it swings.
+        </p>
+      </Chapter>
+      <Chapter title="How it turns">
+        <FactList
+          facts={[
+            ['Stars 6,500 light-years out', turn(orbitRate(2))],
+            ['Bar', turn(TURNING.bar)],
+            ['Arms', turn(TURNING.arms)],
+            ['Stars 49,000 light-years out', turn(orbitRate(15))],
+          ]}
+        />
+        <p>
+          The bar and the arms turn as a whole, and the stars pass through them. A blue star shines
+          for about {LIFETIMES.young} million years, so it never gets far from the arm it was born
+          in. Pause and speed are in the time bar. The camera circles slowly too, until you pause.
+        </p>
+      </Chapter>
+      <Chapter title="What is real here">
         <p>
           Measured: {starFormingRegions.length} regions where stars form (pink dots) and{' '}
           {globularClusters.length} old star clusters (yellow dots around the disc), each at its own
@@ -135,7 +151,7 @@ function MilkyWay() {
           disputed: they may wind up and be replaced within one lap. Here they keep their shape.
         </p>
         <Sources sources={GALAXY_SOURCES} />
-      </section>
+      </Chapter>
     </>
   );
 }
@@ -144,33 +160,33 @@ function CentralStars({ tdb }: { tdb: number }) {
   const named = ['S2', 'S29', 'S38', 'S55'].map((name) => sStars.find((s) => s.name === name)!);
   return (
     <>
-      <p className="muted">Centre of the Milky Way</p>
       <p>
         These stars circle something with the mass of {format.number(BLACK_HOLE.mass / 1e6)} million
         Suns that gives off almost no light. That is how the black hole was found, and it earned the
         2020 Nobel Prize in Physics.
       </p>
-      {named.map((star) => (
-        <Facts
-          key={star.name}
-          title={star.name}
-          facts={[
-            ['One orbit', `${format.number(periodOf(star))} years`],
-            ['Comes as close as', `${format.number(closestDistance(star) / AU_KM)} au`],
-            ['Top speed', format.speed(fastestSpeed(star))],
-            ['Next close pass', String(Math.floor(nextClosest(star, tdb)))],
-          ]}
-        />
-      ))}
-      <section>
-        <h3>What is real here</h3>
+      <Chapter title="The four best known">
+        {named.map((star) => (
+          <Facts
+            key={star.name}
+            title={star.name}
+            facts={[
+              ['One orbit', `${format.number(periodOf(star))} years`],
+              ['Comes as close as', `${format.number(closestDistance(star) / AU_KM)} au`],
+              ['Top speed', format.speed(fastestSpeed(star))],
+              ['Next close pass', String(Math.floor(nextClosest(star, tdb)))],
+            ]}
+          />
+        ))}
+      </Chapter>
+      <Chapter title="What is real here">
         <p>
           The {sStars.length} stars with an orbit are real, and stand where they are on this date.
           The four above are known best. The slow turning of the orbits is left out. The loose stars
           without a line are examples.
         </p>
         <Sources sources={CENTER_SOURCES} />
-      </section>
+      </Chapter>
     </>
   );
 }
@@ -187,15 +203,14 @@ function BlackHole() {
   ];
   return (
     <>
-      <p className="muted">Black hole at the centre of the Milky Way</p>
       <p>
         The dark middle is where light falls in. The bright edge is light from hot gas, bent around
         the hole. Gas that comes towards you looks brighter.
       </p>
-      <Facts title="Size" facts={facts} />
-      <p>One µas is a millionth of an arcsecond: a doughnut on the Moon is about 50 wide.</p>
-      <section>
-        <h3>What is real here</h3>
+      <KeyFacts facts={facts}>
+        <p>One µas is a millionth of an arcsecond: a doughnut on the Moon is about 50 wide.</p>
+      </KeyFacts>
+      <Chapter title="What is real here">
         <p>
           The size comes from the measured mass and distance. The path of the light is worked out
           with Einstein’s equations for a hole that does not spin, and agrees with the ring that the
@@ -207,7 +222,7 @@ function BlackHole() {
           examples. The telescope sees radio waves, so the colours are made up.
         </p>
         <Sources sources={CENTER_SOURCES} />
-      </section>
+      </Chapter>
     </>
   );
 }

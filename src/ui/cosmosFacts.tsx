@@ -18,9 +18,9 @@ import { pictures } from '@/core/cosmos/pictures.ts';
 import { type CosmicPlace, fixedPlaces, type StarCluster } from '@/core/cosmos/places.ts';
 import { length } from '@/core/math/vec3.ts';
 import { LIGHT_YEAR_KM } from '@/core/stars/position.ts';
-import { type Fact, Facts, Sources } from '@/ui/Facts.tsx';
+import { Card, Chapter, KeyFacts } from '@/ui/Card.tsx';
+import { type Fact, Sources } from '@/ui/Facts.tsx';
 import * as format from '@/ui/format.ts';
-import { Panel } from '@/ui/Panel.tsx';
 
 const CATALOGUE =
   'Place, size, type and brightness: OpenNGC by M. Verga, CC BY-SA 4.0, after NED and HyperLEDA';
@@ -51,14 +51,14 @@ const lightTook = (km: number): string => {
 };
 
 /** About a nebula, a galaxy or another place far outside the solar system. */
-export function CosmosInspector({ place, onClose }: { place: CosmicPlace; onClose: () => void }) {
+export function CosmosInspector({ place }: { place: CosmicPlace }) {
   return (
-    <Panel title={place.name} side="right" onClose={onClose}>
+    <Card title={place.name}>
       {place.kind === 'nebula' && <NebulaFacts place={place} nebula={place.nebula} />}
       {place.kind === 'star cluster' && <ClusterFacts place={place} cluster={place.cluster} />}
       {place.kind === 'galaxy' && <GalaxyFacts place={place} galaxy={place.galaxy} />}
       {place.kind === 'landmark' && <LandmarkFacts landmark={place.landmark} />}
-    </Panel>
+    </Card>
   );
 }
 
@@ -96,16 +96,11 @@ function NebulaFacts({ place, nebula }: { place: CosmicPlace; nebula: Nebula }) 
     <>
       <p className="muted">{nebula.kind}</p>
       <p>{nebula.story}</p>
-      <Facts
-        title="Size and place"
-        facts={[...whereFacts(place), ...nebula.facts, ['Also called', nebula.also]]}
-      />
-      <section>
-        <h3>Its shape in depth</h3>
+      <KeyFacts facts={[...whereFacts(place), ...nebula.facts, ['Also called', nebula.also]]} />
+      <Chapter title="Its shape in depth">
         <p>{nebula.shape}</p>
-      </section>
-      <section>
-        <h3>What is real here</h3>
+      </Chapter>
+      <Chapter title="What is real here">
         <PictureNote
           place={place}
           depth="It is flat: how deep each part lies follows from the shape above, and is an estimate."
@@ -122,7 +117,7 @@ function NebulaFacts({ place, nebula }: { place: CosmicPlace; nebula: Nebula }) 
           starlight or from fast electrons. From close by your eye would only see a faint grey glow.
         </p>
         <Sources sources={nebula.sources} />
-      </section>
+      </Chapter>
     </>
   );
 }
@@ -137,16 +132,14 @@ function ClusterFacts({ place, cluster }: { place: CosmicPlace; cluster: StarClu
           ? 'Hundreds of thousands of stars, held together by their own gravity. They are among the oldest in the Galaxy.'
           : 'Stars that were born together from one cloud. Over time most such groups drift apart.'}
       </p>
-      <Facts
-        title="Size and place"
+      <KeyFacts
         facts={[
           ...whereFacts(place),
           ['Catalogue number', number],
           name.includes(',') && ['Also called', name.split(',')[0]],
         ]}
       />
-      <section>
-        <h3>What is real here</h3>
+      <Chapter title="What is real here">
         <p>
           Measured: its place, its distance and its width on our sky. The single stars are examples,
           crowded towards the middle as in a real cluster.
@@ -158,7 +151,7 @@ function ClusterFacts({ place, cluster }: { place: CosmicPlace; cluster: StarClu
             'Distances of star clusters: Harris 1996, 2010 edition, and OpenNGC',
           ]}
         />
-      </section>
+      </Chapter>
     </>
   );
 }
@@ -198,8 +191,7 @@ function GalaxyFacts({ place, galaxy }: { place: CosmicPlace; galaxy: Galaxy }) 
     <>
       <p className="muted">{type}</p>
       {story && <p>{story}</p>}
-      <Facts
-        title="Size and place"
+      <KeyFacts
         facts={[
           ...whereFacts(place),
           ['Its light took', took],
@@ -211,8 +203,7 @@ function GalaxyFacts({ place, galaxy }: { place: CosmicPlace; galaxy: Galaxy }) 
           others.length > 0 && ['Also called', others.join(', ')],
         ]}
       />
-      <section>
-        <h3>What is real here</h3>
+      <Chapter title="What is real here">
         <PictureNote
           place={place}
           depth={
@@ -247,7 +238,7 @@ function GalaxyFacts({ place, galaxy }: { place: CosmicPlace; galaxy: Galaxy }) 
             ...(galaxy.width < 6 ? [DWARFS] : []),
           ]}
         />
-      </section>
+      </Chapter>
     </>
   );
 }
@@ -274,8 +265,7 @@ function LandmarkFacts({ landmark }: { landmark: Landmark }) {
     <>
       <p className="muted">{kind}</p>
       <p>{story}</p>
-      <Facts
-        title="Size and place"
+      <KeyFacts
         facts={[
           ['Distance today', farMpc(distance)],
           wide && ['Width', `about ${farMpc(2 * radius)}`],
@@ -291,30 +281,46 @@ function LandmarkFacts({ landmark }: { landmark: Landmark }) {
           was on its way.
         </p>
       )}
-      <section>
-        <h3>What is real here</h3>
+      <Chapter title="What is real here">
         <p>{LANDMARK_NOTES[kind]}</p>
         <Sources sources={[...sources, COSMOLOGY]} />
-      </section>
+      </Chapter>
     </>
   );
 }
 
 interface WideView {
   title: string;
+  kind: string;
   Content: ComponentType<{ simulation: Simulation }>;
 }
 const WIDE_VIEWS: Partial<Record<CosmicScale, WideView>> = {
-  'local-group': { title: 'Local Group', Content: LocalGroup },
-  galaxies: { title: 'Nearby galaxies', Content: NearbyGalaxies },
-  superclusters: { title: 'Superclusters', Content: Superclusters },
-  universe: { title: 'Observable universe', Content: ObservableUniverse },
+  'local-group': { title: 'Local Group', kind: 'Our group of galaxies', Content: LocalGroup },
+  galaxies: {
+    title: 'Nearby galaxies',
+    kind: 'The brightest galaxies around us',
+    Content: NearbyGalaxies,
+  },
+  superclusters: {
+    title: 'Superclusters',
+    kind: 'The largest structures there are',
+    Content: Superclusters,
+  },
+  universe: {
+    title: 'Observable universe',
+    kind: 'Everything that we could have seen by now',
+    Content: ObservableUniverse,
+  },
 };
 
 /** What the view is about once you have zoomed out of the Milky Way. */
 export function wideView(simulation: Simulation): WideView | undefined {
   if (cosmosParts(simulation).nebulae > 0.5) {
-    return { title: 'Nebulae and star clusters', Content: NebulaMap };
+    return {
+      title: 'Nebulae and star clusters',
+      kind: 'Around the Sun, inside the Milky Way',
+      Content: NebulaMap,
+    };
   }
   return WIDE_VIEWS[scaleOf(simulation)];
 }
@@ -325,29 +331,26 @@ const amount = (kind: CosmicPlace['kind']): number =>
 function NebulaMap() {
   return (
     <>
-      <p className="muted">Around the Sun, inside the Milky Way</p>
       <p>
         Red dots are clouds where stars are born, green ones are shells of dying stars, violet ones
         are bubbles that a hot star has blown, and pale blue ones are what is left of exploded
         stars. Click one to fly there.
       </p>
-      <Facts
-        title="On this map"
+      <KeyFacts
         facts={[
           ['Nebulae', String(amount('nebula'))],
           ['Star clusters', String(amount('star cluster'))],
           ['Orion Nebula', format.farAway(388.5e-6 * MPC_KM)],
         ]}
       />
-      <section>
-        <h3>What is real here</h3>
+      <Chapter title="What is real here">
         <p>
           Every dot stands at its measured place, but is drawn larger than it is. Star clusters
           (blue) line the arms, because they were born there. The map ends where dust hides the
           rest.
         </p>
-        <Sources sources={[CATALOGUE, 'Nebulae: see the Info of each one']} />
-      </section>
+        <Sources sources={[CATALOGUE, 'Nebulae: see the card of each one']} />
+      </Chapter>
     </>
   );
 }
@@ -361,21 +364,18 @@ function LocalGroup({ simulation }: { simulation: Simulation }) {
   const larger = magnification(simulation);
   return (
     <>
-      <p className="muted">Our group of galaxies</p>
       <p>
         Two large spirals rule it: the Milky Way and the Andromeda Galaxy. Nearly all the others are
         small, and circle one of the two.
       </p>
-      <Facts
-        title="Size and place"
+      <KeyFacts
         facts={[
           ['Other galaxies shown', String(members.length)],
           ['To Andromeda', '2.5 million light-years'],
           ['Seen from', `${format.farAway(simulation.rig.distance)} away`],
         ]}
       />
-      <section>
-        <h3>What is real here</h3>
+      <Chapter title="What is real here">
         <p>
           The places are measured, with stars of known brightness. The dimmest dwarf galaxies are
           left out.
@@ -383,7 +383,7 @@ function LocalGroup({ simulation }: { simulation: Simulation }) {
             ` From here galaxies are drawn ${format.number(larger).replace(/0$/, '')} times larger than they are, or they would be specks. The distances between them are true.`}
         </p>
         <Sources sources={[NEAREST, DWARFS, CATALOGUE]} />
-      </section>
+      </Chapter>
     </>
   );
 }
@@ -392,13 +392,11 @@ function NearbyGalaxies({ simulation }: { simulation: Simulation }) {
   const { galaxies } = simulation.cosmos;
   return (
     <>
-      <p className="muted">The brightest galaxies around us</p>
       <p>
         Every dot is a real galaxy. They gather in groups and in long threads, with emptier space in
         between. The closest large crowd is the Virgo Cluster.
       </p>
-      <Facts
-        title="On this map"
+      <KeyFacts
         facts={[
           ['Galaxies', format.number(galaxies.length)],
           ['Virgo Cluster', '54 million light-years'],
@@ -406,8 +404,7 @@ function NearbyGalaxies({ simulation }: { simulation: Simulation }) {
         ]}
       />
       <p>Blue dots are spirals with young stars, yellow ones are galaxies of old stars.</p>
-      <section>
-        <h3>What is real here</h3>
+      <Chapter title="What is real here">
         <p>
           The list holds galaxies that show in amateur telescopes, so dim ones are missing, and more
           of them the further you go. Two wedges are nearly empty because the dust of the Milky Way
@@ -418,7 +415,7 @@ function NearbyGalaxies({ simulation }: { simulation: Simulation }) {
           which blurs that by a few million light-years.
         </p>
         <Sources sources={[CATALOGUE, NEAREST, GROUPS, COSMOLOGY]} />
-      </section>
+      </Chapter>
     </>
   );
 }
@@ -426,28 +423,25 @@ function NearbyGalaxies({ simulation }: { simulation: Simulation }) {
 function Superclusters({ simulation }: { simulation: Simulation }) {
   return (
     <>
-      <p className="muted">The largest structures there are</p>
       <p>
         Clusters of galaxies stand together in superclusters, along the threads of a web. Between
         them are huge regions with hardly a galaxy.
       </p>
-      <Facts
-        title="On this map"
+      <KeyFacts
         facts={[
           ['Superclusters', String(superclusterList.length)],
           ['Boötes Void', 'about 330 million light-years wide'],
           ['Seen from', `${format.farAway(simulation.rig.distance)} away`],
         ]}
       />
-      <section>
-        <h3>What is real here</h3>
+      <Chapter title="What is real here">
         <p>
           The crowd in the middle are the listed galaxies. Around it, each supercluster is at its
           measured place, but its dots are examples for many galaxies. The black around them is not
           empty: nobody has mapped it all, and this app only holds a small part of what is mapped.
         </p>
         <Sources sources={[SUPERCLUSTERS, CATALOGUE, COSMOLOGY]} />
-      </section>
+      </Chapter>
     </>
   );
 }
@@ -457,14 +451,12 @@ const EDGE = { age: ageAt(0), distance: OLDEST_LIGHT_MPC, first: ageAt(LAST_SCAT
 function ObservableUniverse() {
   return (
     <>
-      <p className="muted">Everything that we could have seen by now</p>
       <p>
         The coloured shell is where the oldest light started, when hot gas first became clear. It
         has travelled ever since the universe was {format.large(EDGE.first * 1e9)} years old. We are
         in the middle only because we look from here: others see a shell around themselves.
       </p>
-      <Facts
-        title="Size and age"
+      <KeyFacts
         facts={[
           ['Age', billions(EDGE.age)],
           ['To the shell, today', farMpc(EDGE.distance)],
@@ -477,8 +469,7 @@ function ObservableUniverse() {
         The edge is further than {format.large(EDGE.age * 1e9)} light-years because space grew while
         the light was on its way. What lies beyond, nobody knows.
       </p>
-      <section>
-        <h3>What is real here</h3>
+      <Chapter title="What is real here">
         <p>
           The {quasars.length} blue dots are measured quasars, the bright hearts of far galaxies.
           The named ones are at their real place too. The faint dots around them are examples: there
@@ -489,7 +480,7 @@ function ObservableUniverse() {
           ones differ by a hundred thousandth of the temperature, so the colours are made up.
         </p>
         <Sources sources={[COSMOLOGY, OLDEST, QUASARS]} />
-      </section>
+      </Chapter>
     </>
   );
 }

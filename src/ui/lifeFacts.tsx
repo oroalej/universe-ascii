@@ -1,17 +1,18 @@
 import { type PointerEvent, useMemo, useState } from 'react';
 import { visitLife } from '@/app/actions.ts';
+import type { PlaceView } from '@/app/placeViews.ts';
 import type { Simulation } from '@/app/Simulation.ts';
-import { useSimulation } from '@/app/SimulationContext.ts';
 import { AU_KM } from '@/core/constants.ts';
 import { EARTH_RADIUS_KM, SUN_RADIUS_KM } from '@/core/stars/position.ts';
 import { plasmaAt } from '@/core/stars/plasma.ts';
 import { lives } from '@/core/stars/lives.ts';
-import type { Stage, StarLife, StarState } from '@/core/stars/starLife.ts';
+import type { StarLife, StarState } from '@/core/stars/starLife.ts';
 import { sunLife, sunlightOnEarth, swallowedAt, TODAY } from '@/core/stars/sunLife.ts';
-import { type Fact, Facts } from '@/ui/Facts.tsx';
+import { Card, Chapter, KeyFacts } from '@/ui/Card.tsx';
+import { type Fact, FactList, Sources } from '@/ui/Facts.tsx';
 import * as format from '@/ui/format.ts';
 import { lifeNotes, PLASMA_NOTE } from '@/ui/lifeNotes.tsx';
-import { Panel } from '@/ui/Panel.tsx';
+import { MomentList } from '@/ui/MomentList.tsx';
 import { useLive } from '@/ui/useLive.ts';
 
 /** Around the collapse of a core, years: from here on ages are told from that moment. */
@@ -60,11 +61,11 @@ function facts(life: StarLife, state: StarState): Fact[] {
   const gone = life.kindAt(state.age) === 'black-hole';
   return [
     ['Age', format.longTime(life.sinceBirth(state.age))],
-    ['Radius', compared(state.radius, to)],
     ['Width', sizeText(state)],
     ['Light', compared(state.light, to)],
     ...(gone ? [] : [['Surface', `${amount(state.temperature)} K`] satisfies Fact]),
     ['Mass', compared(state.mass, to)],
+    ['Radius', compared(state.radius, to)],
     ...(own
       ? [
           [
@@ -90,52 +91,14 @@ function plasmaFacts(life: StarLife, age: number): Fact[] {
   ];
 }
 
-/** A stage and the star it belongs to. */
-export type StageOfLife = readonly [life: StarLife, stage: Stage];
+/** A button for each star whose life can be followed. */
+const LIVES: readonly PlaceView[] = lives.map((life) => ({
+  id: life.id,
+  label: life.name,
+  go: (simulation) => visitLife(simulation, life),
+}));
 
-/** Buttons to every stage. */
-export function StageList({ stages, named }: { stages: readonly StageOfLife[]; named?: boolean }) {
-  const simulation = useSimulation();
-  return (
-    <ul className="moment-list">
-      {stages.map(([life, stage]) => (
-        <li key={`${life.id} ${stage.id}`}>
-          <StageButton life={life} stage={stage} simulation={simulation} named={named} />
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-interface StageButtonProps {
-  life: StarLife;
-  stage: Stage;
-  simulation: Simulation;
-  /** Whether to say which star it is about. */
-  named?: boolean;
-}
-
-function StageButton({ life, stage, simulation, named }: StageButtonProps) {
-  const { active, story, age } = simulation.life;
-  const current = active && story === life && life.stageAt(age).id === stage.id;
-  return (
-    <button
-      type="button"
-      className="moment"
-      aria-current={current || undefined}
-      onClick={() => visitLife(simulation, life, stage.start)}
-    >
-      <span>{stage.name}</span>
-      <span className="muted">
-        {named && `${life.name}: `}
-        {format.capitalised(momentIn(life, stage.start))}, for{' '}
-        {format.longTime(stage.end - stage.start)}
-      </span>
-    </button>
-  );
-}
-
-export function LifeInspector({ onClose }: { onClose: () => void }) {
+export function LifeInspector() {
   const simulation = useLive();
   const { story, age } = simulation.life;
   const state = story.stateAt(age);
@@ -146,31 +109,16 @@ export function LifeInspector({ onClose }: { onClose: () => void }) {
       ? ['mercury', 'venus', 'earth'].filter((id) => state.age > swallowedAt(id)).length
       : 0;
   return (
-    <Panel title={story.title} side="right" onClose={onClose}>
-      <div className="life-stars" role="group" aria-label="Star">
-        {lives.map((life) => (
-          <button
-            key={life.id}
-            type="button"
-            className="button"
-            aria-pressed={life === story}
-            onClick={() => visitLife(simulation, life)}
-          >
-            {life.name}
-          </button>
-        ))}
-      </div>
-      <p className="muted">{stage.name}</p>
+    <Card title={story.title} kind={stage.name} views={LIVES} view={story.id}>
       <p>{stage.text}</p>
-      <Facts title="At this age" facts={facts(story, state)} />
-      <section>
-        <h3>Plasma</h3>
+      <KeyFacts facts={facts(story, state)} />
+      <Chapter title="Plasma">
         <p>{stage.plasma}</p>
         <p className="muted">
           Nearly all of a star is plasma: gas so hot that electrons have come off its atoms.
         </p>
-      </section>
-      <Facts title="Plasma above the surface" facts={plasmaFacts(story, age)} />
+        <FactList facts={plasmaFacts(story, age)} />
+      </Chapter>
       {gone > 0 && (
         <p>
           {['Mercury is', 'Mercury and Venus are', 'Mercury, Venus and the Earth are'][gone - 1]}{' '}
@@ -178,24 +126,23 @@ export function LifeInspector({ onClose }: { onClose: () => void }) {
         </p>
       )}
       <LightChart life={story} simulation={simulation} state={state} />
-      <section>
-        <h3>Stages</h3>
-        <StageList stages={story.stages.map((one) => [story, one] as const)} />
-      </section>
-      <section>
-        <h3>What is real here</h3>
+      <Chapter title="Stages">
+        <MomentList
+          moments={story.stages.map((one) => ({
+            id: one.id,
+            title: one.name,
+            detail: `${format.capitalised(momentIn(story, one.start))}, for ${format.longTime(one.end - one.start)}`,
+            current: one.id === stage.id,
+            go: () => visitLife(simulation, story, one.start),
+          }))}
+        />
+      </Chapter>
+      <Chapter title="What is real here">
         {notes.text}
         <p>{PLASMA_NOTE}</p>
-        <details>
-          <summary>Sources</summary>
-          <ul className="sources">
-            {notes.sources.map((text) => (
-              <li key={text}>{text}</li>
-            ))}
-          </ul>
-        </details>
-      </section>
-    </Panel>
+        <Sources sources={notes.sources} />
+      </Chapter>
+    </Card>
   );
 }
 
@@ -274,8 +221,7 @@ function LightChart({ life, simulation, state }: LightChartProps) {
   const describe = ({ temperature, light }: StarState): string =>
     light > 0 ? `${amount(temperature)} K, light ${compared(light, to)}` : 'no light at all';
   return (
-    <section>
-      <h3>Light and warmth</h3>
+    <Chapter title="Light and warmth">
       <svg
         className="life-chart"
         viewBox={`0 0 ${CHART.width} ${CHART.height}`}
@@ -323,6 +269,6 @@ function LightChart({ life, simulation, state }: LightChartProps) {
       <p className="muted">
         {life.stageAt(shown.age).name}: {describe(shown)}
       </p>
-    </section>
+    </Chapter>
   );
 }

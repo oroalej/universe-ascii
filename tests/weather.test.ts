@@ -241,7 +241,7 @@ describe('dust storms on Mars', () => {
 describe('views of the weather', () => {
   it('are on planets, and links keep them', () => {
     expect(new Set(weatherViews.map(({ id }) => id)).size).toBe(weatherViews.length);
-    // The Navigator reads both lists side by side.
+    // The card of Mars reads both lists side by side.
     expect(weatherOf('mars').map(({ id }) => id)).toEqual(globalStorms.map(({ id }) => id));
     for (const view of weatherViews) {
       expect(bodyById(view.body)?.kind).toBe('planet');

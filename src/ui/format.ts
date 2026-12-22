@@ -1,5 +1,6 @@
 import { AU_KM, SPEED_OF_LIGHT_KMS } from '@/core/constants.ts';
 import { LIGHT_YEAR_KM } from '@/core/stars/position.ts';
+import { formatUtc } from '@/core/time/index.ts';
 
 const plain = (value: number, digits: number) =>
   value.toLocaleString('en-US', { maximumFractionDigits: digits, minimumFractionDigits: digits });
@@ -153,4 +154,11 @@ export function slowness(rate: number): string {
 export function toCrash(seconds: number): string {
   const text = `${plain(Math.abs(seconds), 3)} s`;
   return `${text} ${seconds < 0 ? 'before' : 'after'} the crash`;
+}
+
+const MONTHS = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
+/** "4 Jan 2027" */
+export function date(tdb: number): string {
+  const [year, month, day] = formatUtc(tdb).slice(0, 10).split('-').map(Number);
+  return `${day} ${MONTHS[month - 1]} ${year}`;
 }
