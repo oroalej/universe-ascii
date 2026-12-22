@@ -186,6 +186,13 @@ button {
   border-color: var(--sun);
 }
 
+.button:disabled {
+  border-color: var(--rule);
+  color: var(--muted);
+  opacity: 0.6;
+  cursor: default;
+}
+
 .button[aria-pressed='true'],
 .button[aria-expanded='true'] {
   border-color: var(--sun);
@@ -574,6 +581,80 @@ summary {
   gap: 6px;
 }
 
+/* The line-up of sizes: every name stands below its mark. */
+.time-bar-sizes {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 20px;
+  bottom: max(6px, env(safe-area-inset-bottom));
+  width: 1240px;
+  padding: 6px 14px 8px;
+}
+
+/* Room for the first and the last name. */
+.size-scrubber {
+  padding: 0 28px;
+}
+
+.size-scrubber .scrubber-stages {
+  height: 44px;
+}
+
+.size-scrubber .scrubber-stages button {
+  width: max-content;
+  max-width: 76px;
+  font-size: 10.5px;
+  padding: 3px 0 0;
+  transform: translateX(-50%);
+  text-align: center;
+}
+
+.size-scrubber .scrubber-stages button::before {
+  left: 50%;
+  height: 16px;
+}
+
+.size-scrubber .scrubber-stages button > span {
+  display: block;
+}
+
+.size-scrubber .scrubber-stages [data-lit] {
+  color: var(--ink);
+}
+
+.size-scrubber .scrubber-stages button:hover,
+.size-scrubber .scrubber-stages [aria-current] {
+  color: var(--sun);
+}
+
+.size-title {
+  width: 340px;
+}
+
+.tour {
+  width: 21ch;
+  text-align: center;
+}
+
+.size-scale {
+  width: 340px;
+  height: 44px;
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.scale-bar {
+  height: 8px;
+  margin-bottom: 3px;
+  border: solid var(--sun);
+  border-width: 0 2px 2px;
+}
+
+.hud:has(.time-bar-sizes) .panel {
+  bottom: 142px;
+  max-height: calc(100dvh - 56px - 142px);
+}
+
 .life-chart {
   display: block;
   width: 100%;
@@ -655,6 +736,20 @@ summary {
   }
 }
 
+@media (max-width: 1179px) {
+  .size-title {
+    display: none;
+  }
+
+  .size-scrubber .scrubber-stages button:not([aria-current]) {
+    font-size: 0;
+  }
+
+  .size-scrubber .scrubber-stages button {
+    max-width: none;
+  }
+}
+
 /* The buttons leave no room for the name. */
 @media (max-width: 339px) {
   .masthead {
@@ -673,17 +768,19 @@ summary {
     text-align: center;
   }
 
-  .hud:has(.time-bar-life) .panel {
+  .hud:has(.time-bar-life, .time-bar-sizes) .panel {
     bottom: 176px;
     max-height: min(46dvh, calc(100dvh - 240px));
   }
 
   /* No room for the names, only for the marks. */
-  .scrubber-stages {
+  .scrubber-stages,
+  .size-scrubber .scrubber-stages {
     height: 2px;
   }
 
-  .scrubber-stages button {
+  .scrubber-stages button,
+  .size-scrubber .scrubber-stages button {
     font-size: 0;
   }
 

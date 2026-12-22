@@ -4,6 +4,7 @@ import {
   followPaths,
   showNebulaMap,
   showOverview,
+  showSizes,
   showStarMap,
   toggleMotion,
   visitCosmicView,
@@ -44,6 +45,7 @@ import { landingSites, landingsOn, type LandingSite } from '@/core/landings/inde
 import { length } from '@/core/math/vec3.ts';
 import { plumes } from '@/core/plumes/io.ts';
 import { darkPlumes } from '@/core/plumes/triton.ts';
+import { type SizeEntry, sizes } from '@/core/sizes/index.ts';
 import {
   allStarPlaces,
   type NearbyStar,
@@ -66,6 +68,7 @@ import * as format from '@/ui/format.ts';
 import { roughDuration, timeUntil } from '@/ui/format.ts';
 import { useLive } from '@/ui/useLive.ts';
 import { landingDay } from '@/ui/landingFacts.tsx';
+import { SizeList } from '@/ui/sizeFacts.tsx';
 import { StageList, type StageOfLife } from '@/ui/lifeFacts.tsx';
 import { Panel } from '@/ui/Panel.tsx';
 
@@ -244,13 +247,19 @@ const allStages: readonly StageOfLife[] = lives.flatMap((life) =>
 );
 const stageMatches = ([life, { name, also = '' }]: StageOfLife, query: string): boolean =>
   plain(`${name} ${also} life of ${life.title}`).includes(plain(query));
+/** Those that are nowhere else in the lists, and all of them for words such as "biggest". */
+const sizeMatches = ({ id, name, type }: SizeEntry, query: string): boolean =>
+  SIZE_WORDS.some((word) => query.length > 3 && word.startsWith(query)) ||
+  (!bodyById(id.replace('size-', '')) && plain(`${name} ${type}`).includes(plain(query)));
+const SIZE_WORDS = ['biggest', 'largest', 'sizes', 'size comparison'];
 
 export function Navigator({ onClose }: { onClose: () => void }) {
   const simulation = useSimulation();
   const star = useSettings((state) => state.star);
   const focusId = useSettings((state) =>
-    state.galaxy || state.merger || state.star || state.cosmos ? null : state.focusId,
+    state.galaxy || state.merger || state.star || state.size || state.cosmos ? null : state.focusId,
   );
+  const sizeId = useSettings((state) => state.size);
   const siteId = useSettings((state) => state.siteId);
   const weatherId = useSettings((state) => state.weatherId);
   const motion = useSettings((state) => state.motion);
@@ -264,6 +273,7 @@ export function Navigator({ onClose }: { onClose: () => void }) {
     ? allStarPlaces.filter((place) => starMatches(place, needle)).slice(0, MOST_FOUND)
     : [];
   const foundStorms = needle ? weatherViews.filter((view) => stormMatches(view, needle)) : [];
+  const foundSizes = needle ? sizes.filter((entry) => sizeMatches(entry, needle)) : [];
   const foundStages = needle ? allStages.filter((stage) => stageMatches(stage, needle)) : [];
   const foundSites = needle ? landingSites.filter((site) => siteMatches(site, needle)) : [];
 
@@ -434,13 +444,14 @@ export function Navigator({ onClose }: { onClose: () => void }) {
               visitLife(simulation, foundStages[0][0], foundStages[0][1].start);
             else if (foundSites[0]) visitLanding(simulation, foundSites[0]);
             else if (foundStars[0]) focusBody(simulation, foundStars[0].id);
+            else if (foundSizes[0]) focusBody(simulation, foundSizes[0].id);
             else if (foundPlaces[0]) visitCosmos(simulation, foundPlaces[0]);
           }}
         />
       </label>
 
       {needle ? (
-        [found, foundStorms, foundStages, foundSites, foundStars, foundPlaces].some(
+        [found, foundStorms, foundStages, foundSites, foundStars, foundSizes, foundPlaces].some(
           (list) => list.length > 0,
         ) ? (
           <>
@@ -477,6 +488,12 @@ export function Navigator({ onClose }: { onClose: () => void }) {
                 </ul>
               </section>
             )}
+            {foundSizes.length > 0 && (
+              <section>
+                <h3>Size comparison</h3>
+                <SizeList entries={foundSizes} chosen={sizeId} />
+              </section>
+            )}
             {foundPlaces.length > 0 && (
               <PlaceGroups groups={[{ title: 'Nebulae and galaxies', places: foundPlaces }]} />
             )}
@@ -504,6 +521,12 @@ export function Navigator({ onClose }: { onClose: () => void }) {
                 </section>
               ))}
             </Fold>
+          </section>
+          <section>
+            <h3>Biggest stars and black holes</h3>
+            <div className="button-row">
+              {button({ label: 'Compare with the Sun', go: showSizes })}
+            </div>
           </section>
           <section>
             <h3>Milky Way</h3>
