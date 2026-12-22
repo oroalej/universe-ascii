@@ -11,7 +11,7 @@ browser. There is no backend: the build is a folder of static files.
 - Any moment from 1800 to 2200, from real time up to years per second, forwards or backwards
 - Real eclipses, ring shadows, lunar phases, day and night, axial tilt and comet tails
 - City lights on Earth's night side
-- 54 landing sites on the Moon, Mars, Venus, Titan, Eros and comet 67P, from Luna 9 to Blue Ghost
+- 54 landing sites on the Moon, Mars, Venus, Titan, Eros and comet 67P, from Luna 9 to Athena
 - Magnetic fields of the Sun and all eight planets, from the models that spacecraft measured
 - Auroras around both magnetic poles, as strong as they were measured on the date, back to 1957
 - 13 meteor showers: the streams of comet dust, the meteors over the Earth, and the date of each next peak
