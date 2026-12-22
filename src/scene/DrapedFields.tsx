@@ -72,10 +72,10 @@ export function DrapedFields() {
   const all = useMemo(() => [drape('venus'), drape('mars')], []);
 
   useFrame((_, delta) => {
-    const { toggles, motion } = useSettings.getState();
+    const { toggles, motion, weatherId } = useSettings.getState();
     clock.update(simulation, delta);
     for (const { id, radius, life, step, speed, paths, threads } of all) {
-      const shown = toggles.magnetism && motion === null;
+      const shown = toggles.magnetism && motion === null && weatherId === null;
       const strength = shown ? fieldStrength(simulation, { id, radius, reach: DRAPED_REACH }) : 0;
       const view = simulation.views.get(id);
       const wind = strength > 0 ? solarWindAxes(simulation, id) : null;

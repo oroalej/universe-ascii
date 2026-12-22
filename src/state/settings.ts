@@ -35,6 +35,8 @@ export interface Settings {
   star: string | null;
   /** A landing site on the body in focus that the camera stays above. */
   siteId: string | null;
+  /** A storm that the camera turns with, see app/weather.ts. */
+  weatherId: string | null;
   toggle: (id: ToggleId) => void;
   setToggle: (id: ToggleId, value: boolean) => void;
   setMotion: (motion: MotionFrameId | null) => void;
@@ -42,8 +44,9 @@ export interface Settings {
   setGalaxy: (value: boolean) => void;
   setSpiral: (value: boolean) => void;
   setEruptions: (value: boolean) => void;
+  setWeather: (id: string | null) => void;
   setFontPx: (fontPx: number) => void;
-  /** Every trip to a body also leaves the other stars, the Galaxy, the spiral and the eruptions. */
+  /** Every trip to a body also leaves the other stars, the Galaxy, the spiral, the eruptions and the storms. */
   setFocus: (id: string, siteId?: string) => void;
   setStar: (id: string) => void;
 }
@@ -80,6 +83,7 @@ export const useSettings = create<Settings>()((set) => ({
   focusId: 'sun',
   star: null,
   siteId: null,
+  weatherId: null,
   toggle: (id) => set((s) => ({ toggles: { ...s.toggles, [id]: !s.toggles[id] } })),
   setToggle: (id, value) => set((s) => ({ toggles: { ...s.toggles, [id]: value } })),
   setMotion: (motion) => set({ motion }),
@@ -87,11 +91,13 @@ export const useSettings = create<Settings>()((set) => ({
   setGalaxy: (galaxy) => set({ galaxy }),
   setSpiral: (spiral) => set({ spiral }),
   setEruptions: (eruptions) => set({ eruptions }),
+  setWeather: (weatherId) => set({ weatherId }),
   setFontPx: (fontPx) => set({ fontPx }),
   setFocus: (focusId, siteId) =>
     set({
       focusId,
       siteId: siteId ?? null,
+      weatherId: null,
       star: null,
       galaxy: false,
       spiral: false,
@@ -102,6 +108,7 @@ export const useSettings = create<Settings>()((set) => ({
       star,
       focusId: 'sun',
       siteId: null,
+      weatherId: null,
       galaxy: false,
       spiral: false,
       eruptions: false,
