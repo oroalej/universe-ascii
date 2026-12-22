@@ -1,4 +1,5 @@
-export type BodyKind = 'star' | 'planet' | 'dwarf-planet' | 'moon' | 'asteroid' | 'comet';
+export type BodyKind =
+  'star' | 'planet' | 'dwarf-planet' | 'moon' | 'asteroid' | 'comet' | 'spacecraft';
 
 /** One trigonometric term of an IAU rotation model. */
 export interface PeriodicTerm {
@@ -68,10 +69,31 @@ export interface BodyAppearance {
   note?: string;
 }
 
+export type SpacecraftRole =
+  'station' | 'telescope' | 'earth-science' | 'weather' | 'navigation' | 'communications';
+
+/** Simple shapes, see scene/spacecraftModels.ts. Only the stations and Hubble copy the real layout. */
+export type SpacecraftModel =
+  'iss' | 'tiangong' | 'hubble' | 'telescope' | 'one-wing' | 'two-wings' | 'drum' | 'sphere';
+
+/** What is known about a man-made satellite instead of a pole and a gravity. */
+export interface SpacecraftDetails {
+  role: SpacecraftRole;
+  model: SpacecraftModel;
+  /** Date of the launch, or of the first module, UTC. */
+  launched: string;
+  /** At launch, or today for the stations. Null when no public figure was found. */
+  massKg: number | null;
+  /** Largest published dimension in metres, and what it measures. */
+  size: readonly [metres: number, of: string] | null;
+  /** What it keeps facing: the ground, its targets in the sky, or the Sun. */
+  points: 'earth' | 'sky' | 'sun';
+}
+
 export interface BodyDefinition {
   /** Stable kebab-case id, used in URLs. */
   id: string;
-  /** NAIF/SPICE integer id, the key used by JPL data products. */
+  /** NAIF/SPICE integer id, the key used by JPL data products. Negative for spacecraft. */
   naifId: number;
   name: string;
   kind: BodyKind;
@@ -90,6 +112,8 @@ export interface BodyDefinition {
   /** One plain, factual sentence for the inspector. */
   summary: string;
   appearance: BodyAppearance;
+  /** Only for `kind: 'spacecraft'`. */
+  spacecraft?: SpacecraftDetails;
   /** Short citations for the numbers above. */
   sources: readonly string[];
 }

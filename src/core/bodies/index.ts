@@ -6,6 +6,7 @@ import { saturnMoons } from '@/core/bodies/catalog/moons-saturn.ts';
 import { uranusMoons } from '@/core/bodies/catalog/moons-uranus.ts';
 import { planets } from '@/core/bodies/catalog/planets.ts';
 import { asteroids, comets } from '@/core/bodies/catalog/small-bodies.ts';
+import { spacecraft } from '@/core/bodies/catalog/spacecraft.ts';
 import { sun } from '@/core/bodies/catalog/sun.ts';
 import type { BodyDefinition } from '@/core/bodies/types.ts';
 
@@ -23,6 +24,7 @@ export const bodies: readonly BodyDefinition[] = [
   ...outerMoons,
   ...asteroids,
   ...comets,
+  ...spacecraft,
 ];
 
 const byId = new Map(bodies.map((body) => [body.id, body]));
@@ -39,6 +41,9 @@ export const bodyById = (id: string): BodyDefinition | undefined => byId.get(id)
 
 /** Direct children, in catalogue order. */
 export const childrenOf = (id: string): readonly BodyDefinition[] => byParent.get(id) ?? [];
+
+export const moonsOf = (id: string): readonly BodyDefinition[] =>
+  childrenOf(id).filter((child) => child.kind === 'moon');
 
 /** GM of the body alone, km^3/s^2; 0 when unmeasured, which is negligible in every such case. */
 export const gmOf = (id: string): number => byId.get(id)?.gm ?? 0;

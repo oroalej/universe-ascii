@@ -3,13 +3,14 @@
 All maps are equirectangular with longitude 0 in the middle and north up. Relief maps hold surface
 slopes: red = east, green = north, 0.5 = flat.
 
-    build_textures.py <stellarium-textures> <three-globe-img> <qt3d-solarsystemscope> <wakusei-textures>
+    build_textures.py <stellarium-textures> <three-globe-img> <qt3d-solarsystemscope> <wakusei-textures> <chikyu-textures>
 """
 
 import sys
 from pathlib import Path
 
-from PIL import Image, ImageEnhance
+import numpy as np
+from PIL import Image, ImageEnhance, ImageFilter
 
 OUT = Path(__file__).resolve().parents[2] / "public" / "data" / "textures"
 
@@ -49,8 +50,23 @@ def save(image, name, width=None, saturation=1.0, quality=82):
     image.save(OUT / f"{name}.webp", quality=quality, method=6)
 
 
+def city_lights(image):
+    """Red = city lights, green = their glow in the air, both without the blue moonlit ground."""
+    red, _, blue = np.moveaxis(np.asarray(image.convert("RGB"), dtype=np.float32), 2, 0)
+    # The ground is bluish and the lights are yellow, so red without its share of blue is light.
+    # What is left of the red deserts stays below 6.
+    light = np.clip((red - 0.52 * blue - 6) / 107, 0, 1)
+    # Blur across the date line, where the left and right edges meet.
+    margin = 32
+    around = Image.fromarray(np.uint8(np.pad(light, ((0, 0), (margin, margin)), "wrap") * 255))
+    glow = np.asarray(around.filter(ImageFilter.GaussianBlur(5)), dtype=np.float32)[:, margin:-margin]
+    # The power lifts small towns, which would otherwise be lost between two big ones.
+    bands = light**0.6 * 255, np.minimum(glow * 2.2, 255), np.zeros_like(light)
+    return Image.fromarray(np.uint8(np.dstack(bands)))
+
+
 def main():
-    stellarium, globe, scope, wakusei = map(Path, sys.argv[1:5])
+    stellarium, globe, scope, wakusei, chikyu = map(Path, sys.argv[1:6])
     for name in STELLARIUM:
         save(Image.open(stellarium / f"{name}.png").convert("RGB"), name)
     for name, (file, saturation) in SOLAR_SYSTEM_SCOPE.items():
@@ -71,7 +87,7 @@ def main():
     save(Image.merge("RGB", (clouds, water, Image.new("L", clouds.size))), "earth-clouds", quality=78)
 
     save(Image.open(globe / "earth-blue-marble.jpg").convert("RGB"), "earth", 2048)
-    save(Image.open(globe / "earth-night.jpg").convert("L"), "earth-night", 2048)
+    save(city_lights(Image.open(chikyu / "night-2048.webp")), "earth-night", quality=80)
     save(Image.open(stellarium / "milkyway.png").convert("RGB"), "milky-way", quality=75)
     # One row of pixels from 74,794 to 137,035 km, with opacity as alpha.
     Image.open(wakusei / "saturn-ring-2048.webp").convert("RGBA").save(OUT / "saturn-rings.webp", lossless=True)

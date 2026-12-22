@@ -82,6 +82,56 @@ describe('camera flights', () => {
     }
   });
 
+  it('ride along with a satellite, with the ground below', async () => {
+    const simulation = await start(calendarToTdb(2026, 12, 22));
+    simulation.flyTo('iss', {}, true);
+    const above = () => {
+      const { up, position } = simulation.rig;
+      const earth = simulation.views.get('earth')!.position;
+      const height = distance(position, earth);
+      return position.reduce((sum, value, i) => sum + ((value - earth[i]) / height) * up[i], 0);
+    };
+    // A quarter of an orbit at a time.
+    for (let i = 0; i < 4; i++) {
+      simulation.clock.set(simulation.clock.tdb + 23 / 1440);
+      run(simulation, 1);
+      expect(above()).toBeGreaterThan(0.999);
+      expect(separation(simulation, 'iss')).toBeLessThan(1);
+    }
+    // Back at a planet, north is up again.
+    simulation.flyTo('mars', {}, true);
+    simulation.tick(FRAME);
+    expect(simulation.rig.up[2]).toBeCloseTo(1, 6);
+  });
+
+  it('wait at the Earth for a satellite that is not there on the date', async () => {
+    const simulation = await start(calendarToTdb(2026, 12, 22));
+    simulation.flyTo('iss', {}, true);
+    simulation.clock.set(calendarToTdb(1998, 1, 1));
+    // The positions of the planets for that year have to load first.
+    await vi.waitFor(() => {
+      simulation.tick(FRAME);
+      expect(simulation.rig.focusId).toBe('earth');
+    });
+    simulation.clock.set(calendarToTdb(2001, 1, 1));
+    await vi.waitFor(() => {
+      simulation.tick(FRAME);
+      expect(simulation.rig.focusId).toBe('iss');
+    });
+  });
+
+  it('never dip into the Earth on the way to a satellite', async () => {
+    const simulation = await start(calendarToTdb(2026, 12, 22));
+    for (const id of ['earth', 'iss', 'goes-19', 'hubble', 'tiangong', 'lageos-1', 'moon', 'iss']) {
+      const { radius } = bodyById('earth')!;
+      simulation.flyTo(id);
+      for (let t = 0; t < 3; t += FRAME) {
+        simulation.tick(FRAME);
+        expect(separation(simulation, 'earth'), id).toBeGreaterThan(radius.equatorial);
+      }
+    }
+  });
+
   it('wait for a body without a position, then set off', async () => {
     const simulation = await start(calendarToTdb(1900, 1, 1));
     await loaded(simulation, 'apophis');

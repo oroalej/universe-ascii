@@ -3,22 +3,44 @@ import { focusBody, showOverview, visitMoment } from '@/app/actions.ts';
 import { moments } from '@/app/moments.ts';
 import { useSimulation } from '@/app/SimulationContext.ts';
 import { bodies, childrenOf } from '@/core/bodies/index.ts';
-import type { BodyDefinition } from '@/core/bodies/types.ts';
+import type { BodyDefinition, SpacecraftRole } from '@/core/bodies/types.ts';
 import { useSettings } from '@/state/settings.ts';
 import { Panel } from '@/ui/Panel.tsx';
 
-const GROUPS: readonly { title: string; bodies: readonly BodyDefinition[] }[] = [
+const craft = (wanted: (role: SpacecraftRole) => boolean): BodyDefinition[] =>
+  bodies.filter(({ spacecraft }) => spacecraft && wanted(spacecraft.role));
+
+interface Group {
+  title: string;
+  bodies: readonly BodyDefinition[];
+}
+
+const GROUPS: readonly Group[] = [
   {
     title: 'Sun and planets',
     bodies: bodies.filter((b) => b.kind === 'star' || b.kind === 'planet'),
   },
+  { title: 'Space stations', bodies: craft((role) => role === 'station') },
   { title: 'Dwarf planets', bodies: bodies.filter((b) => b.kind === 'dwarf-planet') },
   { title: 'Asteroids', bodies: bodies.filter((b) => b.kind === 'asteroid') },
   { title: 'Comets', bodies: bodies.filter((b) => b.kind === 'comet') },
 ];
+const SATELLITE_GROUPS: readonly Group[] = [
+  { title: 'Space telescopes', bodies: craft((role) => role === 'telescope') },
+  {
+    title: 'Satellites',
+    bodies: craft((role) => role !== 'station' && role !== 'telescope'),
+  },
+];
+
+const SWATCH: Partial<Record<BodyDefinition['kind'], string>> = {
+  star: '@',
+  moon: 'o',
+  spacecraft: '+',
+};
 
 function matches(body: BodyDefinition, query: string): boolean {
-  return body.name.toLowerCase().includes(query);
+  return body.name.toLowerCase().includes(query) || body.id.includes(query);
 }
 
 export function Navigator({ onClose }: { onClose: () => void }) {
@@ -41,7 +63,7 @@ export function Navigator({ onClose }: { onClose: () => void }) {
           onClick={() => focusBody(simulation, body.id)}
         >
           <span className="swatch" style={{ color: cssColor(body) }} aria-hidden="true">
-            {body.kind === 'star' ? '@' : body.kind === 'moon' ? 'o' : 'O'}
+            {SWATCH[body.kind] ?? 'O'}
           </span>
           {body.name}
           {moons.length > 0 && !showMoons && (
@@ -56,6 +78,13 @@ export function Navigator({ onClose }: { onClose: () => void }) {
     );
   };
 
+  const section = (group: Group) => (
+    <section key={group.title}>
+      <h3>{group.title}</h3>
+      <ul className="body-list">{group.bodies.map(entry)}</ul>
+    </section>
+  );
+
   return (
     <Panel title="Go to" side="left" onClose={onClose}>
       <label className="field">
@@ -63,7 +92,7 @@ export function Navigator({ onClose }: { onClose: () => void }) {
         <input
           type="search"
           value={query}
-          placeholder="Find a planet, moon or comet"
+          placeholder="Find by name"
           onChange={(event) => setQuery(event.target.value)}
           onKeyDown={(event) => {
             if (event.key === 'Enter' && found[0]) focusBody(simulation, found[0].id);
@@ -95,12 +124,7 @@ export function Navigator({ onClose }: { onClose: () => void }) {
               Outer system
             </button>
           </div>
-          {GROUPS.map((group) => (
-            <section key={group.title}>
-              <h3>{group.title}</h3>
-              <ul className="body-list">{group.bodies.map(entry)}</ul>
-            </section>
-          ))}
+          {GROUPS.map(section)}
           <section>
             <h3>Dates worth seeing</h3>
             <ul className="moment-list">
@@ -118,6 +142,7 @@ export function Navigator({ onClose }: { onClose: () => void }) {
               ))}
             </ul>
           </section>
+          {SATELLITE_GROUPS.map(section)}
         </>
       )}
     </Panel>

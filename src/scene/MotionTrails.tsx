@@ -15,7 +15,7 @@ import { currentOrbit } from '@/app/orbits.ts';
 import type { Simulation } from '@/app/Simulation.ts';
 import { useSimulation } from '@/app/SimulationContext.ts';
 import { type SamplePosition, TrailBuffer } from '@/app/TrailBuffer.ts';
-import { bodies, childrenOf } from '@/core/bodies/index.ts';
+import { bodies, moonsOf } from '@/core/bodies/index.ts';
 import type { BodyDefinition } from '@/core/bodies/types.ts';
 import { DAYS_PER_JULIAN_YEAR } from '@/core/constants.ts';
 import { createState } from '@/core/ephemeris/types.ts';
@@ -37,6 +37,8 @@ const POINTS: Readonly<Record<BodyDefinition['kind'], number>> = {
   moon: 768,
   asteroid: 512,
   comet: 1024,
+  // Next to the Moon's trail, those of satellites would be too small to see.
+  spacecraft: 0,
 };
 const STRENGTH: Readonly<Record<BodyDefinition['kind'], number>> = {
   star: 0.9,
@@ -45,6 +47,7 @@ const STRENGTH: Readonly<Record<BodyDefinition['kind'], number>> = {
   moon: 0.85,
   asteroid: 0.5,
   comet: 0.5,
+  spacecraft: 0,
 };
 
 interface Trail {
@@ -112,7 +115,7 @@ function periodOf(trail: Trail, simulation: Simulation): number | null {
   // A planet swings around its system's centre of mass in step with its heaviest moon.
   const partner =
     system === body.id
-      ? childrenOf(system).reduce((a, b) => ((b.gm ?? 0) > (a.gm ?? 0) ? b : a))
+      ? moonsOf(system).reduce((a, b) => ((b.gm ?? 0) > (a.gm ?? 0) ? b : a))
       : body;
   return currentOrbit(simulation, partner)?.periodDays ?? null;
 }
@@ -125,11 +128,13 @@ export function MotionTrails() {
   const simulation = useSimulation();
 
   const { group, trails, heading, middle } = useMemo(() => {
-    const planets = bodies.filter((body) => childrenOf(body.id).some((b) => b.kind === 'moon'));
+    const planets = bodies.filter((body) => moonsOf(body.id).length > 0);
     const made = [
-      ...bodies.filter((b) => b.kind !== 'moon').map((b) => createTrail(b, null, simulation)),
+      ...bodies
+        .filter((b) => b.kind !== 'moon' && b.kind !== 'spacecraft')
+        .map((b) => createTrail(b, null, simulation)),
       ...planets.flatMap((planet) =>
-        [planet, ...childrenOf(planet.id)].map((b) => createTrail(b, planet.id, simulation)),
+        [planet, ...moonsOf(planet.id)].map((b) => createTrail(b, planet.id, simulation)),
       ),
     ];
     const arrow = new Line(

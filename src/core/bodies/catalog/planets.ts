@@ -82,7 +82,7 @@ export const planets: readonly BodyDefinition[] = [
       reliefTexture: 'earth-relief.webp',
       nightTexture: 'earth-night.webp',
       cloudTexture: 'earth-clouds.webp',
-      note: 'The clouds are from one satellite picture, not the weather on this date.',
+      note: 'The clouds are from one satellite picture, not the weather on this date. The city lights are from NASA’s map of 2016, and are left out before 1882, when the first power stations for street lighting opened.',
       atmosphere: { color: [0.42, 0.65, 1], height: 100 },
     },
     sources: [

@@ -1,6 +1,7 @@
-import { bodies, bodyById, childrenOf, gmOf, systemGm } from '@/core/bodies/index.ts';
+import { bodies, bodyById, gmOf, moonsOf, systemGm } from '@/core/bodies/index.ts';
 import type { EphemerisStore } from '@/core/ephemeris/EphemerisStore.ts';
 import { satelliteSources } from '@/core/ephemeris/satellites/index.ts';
+import { spacecraftSources } from '@/core/ephemeris/spacecraft/index.ts';
 import { createState, type StateVector } from '@/core/ephemeris/types.ts';
 import { addScaled } from '@/core/math/vec3.ts';
 
@@ -30,10 +31,10 @@ export class SolarSystem {
     this.store = store;
   }
 
-  /** State of a moon relative to its planet's centre. */
-  private moonState(id: string, tdb: number, out: StateVector): boolean {
+  /** State of a moon or spacecraft relative to its planet's centre. */
+  private satelliteState(id: string, tdb: number, out: StateVector): boolean {
     if (id === 'moon') return this.store.stateAt('moon', tdb, out);
-    return satelliteSources[id]?.stateAt(tdb, out) ?? false;
+    return (satelliteSources[id] ?? spacecraftSources[id])?.stateAt(tdb, out) ?? false;
   }
 
   /**
@@ -48,10 +49,10 @@ export class SolarSystem {
   stateAt(id: string, tdb: number, out: StateVector): boolean {
     const body = bodyById(id);
     if (!body) return false;
-    if (body.kind === 'moon' && body.parent) {
+    if ((body.kind === 'moon' || body.kind === 'spacecraft') && body.parent) {
       if (!this.stateAt(body.parent, tdb, out)) return false;
       const relative = createState();
-      if (!this.moonState(id, tdb, relative)) return false;
+      if (!this.satelliteState(id, tdb, relative)) return false;
       addState(out, relative, 1);
       return true;
     }
@@ -63,9 +64,9 @@ export class SolarSystem {
   /** Steps from the centre of mass to the planet: r_planet = r_bary - sum(GM_i r_i) / GM_system. */
   private removeMoonPull(id: string, tdb: number, out: StateVector): void {
     const total = systemGm(id);
-    for (const moon of childrenOf(id)) {
+    for (const moon of moonsOf(id)) {
       const gm = gmOf(moon.id);
-      if (gm > 0 && this.moonState(moon.id, tdb, this.scratch)) {
+      if (gm > 0 && this.satelliteState(moon.id, tdb, this.scratch)) {
         addState(out, this.scratch, -gm / total);
       }
     }

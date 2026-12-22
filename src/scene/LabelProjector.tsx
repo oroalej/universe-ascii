@@ -5,7 +5,7 @@ import type { Simulation } from '@/app/Simulation.ts';
 import { useSimulation } from '@/app/SimulationContext.ts';
 import type { PathView } from '@/app/paths.ts';
 import { bodyById } from '@/core/bodies/index.ts';
-import { length, sub, type Vec3 } from '@/core/math/vec3.ts';
+import { distance, dot, length, scale, sub, type Vec3 } from '@/core/math/vec3.ts';
 import { cellSize } from '@/render/ascii/glyphAtlas.ts';
 import { galaxyMarks } from '@/scene/galaxyMarks.ts';
 import { useSettings } from '@/state/settings.ts';
@@ -14,6 +14,8 @@ export const APEX_LABEL = 'solar-apex';
 /** Label text metrics in CSS pixels; keep in step with `.label` in styles.css. */
 const LETTER_WIDTH = 7.3;
 const LINE_HEIGHT = 16;
+/** Bodies smaller than this, in marks, are dots that hide nothing. */
+const COVERING_PIXELS = 2;
 
 interface Box {
   left: number;
@@ -26,10 +28,11 @@ const point = new Vector3();
 const point3: Vec3 = [0, 0, 0];
 
 function priority(view: BodyView, focusId: string): number {
-  const { id, kind, parent } = view.body;
+  const { id, kind, parent, spacecraft } = view.body;
   if (id === focusId) return 0;
   if (kind === 'star') return 1;
   if (kind === 'planet') return 2;
+  if (spacecraft) return { station: 2.5, telescope: 3.5 }[spacecraft.role as string] ?? 7;
   if (kind === 'moon') return parent === focusId ? 3 : 4;
   return kind === 'dwarf-planet' ? 5 : 6;
 }
@@ -103,8 +106,10 @@ export function LabelProjector() {
     for (const view of ordered) {
       const { id } = view.body;
       const visible =
-        toggles.labels && view.presence > 0.5 && isRelevant(view, focusId, simulation.rig.distance);
-      if (!visible || !view.screen || isCovered(simulation, view, markPx)) {
+        toggles.labels &&
+        view.presence * view.steady > 0.5 &&
+        isRelevant(view, focusId, simulation.rig.distance);
+      if (!visible || !view.screen || isCovered(simulation, view)) {
         const element = simulation.labels.get(id);
         if (element) element.hidden = true;
         continue;
@@ -127,15 +132,14 @@ function isRelevant(view: BodyView, focusId: string, zoom: number): boolean {
   return view.cameraDistance < zoom * 40;
 }
 
-/** True when a nearer body's disc hides this one. */
-function isCovered(simulation: Simulation, view: BodyView, markPx: number): boolean {
-  const own = view.screen;
-  if (!own) return true;
+/** True when another body lies across the line of sight. */
+function isCovered(simulation: Simulation, view: BodyView): boolean {
+  const { local, cameraDistance } = view;
   return simulation.views.list.some((other) => {
-    if (other === view || !other.screen || other.presence === 0) return false;
-    if (other.cameraDistance >= view.cameraDistance) return false;
-    const reach = other.pixels * markPx;
-    return reach > 6 && Math.hypot(other.screen.x - own.x, other.screen.y - own.y) < reach;
+    if (other === view || other.presence === 0 || other.pixels < COVERING_PIXELS) return false;
+    const along = dot(other.local, local) / cameraDistance ** 2;
+    if (along <= 0 || along >= 1) return false;
+    return distance(other.local, scale([0, 0, 0], local, along)) < other.drawRadius;
   });
 }
 

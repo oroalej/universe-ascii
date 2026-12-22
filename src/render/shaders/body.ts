@@ -37,6 +37,7 @@ uniform sampler2D uCloudMap;
 uniform sampler2D uRingMap;
 uniform bool uHasMap;
 uniform bool uHasNightMap;
+uniform float uCityLights;
 uniform bool uHasReliefMap;
 uniform bool uHasCloudMap;
 uniform float uCloudCover;
@@ -122,9 +123,10 @@ void main() {
   float facing = clamp(dot(normal, toCamera), 0.0, 1.0);
   float lit = uHasReliefMap ? sunHeight + relief(p, uv) : sunHeight;
   float glint = 0.0;
+  float cloud = 0.0;
   if (uHasCloudMap) {
     vec2 weather = textureLod(uCloudMap, uv, uMapLod).rg;
-    float cloud = smoothstep(0.12, 0.85, weather.r) * 0.85 * uCloudCover;
+    cloud = smoothstep(0.12, 0.85, weather.r) * 0.85 * uCloudCover;
     // Sunlight mirrored by the sea, as photographed from orbit.
     float mirror = max(dot(reflect(-toSun, normal), toCamera), 0.0);
     glint = weather.g * (1.0 - cloud) * pow(mirror, 40.0) * 0.8;
@@ -145,8 +147,16 @@ void main() {
   vec3 color = surface * (light * tint * 1.08 + 0.022);
   color += vec3(1.0, 0.9, 0.7) * glint * light * tint;
   if (uHasNightMap) {
-    float city = textureLod(uNightMap, uv, uMapLod).r;
-    color += vec3(1.0, 0.72, 0.35) * smoothstep(0.16, 0.65, city) * (1.0 - smoothstep(-0.12, 0.08, sunHeight)) * 0.75;
+    float night = 1.0 - smoothstep(-0.12, 0.05, sunHeight);
+    // Blue as in moonlight, just enough to tell land from sea.
+    color += surface * vec3(0.045, 0.07, 0.13) * night;
+    // Street lamps are orange, and the middle of a large city burns out to a warm white.
+    vec2 city = textureLod(uNightMap, uv, max(uMapLod - 0.7, 0.0)).rg;
+    vec3 lamps = mix(vec3(1.0, 0.6, 0.24), vec3(1.0, 0.93, 0.76), smoothstep(0.15, 0.6, city.r));
+    vec3 glow = lamps * city.r * 2.3 + vec3(1.0, 0.5, 0.16) * city.g * 0.55;
+    // Clouds hide part of it and spread the rest. Towards the edge the light crosses more air.
+    color += glow * night * uCityLights * (1.0 - 0.5 * cloud) * (0.45 + 0.55 * smoothstep(0.0, 0.5, facing));
+    color += uAtmosphere * pow(1.0 - facing, 5.0) * uAtmosphereStrength * 0.12 * night;
   }
   float limb = pow(1.0 - facing, 3.0);
   color += uAtmosphere * limb * uAtmosphereStrength * smoothstep(-0.25, 0.35, sunHeight) * tint;

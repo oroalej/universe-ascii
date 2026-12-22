@@ -1,5 +1,6 @@
 import { BodyViews } from '@/app/BodyViews.ts';
 import { type CameraPose, CameraRig, MAX_DISTANCE_KM, sunlitYaw } from '@/app/CameraRig.ts';
+import { orbitalAxes } from '@/app/orbits.ts';
 import type { PathView } from '@/app/paths.ts';
 import { SimulationClock } from '@/app/SimulationClock.ts';
 import { bodies, bodyById } from '@/core/bodies/index.ts';
@@ -11,7 +12,7 @@ import { SolarSystem, SystemSnapshot } from '@/core/ephemeris/SolarSystem.ts';
 import { addScaled, copy, distance, dot, sub, type Vec3 } from '@/core/math/vec3.ts';
 import { KPC_KM, SUN_GALACTIC_RADIUS_KPC } from '@/core/physics/galacticOrbit.ts';
 import { GALACTIC_TO_ICRF, ICRF_TO_ECLIPTIC } from '@/core/math/frames.ts';
-import { apply, identity } from '@/core/math/mat3.ts';
+import { apply, applyTranspose, identity } from '@/core/math/mat3.ts';
 import { bodyToIcrf } from '@/core/orientation/index.ts';
 import { dataUrl, fetchBinary, fetchJson } from '@/app/data.ts';
 
@@ -25,6 +26,12 @@ export const OVERVIEW = { yaw: -1.9, pitch: 0.62, distance: 6.2 * AU_KM };
 
 /** The camera stays this many radii away from the centre of every body it passes. */
 const CLEARANCE = 1.08;
+/** Next to a satellite, which itself flies only a few percent above the ground. */
+const LOW_CLEARANCE = 1.004;
+/** Closest distance to a satellite, and extra room on arrival, km. The smallest is 60 cm wide. */
+const SATELLITE_ZOOM_KM = { min: 0.0025, room: 0.004 };
+/** Views of a satellite from behind and from ahead, on either side, off its line of flight. */
+const SATELLITE_YAWS = [Math.PI - 0.7, 0.7 - Math.PI, 0.7, -0.7];
 const MINUTE = 1 / 1440;
 
 /** A place the camera can circle that is not a body. */
@@ -107,6 +114,7 @@ export class Simulation {
       const { id, pose, instant } = this.waiting;
       this.startFlight(id, pose, instant);
     }
+    this.rideAlong();
     this.rig.update(realSeconds, this.locate);
     this.avoidBodies();
     this.sinceNotify += realSeconds;
@@ -125,14 +133,26 @@ export class Simulation {
     return this.snapshot.tdb === this.clock.tdb && this.views.get(id)?.available === true;
   }
 
+  /** Next to a satellite, the camera turns with the orbit, so that the ground stays below. */
+  private rideAlong(): void {
+    const body = bodyById(this.rig.focusId);
+    if (body?.kind !== 'spacecraft') return;
+    const axes = orbitalAxes(this, body);
+    if (axes) this.rig.followAxes(axes);
+    // Before the launch, or too far ahead to predict.
+    else this.flyTo(body.id);
+  }
+
   /** Flights cut straight across, so step around any planet that is in the way. */
   private avoidBodies(): void {
     const { position } = this.rig;
+    const focus = bodyById(this.rig.focusId);
+    const below = focus?.kind === 'spacecraft' ? focus.parent : null;
     for (const { id, radius } of bodies) {
       const view = this.views.get(id);
       if (!view?.available) continue;
       const gap = distance(position, view.position);
-      const closest = radius.equatorial * CLEARANCE;
+      const closest = radius.equatorial * (id === below ? LOW_CLEARANCE : CLEARANCE);
       if (gap >= closest || gap === 0) continue;
       addScaled(position, view.position, sub([0, 0, 0], position, view.position), closest / gap);
     }
@@ -140,14 +160,20 @@ export class Simulation {
 
   /**
    * Flies to a body. Anything not given in `pose` gets a sunlit, full-frame default. If the body
-   * has no position yet, the trip starts when it does; a newer trip replaces it. Pass a function
-   * when the pose depends on where bodies are at that moment.
+   * has no position yet, the trip starts when it does; a newer trip replaces it. Satellites are
+   * awaited next to their planet. Pass a function when the pose depends on where bodies are at
+   * that moment.
    */
   flyTo(id: string, pose: PoseRequest = {}, instant = prefersReducedMotion()): void {
     if (!bodyById(id)) return;
     this.refresh();
-    if (this.knows(id)) this.startFlight(id, pose, instant);
-    else this.waiting = { id, pose, instant };
+    if (this.knows(id)) return this.startFlight(id, pose, instant);
+    const body = bodyById(id);
+    const planet = body?.kind === 'spacecraft' ? body.parent : null;
+    if (planet && this.rig.focusId !== planet && this.knows(planet)) {
+      this.startFlight(planet, {}, instant);
+    }
+    this.waiting = { id, pose, instant };
   }
 
   private startFlight(id: string, pose: PoseRequest, instant: boolean): void {
@@ -161,6 +187,17 @@ export class Simulation {
     const extent = Math.max(radius, rings?.texture ? rings.outerRadius * 0.75 : 0);
     const sunlit = view && sun && id !== 'sun' ? sunlitYaw(view.position, sun.position) : undefined;
     this.rig.maxDistance = MAX_DISTANCE_KM;
+    const satellite = body.kind === 'spacecraft';
+    this.rig.setAxes((satellite && orbitalAxes(this, body)) || identity());
+    if (satellite) {
+      this.rig.flyTo(id, Math.max(radius * 1.15, SATELLITE_ZOOM_KM.min), {
+        distance: this.fitDistance(radius * 3.4 + SATELLITE_ZOOM_KM.room),
+        ...this.satellitePose(body),
+        ...(typeof pose === 'function' ? pose() : pose),
+      });
+      if (instant) this.rig.settle();
+      return;
+    }
     this.rig.flyTo(id, radius * 1.15, {
       distance: this.fitDistance(extent * (id === 'sun' ? 5 : 3.5)),
       yaw: sunlit,
@@ -170,9 +207,26 @@ export class Simulation {
     if (instant) this.rig.settle();
   }
 
+  /** From the sunlit side of a satellite, tilted down far enough to have the Earth in view too. */
+  private satellitePose(body: BodyDefinition): Pick<CameraPose, 'yaw' | 'pitch'> | undefined {
+    const axes = orbitalAxes(this, body);
+    const own = this.views.get(body.id);
+    const sun = this.views.get('sun');
+    const planet = body.parent && this.views.get(body.parent);
+    if (!axes || !own || !sun || !planet) return undefined;
+    const [x, y] = applyTranspose([0, 0, 0], axes, sub([0, 0, 0], sun.position, own.position));
+    const sunYaw = Math.atan2(y, x);
+    const [yaw] = [...SATELLITE_YAWS].sort((a, b) => Math.cos(b - sunYaw) - Math.cos(a - sunYaw));
+    // Low orbits get the horizon in the middle. From high ones the whole disc fits next to it.
+    const distanceToCenter = distance(own.position, planet.position);
+    const reach = Math.asin(Math.min(1, planet.body.radius.mean / distanceToCenter));
+    return { yaw, pitch: Math.PI / 2 - reach - 0.14 * Math.cos(reach) };
+  }
+
   /** Backs out of the solar system to see the whole Milky Way. */
   flyToGalaxy(pose: CameraPose, instant = prefersReducedMotion()): void {
     this.waiting = null;
+    this.rig.setAxes(identity());
     this.rig.maxDistance = GALAXY_ZOOM_KPC.max * KPC_KM;
     this.rig.flyTo(GALAXY_CENTER, GALAXY_ZOOM_KPC.min * KPC_KM, pose);
     if (instant) this.rig.settle();

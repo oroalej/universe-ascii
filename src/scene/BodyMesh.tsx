@@ -4,11 +4,12 @@ import { type Mesh, ShaderMaterial, SphereGeometry, Vector2, Vector3, Vector4 } 
 import type { BodyView } from '@/app/BodyViews.ts';
 import type { Simulation } from '@/app/Simulation.ts';
 import { useSimulation } from '@/app/SimulationContext.ts';
-import { childrenOf } from '@/core/bodies/index.ts';
+import { moonsOf } from '@/core/bodies/index.ts';
 import type { BodyAppearance } from '@/core/bodies/types.ts';
 import { ICRF_TO_ECLIPTIC } from '@/core/math/frames.ts';
 import { applyTranspose, identity, multiply, type Mat3 } from '@/core/math/mat3.ts';
 import { distance, sub, type Vec3 } from '@/core/math/vec3.ts';
+import { calendarToTdb } from '@/core/time/index.ts';
 import { bodyToIcrf } from '@/core/orientation/index.ts';
 import { MAX_OCCLUDERS, bodyFragment, bodyVertex } from '@/render/shaders/body.ts';
 import { RingMesh } from '@/scene/RingMesh.tsx';
@@ -28,6 +29,8 @@ const PATTERNS: Record<NonNullable<BodyAppearance['pattern']>, number> = {
 
 /** Below this size on screen a body is a dot, and eclipses and maps cannot be seen. */
 const DETAIL_PIXELS = 3;
+/** The first power stations for street lighting opened in London and New York in 1882. */
+const FIRST_CITY_LIGHTS = calendarToTdb(1882, 1, 1);
 /** The published maps are more colourful than what an eye would see. */
 const NATURAL_CHROMA = 0.65;
 
@@ -44,6 +47,7 @@ function createMaterial(view: BodyView): ShaderMaterial {
       uRingMap: { value: null },
       uHasMap: { value: false },
       uHasNightMap: { value: false },
+      uCityLights: { value: 1 },
       uHasReliefMap: { value: false },
       uHasCloudMap: { value: false },
       uCloudCover: { value: 1 },
@@ -77,7 +81,7 @@ function createMaterial(view: BodyView): ShaderMaterial {
 /** Fills the uniform array with the moons or planet that could cast a shadow here. */
 function updateOccluders(simulation: Simulation, view: BodyView, sun: Vec3, out: Vector4[]): void {
   const { body } = view;
-  const neighbours = [...childrenOf(body.id)];
+  const neighbours = [...moonsOf(body.id)];
   if (body.kind === 'moon' && body.parent) {
     const parent = simulation.views.get(body.parent);
     if (parent) neighbours.push(parent.body);
@@ -186,6 +190,7 @@ export function BodyMesh({ id }: { id: string }) {
     if (night) {
       uniforms.uNightMap.value = night.texture;
       uniforms.uHasNightMap.value = true;
+      uniforms.uCityLights.value = simulation.snapshot.tdb >= FIRST_CITY_LIGHTS ? 1 : 0;
     }
     const relief = appearance.reliefTexture ? surfaceMap(appearance.reliefTexture) : null;
     if (relief) {

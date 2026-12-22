@@ -4,6 +4,7 @@ import { distance, sub, type Vec3 } from '@/core/math/vec3.ts';
 import { bodies } from '@/core/bodies/index.ts';
 import type { BodyDefinition } from '@/core/bodies/types.ts';
 import type { SystemSnapshot } from '@/core/ephemeris/SolarSystem.ts';
+import { revolutionsPerDay } from '@/core/ephemeris/spacecraft/index.ts';
 
 /** What the renderer needs to know about a body this frame. All in km on ecliptic axes. */
 export interface BodyView {
@@ -21,6 +22,8 @@ export interface BodyView {
   enlargement: number;
   /** 0 when hidden (for example a moon that merges with its planet), 1 when fully shown. */
   presence: number;
+  /** 1 while the eye can follow it, 0 when the clock runs so fast that it would only flicker. */
+  steady: number;
   /** Radius on screen, in marks. */
   pixels: number;
   /** Position on the canvas in CSS pixels; null when off screen or behind the camera. */
@@ -43,6 +46,8 @@ function minimumPixels(body: BodyDefinition): number {
       return Math.max(1.9, 1.9 + (size - 3.4) * 1.6);
     case 'dwarf-planet':
       return 1.1;
+    case 'spacecraft':
+      return body.spacecraft?.role === 'station' ? 1.4 : 0.8;
     default:
       return 0.75;
   }
@@ -51,6 +56,23 @@ function minimumPixels(body: BodyDefinition): number {
 /** Moons fade in once they are this many marks away from their planet. */
 const MOON_FADE_START = 5;
 const MOON_FADE_END = 12;
+/** Satellites come into view on the way to Earth, over this range of distances in km. */
+const SATELLITE_FADE = { start: 400_000, end: 200_000 };
+/** Turns around the Earth per second of real time. */
+const FOLLOWED = { easily: 0.5, never: 1.5 };
+
+export interface ViewSettings {
+  /** Extra factor on the minimum drawn size. */
+  sizeBoost: number;
+  /** Whether to show satellites other than the one in focus. */
+  satellites: boolean;
+  focusId: string;
+  /** Simulated seconds per second; 0 while paused. */
+  clockRate: number;
+}
+
+const between = (value: number, from: number, to: number): number =>
+  Math.min(1, Math.max(0, (value - from) / (to - from)));
 
 export class BodyViews {
   /** Rendered pixels per mark, which sets how fine a surface map has to be. */
@@ -68,6 +90,7 @@ export class BodyViews {
       drawRadius: body.radius.mean,
       enlargement: 1,
       presence: 0,
+      steady: 1,
       pixels: 0,
       screen: null,
     }));
@@ -86,28 +109,30 @@ export class BodyViews {
     }
   }
 
-  /**
-   * @param markAngle angle covered by one mark at the centre of the view, radians
-   * @param sizeBoost extra factor on the minimum drawn size
-   */
-  updateCamera(camera: Readonly<Vec3>, markAngle: number, sizeBoost: number): void {
+  /** @param markAngle angle covered by one mark at the centre of the view, radians */
+  updateCamera(camera: Readonly<Vec3>, markAngle: number, settings: ViewSettings): void {
     for (const view of this.list) {
       const { body } = view;
       sub(view.local, view.position, camera);
       view.cameraDistance = Math.max(1e-6, Math.hypot(...view.local));
-      const smallest = minimumPixels(body) * sizeBoost * markAngle * view.cameraDistance;
+      const smallest = minimumPixels(body) * settings.sizeBoost * markAngle * view.cameraDistance;
       view.drawRadius = Math.max(body.radius.mean, smallest);
       view.enlargement = view.drawRadius / body.radius.mean;
       view.pixels = view.drawRadius / (view.cameraDistance * markAngle);
       view.presence = view.available ? 1 : 0;
 
       // Parents come first in the catalogue, so the parent's values are already current.
-      const parent = body.kind === 'moon' && body.parent ? this.byId.get(body.parent) : undefined;
-      if (parent && view.available) {
+      const parent = body.parent ? this.byId.get(body.parent) : undefined;
+      if (body.kind === 'spacecraft' && parent) {
+        const turns = (Math.abs(settings.clockRate) / 86_400) * revolutionsPerDay(body.id);
+        view.steady = between(turns, FOLLOWED.never, FOLLOWED.easily);
+        const { start, end } = SATELLITE_FADE;
+        const fade = between(Math.log(parent.cameraDistance), Math.log(start), Math.log(end));
+        if (body.id !== settings.focusId) view.presence *= settings.satellites ? fade : 0;
+      } else if (body.kind === 'moon' && parent && view.available) {
         const separation = distance(view.position, parent.position);
         const gap = separation / (view.cameraDistance * markAngle) - parent.pixels;
-        const fade = (gap - MOON_FADE_START) / (MOON_FADE_END - MOON_FADE_START);
-        view.presence = Math.min(1, Math.max(0, fade));
+        view.presence = between(gap, MOON_FADE_START, MOON_FADE_END);
       }
     }
   }

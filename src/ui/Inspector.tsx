@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react';
 import { currentOrbit, orbitalPeriodDays } from '@/app/orbits.ts';
 import type { Simulation } from '@/app/Simulation.ts';
 import { bodyById } from '@/core/bodies/index.ts';
@@ -18,11 +17,19 @@ import {
 import { axialTilt, rotationPeriodDays } from '@/core/physics/spin.ts';
 import { formatUtc } from '@/core/time/index.ts';
 import { useSettings } from '@/state/settings.ts';
+import { type Fact, Facts } from '@/ui/Facts.tsx';
 import { Panel } from '@/ui/Panel.tsx';
+import {
+  roleLabel,
+  satelliteLiveFacts,
+  satelliteOrbitFacts,
+  spacecraftFacts,
+  SatelliteAccuracy,
+} from '@/ui/satelliteFacts.tsx';
 import * as format from '@/ui/format.ts';
 import { useLive } from '@/ui/useLive.ts';
 
-const KIND_LABEL: Record<BodyDefinition['kind'], string> = {
+const KIND_LABEL: Record<Exclude<BodyDefinition['kind'], 'spacecraft'>, string> = {
   star: 'Star',
   planet: 'Planet',
   'dwarf-planet': 'Dwarf planet',
@@ -30,26 +37,6 @@ const KIND_LABEL: Record<BodyDefinition['kind'], string> = {
   asteroid: 'Asteroid',
   comet: 'Comet',
 };
-
-type Fact = readonly [label: string, value: ReactNode] | false | null;
-
-function Facts({ title, facts }: { title: string; facts: readonly Fact[] }) {
-  const shown = facts.filter((fact): fact is Exclude<Fact, false | null> => Boolean(fact));
-  if (shown.length === 0) return null;
-  return (
-    <section>
-      <h3>{title}</h3>
-      <dl className="facts">
-        {shown.map(([label, value]) => (
-          <div key={label}>
-            <dt>{label}</dt>
-            <dd>{value}</dd>
-          </div>
-        ))}
-      </dl>
-    </section>
-  );
-}
 
 export function Inspector({ onClose }: { onClose: () => void }) {
   const simulation = useLive();
@@ -61,13 +48,23 @@ export function Inspector({ onClose }: { onClose: () => void }) {
   return (
     <Panel title={body.name} side="right" onClose={onClose}>
       <p className="muted">
-        {KIND_LABEL[body.kind]}
+        {body.kind === 'spacecraft' ? roleLabel(body) : KIND_LABEL[body.kind]}
         {parent && body.kind === 'moon' && ` of ${parent.name}`}
       </p>
       <p>{body.summary}</p>
-      <Facts title="At this moment" facts={liveFacts(simulation, body, parent)} />
-      <Facts title="Orbit" facts={orbitFacts(simulation, body)} />
-      <Facts title="Physical" facts={physicalFacts(body)} />
+      {body.spacecraft ? (
+        <>
+          <Facts title="At this moment" facts={satelliteLiveFacts(simulation, body)} />
+          <Facts title="Orbit" facts={satelliteOrbitFacts(simulation, body)} />
+          <Facts title="Spacecraft" facts={spacecraftFacts(body.spacecraft)} />
+        </>
+      ) : (
+        <>
+          <Facts title="At this moment" facts={liveFacts(simulation, body, parent)} />
+          <Facts title="Orbit" facts={orbitFacts(simulation, body)} />
+          <Facts title="Physical" facts={physicalFacts(body)} />
+        </>
+      )}
       <Accuracy simulation={simulation} body={body} />
     </Panel>
   );
@@ -142,9 +139,9 @@ function physicalFacts(body: BodyDefinition): Fact[] {
 }
 
 function Accuracy({ simulation, body }: { simulation: Simulation; body: BodyDefinition }) {
-  const source = provenanceOf(body, simulation.store);
+  const source = body.spacecraft ? null : provenanceOf(body, simulation.store);
   const year = Number(formatUtc(simulation.snapshot.tdb).slice(0, 4));
-  const outside = year < source.fromYear || year >= source.toYear;
+  const outside = source !== null && (year < source.fromYear || year >= source.toYear);
   const missing = simulation.snapshot.get(body.id) === undefined;
   // From outside the Galaxy the Sun is a mark on a map, not a body with a size.
   const galaxy = useSettings((state) => state.galaxy);
@@ -152,15 +149,21 @@ function Accuracy({ simulation, body }: { simulation: Simulation; body: BodyDefi
   return (
     <section>
       <h3>Accuracy</h3>
-      <p>
-        Position from {source.model}. Typical error {format.errorSize(source.errorKm)} between{' '}
-        {source.fromYear} and {source.toYear}.
-      </p>
+      {source ? (
+        <p>
+          Position from {source.model}. Typical error {format.errorSize(source.errorKm)} between{' '}
+          {source.fromYear} and {source.toYear}.
+        </p>
+      ) : (
+        <SatelliteAccuracy simulation={simulation} body={body} />
+      )}
       {missing ? (
         <p className="warning">
           {simulation.store.isWaitingFor(body.id)
             ? 'Its orbit is still loading.'
-            : 'There is no reliable position for this date, so it is not shown.'}
+            : body.spacecraft
+              ? 'It is not shown on this date, which is before its launch or too far ahead to predict.'
+              : 'There is no reliable position for this date, so it is not shown.'}
         </p>
       ) : (
         outside && (

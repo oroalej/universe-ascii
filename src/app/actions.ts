@@ -8,14 +8,18 @@ import { SPEEDS, speedIndex } from '@/app/speeds.ts';
 import { bodyById } from '@/core/bodies/index.ts';
 import { AU_KM } from '@/core/constants.ts';
 import { direction, GALACTIC_TO_ICRF, ICRF_TO_ECLIPTIC } from '@/core/math/frames.ts';
-import { apply } from '@/core/math/mat3.ts';
+import { apply, identity } from '@/core/math/mat3.ts';
 import { add, sub, type Vec3 } from '@/core/math/vec3.ts';
+import { bodyToIcrf } from '@/core/orientation/index.ts';
 import { KPC_KM } from '@/core/physics/galacticOrbit.ts';
 import { motionFrames, type MotionFrameId } from '@/core/physics/solarMotion.ts';
 import { useSettings } from '@/state/settings.ts';
 
 /** Fastest clock that still lets you watch a body turn; overview speeds make it a blur. */
 const CLOSE_UP_RATE = 1800;
+/** Slow enough for satellites to glide over the Earth, and for the Earth to pass below one. */
+const EARTH_RATE = 600;
+const SATELLITE_RATE = 60;
 const PATH_DISTANCE = 11 * AU_KM;
 /** The Sun's loops around the centre of mass are up to three solar radii wide. */
 const WOBBLE_DISTANCE = 7e6;
@@ -38,9 +42,9 @@ export function focusBody(simulation: Simulation, id: string): void {
     if (id === 'sun') return followPaths(simulation, 'wobble');
     if (outerMoon(id)) return followPaths(simulation, { system: id });
   }
-  if (id !== 'sun' && Math.abs(clock.rate) > CLOSE_UP_RATE) {
-    clock.setRate(Math.sign(clock.rate) * CLOSE_UP_RATE);
-  }
+  const satellite = bodyById(id)?.kind === 'spacecraft';
+  const limit = satellite ? SATELLITE_RATE : id === 'earth' ? EARTH_RATE : CLOSE_UP_RATE;
+  if (id !== 'sun' && Math.abs(clock.rate) > limit) clock.setRate(Math.sign(clock.rate) * limit);
   simulation.flyTo(id);
   useSettings.getState().setFocus(id);
   simulation.notify();
@@ -64,16 +68,24 @@ export function visitMoment(simulation: Simulation, moment: Moment): void {
 
   simulation.flyTo(moment.focus, () => {
     const pose: Partial<CameraPose> = {};
+    if (moment.yaw !== undefined) pose.yaw = moment.yaw;
+    if (moment.pitch !== undefined) pose.pitch = moment.pitch;
     if (moment.distance) pose.distance = simulation.fitDistance(moment.distance);
     const focus = views.get(moment.focus);
     const from = moment.seenFrom ? views.get(moment.seenFrom) : undefined;
-    if (focus && from) {
+    if (focus && moment.above && focus.body.rotation) {
+      const toIcrf = bodyToIcrf(focus.body.rotation, moment.tdb, identity());
+      const icrf = apply([0, 0, 0], toIcrf, direction(moment.above.lon, moment.above.lat));
+      const [x, y, z] = apply([0, 0, 0], ICRF_TO_ECLIPTIC, icrf);
+      pose.yaw = Math.atan2(y, x);
+      pose.pitch = Math.asin(z);
+    } else if (focus && from) {
       const [x, y, z] = sub([0, 0, 0], from.position, focus.position);
       pose.yaw = Math.atan2(y, x);
       pose.pitch = Math.atan2(z, Math.hypot(x, y));
     } else if (moment.focus === 'sun') {
-      pose.yaw = OVERVIEW.yaw;
-      pose.pitch = moment.pitch ?? OVERVIEW.pitch;
+      pose.yaw ??= OVERVIEW.yaw;
+      pose.pitch ??= OVERVIEW.pitch;
     }
     return pose;
   });

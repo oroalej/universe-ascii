@@ -2,8 +2,10 @@ import type { Simulation } from '@/app/Simulation.ts';
 import { bodies, gmOf, systemGm } from '@/core/bodies/index.ts';
 import type { BodyDefinition } from '@/core/bodies/types.ts';
 import { AU_KM } from '@/core/constants.ts';
+import { ICRF_TO_ECLIPTIC } from '@/core/math/frames.ts';
+import { apply, type Mat3 } from '@/core/math/mat3.ts';
 import { createState, type StateVector } from '@/core/ephemeris/types.ts';
-import { length, sub } from '@/core/math/vec3.ts';
+import { cross, length, sub, type Vec3 } from '@/core/math/vec3.ts';
 import { osculatingOrbit, type OsculatingOrbit } from '@/core/physics/orbit.ts';
 import { rotationPeriodDays } from '@/core/physics/spin.ts';
 
@@ -27,7 +29,7 @@ export function currentOrbit(simulation: Simulation, body: BodyDefinition): Oscu
   const own = createState();
   if (!center) return null;
 
-  if (body.kind === 'moon') {
+  if (body.kind === 'moon' || body.kind === 'spacecraft') {
     const state = snapshot.get(body.id);
     if (!state) return null;
     relativeTo(center, state, own);
@@ -43,6 +45,27 @@ export function currentOrbit(simulation: Simulation, body: BodyDefinition): Oscu
   }
   return osculatingOrbit(own, gmOf('sun') + systemGm(body.id));
 }
+
+/**
+ * Axes that ride along an orbit, as the columns of a matrix on ecliptic axes: forward, to the left,
+ * and up, away from the planet.
+ */
+export function orbitalAxes(simulation: Simulation, body: BodyDefinition): Mat3 | null {
+  const own = simulation.snapshot.get(body.id);
+  const center = body.parent && simulation.snapshot.get(body.parent);
+  if (!own || !center) return null;
+  const up = unit(toEcliptic(sub([0, 0, 0], own.position, center.position)));
+  const velocity = toEcliptic(sub([0, 0, 0], own.velocity, center.velocity));
+  const left = unit(cross([0, 0, 0], up, velocity));
+  const forward = cross([0, 0, 0], left, up);
+  return [forward[0], left[0], up[0], forward[1], left[1], up[1], forward[2], left[2], up[2]];
+}
+
+const toEcliptic = (icrf: Vec3): Vec3 => apply([0, 0, 0], ICRF_TO_ECLIPTIC, icrf);
+const unit = (v: Vec3): Vec3 => {
+  const size = length(v);
+  return [v[0] / size, v[1] / size, v[2] / size];
+};
 
 function relativeTo(center: StateVector, state: StateVector, out: StateVector): void {
   sub(out.position, state.position, center.position);

@@ -43,20 +43,23 @@ const setEcliptic = (out: Vector3, icrf: Readonly<Vec3>) =>
  */
 function nearness(view: BodyView, focusId: string, semiMajorAxis: number, zoom: number): number {
   const { id, kind, parent } = view.body;
-  const local = id === focusId || (kind === 'moon' && parent === focusId);
+  const local = id === focusId || kind === 'spacecraft' || (kind === 'moon' && parent === focusId);
   if (local) return 1;
   const floor = kind === 'planet' ? 0.12 : 0;
   return Math.min(1, Math.max(floor, (zoom * 6) / semiMajorAxis));
 }
 
 function strength(view: BodyView, focusId: string): number {
-  const { kind, id, parent } = view.body;
+  const { kind, id, parent, spacecraft } = view.body;
   const focused = id === focusId ? 1.35 : 1;
   switch (kind) {
     case 'planet':
       return focused;
     case 'moon':
       return (parent === focusId || id === focusId ? 0.5 : 0.3) * focused * view.presence;
+    case 'spacecraft':
+      if (id === focusId) return 0.8;
+      return (spacecraft?.role === 'station' ? 0.42 : 0.13) * view.presence;
     default:
       return (id === focusId ? 0.7 : 0.26) * focused;
   }

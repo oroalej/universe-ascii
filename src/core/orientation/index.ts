@@ -6,6 +6,7 @@ export {
 } from '@/core/orientation/earth.ts';
 export { poleAndMeridian, type PoleAndMeridian } from '@/core/orientation/iau.ts';
 export {
+  heightAbove,
   planetographicLatitude,
   subPoint,
   subsolarPoint,

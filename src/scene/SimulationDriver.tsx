@@ -10,7 +10,6 @@ import { SUB_Y, sceneScale } from '@/render/ascii/shapeTable.ts';
 import { FRAME } from '@/scene/priorities.ts';
 import { useSettings } from '@/state/settings.ts';
 
-const UP = new Vector3(0, 0, 1);
 const ORIGIN = new Vector3();
 const target = new Vector3();
 /** A background tab resumes with a huge delta; cap it so the clock does not leap. */
@@ -24,14 +23,14 @@ export function SimulationDriver() {
   const pixelRatio = useThree((state) => state.viewport.dpr);
 
   useFrame((_, delta) => {
-    const { fontPx, toggles, motion, trueLength, galaxy } = useSettings.getState();
+    const { fontPx, toggles, motion, trueLength, galaxy, focusId } = useSettings.getState();
     simulation.aspect = size.width / size.height;
     simulation.tick(Math.min(delta, MAX_STEP_SECONDS));
 
     // The camera never moves: the world is placed around it, which keeps 32-bit floats accurate.
     const [x, y, z] = simulation.rig.backward;
     camera.position.copy(ORIGIN);
-    camera.up.copy(UP);
+    camera.up.set(...simulation.rig.up);
     camera.lookAt(target.set(-x, -y, -z));
     camera.updateMatrixWorld();
 
@@ -39,7 +38,12 @@ export function SimulationDriver() {
     simulation.views.samplesPerMark = (SUB_Y * sceneScale(cell.width)) / MARKS_PER_CHARACTER;
     const markHeight = cell.height / pixelRatio / MARKS_PER_CHARACTER;
     const markAngle = (2 * Math.tan((FIELD_OF_VIEW * DEG) / 2) * markHeight) / size.height;
-    simulation.views.updateCamera(simulation.rig.position, markAngle, toggles.largeBodies ? 3 : 1);
+    simulation.views.updateCamera(simulation.rig.position, markAngle, {
+      sizeBoost: toggles.largeBodies ? 3 : 1,
+      satellites: toggles.satellites,
+      focusId,
+      clockRate: simulation.clock.playing ? simulation.clock.rate : 0,
+    });
     simulation.paths = galaxy ? null : describePaths(simulation, motion, trueLength);
   }, FRAME.simulate);
 

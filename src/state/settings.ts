@@ -5,6 +5,7 @@ export type ToggleId =
   | 'orbits'
   | 'labels'
   | 'asteroids'
+  | 'satellites'
   | 'milkyWay'
   | 'constellations'
   | 'largeBodies'
@@ -42,6 +43,7 @@ export const useSettings = create<Settings>()((set) => ({
     orbits: true,
     labels: true,
     asteroids: true,
+    satellites: true,
     milkyWay: true,
     constellations: false,
     largeBodies: false,

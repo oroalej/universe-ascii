@@ -4,8 +4,10 @@ The solar system in ASCII, computed from public astronomical data and drawn in r
 browser. There is no backend: the build is a folder of static files.
 
 - 51 bodies: the Sun, 8 planets, dwarf planets, 24 moons, asteroids and comets, plus 7,074 real asteroid orbits
+- The International Space Station, Tiangong, space telescopes and other satellites, 24 in all, on their real orbits
 - Any moment from 1800 to 2200, from real time up to years per second, forwards or backwards
 - Real eclipses, ring shadows, lunar phases, day and night, axial tilt and comet tails
+- City lights on Earth's night side
 - The curved paths of everything that moves: planets, moons, asteroids and comets coil around the moving
   Sun, the Sun loops around the centre of mass, and the whole system circles the Galaxy
 - Works on phones, and a link reproduces the exact view
@@ -55,7 +57,8 @@ tools        Offline scripts that build public/data.
    enhanced-colour pictures do. Switch it off for calmer colours.
 
 To add a body, add an entry to `src/core/bodies/catalog` and a source for its position: a row in
-`tools/ephemeris/small_bodies.json`, or a satellite model in `src/core/ephemeris/satellites`.
+`tools/ephemeris/small_bodies.json`, or a satellite model in `src/core/ephemeris/satellites`. For spacecraft
+in orbit around the Earth, see [tools/spacecraft](tools/spacecraft/README.md).
 
 ### Paths through space
 
@@ -82,15 +85,20 @@ Differences from JPL's own values, measured when the data was built. The tests k
 | Halley, Hale-Bopp, Apophis, Eros     | N-body integration           | 51 km                                              |
 | Encke                                | N-body integration           | about 1,600 km                                     |
 | 67P/Churyumov-Gerasimenko            | N-body integration           | 25 km in 2015, up to 270,000 km near 1984 and 2050 |
+| Space stations, satellites           | SGP4, fitted to Horizons     | 1.2 km (Chandra 33 km) on 21 and 22 Dec 2026       |
 
 Known limits:
 
 - Apophis is only shown for 1950 to 2060, Encke and 67P for 1980 to 2060. Their orbits are not predictable enough outside that.
 - Moons outside 1950 to 2050 are extrapolated and unchecked.
+- Orbits of satellites age quickly, because of air drag and engine burns. A week away from the measurement the five we checked were 1 to 162 km off. Months away, only the height and tilt of the orbit mean anything. They are shown from launch until 2031, and the Info panel says how old the measurement is.
+- Satellites are drawn as simple models. The stations and Hubble have their main parts in place; the others are generic shapes of the right size.
+- The city lights are one map of 2016. They are the same for every date after 1882, and absent before.
 - Asteroids in the background cloud follow fixed ellipses, without planetary pulls.
 - Brightness is compressed so that Neptune is visible next to the Sun. Bodies too small to see are drawn larger, and the Info panel says by how much; close up, every size is true.
 
 ## Data and credits
 
 Sources and licences are in [public/credits.html](public/credits.html), which the app links to. The data
-pipelines are described in [tools/ephemeris](tools/ephemeris/README.md) and [tools/assets](tools/assets/README.md).
+pipelines are described in [tools/ephemeris](tools/ephemeris/README.md), [tools/assets](tools/assets/README.md)
+and [tools/spacecraft](tools/spacecraft/README.md).

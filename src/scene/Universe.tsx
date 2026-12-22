@@ -12,12 +12,15 @@ import { Nearby } from '@/scene/Nearby.tsx';
 import { OrbitLine } from '@/scene/OrbitLine.tsx';
 import { SimulationDriver } from '@/scene/SimulationDriver.tsx';
 import { Sky } from '@/scene/Sky.tsx';
+import { SpacecraftMesh } from '@/scene/SpacecraftMesh.tsx';
 import { SunMesh } from '@/scene/SunMesh.tsx';
 
 /** Kilometres. The logarithmic depth buffer covers this whole range evenly. */
 const NEAR = 1e-3;
 const FAR = 1e13;
 const orbiting = bodies.filter((body) => body.id !== 'sun');
+const natural = orbiting.filter((body) => body.kind !== 'spacecraft');
+const spacecraft = orbiting.filter((body) => body.kind === 'spacecraft');
 const comets = bodies.filter((body) => body.kind === 'comet');
 
 interface UniverseProps {
@@ -38,8 +41,11 @@ export function Universe({ onReady, onError }: UniverseProps) {
       <Nearby within={GALAXY_VIEW_KM}>
         <Sky />
         <SunMesh />
-        {orbiting.map(({ id }) => (
+        {natural.map(({ id }) => (
           <BodyMesh key={id} id={id} />
+        ))}
+        {spacecraft.map(({ id }) => (
+          <SpacecraftMesh key={id} id={id} />
         ))}
         {orbiting.map(({ id }) => (
           <OrbitLine key={id} id={id} />

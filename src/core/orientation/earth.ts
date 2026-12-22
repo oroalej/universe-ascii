@@ -54,13 +54,24 @@ function equationOfEquinoxes(t: number): number {
  * intermediate pole. `ut1` can be passed when a better value than `ut1Days` is known.
  */
 export function earthBodyToIcrf(tdb: number, out: Mat3, ut1 = ut1Days(tdb)): Mat3 {
+  return trueEquatorToIcrf(tdb, greenwichApparentSiderealTime(ut1, tdb), out);
+}
+
+/**
+ * Axes of the SGP4 orbit model (TEME: true equator of date, x at the mean equinox) to ICRF.
+ * Follows Vallado et al. 2006, "Revisiting Spacetrack Report #3", AIAA 2006-6753, appendix C.
+ */
+export function temeToIcrf(tdb: number, out: Mat3): Mat3 {
+  return trueEquatorToIcrf(tdb, equationOfEquinoxes(tdb / DAYS_PER_JULIAN_CENTURY), out);
+}
+
+/** Axes on the true equator of date, turned east from the true equinox by `angle`, to ICRF. */
+function trueEquatorToIcrf(tdb: number, angle: number, out: Mat3): Mat3 {
   const t = tdb / DAYS_PER_JULIAN_CENTURY;
   const { dpsi, deps } = nutation(t);
-  const gast = greenwichApparentSiderealTime(ut1, tdb);
-
   // Inverse of the bias-precession-nutation matrix, read right to left: spin
-  // from Greenwich to the true equinox, tilt to the ecliptic, back to the ICRF.
-  let m = rotationZ(gast);
+  // to the true equinox, tilt to the ecliptic, back to the ICRF.
+  let m = rotationZ(angle);
   m = multiply(rotationX(-poly(t, MEAN_OBLIQUITY) * ARCSEC - deps), m);
   m = multiply(rotationZ(-poly(t, PSI_BAR) * ARCSEC - dpsi), m);
   m = multiply(rotationX(poly(t, PHI_BAR) * ARCSEC), m);

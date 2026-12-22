@@ -1,5 +1,5 @@
 import type { Simulation } from '@/app/Simulation.ts';
-import { bodyById, childrenOf, systemGm } from '@/core/bodies/index.ts';
+import { bodyById, moonsOf, systemGm } from '@/core/bodies/index.ts';
 import type { BodyDefinition } from '@/core/bodies/types.ts';
 import { AU_KM, DAYS_PER_JULIAN_YEAR, GM_SUN, SECONDS_PER_DAY } from '@/core/constants.ts';
 import { createState } from '@/core/ephemeris/types.ts';
@@ -44,7 +44,7 @@ const MAX_SPAN_YEARS = 256;
 
 /** The outermost of a planet's large moons, which decides how wide a view of the system must be. */
 export function outerMoon(planetId: string): BodyDefinition | null {
-  const moons = childrenOf(planetId).filter((body) => body.kind === 'moon');
+  const moons = moonsOf(planetId);
   const largest = Math.max(...moons.map((moon) => moon.radius.mean));
   let best: BodyDefinition | null = null;
   // The catalogue lists moons from the inside out.

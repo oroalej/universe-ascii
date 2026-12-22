@@ -1,3 +1,4 @@
+import type { SurfacePoint } from '@/core/orientation/index.ts';
 import type { MotionFrameId } from '@/core/physics/solarMotion.ts';
 import { calendarToTdb } from '@/core/time/index.ts';
 
@@ -13,7 +14,13 @@ export interface Moment {
   distance?: number;
   /** Look at the focus from the direction of this body. */
   seenFrom?: string;
-  /** Camera height above the ecliptic in radians, for views centred on the Sun. */
+  /** Look down on this place, in degrees; longitude east of Greenwich. */
+  above?: SurfacePoint;
+  /**
+   * Camera angles in radians: from the ecliptic, or for a satellite from its line of flight, with
+   * the ground below.
+   */
+  yaw?: number;
   pitch?: number;
   /** Simulated seconds per second. */
   rate: number;
@@ -23,6 +30,26 @@ export interface Moment {
 const AU = 149_597_870.7;
 
 export const moments: readonly Moment[] = [
+  {
+    id: 'cities-at-night',
+    title: 'Cities at night, 22 Dec 2026',
+    detail: 'East Asia around midnight, while the space station crosses the Philippines.',
+    tdb: calendarToTdb(2026, 12, 22, 16, 3),
+    focus: 'earth',
+    distance: 21_000,
+    above: { lat: 16, lon: 114 },
+    rate: 60,
+  },
+  {
+    id: 'station-over-manila',
+    title: 'Ride the space station, 22 Dec 2026',
+    detail: 'Over Borneo and the Philippines in the dark, just after midnight in Manila.',
+    tdb: calendarToTdb(2026, 12, 22, 16, 8),
+    focus: 'iss',
+    yaw: -1.9,
+    pitch: 0.5,
+    rate: 10,
+  },
   {
     id: 'eclipse-2027',
     title: 'Total solar eclipse, 2 Aug 2027',

@@ -5,6 +5,7 @@ const DAY = 86_400;
 /** Clock speeds offered by the slider, in simulated seconds per second. */
 export const SPEEDS: readonly { rate: number; label: string }[] = [
   { rate: 1, label: 'real time' },
+  { rate: 10, label: '10 seconds / s' },
   { rate: MINUTE, label: '1 minute / s' },
   { rate: 10 * MINUTE, label: '10 minutes / s' },
   { rate: 30 * MINUTE, label: '30 minutes / s' },

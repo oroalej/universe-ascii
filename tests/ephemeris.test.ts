@@ -59,7 +59,9 @@ describe('SolarSystem', () => {
     for (const id of ['earth', 'jupiter', 'saturn', 'pluto']) {
       system.barycenterStateAt(id, 0, barycenter);
       const sum: Vec3 = [0, 0, 0];
-      for (const part of bodies.filter((b) => b.id === id || b.parent === id)) {
+      for (const part of bodies.filter(
+        (b) => b.id === id || (b.kind === 'moon' && b.parent === id),
+      )) {
         expect(system.stateAt(part.id, 0, body)).toBe(true);
         const offset = sub([0, 0, 0], body.position, barycenter.position);
         for (let i = 0; i < 3; i++) sum[i] += (offset[i] * gmOf(part.id)) / systemGm(id);

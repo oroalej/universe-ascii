@@ -34,6 +34,16 @@ export function subPoint(
 /** Sub-solar point. `toSun` is the ICRF vector from the body to the Sun. */
 export const subsolarPoint = subPoint;
 
+/** Height over the reference ellipsoid of a point `distance` from the centre, km. */
+export function heightAbove(
+  centricLat: number,
+  distance: number,
+  { equatorial: a, polar: b }: { equatorial: number; polar: number },
+): number {
+  const lat = centricLat * DEG;
+  return distance - (a * b) / Math.hypot(b * Math.cos(lat), a * Math.sin(lat));
+}
+
 /** Converts the latitude of a surface point from planetocentric to planetographic, degrees. */
 export function planetographicLatitude(
   centricLat: number,

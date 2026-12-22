@@ -19,6 +19,7 @@
     "@react-three/fiber": "^9.8.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "satellite.js": "^6.0.2",
     "three": "^0.188.0",
     "zustand": "^5.1.0"
   },

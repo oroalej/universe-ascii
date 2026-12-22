@@ -1,4 +1,5 @@
-import { type Vec3, add, addScaled, copy, distance, lerp, sub } from '@/core/math/vec3.ts';
+import { apply, applyTranspose, identity, type Mat3 } from '@/core/math/mat3.ts';
+import { type Vec3, add, addScaled, copy, distance, length, lerp, sub } from '@/core/math/vec3.ts';
 
 export interface CameraPose {
   yaw: number;
@@ -33,6 +34,8 @@ export class CameraRig {
   readonly position: Vec3 = [0, 0, 0];
   /** The point the camera circles: the focused body, or a point on the way to it. */
   readonly focusPosition: Vec3 = [0, 0, 0];
+  /** Which way is up on the screen. */
+  readonly up: Vec3 = [0, 0, 1];
   focusId: string;
   yaw: number;
   pitch: number;
@@ -40,6 +43,8 @@ export class CameraRig {
   minDistance = 1;
   maxDistance = MAX_DISTANCE_KM;
 
+  /** Columns are the axes that yaw and pitch refer to: the ecliptic, or an orbit to ride along. */
+  private axes: Mat3 = identity();
   private targetYaw: number;
   private targetPitch: number;
   private targetDistance: number;
@@ -68,6 +73,19 @@ export class CameraRig {
     this.targetDistance = this.clampDistance(this.targetDistance * factor);
   }
 
+  /** Changes what yaw and pitch refer to, and keeps looking in the same direction. */
+  setAxes(axes: Mat3): void {
+    const [x, y, z] = applyTranspose([0, 0, 0], axes, this.backward);
+    this.axes = axes;
+    this.yaw = this.targetYaw = Math.atan2(y, x);
+    this.pitch = this.targetPitch = Math.asin(Math.min(1, Math.max(-1, z)));
+  }
+
+  /** Turns the camera together with its axes. */
+  followAxes(axes: Mat3): void {
+    this.axes = axes;
+  }
+
   /** Moves to another body, or to another pose around the same one. */
   flyTo(id: string, minDistance: number, pose: Partial<CameraPose>): void {
     this.flight = {
@@ -94,6 +112,7 @@ export class CameraRig {
     this.yaw = this.targetYaw;
     this.pitch = this.targetPitch;
     this.distance = this.targetDistance;
+    this.turnUp(1);
   }
 
   update(seconds: number, locate: LocateBody): void {
@@ -118,12 +137,24 @@ export class CameraRig {
     }
 
     addScaled(this.position, this.focusPosition, this.backward, this.distance);
+    this.turnUp(this.flight ? 1 - Math.exp(-DAMPING * 0.4 * seconds) : ease);
+  }
+
+  private turnUp(share: number): void {
+    const { up, axes } = this;
+    lerp(up, up, [axes[2], axes[5], axes[8]], share);
+    const size = length(up) || 1;
+    for (let i = 0; i < 3; i++) up[i] /= size;
   }
 
   /** Unit vector from the focus towards the camera. */
   get backward(): Vec3 {
     const cosPitch = Math.cos(this.pitch);
-    return [cosPitch * Math.cos(this.yaw), cosPitch * Math.sin(this.yaw), Math.sin(this.pitch)];
+    return apply([0, 0, 0], this.axes, [
+      cosPitch * Math.cos(this.yaw),
+      cosPitch * Math.sin(this.yaw),
+      Math.sin(this.pitch),
+    ]);
   }
 
   private advanceFlight(s: number, locate: LocateBody): void {

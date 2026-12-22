@@ -112,6 +112,7 @@ export function Hud() {
     o: () => settings().toggle('orbits'),
     l: () => settings().toggle('labels'),
     a: () => settings().toggle('asteroids'),
+    s: () => settings().toggle('satellites'),
     m: () => toggleMotion(simulation),
     h: () => setHidden((value) => !value),
     '1': () => showOverview(simulation, 'inner'),
