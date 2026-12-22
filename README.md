@@ -250,6 +250,13 @@ Planets are drawn with their real flattening. That is hard to see on the Earth, 
 equator, and plain on Saturn, at 10%. Asteroids and small moons use three measured axes. Bodies are never
 lumpier than that: comet 67P, which has two lobes, is still a ball here.
 
+### Maps of Io, Europa, Titan and Pluto
+
+These four are mosaics of spacecraft pictures, joined by the USGS and NASA. What was never photographed is left plain
+instead of being made up: the far south of Pluto and Europa, and a few patches on Titan. The USGS filled in Io's poles.
+Titan is drawn as infrared light shows the ground, because to the eye it is a plain orange ball. The Info panel says
+this for each of them.
+
 ## Accuracy
 
 Differences from JPL's own values, measured when the data was built. The tests keep a sample of them fixed.

@@ -28,7 +28,11 @@ export const dwarfPlanets: readonly BodyDefinition[] = [
     temperatureK: 38,
     summary:
       'Pluto has a heart-shaped plain of nitrogen ice about 1,000 km wide, seen up close by New Horizons in 2015.',
-    appearance: { color: [0.79, 0.68, 0.56], texture: 'pluto.webp' },
+    appearance: {
+      color: [0.79, 0.68, 0.56],
+      texture: 'pluto.webp',
+      note: 'The far south is left plain. It was in its long polar night when New Horizons flew past in 2015, and nobody has seen it up close. The blurred side was only photographed from further away.',
+    },
     sources: [
       SOURCE.gm,
       'Radius: JPL SSD planetary physical parameters',
