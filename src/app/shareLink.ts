@@ -18,6 +18,8 @@ export interface SharedView {
   /** Whether the way forward is drawn at its real length. */
   trueLength: boolean;
   galaxy: boolean;
+  /** Time on the map of nearby stars, in years from the date. */
+  years: number | null;
 }
 
 function finite(value: string | null): number | null {
@@ -42,6 +44,7 @@ export function parseView(hash: string): SharedView {
     motion: motionFrames.find((frame) => frame.id === params.get('motion'))?.id ?? null,
     trueLength: params.get('length') === 'true',
     galaxy: params.get('view') === 'galaxy',
+    years: finite(params.get('years')),
   };
 }
 
@@ -55,6 +58,7 @@ export function formatView(view: {
   motion: MotionFrameId | null;
   trueLength: boolean;
   galaxy: boolean;
+  years?: number;
 }): string {
   const params = new URLSearchParams({
     t: `${formatUtc(view.tdb).replace(' ', 'T')}Z`,
@@ -63,6 +67,7 @@ export function formatView(view: {
     yaw: view.yaw.toFixed(3),
     pitch: view.pitch.toFixed(3),
   });
+  if (view.years) params.set('years', view.years.toFixed(0));
   if (view.motion) params.set('motion', view.motion);
   if ((view.motion || view.galaxy) && view.trueLength) params.set('length', 'true');
   return `#${params.toString()}`;

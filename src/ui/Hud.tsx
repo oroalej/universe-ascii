@@ -2,7 +2,7 @@ import { useCallback, useRef, useState } from 'react';
 import { focusBody, showOverview, showStarMap, toggleMotion } from '@/app/actions.ts';
 import { formatView } from '@/app/shareLink.ts';
 import { useSimulation } from '@/app/SimulationContext.ts';
-import { SPEEDS, speedIndex } from '@/app/speeds.ts';
+import { speedIndex } from '@/app/speeds.ts';
 import { useSettings } from '@/state/settings.ts';
 import { Inspector } from '@/ui/Inspector.tsx';
 import { Navigator } from '@/ui/Navigator.tsx';
@@ -51,7 +51,7 @@ export function Hud() {
   };
 
   const copyLink = () => {
-    const { rig, clock } = simulation;
+    const { rig, clock, drift } = simulation;
     const { focusId, siteId, star, motion, trueLength, galaxy } = useSettings.getState();
     const hash = formatView({
       tdb: clock.tdb,
@@ -63,6 +63,7 @@ export function Hud() {
       motion,
       trueLength,
       galaxy,
+      years: drift.active ? drift.years : 0,
     });
     window.history.replaceState(null, '', hash);
     void copy(window.location.href, 'Copied a link to this view.');
@@ -86,26 +87,27 @@ export function Hud() {
   };
 
   const changeSpeed = (step: number) => {
-    const { clock } = simulation;
-    const index = Math.min(SPEEDS.length - 1, Math.max(0, speedIndex(clock.rate) + step));
-    clock.setRate(SPEEDS[index].rate * (Math.sign(clock.rate) || 1));
+    const { control, speeds } = simulation.time;
+    const next = speedIndex(control.rate, speeds) + step;
+    const { rate } = speeds[Math.min(speeds.length - 1, Math.max(0, next))];
+    control.setRate(rate * (Math.sign(control.rate) || 1));
     simulation.notify();
   };
 
   const settings = useSettings.getState;
   useKeyboard({
     ' ': () => {
-      simulation.clock.togglePlaying();
+      simulation.time.control.togglePlaying();
       simulation.notify();
     },
     '.': () => changeSpeed(1),
     ',': () => changeSpeed(-1),
     r: () => {
-      simulation.clock.reverse();
+      simulation.time.control.reverse();
       simulation.notify();
     },
     n: () => {
-      simulation.clock.now();
+      simulation.time.control.now();
       simulation.notify();
     },
     o: () => settings().toggle('orbits'),

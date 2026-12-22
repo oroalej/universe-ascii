@@ -13,7 +13,9 @@ import { groundAxes } from '@/app/landings.ts';
 import { attitudeOf } from '@/app/attitude.ts';
 import { orbitalAxes } from '@/app/orbits.ts';
 import type { PathView } from '@/app/paths.ts';
-import { SimulationClock } from '@/app/SimulationClock.ts';
+import { SimulationClock, type TimeControl } from '@/app/SimulationClock.ts';
+import { DRIFT_SPEEDS, type Speed, SPEEDS } from '@/app/speeds.ts';
+import { StarDrift } from '@/app/StarDrift.ts';
 import { radiusOf, starAxes, StarViews, systemExtent } from '@/app/StarViews.ts';
 import { bodies, bodyById, isSatellite } from '@/core/bodies/index.ts';
 import { longestRadius } from '@/core/bodies/shape.ts';
@@ -89,6 +91,8 @@ export class Simulation {
   readonly views = new BodyViews();
   /** Everything around other stars. */
   readonly starViews = new StarViews();
+  /** Time on the map of nearby stars. */
+  readonly drift = new StarDrift(!prefersReducedMotion());
   readonly aurora = new AuroraModel();
   readonly eclipses: EclipseModel;
   /** Width over height of the canvas, kept current by the scene. */
@@ -126,6 +130,13 @@ export class Simulation {
     await store.loadPlanets(simulation.clock.tdb);
     simulation.refresh();
     return simulation;
+  }
+
+  /** What the time bar controls: the clock, or the thousands of years on the map of stars. */
+  get time(): { control: TimeControl; speeds: readonly Speed[] } {
+    return this.drift.active
+      ? { control: this.drift, speeds: DRIFT_SPEEDS }
+      : { control: this.clock, speeds: SPEEDS };
   }
 
   readonly locate = (id: string, out: Vec3): boolean => {

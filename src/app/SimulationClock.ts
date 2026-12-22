@@ -1,8 +1,19 @@
 import { SECONDS_PER_DAY } from '@/core/constants.ts';
 import { utcMsToTdb } from '@/core/time/index.ts';
 
+/** What the time bar can do, with the clock or with the map of nearby stars. */
+export interface TimeControl {
+  playing: boolean;
+  /** Negative runs backwards. */
+  rate: number;
+  setRate(rate: number): void;
+  reverse(): void;
+  togglePlaying(): void;
+  now(): void;
+}
+
 /** Simulation time, kept in TDB days since J2000. */
-export class SimulationClock {
+export class SimulationClock implements TimeControl {
   tdb = utcMsToTdb(Date.now());
   /** Simulated seconds per real second. Negative runs backwards. */
   rate = 1;

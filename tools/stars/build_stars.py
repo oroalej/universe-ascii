@@ -1,6 +1,7 @@
 """Pack the stars near the Sun, their planets, and the distances of the stars in the sky.
 
 Usage: python3 tools/stars/build_stars.py <ExoCat votable> <hoshi-stars data/stars.js>
+           <d3-celestial data folder>
 See README.md for where the inputs come from.
 """
 
@@ -28,14 +29,16 @@ SUN_ABSOLUTE_MAGNITUDE = 4.74
 
 """Bright stars that ExoCat lists by number only, and that lie between the two lists."""
 BRIGHT = {
-    "HIP 24608": "Capella",
-    "HIP 36850 A": "Castor",
-    "HIP 57632": "Denebola",
-    "HIP 67927": "Muphrid",
-    "HIP 69673 A": "Arcturus",
-    "HIP 86032": "Rasalhague",
-    "HIP 105199": "Alderamin",
+    "HIP 24608": {"name": "Capella", "hd": 34029, "rv": 29.9387, "age": 0.62},
+    "HIP 36850 A": {"name": "Castor", "rv": 5.40, "age": 0.29},
+    "HIP 57632": {"name": "Denebola", "hd": 102647, "rv": -0.2},
+    "HIP 67927": {"name": "Muphrid", "hd": 121370, "rv": -5.254, "age": 2.7},
+    "HIP 69673 A": {"name": "Arcturus", "hd": 124897, "rv": -5.19, "age": 7.1},
+    "HIP 86032": {"name": "Rasalhague", "hd": 159561, "rv": 12.6, "age": 0.77, "rotation": 0.6},
+    "HIP 105199": {"name": "Alderamin", "hd": 203280, "rv": -15.8, "age": 0.99, "rotation": 0.505},
 }
+"""Names under which some stars of the census are better known."""
+ALIASES = {"G 254-29": "Gliese 445", "UCAC4 642-113039": "LSPM J2146+3813"}
 """55 Cancri has a planet b as well as a star B, so the star goes by its other name in links."""
 IDS = {"55 Cancri B": "rho1-cancri-b"}
 """Pairs so wide that each star has its own entry. Their own parallaxes put them apart by mistake."""
@@ -83,6 +86,36 @@ def apart(a, b):
     """Angle between two (ra, dec), arcseconds."""
     chord = math.dist(direction(*a), direction(*b))
     return math.degrees(2 * math.asin(min(1, chord / 2))) * 3600
+
+
+def read_constellations(folder):
+    """Outlines of the 88 constellations at J2000, and their names."""
+    load = lambda name: json.loads((Path(folder) / name).read_text())["features"]
+    names = {f["id"][:3]: f["properties"]["name"] for f in load("constellations.json")}
+    # Its two halves share one name.
+    names["Ser"] = "Serpens"
+    return [(names[f["id"][:3]], f["geometry"]["coordinates"][0]) for f in load("constellations.bounds.json")]
+
+
+def constellation(outlines, ra, dec):
+    """The outline around a direction. The two around the poles are what is left over."""
+    found = []
+    for name, outline in outlines:
+        inside = False
+        total = 0
+        for (x0, y0), (x1, y1) in zip(outline, outline[1:] + outline[:1]):
+            # Right ascension relative to the star, so that the seam at 180 degrees is far away.
+            a, b = ((x - ra + 180) % 360 - 180 for x in (x0, x1))
+            step = (b - a + 180) % 360 - 180
+            total += step
+            if abs(b - a) < 180 and (a > 0) != (b > 0) and y0 + (y1 - y0) * a / (a - b) > dec:
+                inside = not inside
+        if abs(total) < 1 and inside:
+            found.append(name)
+    if not found:
+        found = ["Ursa Minor" if dec > 0 else "Octans"]
+    assert len(found) == 1, (ra, dec, found)
+    return found[0]
 
 
 def moved(ra, dec, pmra, pmdec, years):
@@ -185,6 +218,9 @@ def read_yale(path):
 # --- Planets -----------------------------------------------------------------------------------
 
 
+METHODS = {"R": "velocity", "T": "transit", "I": "image", "A": "sway", "V": "timing"}
+
+
 def mean_anomaly_at_transit(eccentricity, star_periapsis):
     """The planet is in front of its star when true anomaly + the star's angle is 90 degrees."""
     true = math.radians(90 - star_periapsis)
@@ -227,9 +263,14 @@ def planet(row, host, star_id):
         "inclination": number(row["incl"]),
         "phase": None if phase is None else round(phase, 4),
         "leastMass": "m" in flags,
+        "mostMass": "u" in flags,
+        # Worked out from the size, because nobody has weighed it.
+        "massFromSize": "r" in flags,
         "transits": "T" in flags,
         "disputed": "C" in flags,
         "year": int(row["year"]),
+        "method": METHODS[row["method"]],
+        "where": row["where"],
     }
 
 
@@ -239,6 +280,7 @@ def planet(row, host, star_id):
 def main():
     exocat = read_exocat(sys.argv[1])
     yale = read_yale(sys.argv[2])
+    outlines = read_constellations(sys.argv[3])
     hosts = read_table("hosts.psv")
     doubles = json.loads((HERE / "double-stars.json").read_text())
     worlds = {}
@@ -256,7 +298,8 @@ def main():
     for star in exocat:
         if star["name"] in BRIGHT:
             row = {
-                "name": BRIGHT[star["name"]],
+                **BRIGHT[star["name"]],
+                "hip": star["name"].split()[1],
                 "type": re.match(r"[A-Z]\d*\.?\d*", star["type"])[0],
                 "mag": star["magnitude"],
                 "ra": star["here"][0],
@@ -325,8 +368,21 @@ def main():
             "source": source,
             "others": others,
         }
+        star["constellation"] = constellation(outlines, ra, dec)
+        radial = number(row.get("rv")) if number(row.get("rv")) is not None else number((host or {}).get("rv"))
+        star["radial"] = None if radial is None else round(radial, 2)
         if host and slug(host["host"]) != star_id:
             star["alias"] = host["host"]
+        elif name in ALIASES:
+            star["alias"] = ALIASES[name]
+        for key in ("hd", "hip"):
+            known_as = f"{key.upper()} {row.get(key)}"
+            if row.get(key) and known_as not in (name, star.get("alias")):
+                star[key] = int(row[key])
+        for key in ("age", "rotation", "metals"):
+            value = number({**row, **(host or {})}.get(key))
+            if value is not None:
+                star[key] = value
         if host and host["mass"]:
             star["mass"] = float(host["mass"])
         if host:
@@ -343,6 +399,8 @@ def main():
     known = {star["name"]: star for star in stars}
     for name, other in SAME_DISTANCE.items():
         known[name]["parallax"] = known[other]["parallax"]
+        # Their speeds differ by the motion around each other, which would part them over time.
+        known[name]["with"] = known[other]["id"]
     stars.sort(key=lambda star: -star["parallax"])
     ids = [star["id"] for star in stars] + [p["id"] for s in stars for p in s.get("planets", [])]
     assert len(ids) == len(set(ids)), [i for i in ids if ids.count(i) > 1]

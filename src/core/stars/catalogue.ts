@@ -20,12 +20,23 @@ export interface Exoplanet {
   phase: number | null;
   /** The mass is a lower limit, because only the pull towards us was measured. */
   leastMass: boolean;
+  /** The mass is an upper limit: anything heavier would have been noticed. */
+  mostMass: boolean;
+  /** Nobody has weighed it: the mass is what is usual for its size. */
+  massFromSize: boolean;
   /** It passes in front of its star, which is how its size was measured. The others are estimates. */
   transits: boolean;
   /** Later work casts doubt on this planet. */
   disputed: boolean;
   /** Year of the discovery. */
   year: number;
+  /**
+   * How it was found: by its pull on the speed of its star, by passing in front of it, in a picture,
+   * by the sway of its star on the sky, or by the effect on the timing of its sister planets.
+   */
+  method: string;
+  /** Telescope or observatory of the discovery. */
+  where: string;
 }
 
 /** The orbit of a star around its partner as seen from the Earth. Angles in degrees. */
@@ -46,8 +57,13 @@ export interface VisualOrbit {
 export interface NearbyStar {
   id: string;
   name: string;
-  /** Another name, as used in the list of planets. */
+  /** Another name, as used in the list of planets, or a better known one. */
   alias?: string;
+  /** Numbers in the Henry Draper and Hipparcos catalogues. */
+  hd?: number;
+  hip?: number;
+  /** Where to look for it in the sky. */
+  constellation: string;
   /** Spectral type without the luminosity class. */
   type: string;
   /** Brightness as seen from the Earth; null for objects that only infrared telescopes see. */
@@ -61,12 +77,22 @@ export interface NearbyStar {
   parallax: number;
   /** Motion on the sky eastwards and northwards, milliarcseconds per year. */
   motion: readonly number[];
+  /** Speed away from us, km/s; negative when it comes closer. Null when it was not measured. */
+  radial: number | null;
+  /** Id of a partner in a very wide pair, whose motion through space it shares. */
+  with?: string;
   /** Kelvin. */
   temperature: number;
   /** Radius, light and mass compared with the Sun. */
   radius: number;
   luminosity: number;
   mass?: number;
+  /** Billions of years. */
+  age?: number;
+  /** Days for one turn. */
+  rotation?: number;
+  /** Iron compared with the Sun, as a power of ten. */
+  metals?: number;
   /** Where temperature and radius come from. `type`: what is usual for the spectral type. */
   source: string;
   /** Known members of the system that are not listed one by one. */

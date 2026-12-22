@@ -18,6 +18,25 @@ void main() {
 }
 `;
 
+/** Trails behind the stars, in the colour of each star. */
+export const trailVertex = /* glsl */ `
+attribute vec3 aColor;
+varying vec3 vColor;
+void main() {
+  vColor = aColor;
+  gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(position, 1.0);
+}
+`;
+
+export const trailFragment = /* glsl */ `
+precision highp float;
+uniform float uStrength;
+varying vec3 vColor;
+void main() {
+  gl_FragColor = vec4(vColor * uStrength, 1.0);
+}
+`;
+
 /** The belt around a star where water could be liquid. x of uv runs from the inner to the outer edge. */
 export const zoneVertex = /* glsl */ `
 #include <common>

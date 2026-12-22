@@ -76,3 +76,17 @@ export function timeUntil(days: number): string {
   if (days < 23.5 * 30.44) return count(days / 30.44, 'month');
   return count(days / 365.25, 'year');
 }
+
+/** "Year 38,300", or "Year 76,500 BC". Within a century of the present, the year itself. */
+export function farYear(year: number): string {
+  if (year > 1800 && year < 2300) return `Year ${Math.floor(year)}`;
+  const hundreds = Math.round(Math.abs(year) / 100) * 100;
+  return `Year ${plain(hundreds, 0)}${year < 0 ? ' BC' : ''}`;
+}
+
+/** "in 36,300 years", "79,800 years ago", or "today". */
+export function yearsAway(years: number): string {
+  if (Math.abs(years) < 50) return 'today';
+  const text = `${plain(Math.round(Math.abs(years) / 100) * 100, 0)} years`;
+  return years > 0 ? `in ${text}` : `${text} ago`;
+}

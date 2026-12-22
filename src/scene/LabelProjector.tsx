@@ -232,6 +232,8 @@ const MOST_STAR_NAMES = 36;
 const NAMED_WITHIN = 2.2;
 /** The map names dim stars once the view is this narrow, km. */
 const CLOSE_MAP_KM = 14 * LIGHT_YEAR_KM;
+/** Closer to the Sun than this, a dim star is named from further away. */
+const PASSING_KM = 5 * LIGHT_YEAR_KM;
 const namedLastFrame = new WeakMap<Simulation, Set<string>>();
 
 /** Names of the system that the camera is at, and of the stars on the map. */
@@ -280,7 +282,9 @@ function placeStars(simulation: Simulation, { project, place, markPx, shown }: P
     }
   }
   if (neighbours < 0.4) return;
-  const ranked = [...starViews.map].sort(byRank);
+  // The star next to the Sun comes first, and whoever passes by gets a name.
+  const next = starViews.closest;
+  const ranked = [next, ...starViews.map.filter((mapped) => mapped !== next).sort(byRank)];
   for (const mapped of ranked) {
     const { star, position } = mapped;
     if (star === current?.star) continue;
@@ -288,8 +292,9 @@ function placeStars(simulation: Simulation, { project, place, markPx, shown }: P
     mapped.screen = project(...local);
     if (!mapped.screen || named.size >= MOST_STAR_NAMES) continue;
     if (length(local) > NAMED_WITHIN * rig.distance) continue;
-    if (isMinor(star) && rig.distance > CLOSE_MAP_KM) continue;
-    name(star.id, mapped.screen.x + 9, mapped.screen.y);
+    const passing = length(position) < PASSING_KM;
+    if (isMinor(star) && rig.distance > CLOSE_MAP_KM && !passing) continue;
+    name(star.id, mapped.screen.x + 9, mapped.screen.y, mapped === next);
   }
   for (const { id, radius } of ringMarks) {
     const far = radius * LIGHT_YEAR_KM;

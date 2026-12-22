@@ -9,6 +9,8 @@ export const ringMarks = RING_RADII.map((radius) => ({
   label: `${radius} light-years`,
   radius,
 }));
+/** Trails show where a star was this many years ago, so that the fastest stars have the longest. */
+export const TRAIL_YEARS = 6000;
 export const ZONE_LABEL = 'habitable-zone';
 
 /** The stars of the first magnitude, which everybody can find in the sky. */

@@ -1,10 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { applyView, focusBody, showStarMap, visitLanding } from '@/app/actions.ts';
+import { applyView, focusBody, showStarMap, visitLanding, watchPass } from '@/app/actions.ts';
 import { galaxyParts } from '@/app/galaxy.ts';
 import { formatView, parseView } from '@/app/shareLink.ts';
 import { Simulation } from '@/app/Simulation.ts';
+import { StarDrift } from '@/app/StarDrift.ts';
 import { StarSky } from '@/app/starSky.ts';
+import { StarViews } from '@/app/StarViews.ts';
 import { bodyById } from '@/core/bodies/index.ts';
 import { AU_KM, DEG, TAU } from '@/core/constants.ts';
 import { landingSites } from '@/core/landings/index.ts';
@@ -12,6 +14,13 @@ import { ECLIPTIC_TO_ICRF, direction, ICRF_TO_ECLIPTIC } from '@/core/math/frame
 import { apply } from '@/core/math/mat3.ts';
 import { cross, distance, dot, length, normalize, sub, type Vec3 } from '@/core/math/vec3.ts';
 import { allStarPlaces, starMatches, starPlace, stars } from '@/core/stars/catalogue.ts';
+import {
+  closePasses,
+  closestPass,
+  DRIFT_LIMIT,
+  driftVelocity,
+  sidewaysSpeed,
+} from '@/core/stars/drift.ts';
 import { balanceTemperature, habitableZone, starlight, sunMagnitude } from '@/core/stars/light.ts';
 import {
   LIGHT_YEAR_KM,
@@ -21,6 +30,8 @@ import {
   starPosition,
   systemAxes,
 } from '@/core/stars/position.ts';
+import { stories } from '@/core/stars/stories.ts';
+import { bulkOf, isLocked, isWeighed, transitDepth } from '@/core/stars/worlds.ts';
 import { jdToTdb } from '@/core/time/index.ts';
 import { useSettings } from '@/state/settings.ts';
 import measured from './fixtures/stars.json' with { type: 'json' };
@@ -83,6 +94,97 @@ describe('nearby stars', () => {
       expect(Math.abs(seen.separation - separation), `${id} ${year}`).toBeLessThan(0.03);
       expect(Math.abs(seen.angle - angle), `${id} ${year}`).toBeLessThan(0.3);
     }
+  });
+});
+
+describe('the drift of the stars', () => {
+  it('takes them past the Sun as published', () => {
+    for (const { id, lightYears, year } of measured.passes) {
+      const pass = closestPass(place(id).star)!;
+      expect(Math.abs(pass.distance / LIGHT_YEAR_KM / lightYears - 1), id).toBeLessThan(0.035);
+      expect(Math.abs((pass.years + 2000) / year - 1), id).toBeLessThan(0.03);
+    }
+    // Scholz's Star first, UCAC4 642-113039 last.
+    const near = closePasses(5 * LIGHT_YEAR_KM).map(({ star }) => star.id);
+    for (const { id } of measured.passes) expect(near).toContain(id);
+  });
+
+  it('is as fast as published', () => {
+    const { star } = place('barnards-star');
+    expect(sidewaysSpeed(star)).toBeCloseTo(90, 0);
+    const kmS = length(driftVelocity(star)) / (365.25 * 86_400);
+    expect(Math.abs(kmS - 142.6)).toBeLessThan(0.4);
+  });
+
+  it('keeps wide pairs together', () => {
+    const [a, b] = ['struve-2398-a', 'struve-2398-b'].map((id) => driftVelocity(place(id).star));
+    expect(a).toEqual(b);
+  });
+
+  it('only shows while the map is in view, and turns around at the end', () => {
+    const drift = new StarDrift(true);
+    drift.active = true;
+    drift.setRate(10_000);
+    for (let t = 0; t < 10.5; t += 0.1) drift.advance(0.1);
+    expect(drift.rate).toBe(-10_000);
+    expect(drift.years).toBeLessThan(DRIFT_LIMIT);
+    expect(drift.years).toBeGreaterThan(0.9 * DRIFT_LIMIT);
+    drift.active = false;
+    for (let t = 0; t < 2; t += 0.1) drift.advance(0.1);
+    expect(drift.years).toBe(0);
+  });
+
+  it('moves the map and the sky, but not the places to fly to', () => {
+    const views = new StarViews();
+    const { years } = closestPass(place('ross-248').star)!;
+    const far: Vec3 = [0, 0, 40 * LIGHT_YEAR_KM];
+    views.update(far, 0.01, 0, { years, active: true });
+    expect(views.closest.star.id).toBe('ross-248');
+    expect(length(views.closest.position) / LIGHT_YEAR_KM).toBeCloseTo(3.03, 1);
+    const there = views.locate(place('ross-248'), 0, [0, 0, 0]);
+    expect(length(there) / LIGHT_YEAR_KM).toBeCloseTo(10.3, 1);
+    // Back today, a camera next to a star finds its system.
+    views.update(there, 0.01, 0);
+    expect(views.current?.star.id).toBe('ross-248');
+    expect(views.closest.star.id).toBe('proxima-centauri');
+  });
+});
+
+describe('facts about the stars', () => {
+  it('put them in the right constellations', () => {
+    for (const [id, name] of Object.entries(measured.constellations)) {
+      expect(place(id).star.constellation, id).toBe(name);
+    }
+    expect(new Set(stars.map(({ constellation }) => constellation)).size).toBeLessThanOrEqual(88);
+  });
+
+  it('tell stories only about places that exist', () => {
+    for (const id of Object.keys(stories)) expect(starPlace(id), id).toBeDefined();
+  });
+
+  it('give planets the published gravity and density', () => {
+    const { planet: e, star } = place('trappist-1-e');
+    // Agol et al. 2021: 0.817 times the Earth's gravity, 4.885 g/cm3.
+    expect(bulkOf(e!).gravity).toBeCloseTo(8.01, 1);
+    expect(bulkOf(e!).density).toBeCloseTo(4.885, 1);
+    expect(isWeighed(e!)).toBe(true);
+    expect(isLocked(star, e!)).toBe(true);
+    // arXiv 2606.18355: 6.9 g/cm3.
+    expect(bulkOf(place('gj-367-b').planet!).density).toBeCloseTo(6.9, 0);
+    // No planet is denser than iron: https://arxiv.org/abs/2502.07867 only gives a limit.
+    const dense = allStarPlaces.filter(
+      ({ planet }) => planet && isWeighed(planet) && bulkOf(planet).density > 12,
+    );
+    expect(dense).toEqual([]);
+    // The Earth in front of the Sun: 84 parts in a million.
+    const earth = { ...e!, radius: 1, axis: 1 };
+    expect(transitDepth({ ...star, radius: 1 }, earth) * 1e6).toBeCloseTo(84, 0);
+    expect(isLocked({ ...star, mass: 1 }, earth)).toBe(false);
+  });
+
+  it('say how every planet was found', () => {
+    const methods = new Set(allStarPlaces.flatMap(({ planet }) => planet?.method ?? []));
+    expect([...methods].sort()).toEqual(['image', 'sway', 'timing', 'transit', 'velocity']);
   });
 });
 
@@ -258,6 +360,22 @@ describe('trips to other stars', () => {
     expect(useSettings.getState()).toMatchObject({ star: 'trappist-1', siteId: null });
     const { distance: far, position } = simulation.rig;
     expect(distance(position, locate(simulation, 'trappist-1')) / far).toBeCloseTo(1, 6);
+  });
+
+  it('start before a close pass', async () => {
+    const simulation = await start();
+    const pass = closestPass(place('ross-248').star)!;
+    watchPass(simulation, pass);
+    fly(simulation);
+    expect(galaxyParts(simulation).neighbours).toBe(1);
+    expect(simulation.drift.years).toBeLessThan(pass.years);
+    expect(simulation.drift.years).toBeGreaterThan(pass.years - 10_000);
+    const link = formatView({
+      ...{ tdb: 9000, focus: 'sun', site: null, distance: 1e14, yaw: 0, pitch: 0.5 },
+      ...{ motion: null, trueLength: false, galaxy: false, years: 36_300 },
+    });
+    applyView(simulation, parseView(link));
+    expect(simulation.drift.years).toBe(36_300);
   });
 
   it('are kept in a link', async () => {

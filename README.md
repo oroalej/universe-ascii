@@ -107,6 +107,15 @@ The app therefore shortens the way forward, says by how much, and keeps the orbi
 "Nearby stars" in the Go to panel opens a map of the stars around the Sun, and a list of the closest, the brightest and
 those with planets. A click flies there.
 
+- **The map moves.** The stars drift past the Sun along straight lines, by their measured motion across the sky and
+  towards or away from us, 1,000 years per second and up to 100,000 years each way. The time bar controls it while the
+  map is in view, and each star trails the way it came in 6,000 years. The Info panel lists the close passes: Scholz's
+  Star 80,000 years ago, Ross 248 in 36,000 years. They agree with the published ones within 3.5% in distance and 3% in
+  time (`src/core/stars/drift.ts`). For 87 dim stars nobody has measured the speed towards or away from us, so those
+  only move sideways.
+- **Facts about each:** constellation, age, spin, iron, speed and closest pass of a star; gravity, density, orbital
+  speed, and how and with which telescope a planet was found. The better known ones have a short story
+  (`src/core/stars/stories.ts`).
 - **Which stars:** everything within ten parsecs (32.6 light-years) from the census of Reylé et al. 2021, every star with
   confirmed planets out to about 52 light-years, and a few bright ones up to there.
 - **Measured:** place, distance and motion of the stars; period, distance and least mass of the planets. Alpha Centauri,

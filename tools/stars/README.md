@@ -4,15 +4,16 @@
 `public/data/sky/star-distances.bin`, the distance in light-years of each star in `stars.bin` (0 where none is known).
 
 ```sh
-python3 tools/stars/build_stars.py <ExoCat votable> <hoshi-stars stars.js>
+python3 tools/stars/build_stars.py <ExoCat votable> <hoshi-stars stars.js> <d3-celestial data folder>
 ```
 
-It needs only the standard library, and two files that are not kept here:
+It needs only the standard library, and three things that are not kept here:
 
 - `EXOSIMS/StarCatalog/mission_exocat_2019.08.22_11.37.24.votable` from the PyPI package `EXOSIMS` 3.6.6: ExoCat-1,
   Turnbull 2015, [arXiv 1510.01731](https://arxiv.org/abs/1510.01731).
 - `dist/data/stars.js` from the npm package `@johnmorrisdotca/hoshi-stars` 1.3.0: the Bright Star Catalogue with the
   parallaxes of van Altena et al. 1995. It is read as text and never run.
+- `data` from the npm package `d3-celestial` 0.7.35, for the borders of the constellations.
 
 ## Lists in this folder
 
@@ -26,8 +27,12 @@ It needs only the standard library, and two files that are not kept here:
 
 The lists were read page by page from the public query pages, with only the columns that the app uses. In `planets.psv`
 the letter before an epoch says what it marks: `c` a transit or conjunction, `p` the closest point to the star. The flags are `m` for
-a least mass, `M` for a mass, `T` for a planet that passes in front of its star, and `C` for one whose existence is
-disputed.
+a least mass, `u` for an upper limit, `r` for a mass estimated from the size, `M` for a mass, `T` for a planet that passes in front of its star, and `C` for one whose existence is
+disputed. `method` is `R` for the speed of the star, `T` for a transit, `I` for a picture, `A` for the sway of the star on
+the sky, and `V` for the timing of other planets. `where` is the telescope as the archive names it.
+
+`rv` is the speed away from us in km/s. In `hosts.psv` it is only filled in for stars that have none in the census.
+There, `age` is in billions of years, `rotation` in days, and `metals` the iron compared with the Sun as a power of ten.
 
 ## Choices
 
@@ -41,6 +46,12 @@ disputed.
 - 55 Cancri B and Struve 2398 B are put at the distance of their partners. Their own parallaxes would set them apart.
 - `rho1-cancri-b` is the star 55 Cancri B, because `55-cancri-b` is a planet.
 - Capella has its type from the Bright Star Catalogue: ExoCat gives that of a faint companion.
+- A few numbers are not from the tables above: the speeds, ages and Henry Draper numbers of the seven bright stars at the
+  top of the script, the speed of Pollux, and the speed and spin of TRAPPIST-1 (the archive's spin is an old value) are from
+  their pages in Wikipedia, and the speed of Luhman 16 is from Kniazev et al. 2013.
+- Two speeds in the census are left out, because their errors are larger than 30 km/s: 2MASS J1416+1348 and
+  2MASS J1515+4847. The archive has other signs or digits than the census for GJ 581 and GJ 1061; the census is used.
+- The two wide pairs that share a distance also share one motion through space (`with`).
 - Other members of a system within the census are only counted.
 
 Horizons has no stars, so `tests/fixtures/stars.json` holds other published measurements to check against.

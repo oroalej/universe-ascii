@@ -36,7 +36,7 @@ import { formatUtc, utcMsToTdb } from '@/core/time/index.ts';
 import { drawnStarColor } from '@/scene/starMaterials.ts';
 import { useSettings } from '@/state/settings.ts';
 import { ECLIPSE_NAMES } from '@/ui/eclipseFacts.tsx';
-import { timeUntil } from '@/ui/format.ts';
+import { roughDuration, timeUntil } from '@/ui/format.ts';
 import { landingDay } from '@/ui/landingFacts.tsx';
 import { Panel } from '@/ui/Panel.tsx';
 
@@ -90,6 +90,9 @@ const STARS: readonly StarGroup[] = [
   { title: 'Bright', stars: further.filter(isBright) },
   { title: 'With planets', stars: further.filter((star) => star.planets && !isBright(star)) },
 ];
+/** The length of its year. */
+const planetDetail = ({ planet }: StarPlace): string | undefined =>
+  planet ? roughDuration(planet.period) : undefined;
 /** Search results after this many are left out. */
 const MOST_FOUND = 40;
 
@@ -276,7 +279,9 @@ export function Navigator({ onClose }: { onClose: () => void }) {
         {starEntry(main, `${lightYearsTo(listed).toFixed(1)} ly${chosen ? '' : planets}`)}
         {chosen && others.length > 0 && (
           <li>
-            <ul className="moons">{others.map((place) => starEntry(place))}</ul>
+            <ul className="moons">
+              {others.map((place) => starEntry(place, planetDetail(place)))}
+            </ul>
           </li>
         )}
       </Fragment>
@@ -321,7 +326,11 @@ export function Navigator({ onClose }: { onClose: () => void }) {
             {foundStars.length > 0 && (
               <section>
                 <h3>Nearby stars</h3>
-                <ul className="body-list">{foundStars.map((place) => starEntry(place))}</ul>
+                <ul className="body-list">
+                  {foundStars.map((place) =>
+                    starEntry(place, planetDetail(place) ?? place.star.constellation),
+                  )}
+                </ul>
               </section>
             )}
           </>

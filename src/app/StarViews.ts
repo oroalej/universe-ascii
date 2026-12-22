@@ -1,7 +1,9 @@
+import type { StarDrift } from '@/app/StarDrift.ts';
 import { AU_KM } from '@/core/constants.ts';
 import type { Mat3 } from '@/core/math/mat3.ts';
-import { distance, length, sub, type Vec3 } from '@/core/math/vec3.ts';
+import { addScaled, distance, length, sub, type Vec3 } from '@/core/math/vec3.ts';
 import { type NearbyStar, placesOf, type StarPlace, stars } from '@/core/stars/catalogue.ts';
+import { driftVelocity } from '@/core/stars/drift.ts';
 import { habitableZone } from '@/core/stars/light.ts';
 import {
   EARTH_RADIUS_KM,
@@ -43,8 +45,11 @@ export interface StarSystemView {
 /** A star on the map, which only shows its place. */
 export interface MappedStar {
   readonly star: NearbyStar;
-  /** Relative to the Sun, km. */
+  /** Relative to the Sun, km. On the date of the clock, and at the time that the map shows. */
+  home: Vec3;
   position: Vec3;
+  /** Past the Sun, km per year. */
+  readonly velocity: Readonly<Vec3>;
   /** On the canvas, in CSS pixels, while the map is in view. */
   screen: { x: number; y: number } | null;
 }
@@ -88,12 +93,17 @@ export function systemExtent(star: NearbyStar): number {
 export class StarViews {
   readonly map: readonly MappedStar[] = stars.map((star) => ({
     star,
+    home: starPosition(star, 0),
     position: starPosition(star, 0),
+    velocity: driftVelocity(star),
     screen: null,
   }));
+  /** The star next to the Sun at the time that the map shows. */
+  closest: MappedStar = this.map[0];
   /** The system that the camera is in, if any. */
   current: StarSystemView | null = null;
   private mappedTdb = 0;
+  private mappedYears = 0;
   private readonly systems = new Map<string, StarSystemView>();
 
   /** Position of anything outside the solar system, km from the Sun. */
@@ -105,22 +115,45 @@ export class StarViews {
   }
 
   /** @param markAngle angle covered by one mark at the centre of the view, radians */
-  update(camera: Readonly<Vec3>, markAngle: number, tdb: number): void {
-    // Over a month the fastest star moves by less than a pixel on the map.
-    if (Math.abs(tdb - this.mappedTdb) > MOVED_DAYS) {
-      for (const mapped of this.map) mapped.position = starPosition(mapped.star, tdb);
-      this.mappedTdb = tdb;
+  update(
+    camera: Readonly<Vec3>,
+    markAngle: number,
+    tdb: number,
+    { years, active }: Pick<StarDrift, 'years' | 'active'> = { years: 0, active: false },
+  ): void {
+    this.placeMap(tdb, years);
+    if (active && years !== 0) {
+      // Thousands of years from the clock, a system would not be where its star is on the map.
+      this.current = null;
+      return;
     }
     let closest = SYSTEM_REACH_KM;
     let near: NearbyStar | null = null;
-    for (const { star, position } of this.map) {
-      const gap = distance(position, camera);
+    for (const { star, home } of this.map) {
+      const gap = distance(home, camera);
       if (gap >= closest) continue;
       closest = gap;
       near = star;
     }
     this.current = near && this.systemOf(near);
     if (this.current) updateSystem(this.current, camera, markAngle, tdb);
+  }
+
+  private placeMap(tdb: number, years: number): void {
+    // Over a month the fastest star moves by less than a pixel on the map.
+    const dated = Math.abs(tdb - this.mappedTdb) > MOVED_DAYS;
+    if (!dated && years === this.mappedYears) return;
+    let closest = Infinity;
+    for (const mapped of this.map) {
+      if (dated) mapped.home = starPosition(mapped.star, tdb);
+      addScaled(mapped.position, mapped.home, mapped.velocity, years);
+      const away = length(mapped.position);
+      if (away >= closest) continue;
+      closest = away;
+      this.closest = mapped;
+    }
+    if (dated) this.mappedTdb = tdb;
+    this.mappedYears = years;
   }
 
   private systemOf(star: NearbyStar): StarSystemView {

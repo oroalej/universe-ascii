@@ -21,7 +21,7 @@ const toEcliptic = (icrf: Readonly<Vec3>): Vec3 => apply([0, 0, 0], ICRF_TO_ECLI
 export const starDistanceKm = (star: NearbyStar): number => (PARSEC_KM * 1000) / star.parallax;
 
 /** Away from the Sun, and east and north on the sky at a star, on ecliptic axes. */
-function skyAxes({ ra, dec }: NearbyStar): { away: Vec3; east: Vec3; north: Vec3 } {
+export function skyAxes({ ra, dec }: NearbyStar): { away: Vec3; east: Vec3; north: Vec3 } {
   const icrfAway = direction(ra, dec);
   const icrfEast: Vec3 = [-Math.sin(ra * DEG), Math.cos(ra * DEG), 0];
   const icrfNorth = cross([0, 0, 0], icrfAway, icrfEast);
@@ -35,7 +35,7 @@ function skyAxes({ ra, dec }: NearbyStar): { away: Vec3; east: Vec3; north: Vec3
 /**
  * Where a star is, km from the Sun on ecliptic axes. It moves in a straight line across the sky. Its
  * motion towards or away from us is left out: over two centuries it changes the distance of even
- * the fastest of these stars by less than 2 percent.
+ * the fastest of these stars by less than 2 percent. `drift.ts` has it, for longer times.
  */
 export function starPosition(star: NearbyStar, tdb: number): Vec3 {
   const { away, east, north } = skyAxes(star);

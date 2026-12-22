@@ -1,5 +1,5 @@
 {
-  "comment": "Published measurements to check the stars against. Horizons has no stars. Places and distances: Wikipedia's list of nearest stars and its pages on TRAPPIST-1 and Wolf 359, which quote Gaia. Double stars: Akeson et al. 2021 (table 6), Bond et al. 2017 (table 2), Bond et al. 2015. Transits, BJD TDB: Agol et al. 2021 (table 2), not the source of the places that the app uses. Light: insolation and equilibrium temperature in the NASA Exoplanet Archive.",
+  "comment": "Published measurements to check the stars against. Horizons has no stars. Places and distances: Wikipedia's list of nearest stars and its pages on TRAPPIST-1 and Wolf 359, which quote Gaia. Double stars: Akeson et al. 2021 (table 6), Bond et al. 2017 (table 2), Bond et al. 2015. Transits, BJD TDB: Agol et al. 2021 (table 2), not the source of the places that the app uses. Light: insolation and equilibrium temperature in the NASA Exoplanet Archive. Passes: distance in light-years and calendar year of the closest approach to the Sun, from Wikipedia's list of nearest stars, which quotes Bailer-Jones 2022 and others; Scholz's Star from Dupuy et al. 2019. Constellations: SIMBAD names and Wikipedia.",
   "stars": [
     {
       "id": "proxima-centauri",
@@ -143,5 +143,66 @@
       "light": 4.97,
       "kelvin": 416
     }
-  ]
+  ],
+  "passes": [
+    {
+      "id": "scholzs-star",
+      "lightYears": 1.086,
+      "year": -78500
+    },
+    {
+      "id": "ucac4-642-113039",
+      "lightYears": 1.8557,
+      "year": 84590
+    },
+    {
+      "id": "ross-248",
+      "lightYears": 3.0446,
+      "year": 38500
+    },
+    {
+      "id": "proxima-centauri",
+      "lightYears": 3.123,
+      "year": 28650
+    },
+    {
+      "id": "alpha-centauri",
+      "lightYears": 3.242,
+      "year": 29630
+    },
+    {
+      "id": "g-254-29",
+      "lightYears": 3.34,
+      "year": 46341
+    },
+    {
+      "id": "barnards-star",
+      "lightYears": 3.7682,
+      "year": 11735
+    },
+    {
+      "id": "lalande-21185",
+      "lightYears": 4.6807,
+      "year": 21973
+    }
+  ],
+  "constellations": {
+    "proxima-centauri": "Centaurus",
+    "barnards-star": "Ophiuchus",
+    "wolf-359": "Leo",
+    "sirius": "Canis Major",
+    "ross-248": "Andromeda",
+    "epsilon-eridani": "Eridanus",
+    "tau-ceti": "Cetus",
+    "61-cygni": "Cygnus",
+    "trappist-1": "Aquarius",
+    "51-pegasi": "Pegasus",
+    "chi-draconis": "Draco",
+    "beta-hydri": "Hydrus",
+    "van-maanens-star": "Pisces",
+    "luhman-16": "Vela",
+    "hn-librae": "Libra",
+    "kapteyns-star": "Pictor",
+    "g-254-29": "Camelopardalis"
+  }
 }

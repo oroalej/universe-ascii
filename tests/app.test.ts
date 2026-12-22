@@ -112,6 +112,7 @@ describe('links and dates', () => {
       pitch: null,
       motion: null,
       trueLength: false,
+      years: null,
       galaxy: false,
     });
   });

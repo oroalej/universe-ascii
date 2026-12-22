@@ -22,6 +22,7 @@ import { HELIOSPHERE_AXES } from '@/core/physics/heliosphere.ts';
 import { arrivalVelocity } from '@/core/physics/meteors.ts';
 import { motionFrames, type MotionFrameId } from '@/core/physics/solarMotion.ts';
 import { type StarPlace, starPlace } from '@/core/stars/catalogue.ts';
+import type { Pass } from '@/core/stars/drift.ts';
 import { LIGHT_YEAR_KM } from '@/core/stars/position.ts';
 import { useSettings } from '@/state/settings.ts';
 
@@ -97,11 +98,26 @@ const ORBIT_SECONDS = 12;
 const STAR_MAP = { yaw: -1.9, pitch: 0.5, distance: 42 * LIGHT_YEAR_KM };
 
 /** The stars around the Sun, from outside. */
-export function showStarMap(simulation: Simulation): void {
+export function showStarMap(simulation: Simulation, distance = STAR_MAP.distance): void {
   const settings = useSettings.getState();
   settings.setMotion(null);
   settings.setFocus('sun');
-  simulation.flyTo('sun', { ...STAR_MAP, distance: simulation.fitOverview(STAR_MAP.distance) });
+  simulation.flyTo('sun', { ...STAR_MAP, distance: simulation.fitOverview(distance) });
+  simulation.notify();
+}
+
+/** Years before a close pass at which to start watching, and how many go by in a second. */
+const PASS_LEAD_YEARS = 7000;
+const PASS_RATE = 1000;
+const PASS_DISTANCE = 18 * LIGHT_YEAR_KM;
+
+/** Watches a star go past the Sun on the map. */
+export function watchPass(simulation: Simulation, { years }: Pass): void {
+  const { drift, clock } = simulation;
+  showStarMap(simulation, PASS_DISTANCE);
+  drift.set(years - clock.tdb / DAYS_PER_JULIAN_YEAR - PASS_LEAD_YEARS);
+  drift.setRate(PASS_RATE);
+  drift.playing = true;
   simulation.notify();
 }
 
@@ -410,6 +426,7 @@ export function applyView(simulation: Simulation, view: SharedView): void {
     const site = view.site ? landingById(view.site) : undefined;
     if (site) simulation.flyToSite(site, pose, true);
     else simulation.flyTo(view.focus, pose, true);
+    simulation.drift.set(view.years ?? 0);
     settings.setFocus(view.focus, site?.id);
     simulation.clock.setRate(1);
   } else {
