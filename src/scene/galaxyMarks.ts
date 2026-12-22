@@ -1,5 +1,4 @@
 import { GALAXY_POSITION, locateInGalaxy } from '@/app/galaxy.ts';
-import type { GalaxyParts } from '@/app/galaxy.ts';
 import { DEG } from '@/core/constants.ts';
 import { phaseAt, placeOnOrbit, sStars } from '@/core/galaxy/sagittariusA.ts';
 import { armRadius, arms, globularClusters, placeAt, warpAt } from '@/core/galaxy/structure.ts';
@@ -21,7 +20,7 @@ export const lightYears = (kpc: number): string =>
 export interface GalaxyMark {
   id: string;
   label: string;
-  part: keyof Omit<GalaxyParts, 'home'>;
+  part: 'disc' | 'stars';
   /** Only helps when seen from above, or from the side. */
   only?: 'above' | 'side';
   /** Km from the Sun on ecliptic axes. Heights on the Sun's path are drawn `height` times larger. */

@@ -204,7 +204,7 @@ export function GalaxyView() {
     const { galaxy, trueLength } = useSettings.getState();
     const parts = galaxyParts(simulation);
     const drawn = galaxy ? prepare(delta * 1000) : null;
-    group.visible = !parts.home;
+    group.visible = parts.sky < 1;
     if (!group.visible) return;
     // The scene works in km around the camera; here one unit is a kiloparsec, which looks the same.
     const eye = sub([0, 0, 0], simulation.rig.position, GALAXY_POSITION).map(

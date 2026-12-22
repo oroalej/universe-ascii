@@ -1,16 +1,20 @@
 import { type FormEvent, useState } from 'react';
-import { SPEEDS, speedIndex } from '@/app/speeds.ts';
+import { speedIndex } from '@/app/speeds.ts';
+import { DAYS_PER_JULIAN_YEAR } from '@/core/constants.ts';
 import { formatUtc } from '@/core/time/index.ts';
+import * as format from '@/ui/format.ts';
 import { parseUtc } from '@/ui/parseUtc.ts';
 import { useLive } from '@/ui/useLive.ts';
 
 export function TimeBar() {
   const simulation = useLive();
-  const { clock } = simulation;
+  const { clock, drift } = simulation;
+  const { control, speeds } = simulation.time;
   const [draft, setDraft] = useState<string | null>(null);
   const [invalid, setInvalid] = useState(false);
-  const index = speedIndex(clock.rate);
-  const backwards = clock.rate < 0;
+  const index = speedIndex(control.rate, speeds);
+  const backwards = control.rate < 0;
+  const speed = `${backwards ? 'Back ' : ''}${speeds[index].label}`;
 
   const change = (update: () => void) => {
     update();
@@ -28,15 +32,22 @@ export function TimeBar() {
     setDraft(null);
   };
 
-  const status = clock.atLimit
-    ? 'Data ends here (1800 to 2200)'
-    : simulation.store.hasPlanets(clock.tdb)
-      ? `${backwards ? 'Back ' : ''}${SPEEDS[index].label}`
-      : 'Loading this date…';
+  const status = drift.active
+    ? speed
+    : clock.atLimit
+      ? 'Data ends here (1800 to 2200)'
+      : simulation.store.hasPlanets(clock.tdb)
+        ? speed
+        : 'Loading this date…';
 
   return (
     <section className="time-bar" aria-label="Time">
-      {draft === null ? (
+      {drift.active ? (
+        <p className="date">
+          {format.farYear(2000 + clock.tdb / DAYS_PER_JULIAN_YEAR + drift.years)}{' '}
+          <span className="muted">{format.yearsAway(drift.years)}</span>
+        </p>
+      ) : draft === null ? (
         <button
           type="button"
           className="date"
@@ -78,19 +89,19 @@ export function TimeBar() {
         <button
           type="button"
           className="button play"
-          onClick={() => change(() => clock.togglePlaying())}
+          onClick={() => change(() => control.togglePlaying())}
         >
-          {clock.playing ? 'Pause' : 'Play'}
+          {control.playing ? 'Pause' : 'Play'}
         </button>
         <button
           type="button"
           className="button"
           aria-pressed={backwards}
-          onClick={() => change(() => clock.reverse())}
+          onClick={() => change(() => control.reverse())}
         >
           Reverse
         </button>
-        <button type="button" className="button" onClick={() => change(() => clock.now())}>
+        <button type="button" className="button" onClick={() => change(() => control.now())}>
           Now
         </button>
       </div>
@@ -99,14 +110,14 @@ export function TimeBar() {
         <input
           type="range"
           min={0}
-          max={SPEEDS.length - 1}
+          max={speeds.length - 1}
           step={1}
           value={index}
           aria-label="Speed of time"
-          aria-valuetext={SPEEDS[index].label}
+          aria-valuetext={speeds[index].label}
           onChange={(event) =>
             change(() =>
-              clock.setRate(SPEEDS[Number(event.target.value)].rate * (backwards ? -1 : 1)),
+              control.setRate(speeds[Number(event.target.value)].rate * (backwards ? -1 : 1)),
             )
           }
         />

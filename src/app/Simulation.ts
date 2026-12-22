@@ -2,12 +2,21 @@ import { AuroraModel } from '@/app/AuroraModel.ts';
 import { EclipseModel } from '@/app/EclipseModel.ts';
 import { GALACTIC_TO_ECLIPTIC, GALAXY_POSITION } from '@/app/galaxy.ts';
 import { BodyViews } from '@/app/BodyViews.ts';
-import { type CameraPose, CameraRig, MAX_DISTANCE_KM, sunlitYaw } from '@/app/CameraRig.ts';
+import {
+  type CameraPose,
+  CameraRig,
+  farSeconds,
+  MAX_DISTANCE_KM,
+  sunlitYaw,
+} from '@/app/CameraRig.ts';
 import { groundAxes } from '@/app/landings.ts';
 import { attitudeOf } from '@/app/attitude.ts';
 import { orbitalAxes } from '@/app/orbits.ts';
 import type { PathView } from '@/app/paths.ts';
-import { SimulationClock } from '@/app/SimulationClock.ts';
+import { SimulationClock, type TimeControl } from '@/app/SimulationClock.ts';
+import { DRIFT_SPEEDS, type Speed, SPEEDS } from '@/app/speeds.ts';
+import { StarDrift } from '@/app/StarDrift.ts';
+import { radiusOf, starAxes, StarViews, systemExtent } from '@/app/StarViews.ts';
 import { bodies, bodyById, isSatellite } from '@/core/bodies/index.ts';
 import { longestRadius } from '@/core/bodies/shape.ts';
 import type { BodyDefinition } from '@/core/bodies/types.ts';
@@ -19,8 +28,10 @@ import type { EphemerisManifest } from '@/core/ephemeris/manifest.ts';
 import { SolarSystem, SystemSnapshot } from '@/core/ephemeris/SolarSystem.ts';
 import { addScaled, copy, distance, dot, length, sub, type Vec3 } from '@/core/math/vec3.ts';
 import { KPC_KM } from '@/core/physics/galacticOrbit.ts';
-import { apply, applyTranspose, identity } from '@/core/math/mat3.ts';
+import { apply, applyTranspose, identity, type Mat3 } from '@/core/math/mat3.ts';
 import { bodyToIcrf } from '@/core/orientation/index.ts';
+import { type StarPlace, starPlace } from '@/core/stars/catalogue.ts';
+import { LIGHT_YEAR_KM, starPosition } from '@/core/stars/position.ts';
 import { dataUrl, fetchBinary, fetchJson } from '@/app/data.ts';
 
 export const FIELD_OF_VIEW = 45;
@@ -50,6 +61,13 @@ export const GALAXY_CENTER = 'galaxy-center';
 /** From just outside the black hole to far outside the Galaxy, km. */
 const GALAXY_ZOOM = { min: 9 * GRAVITATIONAL_RADIUS_KM, max: 60 * KPC_KM };
 
+/** How far you can back out from the Sun or another star: all of the map of nearby stars, km. */
+const NEIGHBOURHOOD_KM = 120 * LIGHT_YEAR_KM;
+/** Trips longer than this leave the solar system, km. */
+const FAR_TRIP_KM = 1e12;
+/** From behind another star, so that our Sun shines in the sky above it. */
+const STAR_POSE = { yaw: Math.PI + 0.22, pitch: 0.34 };
+
 interface Trip {
   id: string;
   pose: PoseRequest;
@@ -71,6 +89,10 @@ export class Simulation {
   readonly clock: SimulationClock;
   readonly rig = new CameraRig('sun', OVERVIEW);
   readonly views = new BodyViews();
+  /** Everything around other stars. */
+  readonly starViews = new StarViews();
+  /** Time on the map of nearby stars. */
+  readonly drift = new StarDrift(!prefersReducedMotion());
   readonly aurora = new AuroraModel();
   readonly eclipses: EclipseModel;
   /** Width over height of the canvas, kept current by the scene. */
@@ -110,9 +132,21 @@ export class Simulation {
     return simulation;
   }
 
+  /** What the time bar controls: the clock, or the thousands of years on the map of stars. */
+  get time(): { control: TimeControl; speeds: readonly Speed[] } {
+    return this.drift.active
+      ? { control: this.drift, speeds: DRIFT_SPEEDS }
+      : { control: this.clock, speeds: SPEEDS };
+  }
+
   readonly locate = (id: string, out: Vec3): boolean => {
     if (id === GALAXY_CENTER) {
       copy(out, GALAXY_POSITION);
+      return true;
+    }
+    const place = starPlace(id);
+    if (place) {
+      this.starViews.locate(place, this.clock.tdb, out);
       return true;
     }
     const view = this.views.get(id);
@@ -169,15 +203,20 @@ export class Simulation {
   /** Flights cut straight across, so step around any planet that is in the way. */
   private avoidBodies(): void {
     const { position } = this.rig;
+    const keepAway = (center: Readonly<Vec3>, closest: number) => {
+      const gap = distance(position, center);
+      if (gap >= closest || gap === 0) return;
+      addScaled(position, center, sub([0, 0, 0], position, center), closest / gap);
+    };
+    for (const { position: center, radius } of this.starViews.current?.bodies ?? []) {
+      keepAway(center, radius * CLEARANCE);
+    }
     const focus = bodyById(this.rig.focusId);
     const below = focus && isSatellite(focus) ? focus.parent : null;
     for (const { id, radius } of bodies) {
       const view = this.views.get(id);
       if (!view?.available) continue;
-      const gap = distance(position, view.position);
-      const closest = longestRadius(radius) * (id === below ? LOW_CLEARANCE : CLEARANCE);
-      if (gap >= closest || gap === 0) continue;
-      addScaled(position, view.position, sub([0, 0, 0], position, view.position), closest / gap);
+      keepAway(view.position, longestRadius(radius) * (id === below ? LOW_CLEARANCE : CLEARANCE));
     }
   }
 
@@ -229,7 +268,7 @@ export class Simulation {
     const { rings } = body.appearance;
     const extent = Math.max(radius, rings?.texture ? rings.outerRadius * 0.75 : 0);
     const sunlit = view && sun && id !== 'sun' ? sunlitYaw(view.position, sun.position) : undefined;
-    this.rig.maxDistance = MAX_DISTANCE_KM;
+    this.rig.maxDistance = id === 'sun' ? NEIGHBOURHOOD_KM : MAX_DISTANCE_KM;
     const satellite = isSatellite(body);
     if (site) {
       this.rig.setAxes(groundAxes(body, this.snapshot.tdb));
@@ -252,13 +291,52 @@ export class Simulation {
       if (instant) this.rig.settle();
       return;
     }
-    this.rig.flyTo(id, radius * 1.15, {
+    const full = {
       distance: this.fitDistance(extent * (id === 'sun' ? 5 : 3.5)),
       yaw: sunlit,
       pitch: rings?.texture ? RINGED_PITCH * this.litRingSide(body) : DEFAULT_PITCH,
       ...(typeof pose === 'function' ? pose() : pose),
-    });
+    };
+    this.rig.flyTo(id, radius * 1.15, full, this.pace(id, full.distance));
     if (instant) this.rig.settle();
+  }
+
+  /** How to travel to a place: trips to and from other stars take longer than those between planets. */
+  private pace(id: string, arrival: number): { far?: boolean; seconds?: number } {
+    const target: Vec3 = [0, 0, 0];
+    const { focusPosition, distance: start } = this.rig;
+    if (!this.locate(id, target)) return {};
+    const separation = distance(focusPosition, target);
+    if (separation > FAR_TRIP_KM && length(focusPosition) < 2 * NEIGHBOURHOOD_KM) {
+      return { far: true, seconds: farSeconds(start, arrival, separation) };
+    }
+    const outside = Math.max(start, arrival) > FAR_TRIP_KM;
+    return outside ? { seconds: Math.min(5, 2 + 0.2 * Math.abs(Math.log(arrival / start))) } : {};
+  }
+
+  /** Flies to another star or one of its planets. Yaw and pitch are relative to its orbits. */
+  flyToStar(place: StarPlace, pose: Partial<CameraPose> = {}, instant = prefersReducedMotion()) {
+    this.waiting = null;
+    this.site = null;
+    const { star, planet, partner } = place;
+    const radius = radiusOf(place);
+    const axes = starAxes(star) ?? identity();
+    const full = { ...STAR_POSE, ...this.starPose(place, axes), ...pose };
+    this.rig.setAxes(axes);
+    this.rig.maxDistance = NEIGHBOURHOOD_KM;
+    const extent = planet || partner ? radius : systemExtent(star);
+    full.distance ??= this.fitDistance(extent * (planet ? 3.5 : partner ? 20 : 3));
+    this.rig.flyTo(place.id, radius * 1.15, full, this.pace(place.id, full.distance));
+    if (instant) this.rig.settle();
+  }
+
+  /** From the lit side of a planet. */
+  private starPose(place: StarPlace, axes: Mat3): Partial<CameraPose> {
+    if (!place.planet) return {};
+    const own = this.starViews.locate(place, this.clock.tdb, [0, 0, 0]);
+    const center = starPosition(place.star, this.clock.tdb);
+    const [x, y] = applyTranspose([0, 0, 0], axes, sub([0, 0, 0], center, own));
+    return { yaw: Math.atan2(y, x) - 0.75, pitch: DEFAULT_PITCH };
   }
 
   /** From the sunlit side of a satellite, tilted down far enough to have the Earth in view too. */

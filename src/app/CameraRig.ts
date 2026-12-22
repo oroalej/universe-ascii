@@ -13,6 +13,9 @@ interface Flight {
   fromOffset: Vec3;
   fromDistance: number;
   elapsed: number;
+  seconds: number;
+  /** Far trips zoom out, cross over and zoom in, at an even pace for the eye. */
+  far: boolean;
 }
 
 export type LocateBody = (id: string, out: Vec3) => boolean;
@@ -22,6 +25,11 @@ const MAX_PITCH = Math.PI / 2 - 0.01;
 export const MAX_DISTANCE_KM = 3e11;
 /** Higher is snappier: fraction of the remaining way closed per second, as an exponent. */
 const DAMPING = 9;
+
+/** Seconds per e-fold of zoom on a far trip, and the longest it may take. */
+const FAR_PACE = { zoom: 0.24, longest: 8 };
+/** How much a far trip zooms out for the way across: van Wijk & Nuij 2003 found 1.4 most pleasant. */
+const RHO = 1.4;
 
 const smootherstep = (t: number): number => t * t * t * (t * (t * 6 - 15) + 10);
 
@@ -87,13 +95,20 @@ export class CameraRig {
   }
 
   /** Moves to another body, or to another pose around the same one. */
-  flyTo(id: string, minDistance: number, pose: Partial<CameraPose>): void {
+  flyTo(
+    id: string,
+    minDistance: number,
+    pose: Partial<CameraPose>,
+    { far = false, seconds = FLIGHT_SECONDS } = {},
+  ): void {
     this.flight = {
       fromId: this.focusId,
       // Zero, unless this interrupts another flight.
       fromOffset: sub([0, 0, 0], this.focusPosition, this.destination),
       fromDistance: this.distance,
       elapsed: 0,
+      seconds,
+      far,
     };
     this.focusId = id;
     this.minDistance = minDistance;
@@ -123,7 +138,7 @@ export class CameraRig {
 
     if (this.flight) {
       this.flight.elapsed += seconds;
-      const t = Math.min(1, this.flight.elapsed / FLIGHT_SECONDS);
+      const t = Math.min(1, this.flight.elapsed / this.flight.seconds);
       const s = smootherstep(t);
       this.advanceFlight(s, locate);
       const turn = 1 - Math.exp(-DAMPING * 0.4 * seconds);
@@ -165,8 +180,14 @@ export class CameraRig {
     let lift = 0;
     if (locate(flight.fromId, this.from)) {
       add(this.from, this.from, flight.fromOffset);
-      // Pull back far enough on the way to see both ends of the trip.
       const separation = distance(this.from, this.destination);
+      if (flight.far && separation > 0) {
+        const step = zoomAndPan(flight.fromDistance, this.targetDistance, separation, s);
+        lerp(this.focusPosition, this.from, this.destination, step.share);
+        this.distance = step.width;
+        return;
+      }
+      // Pull back far enough on the way to see both ends of the trip.
       if (separation > 0) lift = Math.max(0, Math.log(separation) - Math.max(from, to));
       lerp(this.focusPosition, this.from, this.destination, s);
     }
@@ -177,6 +198,30 @@ export class CameraRig {
     return Math.min(this.maxDistance, Math.max(this.minDistance, value));
   }
 }
+
+/** The numbers behind the smoothest path between two views: van Wijk & Nuij 2003, equation 9. */
+function farPath(from: number, to: number, separation: number) {
+  const pan = RHO ** 4 * separation ** 2;
+  const start = -Math.asinh((to ** 2 - from ** 2 + pan) / (2 * from * RHO ** 2 * separation));
+  const end = -Math.asinh((to ** 2 - from ** 2 - pan) / (2 * to * RHO ** 2 * separation));
+  return { start, length: (end - start) / RHO };
+}
+
+/** Where a far trip is after a share `s` of the way: how far across, and how wide the view. */
+function zoomAndPan(from: number, to: number, separation: number, s: number) {
+  const { start, length: total } = farPath(from, to, separation);
+  const here = RHO * s * total + start;
+  const width = (from * Math.cosh(start)) / Math.cosh(here);
+  const across = (from / RHO ** 2) * (Math.cosh(start) * Math.tanh(here) - Math.sinh(start));
+  return { width, share: Math.min(1, Math.max(0, across / separation)) };
+}
+
+/** Time for a far trip, so that all of them zoom at about the same pace. */
+export const farSeconds = (from: number, to: number, separation: number): number =>
+  Math.min(
+    FAR_PACE.longest,
+    Math.max(FLIGHT_SECONDS, FAR_PACE.zoom * RHO * Math.abs(farPath(from, to, separation).length)),
+  );
 
 /** Yaw that shows a body mostly lit, with the terminator in view. */
 export function sunlitYaw(body: Readonly<Vec3>, sun: Readonly<Vec3>): number {

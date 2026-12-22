@@ -1,11 +1,13 @@
 import { bodyById } from '@/core/bodies/index.ts';
 import { landingById } from '@/core/landings/index.ts';
 import { motionFrames, type MotionFrameId } from '@/core/physics/solarMotion.ts';
+import { starPlace } from '@/core/stars/catalogue.ts';
 import { formatUtc, utcMsToTdb } from '@/core/time/index.ts';
 
 /** A view that can be written into the page address and read back. */
 export interface SharedView {
   tdb: number | null;
+  /** A body, another star, or a planet of another star. */
   focus: string | null;
   /** A landing site on the body in focus. Yaw and pitch are then on the axes of that body. */
   site: string | null;
@@ -16,6 +18,8 @@ export interface SharedView {
   /** Whether the way forward is drawn at its real length. */
   trueLength: boolean;
   galaxy: boolean;
+  /** Time on the map of nearby stars, in years from the date. */
+  years: number | null;
 }
 
 function finite(value: string | null): number | null {
@@ -32,7 +36,7 @@ export function parseView(hash: string): SharedView {
   const distance = finite(params.get('d'));
   return {
     tdb: Number.isNaN(time) ? null : utcMsToTdb(time),
-    focus: focus && bodyById(focus) ? focus : null,
+    focus: focus && (bodyById(focus) || starPlace(focus)) ? focus : null,
     site: site?.id ?? null,
     distance: distance !== null && distance > 0 ? distance : null,
     yaw: finite(params.get('yaw')),
@@ -40,6 +44,7 @@ export function parseView(hash: string): SharedView {
     motion: motionFrames.find((frame) => frame.id === params.get('motion'))?.id ?? null,
     trueLength: params.get('length') === 'true',
     galaxy: params.get('view') === 'galaxy',
+    years: finite(params.get('years')),
   };
 }
 
@@ -53,6 +58,7 @@ export function formatView(view: {
   motion: MotionFrameId | null;
   trueLength: boolean;
   galaxy: boolean;
+  years?: number;
 }): string {
   const params = new URLSearchParams({
     t: `${formatUtc(view.tdb).replace(' ', 'T')}Z`,
@@ -61,6 +67,7 @@ export function formatView(view: {
     yaw: view.yaw.toFixed(3),
     pitch: view.pitch.toFixed(3),
   });
+  if (view.years) params.set('years', view.years.toFixed(0));
   if (view.motion) params.set('motion', view.motion);
   if ((view.motion || view.galaxy) && view.trueLength) params.set('length', 'true');
   return `#${params.toString()}`;

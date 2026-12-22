@@ -1,0 +1,63 @@
+{
+  "alpha-centauri": {
+    "primary": "Alpha Centauri A",
+    "name": "Alpha Centauri B",
+    "type": "K1",
+    "parallax": 750.81,
+    "motion": [-3639.95, 700.4],
+    "orbit": {
+      "period": 79.762,
+      "axis": 17.493,
+      "eccentricity": 0.51947,
+      "inclination": 79.243,
+      "node": 205.073,
+      "periapsis": 231.519,
+      "closest": 1955.564
+    },
+    "stars": [
+      { "temperature": 5801, "radius": 1.2175, "mass": 1.0788 },
+      { "temperature": 5178, "radius": 0.8591, "mass": 0.9092 }
+    ],
+    "source": "Orbit, masses and radii: Akeson et al. 2021, AJ 162, 14"
+  },
+  "sirius": {
+    "primary": "Sirius A",
+    "name": "Sirius B",
+    "type": "DA",
+    "parallax": 378.9,
+    "orbit": {
+      "period": 50.1284,
+      "axis": 7.4957,
+      "eccentricity": 0.59142,
+      "inclination": 136.336,
+      "node": 45.4,
+      "periapsis": 149.161,
+      "closest": 1994.5715
+    },
+    "stars": [
+      { "temperature": 9845, "radius": 1.7144, "mass": 2.063 },
+      { "temperature": 25369, "radius": 0.008098, "mass": 1.018 }
+    ],
+    "source": "Orbit, masses and radii: Bond et al. 2017, ApJ 840, 70"
+  },
+  "procyon": {
+    "primary": "Procyon A",
+    "name": "Procyon B",
+    "type": "DQZ",
+    "parallax": 285.0,
+    "orbit": {
+      "period": 40.84,
+      "axis": 4.3075,
+      "eccentricity": 0.39785,
+      "inclination": 31.408,
+      "node": 100.683,
+      "periapsis": 89.23,
+      "closest": 1968.076
+    },
+    "stars": [
+      { "temperature": 6543, "radius": 1.98, "mass": 1.478 },
+      { "temperature": 7740, "radius": 0.01232, "mass": 0.592 }
+    ],
+    "source": "Orbit and masses: Bond et al. 2015, ApJ 813, 106; size of Procyon A: ExoCat-1"
+  }
+}

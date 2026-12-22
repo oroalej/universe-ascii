@@ -2,8 +2,13 @@ const MINUTE = 60;
 const HOUR = 3600;
 const DAY = 86_400;
 
+export interface Speed {
+  rate: number;
+  label: string;
+}
+
 /** Clock speeds offered by the slider, in simulated seconds per second. */
-export const SPEEDS: readonly { rate: number; label: string }[] = [
+export const SPEEDS: readonly Speed[] = [
   { rate: 1, label: 'real time' },
   { rate: 10, label: '10 seconds / s' },
   { rate: MINUTE, label: '1 minute / s' },
@@ -18,13 +23,18 @@ export const SPEEDS: readonly { rate: number; label: string }[] = [
   { rate: 365.25 * DAY, label: '1 year / s' },
 ];
 
+/** Speeds on the map of nearby stars, in years per second. */
+export const DRIFT_SPEEDS: readonly Speed[] = [100, 200, 500, 1000, 2000, 5000, 10_000].map(
+  (rate) => ({ rate, label: `${rate.toLocaleString('en-US')} years / s` }),
+);
+
 /** Index of the offered speed closest to `rate`, ignoring direction. */
-export function speedIndex(rate: number): number {
+export function speedIndex(rate: number, speeds: readonly Speed[] = SPEEDS): number {
   const target = Math.log(Math.abs(rate) || 1);
   let best = 0;
-  SPEEDS.forEach((speed, i) => {
+  speeds.forEach((speed, i) => {
     const gap = Math.abs(Math.log(speed.rate) - target);
-    if (gap < Math.abs(Math.log(SPEEDS[best].rate) - target)) best = i;
+    if (gap < Math.abs(Math.log(speeds[best].rate) - target)) best = i;
   });
   return best;
 }

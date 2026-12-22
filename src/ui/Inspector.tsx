@@ -1,4 +1,5 @@
 import { currentOrbit, orbitalPeriodDays } from '@/app/orbits.ts';
+import { galaxyParts } from '@/app/galaxy.ts';
 import type { Simulation } from '@/app/Simulation.ts';
 import { bodyById, isSatellite } from '@/core/bodies/index.ts';
 import { flattening, semiAxes } from '@/core/bodies/shape.ts';
@@ -17,6 +18,7 @@ import {
   surfaceGravity,
 } from '@/core/physics/properties.ts';
 import { axialTilt, rotationPeriodDays } from '@/core/physics/spin.ts';
+import { starPlace } from '@/core/stars/catalogue.ts';
 import { formatUtc } from '@/core/time/index.ts';
 import { useSettings } from '@/state/settings.ts';
 import { type Fact, Facts } from '@/ui/Facts.tsx';
@@ -33,6 +35,7 @@ import { ProbeAccuracy, probeLiveFacts, probePathFacts } from '@/ui/probeFacts.t
 import { GalaxyInspector } from '@/ui/galaxyFacts.tsx';
 import { LandingInspector } from '@/ui/landingFacts.tsx';
 import { MagneticSection } from '@/ui/magneticFacts.tsx';
+import { StarInspector, StarMapInspector } from '@/ui/starFacts.tsx';
 import { EclipseSection } from '@/ui/eclipseFacts.tsx';
 import { AuroraSection, MeteorSection } from '@/ui/skyFacts.tsx';
 import { MagneticShieldSection, SolarWindSection } from '@/ui/windFacts.tsx';
@@ -49,8 +52,15 @@ const KIND_LABEL: Record<Exclude<BodyDefinition['kind'], 'spacecraft'>, string> 
 };
 
 export function Inspector({ onClose }: { onClose: () => void }) {
+  const simulation = useLive();
   const galaxy = useSettings((state) => state.galaxy);
-  return galaxy ? <GalaxyInspector onClose={onClose} /> : <BodyInspector onClose={onClose} />;
+  const star = useSettings((state) => state.star);
+  if (galaxy) return <GalaxyInspector onClose={onClose} />;
+  const place = star && starPlace(star);
+  if (place) return <StarInspector place={place} onClose={onClose} />;
+  // Zoomed out from the Sun as far as this, its neighbours are what is in view.
+  if (galaxyParts(simulation).neighbours > 0.5) return <StarMapInspector onClose={onClose} />;
+  return <BodyInspector onClose={onClose} />;
 }
 
 function BodyInspector({ onClose }: { onClose: () => void }) {

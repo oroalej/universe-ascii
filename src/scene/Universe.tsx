@@ -23,6 +23,8 @@ import { SimulationDriver } from '@/scene/SimulationDriver.tsx';
 import { Sky } from '@/scene/Sky.tsx';
 import { SolarSpiral } from '@/scene/SolarSpiral.tsx';
 import { SpacecraftMesh } from '@/scene/SpacecraftMesh.tsx';
+import { StarMap } from '@/scene/StarMap.tsx';
+import { StarSystem } from '@/scene/StarSystem.tsx';
 import { SunMesh } from '@/scene/SunMesh.tsx';
 import { WindBoundaries } from '@/scene/WindBoundaries.tsx';
 import { Winds } from '@/scene/Winds.tsx';
@@ -55,8 +57,8 @@ export function Universe({ onReady, onError }: UniverseProps) {
       gl={{ antialias: false, logarithmicDepthBuffer: true, powerPreference: 'high-performance' }}
     >
       <SimulationDriver />
+      <Sky />
       <Nearby>
-        <Sky />
         <SunMesh />
         {natural.map(({ id }) => (
           <BodyMesh key={id} id={id} />
@@ -86,6 +88,8 @@ export function Universe({ onReady, onError }: UniverseProps) {
         <WindBoundaries />
         <Winds />
       </Nearby>
+      <StarSystem />
+      <StarMap />
       <GalaxyView />
       <SagittariusA />
       <LabelProjector />

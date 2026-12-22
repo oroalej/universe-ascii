@@ -1,6 +1,7 @@
 import { useFrame, useThree } from '@react-three/fiber';
 import { type PerspectiveCamera, Vector3 } from 'three';
 import { MARKS_PER_CHARACTER } from '@/app/BodyViews.ts';
+import { galaxyParts } from '@/app/galaxy.ts';
 import { describePaths } from '@/app/paths.ts';
 import { FIELD_OF_VIEW } from '@/app/Simulation.ts';
 import { useSimulation } from '@/app/SimulationContext.ts';
@@ -23,7 +24,7 @@ export function SimulationDriver() {
   const pixelRatio = useThree((state) => state.viewport.dpr);
 
   useFrame((_, delta) => {
-    const { fontPx, toggles, motion, trueLength, galaxy, focusId } = useSettings.getState();
+    const { fontPx, toggles, motion, trueLength, galaxy, focusId, star } = useSettings.getState();
     simulation.aspect = size.width / size.height;
     simulation.tick(Math.min(delta, MAX_STEP_SECONDS));
 
@@ -43,7 +44,12 @@ export function SimulationDriver() {
       focusId,
       clockRate: simulation.clock.playing ? simulation.clock.rate : 0,
     });
-    simulation.paths = galaxy ? null : describePaths(simulation, motion, trueLength);
+    const { drift, rig, clock } = simulation;
+    drift.active = !galaxy && star === null && galaxyParts(simulation).neighbours > 0.5;
+    drift.advance(Math.min(delta, MAX_STEP_SECONDS));
+    simulation.starViews.update(rig.position, markAngle, clock.tdb, drift);
+    const outside = galaxy || !galaxyParts(simulation).home;
+    simulation.paths = outside ? null : describePaths(simulation, motion, trueLength);
   }, FRAME.simulate);
 
   return null;

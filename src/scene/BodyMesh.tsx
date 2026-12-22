@@ -33,11 +33,16 @@ const PATTERNS: Record<NonNullable<BodyAppearance['pattern']>, number> = {
 const DETAIL_PIXELS = 3;
 /** The first power stations for street lighting opened in London and New York in 1882. */
 const FIRST_CITY_LIGHTS = calendarToTdb(1882, 1, 1);
+/** Sunlight bent through Earth's atmosphere turns the eclipsed Moon copper red. */
+const COPPER = [0.24, 0.07, 0.03] as const;
 /** The published maps are more colourful than what an eye would see. */
 const NATURAL_CHROMA = 0.65;
 
-function createMaterial(view: BodyView): ShaderMaterial {
-  const { appearance } = view.body;
+/** @param umbra light that still reaches the surface in the shadow of another body */
+export function createBodyMaterial(
+  appearance: BodyAppearance,
+  umbra: readonly [number, number, number] = [0, 0, 0],
+): ShaderMaterial {
   return new ShaderMaterial({
     vertexShader: bodyVertex,
     fragmentShader: bodyFragment,
@@ -66,10 +71,7 @@ function createMaterial(view: BodyView): ShaderMaterial {
       uSunBody: { value: new Vector3(1, 0, 0) },
       uSunRadius: { value: 1 },
       uOccluders: { value: Array.from({ length: MAX_OCCLUDERS }, () => new Vector4()) },
-      // Sunlight bent through Earth's atmosphere turns the eclipsed Moon copper red.
-      uUmbraColor: {
-        value: view.body.id === 'moon' ? new Vector3(0.24, 0.07, 0.03) : new Vector3(0, 0, 0),
-      },
+      uUmbraColor: { value: new Vector3(...umbra) },
       uShadowScale: { value: 1 },
       uRingRadii: { value: new Vector2(1, 2) },
       uRadii: { value: new Vector3(1, 1, 1) },
@@ -120,7 +122,10 @@ export function BodyMesh({ id }: { id: string }) {
   const view = simulation.views.get(id);
   if (!view) throw new Error(`Unknown body ${id}`);
   const mesh = useRef<Mesh>(null);
-  const material = useMemo(() => createMaterial(view), [view]);
+  const material = useMemo(
+    () => createBodyMaterial(view.body.appearance, id === 'moon' ? COPPER : undefined),
+    [id, view],
+  );
   /** Body-fixed axes to ecliptic axes, shared with the rings. */
   const attitude = useMemo<{ matrix: Mat3 }>(() => ({ matrix: identity() }), []);
   const { appearance, rotation, radius } = view.body;

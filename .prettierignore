@@ -3,3 +3,4 @@ public
 tests/fixtures
 src/core/ephemeris/satellites/data
 package-lock.json
+src/core/stars/stars.json

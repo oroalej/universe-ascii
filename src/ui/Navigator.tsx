@@ -1,8 +1,9 @@
-import { type ReactNode, useState } from 'react';
+import { Fragment, type ReactNode, useState } from 'react';
 import {
   focusBody,
   followPaths,
   showOverview,
+  showStarMap,
   toggleMotion,
   visitEclipse,
   visitField,
@@ -21,10 +22,21 @@ import { useSimulation } from '@/app/SimulationContext.ts';
 import { bodies, bodyById, childrenOf } from '@/core/bodies/index.ts';
 import type { BodyDefinition, SpacecraftRole } from '@/core/bodies/types.ts';
 import { landingSites, landingsOn, type LandingSite } from '@/core/landings/index.ts';
+import {
+  allStarPlaces,
+  type NearbyStar,
+  placesOf,
+  starMatches,
+  type StarPlace,
+  starPlace,
+  stars,
+} from '@/core/stars/catalogue.ts';
+import { LIGHT_YEAR_KM, starDistanceKm } from '@/core/stars/position.ts';
 import { formatUtc, utcMsToTdb } from '@/core/time/index.ts';
+import { drawnStarColor } from '@/scene/starMaterials.ts';
 import { useSettings } from '@/state/settings.ts';
 import { ECLIPSE_NAMES } from '@/ui/eclipseFacts.tsx';
-import { timeUntil } from '@/ui/format.ts';
+import { roughDuration, timeUntil } from '@/ui/format.ts';
 import { landingDay } from '@/ui/landingFacts.tsx';
 import { Panel } from '@/ui/Panel.tsx';
 
@@ -61,6 +73,28 @@ const FOLDED: readonly { title: string; groups: readonly Group[] }[] = [
     ],
   },
 ];
+
+interface StarGroup {
+  title: string;
+  stars: readonly NearbyStar[];
+}
+/** Light-years within which every star is listed, and the faintest of the others by name alone. */
+const CLOSEST = 12.5;
+const BRIGHT = 3.6;
+const lightYearsTo = (star: NearbyStar): number => starDistanceKm(star) / LIGHT_YEAR_KM;
+const isBright = ({ magnitude }: NearbyStar): boolean => magnitude !== null && magnitude < BRIGHT;
+const further = stars.filter((star) => lightYearsTo(star) >= CLOSEST);
+/** Each star is listed once. The search and the map have the rest. */
+const STARS: readonly StarGroup[] = [
+  { title: 'Closest', stars: stars.filter((star) => lightYearsTo(star) < CLOSEST) },
+  { title: 'Bright', stars: further.filter(isBright) },
+  { title: 'With planets', stars: further.filter((star) => star.planets && !isBright(star)) },
+];
+/** The length of its year. */
+const planetDetail = ({ planet }: StarPlace): string | undefined =>
+  planet ? roughDuration(planet.period) : undefined;
+/** Search results after this many are left out. */
+const MOST_FOUND = 40;
 
 interface Shortcut {
   label: string;
@@ -132,13 +166,17 @@ const siteMatches = ({ name, also = '' }: LandingSite, query: string): boolean =
 
 export function Navigator({ onClose }: { onClose: () => void }) {
   const simulation = useSimulation();
-  const focusId = useSettings((state) => (state.galaxy ? null : state.focusId));
+  const star = useSettings((state) => state.star);
+  const focusId = useSettings((state) => (state.galaxy || state.star ? null : state.focusId));
   const siteId = useSettings((state) => state.siteId);
   const motion = useSettings((state) => state.motion);
   const [query, setQuery] = useState('');
   const parentId = focusId && bodyById(focusId)?.parent;
   const needle = query.trim().toLowerCase();
   const found = needle ? bodies.filter((body) => matches(body, needle)) : [];
+  const foundStars = needle
+    ? allStarPlaces.filter((place) => starMatches(place, needle)).slice(0, MOST_FOUND)
+    : [];
   const foundSites = needle ? landingSites.filter((site) => siteMatches(site, needle)) : [];
 
   const button = ({ label, go }: Shortcut, pressed?: boolean) => (
@@ -210,6 +248,46 @@ export function Navigator({ onClose }: { onClose: () => void }) {
     );
   };
 
+  const starEntry = (place: StarPlace, detail?: string) => {
+    const color = place.planet ? [0.7, 0.75, 0.8] : drawnStarColor(temperatureOf(place));
+    return (
+      <li key={place.id}>
+        <button
+          type="button"
+          className="body-link"
+          aria-current={place.id === star || undefined}
+          onClick={() => focusBody(simulation, place.id)}
+        >
+          <span className="swatch" style={{ color: rgb(color) }} aria-hidden="true">
+            {place.planet ? 'o' : '*'}
+          </span>
+          {place.name}
+          {detail && <span className="muted"> {detail}</span>}
+        </button>
+      </li>
+    );
+  };
+
+  /** A star, with everything around it once it is chosen. */
+  const starWithPlanets = (listed: NearbyStar) => {
+    const [main, ...others] = placesOf(listed);
+    const chosen = starPlace(star ?? '')?.star === listed;
+    const count = listed.planets?.length;
+    const planets = count ? `, ${count} planet${count > 1 ? 's' : ''}` : '';
+    return (
+      <Fragment key={listed.id}>
+        {starEntry(main, `${lightYearsTo(listed).toFixed(1)} ly${chosen ? '' : planets}`)}
+        {chosen && others.length > 0 && (
+          <li>
+            <ul className="moons">
+              {others.map((place) => starEntry(place, planetDetail(place)))}
+            </ul>
+          </li>
+        )}
+      </Fragment>
+    );
+  };
+
   const section = (group: Group) => (
     <section key={group.title}>
       <h3>{group.title}</h3>
@@ -230,18 +308,29 @@ export function Navigator({ onClose }: { onClose: () => void }) {
             if (event.key !== 'Enter') return;
             if (found[0]) focusBody(simulation, found[0].id);
             else if (foundSites[0]) visitLanding(simulation, foundSites[0]);
+            else if (foundStars[0]) focusBody(simulation, foundStars[0].id);
           }}
         />
       </label>
 
       {needle ? (
-        found.length + foundSites.length > 0 ? (
+        found.length + foundSites.length + foundStars.length > 0 ? (
           <>
             {found.length > 0 && <ul className="body-list">{found.map(entry)}</ul>}
             {foundSites.length > 0 && (
               <section>
                 <h3>Landing sites</h3>
                 {landingList(foundSites)}
+              </section>
+            )}
+            {foundStars.length > 0 && (
+              <section>
+                <h3>Nearby stars</h3>
+                <ul className="body-list">
+                  {foundStars.map((place) =>
+                    starEntry(place, planetDetail(place) ?? place.star.constellation),
+                  )}
+                </ul>
               </section>
             )}
           </>
@@ -256,6 +345,18 @@ export function Navigator({ onClose }: { onClose: () => void }) {
               {SOLAR_SYSTEM.map((view) => button(view))}
               {button({ label: 'Paths in space', go: toggleMotion }, motion !== null)}
             </div>
+          </section>
+          <section>
+            <h3>Nearby stars</h3>
+            <div className="button-row">{button({ label: 'Star map', go: showStarMap })}</div>
+            <Fold title="Stars and their planets" startsOpen={star !== null}>
+              {STARS.map(({ title, stars: listed }) => (
+                <section key={title}>
+                  <h3>{title}</h3>
+                  <ul className="body-list">{listed.map(starWithPlanets)}</ul>
+                </section>
+              ))}
+            </Fold>
           </section>
           <section>
             <h3>Milky Way</h3>
@@ -402,9 +503,15 @@ function UpcomingEvents() {
   );
 }
 
+const temperatureOf = ({ star, partner }: StarPlace): number =>
+  partner && star.double ? star.double.star.temperature : star.temperature;
+
+const rgb = (color: readonly number[]): string =>
+  `rgb(${color.map((v) => Math.round(Math.min(1, v) * 255)).join(' ')})`;
+
 function cssColor(body: BodyDefinition): string {
   // Dark bodies such as Phobos would vanish against the panel, so lift them to a minimum.
   const [r, g, b] = body.appearance.color;
   const lift = Math.max(1, 0.7 / Math.max(r, g, b));
-  return `rgb(${[r, g, b].map((v) => Math.round(Math.min(1, v * lift) * 255)).join(' ')})`;
+  return rgb([r * lift, g * lift, b * lift]);
 }

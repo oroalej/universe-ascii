@@ -11,7 +11,7 @@ export const escapeVelocity = (gm: number, radiusKm: number): number =>
   Math.sqrt((2 * gm) / radiusKm);
 
 /** g/cm^3 */
-export function meanDensity(gm: number, radius: BodyDefinition['radius']): number {
+export function meanDensity(gm: number, radius: Pick<BodyDefinition['radius'], 'mean'>): number {
   const volumeKm3 = (4 / 3) * Math.PI * radius.mean ** 3;
   // 1 kg/km^3 = 1e-12 g/cm^3
   return (massKg(gm) / volumeKm3) * 1e-12;

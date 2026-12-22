@@ -1,13 +1,19 @@
-/** Stars, drawn as directions: they sit behind everything and never move with the camera. */
+/** Stars, drawn as directions from the camera with the brightness they have from there. */
 export const starVertex = /* glsl */ `
 attribute float aMagnitude;
 attribute vec3 aColor;
+uniform float uStrength;
 varying vec3 vColor;
 void main() {
+  // Too faint for the eye, or the star that the camera is at.
+  if (aMagnitude > 6.5) {
+    gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+    return;
+  }
   // Pogson's law, compressed so that the faintest naked-eye stars still register.
   float light = pow(10.0, -0.4 * (aMagnitude - 0.5) * 0.52);
-  vColor = aColor * clamp(light, 0.06, 1.4);
-  gl_PointSize = aMagnitude < 0.8 ? 2.0 : 1.0;
+  vColor = aColor * clamp(light, 0.06, 1.4) * uStrength;
+  gl_PointSize = aMagnitude < -3.0 ? 3.0 : aMagnitude < 0.8 ? 2.0 : 1.0;
   vec4 clip = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.0);
   gl_Position = clip.xyww;
 }
@@ -34,6 +40,7 @@ export const skyFragment = /* glsl */ `
 precision highp float;
 uniform sampler2D uMap;
 uniform mat3 uToEquatorial;
+uniform float uStrength;
 varying vec3 vDirection;
 void main() {
   vec3 d = normalize(uToEquatorial * vDirection);
@@ -42,7 +49,7 @@ void main() {
   vec2 uv = vec2(fract(0.5 + 0.74 - ra), 0.5 + asin(clamp(d.z, -1.0, 1.0)) / 3.14159265359);
   vec3 color = textureLod(uMap, uv, 1.0).rgb;
   float light = dot(color, vec3(0.33));
-  gl_FragColor = vec4(color * smoothstep(0.04, 0.5, light) * 0.55, 1.0);
+  gl_FragColor = vec4(color * smoothstep(0.04, 0.5, light) * 0.55 * uStrength, 1.0);
 }
 `;
 
