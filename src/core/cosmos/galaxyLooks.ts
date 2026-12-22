@@ -5,6 +5,8 @@ import type { GalaxyLook } from '@/core/cosmos/galaxyMaps.ts';
 export interface KnownGalaxy {
   /** The name to show, if the catalogue has none. */
   name?: string;
+  /** What kind of galaxy it is, if the type in the catalogue does not say. */
+  type?: string;
   pose?: Partial<DiscPose>;
   look?: Partial<GalaxyLook>;
   story?: string;
@@ -13,12 +15,15 @@ export interface KnownGalaxy {
 }
 
 const PITCH = 'Winding of the arms: Abdeen et al. 2020, arXiv 2002.02307';
+const PHANGS = 'Tilt: Lang et al. 2020, ApJ 897, 122';
+const THINGS = 'Tilt: de Blok et al. 2008, AJ 136, 2648';
+const NEAR_SIDE = 'Near side: Iye et al. 2024, arXiv 2407.05737';
 const wikipedia = (page: string): string => `Wikipedia: ${page}`;
 
 /** By the first name in the catalogue. The Hubble type and the shape on the sky come from there. */
 export const knownGalaxies: Readonly<Record<string, KnownGalaxy>> = {
   'NGC 224': {
-    pose: { inclination: 77, positionAngle: 38, nearSide: true, winding: 'S' },
+    pose: { inclination: 71, positionAngle: 35, nearSide: true, winding: 'S' },
     look: { arms: 2, pitch: 9, ring: 0.49, bar: 0.1, young: 0.75, dust: 1.3 },
     story:
       'The closest large galaxy. You can see it with the naked eye, as Abd al-Rahman al-Sufi did around 964. In 1925 Edwin Hubble proved with its pulsating stars that it lies far outside the Milky Way. The two may merge: the chance is about 50% in the next 10 billion years.',
@@ -28,7 +33,7 @@ export const knownGalaxies: Readonly<Record<string, KnownGalaxy>> = {
     ],
     sources: [
       wikipedia('Andromeda Galaxy'),
-      'Near side and winding: Iye et al. 2019, arXiv 1910.10926',
+      'Tilt and near side: Iye et al. 2024, arXiv 2407.05737; winding: Iye et al. 2019, arXiv 1910.10926',
     ],
   },
   'ESO056-115': {
@@ -55,12 +60,12 @@ export const knownGalaxies: Readonly<Record<string, KnownGalaxy>> = {
     sources: [wikipedia('Small Magellanic Cloud')],
   },
   'NGC 598': {
-    pose: { inclination: 54 },
+    pose: { inclination: 54, positionAngle: 23, nearSide: true, winding: 'Z' },
     look: { arms: 2, pitch: 24, ragged: 0.45, young: 1.6 },
     story:
       'The third-largest galaxy of the Local Group. Its largest star nursery, NGC 604, is nearly 1,500 light-years wide.',
     facts: [['Stars', 'about 40 billion']],
-    sources: [wikipedia('Triangulum Galaxy')],
+    sources: [NEAR_SIDE, wikipedia('Triangulum Galaxy')],
   },
   'NGC 5194': {
     pose: { inclination: 22, positionAngle: 28, winding: 'S' },
@@ -77,7 +82,7 @@ export const knownGalaxies: Readonly<Record<string, KnownGalaxy>> = {
   },
   'NGC 5457': {
     name: 'Pinwheel Galaxy',
-    pose: { inclination: 7.6, positionAngle: 4 },
+    pose: { inclination: 7.6, positionAngle: 4, winding: 'S' },
     look: { arms: 4, pitch: 23.3, young: 1.6, ragged: 0.3 },
     story:
       'Its neighbours pull on it, so one side is larger than the other. Six exploding stars were seen in it, the last one in 2023.',
@@ -85,10 +90,10 @@ export const knownGalaxies: Readonly<Record<string, KnownGalaxy>> = {
     sources: [PITCH, wikipedia('Pinwheel Galaxy')],
   },
   'NGC 3031': {
-    pose: { inclination: 44, positionAngle: 150 },
+    pose: { inclination: 59, positionAngle: 150, nearSide: false, winding: 'S' },
     look: { arms: 2, pitch: 13.3, young: 1.1 },
     story: 'It passed the Cigar Galaxy M82 a few hundred million years ago.',
-    sources: [PITCH, wikipedia('Messier 82')],
+    sources: [THINGS, PITCH, wikipedia('Messier 82')],
   },
   'NGC 3034': {
     pose: { inclination: 80 },
@@ -99,13 +104,18 @@ export const knownGalaxies: Readonly<Record<string, KnownGalaxy>> = {
   },
   'NGC 4594': {
     pose: { inclination: 84, positionAngle: 90 },
-    look: { arms: 0, ring: 0.78, young: 0.5, dust: 2.2 },
-    story: 'We see its ring of dust nearly from the side, in front of an unusually large bulge.',
+    look: { arms: 0, ring: 0.67, ringWidth: 0.08, young: 0.3, dust: 3 },
+    story:
+      'We see its disc nearly from the side, with a ring of dust in front of an unusually large bulge. The dust lies 20,000 to 29,000 light-years from the middle, and most new stars form there.',
     facts: [
       ['Black hole in the middle', 'about a billion Suns'],
       ['Globular star clusters', '1,200 to 2,000'],
     ],
-    sources: ['Distance: McQuinn et al. 2016, AJ 152, 144', wikipedia('Sombrero Galaxy')],
+    sources: [
+      'Distance: McQuinn et al. 2016, AJ 152, 144',
+      'Tilt and ring of dust: De Looze et al. 2012, arXiv 1109.0212',
+      wikipedia('Sombrero Galaxy'),
+    ],
   },
   'NGC 4486': {
     name: 'M87',
@@ -136,7 +146,103 @@ export const knownGalaxies: Readonly<Record<string, KnownGalaxy>> = {
     look: { arms: 2, pitch: 13.9, young: 1.4 },
     sources: [PITCH],
   },
-  'NGC 5236': { look: { arms: 2, pitch: 10.6, bar: 0.22, young: 1.6 }, sources: [PITCH] },
+  'NGC 5236': {
+    pose: { inclination: 24, positionAngle: 45, nearSide: true, winding: 'Z' },
+    look: { arms: 2, pitch: 10.6, bar: 0.22, young: 1.6 },
+    story:
+      'One of the closest and brightest barred spirals. Six exploding stars were seen in it since 1923. Within the last billion years it probably met the small galaxy NGC 5253, and in the middle of both many stars were born.',
+    sources: ['Tilt: Lundgren et al. 2004, arXiv astro-ph/0309787', PITCH, wikipedia('Messier 83')],
+  },
+  'NGC 253': {
+    pose: { inclination: 76, positionAngle: 52, nearSide: true, winding: 'Z' },
+    look: { arms: 2, bar: 0.2, young: 1.5, dust: 1.6 },
+    story:
+      'Caroline Herschel found it in 1783 while she was looking for comets. In its middle stars are born so fast that very large star clusters have formed there.',
+    sources: [NEAR_SIDE, wikipedia('Sculptor Galaxy')],
+  },
+  'NGC 4826': {
+    pose: { inclination: 65, positionAngle: 121, nearSide: true },
+    look: { arms: 2, pitch: 11, ring: 0.17, ringWidth: 0.05, young: 0.5, dust: 2.4 },
+    story:
+      'A band of dust in front of its bright middle gave it its name. Its outer gas turns the other way than its inner gas and its stars, so it probably came from a small galaxy that was swallowed.',
+    sources: [THINGS, wikipedia('Black Eye Galaxy')],
+  },
+  'NGC 4258': {
+    name: 'M106',
+    pose: { inclination: 72, positionAngle: 150, nearSide: false, winding: 'S' },
+    look: { arms: 2, bar: 0.15, young: 1.3 },
+    story:
+      'Two of its arms are not made of stars but of hot gas, seen in red. The black hole in its middle probably pushed it there with its jets.',
+    facts: [['Black hole in the middle', '39 million Suns']],
+    sources: [
+      'Tilt: van Albada 1980; the arms of gas: Laine et al. 2010, arXiv 1008.3586',
+      wikipedia('Messier 106'),
+    ],
+  },
+  'NGC 6744': {
+    pose: { inclination: 53, positionAngle: 14, nearSide: true, winding: 'S' },
+    look: { arms: 5, ring: 0.3, bar: 0.16, young: 1.4 },
+    story:
+      'It probably looks much like our own galaxy does from outside, with its long bulge and its ragged arms.',
+    sources: [PHANGS, wikipedia('NGC 6744')],
+  },
+  'NGC 1232': {
+    pose: { inclination: 30, positionAngle: 90, nearSide: true, winding: 'Z' },
+    look: { arms: 5, bar: 0.1, young: 1.6 },
+    story: 'We see it nearly from above. More than 970 clouds in it glow around young stars.',
+    sources: ['Tilt: van Zee & Bryant 1999, arXiv astro-ph/9907278', wikipedia('NGC 1232')],
+  },
+  'NGC 1365': {
+    name: 'Great Barred Spiral',
+    pose: { inclination: 55, positionAngle: 21, nearSide: true, winding: 'Z' },
+    look: { arms: 2, pitch: 30, bar: 0.36, young: 1.3 },
+    story:
+      'A giant that is twice as wide as the Milky Way. Its bar takes about 350 million years to turn once. The black hole in its middle turns nearly as fast as it can.',
+    facts: [['Black hole in the middle', '2 million Suns']],
+    sources: [PHANGS, wikipedia('NGC 1365')],
+  },
+  'NGC 4565': {
+    pose: { inclination: 87.5, positionAngle: 135 },
+    look: { arms: 2, bar: 0.18, ring: 0.4, dust: 2.2 },
+    story:
+      'We see its thin disc from the side, with a line of dust all along it. The swollen middle is a bar that points nearly at us.',
+    sources: [wikipedia('NGC 4565')],
+  },
+  'NGC 4038': {
+    look: { arms: 2, pitch: 25, ragged: 0.8, young: 1.1, dust: 1.6 },
+    story:
+      'Two spiral galaxies, NGC 4038 and NGC 4039, that went through each other about 600 million years ago. Where their gas clashes, stars are born by the thousands. In about 400 million years their middles will merge. Two long tails of stars gave them their name; they are fainter than what you see here.',
+    sources: ['Distance: Schweizer et al. 2008, AJ 136, 1482', wikipedia('Antennae Galaxies')],
+  },
+  'NGC 4039': {
+    look: { arms: 2, pitch: 25, ragged: 0.8, young: 1, dust: 1.6 },
+    story: 'The southern one of the two galaxies that merge as the Antennae.',
+    sources: ['Distance: Schweizer et al. 2008, AJ 136, 1482', wikipedia('Antennae Galaxies')],
+  },
+  'Cartwheel Galaxy': {
+    type: 'Ring galaxy',
+    // Of the outer ring in the picture.
+    pose: { inclination: 44, positionAngle: 124 },
+    look: { arms: 0, ring: 0.85, ringWidth: 0.05, young: 2.2, dust: 0.6, ragged: 0.3 },
+    story:
+      'A smaller galaxy flew right through its middle about 300 million years ago. Since then a wave runs outwards like a ring on water, and stars are born where it passes.',
+    facts: [['The ring grows by', 'about 50 km/s']],
+    sources: [
+      'Tilt and speed: Higdon 1996, in Appleton & Struck-Marcell 1996, Fundamentals of Cosmic Physics 16, 111',
+      wikipedia('Cartwheel Galaxy'),
+    ],
+  },
+  "Hoag's Object": {
+    type: 'Ring galaxy',
+    pose: { inclination: 18, positionAngle: 43 },
+    look: { arms: 0, ring: 0.68, ringWidth: 0.1, young: 1.4, dust: 0.2 },
+    story:
+      'A ball of old, yellow stars with a nearly perfect ring of young, blue ones around it, and hardly anything in between. How it came to be is not known.',
+    sources: [
+      'Tilt, ring and middle: Finkelman et al. 2011, arXiv 1108.3079',
+      wikipedia('Hoag’s Object'),
+    ],
+  },
   'NGC 6946': { look: { arms: 5, pitch: 24.1, young: 1.7 }, sources: [PITCH] },
   'NGC 4321': { look: { arms: 2, pitch: 16.1, young: 1.3 }, sources: [PITCH] },
   'NGC 4254': { look: { arms: 4, pitch: 22.5, young: 1.4 }, sources: [PITCH] },
@@ -162,11 +268,11 @@ export const knownGalaxies: Readonly<Record<string, KnownGalaxy>> = {
     sources: [wikipedia('IC 1101')],
   },
   'NGC 1300': {
-    pose: { winding: 'Z' },
+    pose: { inclination: 32, positionAngle: 98, nearSide: true, winding: 'Z' },
     look: { arms: 2, pitch: 15, bar: 0.42, young: 1.2 },
     story:
       'The bar in its middle is huge. In the core sits a second, small spiral, 3,300 light-years wide.',
-    sources: [wikipedia('NGC 1300')],
+    sources: [PHANGS, wikipedia('NGC 1300')],
   },
   'NGC 1275': {
     name: 'Perseus A',
@@ -186,8 +292,9 @@ export const LISTED: readonly (readonly [title: string, names: readonly string[]
     'Further out',
     [
       ...['NGC 3031', 'NGC 3034', 'NGC 253', 'NGC 5128', 'NGC 5236', 'NGC 5457', 'NGC 4826'],
-      ...['NGC 5194', 'NGC 628', 'NGC 4594', 'NGC 4486', 'NGC 4565', 'NGC 1365', 'NGC 1300'],
-      ...['NGC 1275', 'NGC 4889'],
+      ...['NGC 5194', 'NGC 628', 'NGC 4594', 'NGC 4258', 'NGC 6744', 'NGC 4565', 'NGC 1232'],
+      ...['NGC 1365', 'NGC 1300', 'NGC 4038', 'NGC 4486', 'NGC 1275', 'NGC 4889'],
+      ...['Cartwheel Galaxy', "Hoag's Object"],
     ],
   ],
 ];

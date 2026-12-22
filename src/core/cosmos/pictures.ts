@@ -3,8 +3,6 @@ import { DEG } from '@/core/constants.ts';
 
 /** A picture from a telescope, turned so that north is up, with east on the left. */
 export interface SkyPicture {
-  /** Name of the file, and of the picture at the source. */
-  file: string;
   /** Its middle on the sky, degrees. */
   ra: number;
   dec: number;
@@ -16,18 +14,25 @@ export interface SkyPicture {
   outside: number;
   /** How close the camera stops, as a share of the usual distance. */
   closer: number;
-  /** What the light in it is, for the card. */
-  shows: string;
+  /** For a galaxy that we see from its side: the picture faces us, and does not lie on the disc. */
+  facing: boolean;
+  /** Another galaxy that is in the picture as well. */
+  covers?: string;
+  /** The light it was taken in, for the card. */
+  light: string;
+  /** The telescope. */
+  by: string;
   /** To be shown word for word. */
   credit: string;
+  /** Address of its page at the source. */
+  page: string;
 }
 
 /** By the id of the nebula or galaxy. `tools/cosmos/build_pictures.py` writes the list. */
 export const pictures: Readonly<Record<string, SkyPicture | undefined>> =
   pictureData as unknown as Record<string, SkyPicture>;
 
-export const pictureUrl = ({ file }: SkyPicture): string => `cosmos/pictures/${file}.webp`;
-export const pageOf = ({ file }: SkyPicture): string => `https://esawebb.org/images/${file}/`;
+export const pictureUrl = (id: string): string => `cosmos/pictures/${id}.webp`;
 
 export interface PictureFrame {
   /** From the place to the middle of the picture, to the east and north, in the units of the distance. */

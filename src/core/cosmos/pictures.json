@@ -1,21 +1,22 @@
 {
   "pillars": {
-    "file": "pillarsofcreation_composite",
     "ra": 274.72766,
     "dec": -13.83775,
     "width": 3.955,
     "around": [
       1.0,
-      0.73,
-      0.83
+      0.74,
+      0.85
     ],
     "outside": 0.3,
     "closer": 0.8,
-    "shows": "The gas and dust in the middle are a real picture in infrared light, shown in colours that we can see.",
-    "credit": "NASA, ESA, CSA, STScI, J. DePasquale (STScI), A. Pagan (STScI), A. M. Koekemoer (STScI)"
+    "facing": false,
+    "light": "in infrared light, shown in colours that we can see",
+    "by": "the Webb telescope",
+    "credit": "NASA, ESA, CSA, STScI, J. DePasquale (STScI), A. Pagan (STScI), A. M. Koekemoer (STScI)",
+    "page": "https://esawebb.org/images/pillarsofcreation_composite/"
   },
   "tarantula": {
-    "file": "weic2212a",
     "ra": 84.69836,
     "dec": -69.09527,
     "width": 8.061,
@@ -26,11 +27,13 @@
     ],
     "outside": 0.1,
     "closer": 0.4,
-    "shows": "The gas and dust in the middle are a real picture in infrared light, shown in colours that we can see.",
-    "credit": "NASA, ESA, CSA, and STScI"
+    "facing": false,
+    "light": "in infrared light, shown in colours that we can see",
+    "by": "the Webb telescope",
+    "credit": "NASA, ESA, CSA, and STScI",
+    "page": "https://esawebb.org/images/weic2212a/"
   },
   "crab": {
-    "file": "weic2326a",
     "ra": 83.63573,
     "dec": 22.01666,
     "width": 5.639,
@@ -41,82 +44,776 @@
     ],
     "outside": 0.3,
     "closer": 1,
-    "shows": "The gas and dust in the middle are a real picture in infrared light, shown in colours that we can see.",
-    "credit": "NASA, ESA, CSA, STScI, T. Temim (Princeton University)"
+    "facing": false,
+    "light": "in infrared light, shown in colours that we can see",
+    "by": "the Webb telescope",
+    "credit": "NASA, ESA, CSA, STScI, T. Temim (Princeton University)",
+    "page": "https://esawebb.org/images/weic2326a/"
   },
   "cassiopeia-a": {
-    "file": "weic2330a",
     "ra": 350.84977,
     "dec": 58.81505,
     "width": 8.979,
     "around": [
-      1.0,
-      0.72,
-      0.97
-    ],
-    "outside": 0.3,
-    "closer": 1,
-    "shows": "The gas and dust in the middle are a real picture in infrared light, shown in colours that we can see.",
-    "credit": "NASA, ESA, CSA, STScI, D. Milisavljevic (Purdue University), T. Temim (Princeton University), I. De Looze (University of Gent)"
-  },
-  "ring": {
-    "file": "weic2320b",
-    "ra": 283.39505,
-    "dec": 33.02928,
-    "width": 3.043,
-    "around": [
-      0.99,
-      0.93,
+      0.97,
+      0.74,
       1.0
     ],
     "outside": 0.3,
     "closer": 1,
-    "shows": "The gas and dust in the middle are a real picture in infrared light, shown in colours that we can see.",
-    "credit": "ESA/Webb, NASA, CSA, M. Barlow, N. Cox, R. Wesson"
+    "facing": false,
+    "light": "in infrared light, shown in colours that we can see",
+    "by": "the Webb telescope",
+    "credit": "NASA, ESA, CSA, STScI, D. Milisavljevic (Purdue University), T. Temim (Princeton University), I. De Looze (University of Gent)",
+    "page": "https://esawebb.org/images/weic2330a/"
+  },
+  "ring": {
+    "ra": 283.39505,
+    "dec": 33.02928,
+    "width": 3.043,
+    "around": [
+      1.0,
+      0.91,
+      0.97
+    ],
+    "outside": 0.3,
+    "closer": 1,
+    "facing": false,
+    "light": "in infrared light, shown in colours that we can see",
+    "by": "the Webb telescope",
+    "credit": "ESA/Webb, NASA, CSA, M. Barlow, N. Cox, R. Wesson",
+    "page": "https://esawebb.org/images/weic2320b/"
   },
   "butterfly": {
-    "file": "weic2517d",
     "ra": 258.43467,
     "dec": -37.10295,
     "width": 2.981,
     "around": [
       1.0,
-      0.55,
-      0.47
+      0.54,
+      0.44
     ],
     "outside": 0.3,
     "closer": 1,
-    "shows": "The gas and dust in the middle are a real picture in infrared light, shown in colours that we can see.",
-    "credit": "ESA/Webb, NASA & CSA, K. Noll, J. Kastner, M. Zamani (ESA/Webb)"
+    "facing": false,
+    "light": "in infrared light, shown in colours that we can see",
+    "by": "the Webb telescope",
+    "credit": "ESA/Webb, NASA & CSA, K. Noll, J. Kastner, M. Zamani (ESA/Webb)",
+    "page": "https://esawebb.org/images/weic2517d/"
+  },
+  "southern-ring": {
+    "ra": 151.75588,
+    "dec": -40.43594,
+    "width": 3.084,
+    "around": [
+      1.0,
+      0.66,
+      0.72
+    ],
+    "outside": 0.3,
+    "closer": 1,
+    "facing": false,
+    "light": "in infrared light, shown in colours that we can see",
+    "by": "the Webb telescope",
+    "credit": "NASA, ESA, CSA, STScI, and the Webb ERO Production Team",
+    "page": "https://esawebb.org/images/weic2207b/"
+  },
+  "orion": {
+    "ra": 83.79053,
+    "dec": -5.41398,
+    "width": 30.027,
+    "around": [
+      1.0,
+      0.48,
+      0.49
+    ],
+    "outside": 0.15,
+    "closer": 0.42,
+    "facing": false,
+    "light": "in visible light",
+    "by": "the Hubble telescope",
+    "credit": "NASA, ESA, M. Robberto ( Space Telescope Science Institute/ESA) and the Hubble Space Telescope Orion Treasury Project Team",
+    "page": "https://esahubble.org/images/heic0601a/"
+  },
+  "horsehead": {
+    "ra": 85.25485,
+    "dec": -2.44983,
+    "width": 6.738,
+    "around": [
+      1.0,
+      0.5,
+      0.5
+    ],
+    "outside": 0.45,
+    "closer": 0.42,
+    "facing": false,
+    "light": "in visible light",
+    "by": "a telescope of ESO in Chile",
+    "credit": "ESO",
+    "page": "https://www.eso.org/public/images/eso0202a/"
+  },
+  "helix": {
+    "ra": 337.41027,
+    "dec": -20.82513,
+    "width": 28.078,
+    "around": [
+      1.0,
+      0.84,
+      0.78
+    ],
+    "outside": 0.3,
+    "closer": 1,
+    "facing": false,
+    "light": "in visible light",
+    "by": "a telescope of ESO in Chile",
+    "credit": "ESO",
+    "page": "https://www.eso.org/public/images/eso0907a/"
+  },
+  "eagle": {
+    "ra": 274.70592,
+    "dec": -13.7639,
+    "width": 32.079,
+    "around": [
+      1.0,
+      0.55,
+      0.76
+    ],
+    "outside": 0.3,
+    "closer": 0.7,
+    "facing": false,
+    "light": "in visible light",
+    "by": "a telescope of ESO in Chile",
+    "credit": "ESO",
+    "page": "https://www.eso.org/public/images/eso0926a/"
+  },
+  "lagoon": {
+    "ra": 270.9517,
+    "dec": -24.13818,
+    "width": 93.498,
+    "around": [
+      1.0,
+      0.4,
+      0.53
+    ],
+    "outside": 0.3,
+    "closer": 1,
+    "facing": false,
+    "light": "in visible light",
+    "by": "a telescope of ESO in Chile",
+    "credit": "ESO",
+    "page": "https://www.eso.org/public/images/eso0936a/"
+  },
+  "trifid": {
+    "ra": 270.57695,
+    "dec": -22.94181,
+    "width": 22.855,
+    "around": [
+      1.0,
+      0.56,
+      0.81
+    ],
+    "outside": 0.3,
+    "closer": 0.75,
+    "facing": false,
+    "light": "in visible light",
+    "by": "a telescope of ESO in Chile",
+    "credit": "ESO",
+    "page": "https://www.eso.org/public/images/eso0930a/"
+  },
+  "carina": {
+    "ra": 161.28373,
+    "dec": -59.86543,
+    "width": 66.348,
+    "around": [
+      1.0,
+      0.59,
+      0.75
+    ],
+    "outside": 0.3,
+    "closer": 0.5,
+    "facing": false,
+    "light": "in visible light",
+    "by": "a telescope of ESO in Chile",
+    "credit": "ESO. Acknowledgement: VPHAS+ Consortium/Cambridge Astronomical Survey Unit",
+    "page": "https://www.eso.org/public/images/eso1250a/"
+  },
+  "omega": {
+    "ra": 275.20367,
+    "dec": -16.17543,
+    "width": 8.721,
+    "around": [
+      1.0,
+      0.71,
+      0.83
+    ],
+    "outside": 0.3,
+    "closer": 0.65,
+    "facing": false,
+    "light": "in visible light",
+    "by": "a telescope of ESO in Chile",
+    "credit": "ESO",
+    "page": "https://www.eso.org/public/images/eso0925a/"
+  },
+  "flame": {
+    "ra": 85.39786,
+    "dec": -1.84209,
+    "width": 46.469,
+    "around": [
+      1.0,
+      0.67,
+      0.76
+    ],
+    "outside": 0.3,
+    "closer": 1,
+    "facing": false,
+    "light": "in infrared light, shown in colours that we can see",
+    "by": "a telescope of ESO in Chile",
+    "credit": "ESO/J. Emerson/VISTA. Acknowledgment: Cambridge Astronomical Survey Unit",
+    "page": "https://www.eso.org/public/images/eso0949a/"
+  },
+  "thors-helmet": {
+    "ra": 109.62332,
+    "dec": -13.2307,
+    "width": 7.253,
+    "around": [
+      1.0,
+      0.87,
+      0.89
+    ],
+    "outside": 0.3,
+    "closer": 1,
+    "facing": false,
+    "light": "in visible light",
+    "by": "a telescope of ESO in Chile",
+    "credit": "ESO/B. Bailleul",
+    "page": "https://www.eso.org/public/images/eso1238a/"
+  },
+  "rosette": {
+    "ra": 98.0457,
+    "dec": 4.91771,
+    "width": 94.772,
+    "around": [
+      1.0,
+      0.38,
+      0.15
+    ],
+    "outside": 0.3,
+    "closer": 1,
+    "facing": false,
+    "light": "in visible light. Filters let through the light of one kind of gas at a time, and each kind has a colour of its own",
+    "by": "a telescope of NOIRLab",
+    "credit": "CTIO/NOIRLab/DOE/NSF/AURA. Image Processing: T.A. Rector (University of Alaska Anchorage/NSF NOIRLab), D. de Martin & M. Zamani (NSF NOIRLab)",
+    "page": "https://noirlab.edu/public/images/noirlab2424a/"
+  },
+  "north-america": {
+    "ra": 314.00798,
+    "dec": 44.41975,
+    "width": 193.653,
+    "around": [
+      1.0,
+      0.19,
+      0.3
+    ],
+    "outside": 0.3,
+    "closer": 1,
+    "facing": false,
+    "light": "in visible light",
+    "by": "a telescope of NOIRLab",
+    "credit": "KPNO/NOIRLab/NSF/AURA/Adam Block",
+    "page": "https://noirlab.edu/public/images/noao-n7000mosblock/"
+  },
+  "veil": {
+    "ra": 312.91037,
+    "dec": 31.03708,
+    "width": 175.678,
+    "around": [
+      1.0,
+      0.57,
+      0.42
+    ],
+    "outside": 0,
+    "closer": 1,
+    "facing": false,
+    "light": "in visible light. Filters let through the light of one kind of gas at a time, and each kind has a colour of its own",
+    "by": "a telescope of NOIRLab",
+    "credit": "T.A. Rector (University of Alaska Anchorage) and WIYN/NOIRLab/NSF/AURA",
+    "page": "https://noirlab.edu/public/images/noao1209a/"
+  },
+  "bubble": {
+    "ra": 350.17539,
+    "dec": 61.19122,
+    "width": 7.052,
+    "around": [
+      0.6,
+      0.7,
+      1.0
+    ],
+    "outside": 0.3,
+    "closer": 1,
+    "facing": false,
+    "light": "in visible light. Filters let through the light of one kind of gas at a time, and each kind has a colour of its own",
+    "by": "the Hubble telescope",
+    "credit": "NASA, ESA, Hubble Heritage Team",
+    "page": "https://esahubble.org/images/heic1608a/"
+  },
+  "cats-eye": {
+    "ra": 269.63857,
+    "dec": 66.63282,
+    "width": 1.635,
+    "around": [
+      0.71,
+      0.76,
+      1.0
+    ],
+    "outside": 0.3,
+    "closer": 1,
+    "facing": false,
+    "light": "in visible light. Filters let through the light of one kind of gas at a time, and each kind has a colour of its own",
+    "by": "the Hubble telescope",
+    "credit": "ESA, NASA, HEIC and The Hubble Heritage Team (STScI/AURA)",
+    "page": "https://esahubble.org/images/heic0414a/"
+  },
+  "ant": {
+    "ra": 244.30561,
+    "dec": -51.98616,
+    "width": 1.943,
+    "around": [
+      1.0,
+      0.92,
+      0.81
+    ],
+    "outside": 0.3,
+    "closer": 1,
+    "facing": false,
+    "light": "in visible light. Filters let through the light of one kind of gas at a time, and each kind has a colour of its own",
+    "by": "the Hubble telescope",
+    "credit": "NASA, ESA and the Hubble Heritage Team (STScI/AURA)",
+    "page": "https://esahubble.org/images/heic0101a/"
+  },
+  "hourglass": {
+    "ra": 204.89632,
+    "dec": -67.38115,
+    "width": 0.539,
+    "around": [
+      1.0,
+      0.19,
+      0.01
+    ],
+    "outside": 0.3,
+    "closer": 1,
+    "facing": false,
+    "light": "in visible light. Filters let through the light of one kind of gas at a time, and each kind has a colour of its own",
+    "by": "the Hubble telescope",
+    "credit": "Raghvendra Sahai and John Trauger (JPL), the WFPC2 science team, and NASA/ESA",
+    "page": "https://esahubble.org/images/opo9607a/"
+  },
+  "saturn-nebula": {
+    "ra": 316.04502,
+    "dec": -11.3635,
+    "width": 1.227,
+    "around": [
+      0.8,
+      0.88,
+      1.0
+    ],
+    "outside": 0.3,
+    "closer": 1,
+    "facing": false,
+    "light": "in visible light. Filters let through the light of one kind of gas at a time, and each kind has a colour of its own",
+    "by": "a telescope of ESO in Chile",
+    "credit": "ESO/J. Walsh",
+    "page": "https://www.eso.org/public/images/eso1731a/"
+  },
+  "dumbbell": {
+    "ra": 299.90087,
+    "dec": 22.71796,
+    "width": 6.817,
+    "around": [
+      0.79,
+      1.0,
+      0.21
+    ],
+    "outside": 0.3,
+    "closer": 1,
+    "facing": false,
+    "light": "in visible light. Filters let through the light of one kind of gas at a time, and each kind has a colour of its own",
+    "by": "a telescope of ESO in Chile",
+    "credit": "ESO/I. Appenzeller, W. Seifert, O. Stahl, M. Zamani",
+    "page": "https://www.eso.org/public/images/eso9846a/"
+  },
+  "ngc-224": {
+    "ra": 10.67536,
+    "dec": 41.26123,
+    "width": 132.056,
+    "around": [
+      0.78,
+      0.92,
+      1.0
+    ],
+    "outside": 0.3,
+    "closer": 0.8,
+    "facing": false,
+    "light": "in visible light",
+    "by": "a telescope of NOIRLab",
+    "credit": "Bill Schoening, Vanessa Harvey/REU program/NOIRLab/NSF/AURA/",
+    "page": "https://noirlab.edu/public/images/noao0001a/"
+  },
+  "ngc-253": {
+    "ra": 11.88928,
+    "dec": -25.28411,
+    "width": 33.671,
+    "around": [
+      0.95,
+      0.78,
+      1.0
+    ],
+    "outside": 0.06,
+    "closer": 1,
+    "facing": false,
+    "light": "in visible light",
+    "by": "a telescope of ESO in Chile",
+    "credit": "ESO",
+    "page": "https://www.eso.org/public/images/eso0902a/"
+  },
+  "ngc-598": {
+    "ra": 23.46715,
+    "dec": 30.67394,
+    "width": 68.011,
+    "around": [
+      0.79,
+      0.75,
+      1.0
+    ],
+    "outside": 0.06,
+    "closer": 1,
+    "facing": false,
+    "light": "in visible light",
+    "by": "a telescope of ESO in Chile",
+    "credit": "ESO",
+    "page": "https://www.eso.org/public/images/eso1424a/"
   },
   "ngc-628": {
-    "file": "weic2403c",
     "ra": 24.17437,
     "dec": 15.78061,
     "width": 3.783,
     "around": [
       1.0,
-      0.21,
-      0.11
+      0.26,
+      0.13
     ],
     "outside": 0.17,
     "closer": 0.6,
-    "shows": "The inner part is a real picture in infrared light, shown in colours that we can see.",
-    "credit": "NASA, ESA, CSA, STScI, J. Lee (STScI), T. Williams (Oxford), PHANGS Team"
+    "facing": false,
+    "light": "in infrared light, shown in colours that we can see",
+    "by": "the Webb telescope",
+    "credit": "NASA, ESA, CSA, STScI, J. Lee (STScI), T. Williams (Oxford), PHANGS Team",
+    "page": "https://esawebb.org/images/weic2403c/"
+  },
+  "ngc-1232": {
+    "ra": 47.45502,
+    "dec": -20.57625,
+    "width": 6.841,
+    "around": [
+      0.27,
+      0.41,
+      1.0
+    ],
+    "outside": 0.06,
+    "closer": 1,
+    "facing": false,
+    "light": "in visible light",
+    "by": "a telescope of ESO in Chile",
+    "credit": "ESO",
+    "page": "https://www.eso.org/public/images/eso9845d/"
   },
   "ngc-1300": {
-    "file": "weic2403e",
-    "ra": 49.92079,
-    "dec": -19.41007,
-    "width": 4.219,
+    "ra": 49.91926,
+    "dec": -19.41207,
+    "width": 6.369,
+    "around": [
+      0.43,
+      0.63,
+      1.0
+    ],
+    "outside": 0.06,
+    "closer": 0.8,
+    "facing": false,
+    "light": "in visible light",
+    "by": "the Hubble telescope",
+    "credit": "NASA, ESA, and The Hubble Heritage Team (STScI/AURA)",
+    "page": "https://esahubble.org/images/opo0501a/"
+  },
+  "ngc-1365": {
+    "ra": 53.40416,
+    "dec": -36.14565,
+    "width": 14.832,
+    "around": [
+      0.94,
+      0.89,
+      1.0
+    ],
+    "outside": 0.06,
+    "closer": 1,
+    "facing": false,
+    "light": "in visible light",
+    "by": "a telescope of NOIRLab",
+    "credit": "Dark Energy Survey/DOE/FNAL/DECam/CTIO/NOIRLab/NSF/AURA. Image processing: Travis Rector (University of Alaska Anchorage/NSF NOIRLab), Jen Miller (Gemini Observatory/NSF NOIRLab), Mahdi Zamani & Davide de Martin (NSF NOIRLab)",
+    "page": "https://noirlab.edu/public/images/iotw2127a/"
+  },
+  "ngc-3031": {
+    "ra": 148.89107,
+    "dec": 69.07226,
+    "width": 22.369,
     "around": [
       1.0,
-      0.15,
-      0.09
+      0.83,
+      1.0
     ],
-    "outside": 0.17,
+    "outside": 0.06,
+    "closer": 0.85,
+    "facing": false,
+    "light": "in visible and infrared light",
+    "by": "the Hubble telescope",
+    "credit": "NASA, ESA and the Hubble Heritage Team (STScI/AURA). Acknowledgment: A. Zezas and J. Huchra (Harvard-Smithsonian Center for Astrophysics)",
+    "page": "https://esahubble.org/images/heic0710a/"
+  },
+  "ngc-3034": {
+    "ra": 148.9792,
+    "dec": 69.68171,
+    "width": 10.032,
+    "around": [
+      1.0,
+      0.85,
+      0.87
+    ],
+    "outside": 0.06,
+    "closer": 0.75,
+    "facing": true,
+    "light": "in visible and infrared light",
+    "by": "the Hubble telescope",
+    "credit": "NASA, ESA and the Hubble Heritage Team (STScI/AURA). Acknowledgment: J. Gallagher (University of Wisconsin), M. Mountain (STScI) and P. Puxley (NSF).",
+    "page": "https://esahubble.org/images/heic0604a/"
+  },
+  "ngc-4038": {
+    "ra": 180.47033,
+    "dec": -18.88049,
+    "width": 4.471,
+    "around": [
+      0.94,
+      0.84,
+      1.0
+    ],
+    "outside": 0.06,
     "closer": 0.7,
-    "shows": "The inner part is a real picture in infrared light, shown in colours that we can see.",
-    "credit": "NASA, ESA, CSA, STScI, J. Lee (STScI), T. Williams (Oxford), PHANGS Team"
+    "facing": true,
+    "light": "in visible light",
+    "by": "the Hubble telescope",
+    "covers": "ngc-4039",
+    "credit": "NASA, ESA, and the Hubble Heritage Team (STScI/AURA)-ESA/Hubble Collaboration. Acknowledgement: B. Whitmore ( Space Telescope Science Institute) and James Long (ESA/Hubble).",
+    "page": "https://esahubble.org/images/heic0615a/"
+  },
+  "ngc-4258": {
+    "ra": 184.73693,
+    "dec": 47.30113,
+    "width": 8.352,
+    "around": [
+      1.0,
+      0.67,
+      0.86
+    ],
+    "outside": 0.06,
+    "closer": 0.6,
+    "facing": false,
+    "light": "in visible and infrared light",
+    "by": "the Hubble telescope",
+    "credit": "NASA, ESA, the Hubble Heritage Team (STScI/AURA), and R. Gendler (for the Hubble Heritage Team). Acknowledgment: J. GaBany",
+    "page": "https://esahubble.org/images/heic1302a/"
+  },
+  "ngc-4565": {
+    "ra": 189.08715,
+    "dec": 25.9882,
+    "width": 6.848,
+    "around": [
+      1.0,
+      0.67,
+      0.49
+    ],
+    "outside": 0.8,
+    "closer": 0.5,
+    "facing": true,
+    "light": "in visible light",
+    "by": "a telescope of ESO in Chile",
+    "credit": "ESO",
+    "page": "https://www.eso.org/public/images/eso0525a/"
+  },
+  "ngc-4594": {
+    "ra": 189.99704,
+    "dec": -11.62276,
+    "width": 10.005,
+    "around": [
+      1.0,
+      0.9,
+      0.8
+    ],
+    "outside": 0.06,
+    "closer": 0.75,
+    "facing": true,
+    "light": "in visible light",
+    "by": "the Hubble telescope",
+    "credit": "NASA/ESA and The Hubble Heritage Team (STScI/AURA)",
+    "page": "https://esahubble.org/images/opo0328a/"
+  },
+  "ngc-4826": {
+    "ra": 194.18053,
+    "dec": 21.684,
+    "width": 2.23,
+    "around": [
+      0.78,
+      0.74,
+      1.0
+    ],
+    "outside": 0.3,
+    "closer": 0.35,
+    "facing": false,
+    "light": "in visible light",
+    "by": "the Hubble telescope",
+    "credit": "NASA/ESA and The Hubble Heritage Team (AURA/STScI)",
+    "page": "https://esahubble.org/images/opo0404a/"
+  },
+  "ngc-5128": {
+    "ra": 201.36666,
+    "dec": -43.01756,
+    "width": 23.94,
+    "around": [
+      1.0,
+      0.94,
+      0.94
+    ],
+    "outside": 0.06,
+    "closer": 0.7,
+    "facing": true,
+    "light": "in visible light, with dust seen in very short radio waves (orange) and hot gas seen in X-rays (blue)",
+    "by": "a telescope of ESO in Chile",
+    "credit": "ESO/WFI (Optical); MPIfR/ESO/APEX/A.Weiss et al. (Submillimetre); NASA/CXC/CfA/R.Kraft et al. (X-ray)",
+    "page": "https://www.eso.org/public/images/eso0903a/"
+  },
+  "ngc-5194": {
+    "ra": 202.46727,
+    "dec": 47.19723,
+    "width": 7.866,
+    "around": [
+      1.0,
+      0.79,
+      0.87
+    ],
+    "outside": 0.06,
+    "closer": 0.7,
+    "facing": false,
+    "light": "in visible light",
+    "by": "the Hubble telescope",
+    "credit": "NASA, ESA, S. Beckwith (STScI), and The Hubble Heritage Team (STScI/AURA)",
+    "page": "https://esahubble.org/images/heic0506a/"
+  },
+  "ngc-5195": {
+    "ra": 202.50011,
+    "dec": 47.26824,
+    "width": 4.074,
+    "around": [
+      1.0,
+      0.55,
+      0.42
+    ],
+    "outside": 0.06,
+    "closer": 1,
+    "facing": true,
+    "light": "in visible light",
+    "by": "the Hubble telescope",
+    "credit": "NASA, ESA, S. Beckwith (STScI), and The Hubble Heritage Team (STScI/AURA)",
+    "page": "https://esahubble.org/images/heic0506a/"
+  },
+  "ngc-5236": {
+    "ra": 204.24835,
+    "dec": -29.86979,
+    "width": 17.596,
+    "around": [
+      1.0,
+      0.69,
+      0.96
+    ],
+    "outside": 0.06,
+    "closer": 1,
+    "facing": false,
+    "light": "in visible light",
+    "by": "a telescope of ESO in Chile",
+    "credit": "ESO",
+    "page": "https://www.eso.org/public/images/eso0825a/"
+  },
+  "ngc-5457": {
+    "ra": 210.79872,
+    "dec": 54.35052,
+    "width": 13.81,
+    "around": [
+      0.77,
+      0.85,
+      1.0
+    ],
+    "outside": 0.06,
+    "closer": 0.65,
+    "facing": false,
+    "light": "in visible light",
+    "by": "the Hubble telescope",
+    "credit": "Image: European Space Agency & NASA Acknowledgements: Project Investigators for the original Hubble data: K.D. Kuntz (GSFC), F. Bresolin (University of Hawaii), J. Trauger (JPL), J. Mould (NOAO), and Y.-H. Chu (University of Illinois, Urbana) Image processing: Davide De Martin (ESA/Hubble) CFHT image: Canada-France-Hawaii Telescope/J.-C. Cuillandre/Coelum NOAO image: George Jacoby, Bruce Bohannan, Mark Hanna/NOAO/AURA/NSF",
+    "page": "https://esahubble.org/images/heic0602a/"
+  },
+  "ngc-6744": {
+    "ra": 287.44121,
+    "dec": -63.84626,
+    "width": 21.075,
+    "around": [
+      0.74,
+      0.68,
+      1.0
+    ],
+    "outside": 0.06,
+    "closer": 1,
+    "facing": false,
+    "light": "in visible light",
+    "by": "a telescope of ESO in Chile",
+    "credit": "ESO",
+    "page": "https://www.eso.org/public/images/eso1118a/"
+  },
+  "cartwheel-galaxy": {
+    "ra": 9.42348,
+    "dec": -33.71324,
+    "width": 3.08,
+    "around": [
+      1.0,
+      0.53,
+      0.57
+    ],
+    "outside": 0.06,
+    "closer": 1,
+    "facing": false,
+    "light": "in infrared light, shown in colours that we can see",
+    "by": "the Webb telescope",
+    "credit": "NASA, ESA, CSA, STScI",
+    "page": "https://esawebb.org/images/weic2211a/"
+  },
+  "hoags-object": {
+    "ra": 229.31061,
+    "dec": 21.58559,
+    "width": 1.598,
+    "around": [
+      0.58,
+      0.56,
+      1.0
+    ],
+    "outside": 0.06,
+    "closer": 1,
+    "facing": false,
+    "light": "in visible light",
+    "by": "the Hubble telescope",
+    "credit": "NASA/ESA and The Hubble Heritage Team (STScI/AURA)",
+    "page": "https://esahubble.org/images/opo0221a/"
   }
 }

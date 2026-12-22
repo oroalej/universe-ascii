@@ -183,6 +183,24 @@ def main(database):
                 "tilted": bool(minor and major and pa is not None),
             }
         )
+    for name, other, ra, dec, redshift, major, ratio, pa, bmag, hubble in rows("rings.psv"):
+        toward = direction(float(ra), float(dec))
+        mpc, method = place(name, toward, float(redshift))
+        galaxies.append(
+            {
+                "names": [name, other],
+                "place": [mpc * c for c in toward],
+                "width": 1000 * mpc * math.radians(float(major) / 60),
+                "light": float(bmag) - 5 * math.log10(mpc) - 25,
+                "ratio": float(ratio),
+                "pa": float(pa),
+                "stage": STAGES[hubble],
+                "bar": 0,
+                "method": method,
+                "typed": True,
+                "tilted": True,
+            }
+        )
     for name, l, b, mly, kly, kind in rows("dwarfs.psv"):
         mpc = float(mly) * MPC_PER_MLY
         width = float(kly) * MPC_PER_MLY

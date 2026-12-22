@@ -64,6 +64,7 @@ const EXPOSED_FOR = 0.97;
 const DOT_COLORS: Record<string, Vec3> = {
   'Star nursery': [0.95, 0.24, 0.36],
   'Dark cloud': [0.5, 0.2, 0.22],
+  'Bubble around a hot star': [0.62, 0.42, 1],
   'Remains of an exploded star': [0.35, 0.65, 0.9],
   'Shell of a dying star': [0.28, 0.9, 0.7],
 };
@@ -185,7 +186,7 @@ function addPicture(cloud: ReturnType<typeof createCloud>, nebula: Nebula, volum
   const { size, values, shape } = volume;
   const meet = (stopAt(nebula.id) * nebula.radius) / shape.reach;
   loader.load(
-    dataUrl(pictureUrl(picture)),
+    dataUrl(pictureUrl(nebula.id)),
     (texture) => {
       texture.wrapS = ClampToEdgeWrapping;
       texture.wrapT = ClampToEdgeWrapping;

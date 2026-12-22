@@ -20,15 +20,27 @@ attribute vec3 aAcross;
 attribute vec4 aPole;
 attribute vec4 aLook;
 attribute vec3 aTint;
-// The light around the picture of the galaxy, and the layer of the picture; -1 if there is none.
+// The light around the picture of the galaxy, and the layer of the picture; -1 if there is none. Around a
+// picture that faces us the colours stay.
 attribute vec4 aPicture;
+// For a picture that faces us: how a place moves over it, to the west and to the south, where the galaxy
+// is on it, and how much of it shows.
+attribute vec4 aWest;
+attribute vec4 aSouth;
+attribute float aFacing;
 varying vec3 vPlace;
 flat varying vec3 vEye;
 flat varying vec4 vLook;
 flat varying vec4 vTint;
 flat varying vec4 vPicture;
+flat varying vec4 vWest;
+flat varying vec4 vSouth;
+flat varying float vFacing;
 void main() {
   vPlace = position;
+  vWest = aWest;
+  vSouth = aSouth;
+  vFacing = aFacing;
   vPicture = aPicture;
   vLook = aLook;
   vTint = vec4(aTint, aPole.w);
@@ -50,6 +62,9 @@ flat varying vec3 vEye;
 flat varying vec4 vLook;
 flat varying vec4 vTint;
 flat varying vec4 vPicture;
+flat varying vec4 vWest;
+flat varying vec4 vSouth;
+flat varying float vFacing;
 // A usual galaxy has a radius of 15 kpc. All are lit like one, or small ones would be too dim to see.
 const float KPC = 15.0;
 
@@ -60,9 +75,23 @@ vec4 mapAt(vec2 p) {
   return root * root * ${f(MAP_FULLEST)};
 }
 
+// A picture that lies on the disc. It ends where the disc does.
 vec4 pictureAt(vec2 p, float level) {
-  if (vPicture.a < 0.0) return vec4(0.0);
-  return textureLod(uLaid, vec3(p / ${f(2 * MAP_REACH)} + 0.5, vPicture.a), level);
+  vec4 picture = textureLod(uLaid, vec3(p / ${f(2 * MAP_REACH)} + 0.5, vPicture.a), level);
+  picture.a *= 1.0 - smoothstep(0.9, 1.1, length(p));
+  return picture;
+}
+
+// A picture that faces us, in the plane of our sky through the middle of the galaxy.
+vec4 facingPicture(vec3 eye, vec3 ray) {
+  vec3 toUs = cross(vWest.xyz, vSouth.xyz);
+  float slope = dot(ray, toUs);
+  vec3 p = eye - ray * dot(eye, toUs) / (abs(slope) < 1e-6 ? 1e-6 : slope);
+  vec2 place = vec2(vWest.w + dot(p, vWest.xyz), vSouth.w + dot(p, vSouth.xyz));
+  vec4 picture = texture(uLaid, vec3(place, vPicture.a));
+  vec2 inside = step(vec2(0.0), place) * step(place, vec2(1.0));
+  picture.a *= inside.x * inside.y * vFacing;
+  return picture;
 }
 
 // Light of a ball whose density falls with the third power of the distance, between two places on a ray.
@@ -113,6 +142,7 @@ void main() {
   const int STEPS = 22;
   float stepSize = (u.y - u.x) / float(STEPS);
   float lift = mix(2.2, 13.0, smoothstep(0.0, 0.7, abs(ray.z)));
+  bool lies = vPicture.a >= 0.0 && vFacing < 0.0;
   for (int i = 0; i < STEPS; i++) {
     float v = u.x + (float(i) + jitter) * stepSize;
     vec3 p = eye + ray * (crossing + scale * sinh(v));
@@ -120,34 +150,43 @@ void main() {
     float height = abs(p.z);
     if (height > 0.35) continue;
     vec4 here = mapAt(p.xy);
+    vec4 picture = vec4(0.0);
+    if (lies) {
+      picture = pictureAt(p.xy, level);
+      here *= 1.0 - picture.a;
+    }
     float stars = here.r * (exp(-height / 0.02) + 0.04 * exp(-height / 0.06));
     float young = exp(-height / 0.007);
     vec3 glow = vTint.rgb * stars * 0.2
       + vec3(0.36, 0.62, 1.15) * here.g * young * lift
       + vec3(1.3, 0.28, 0.5) * here.b * young * lift * 0.55;
     vec3 dust = vec3(0.75, 1.0, 1.35) * 0.8 * here.a * exp(-height / 0.008) * along;
-    if (vPicture.a >= 0.0) {
+    if (lies) {
       // What lies around the picture takes on its colours, and the picture is a thin sheet.
       glow = vPicture.rgb * max(max(glow.r, glow.g), glow.b);
-      vec4 picture = pictureAt(p.xy, level);
-      picture.a *= 1.0 - smoothstep(0.9, 1.1, length(p.xy));
       seen += picture.rgb * picture.a * exp(-height / 0.012) / 0.024 * along / KPC;
     }
     light += glow * exp(-depth - 0.5 * dust) * along;
     depth += dust;
   }
   // Seen at a slant there is more of the sheet on the way, but its colours should not burn out.
-  seen *= 1.2 * max(abs(ray.z), 0.15);
+  seen *= 1.05 * max(abs(ray.z), 0.15);
   // The picture shows the round middle as well.
-  float covered = pictureAt((eye + ray * crossing).xy, level).a;
-  light1 *= 1.0 - 0.9 * covered;
-  light2 *= 1.0 - 0.9 * covered;
+  float covered = lies ? pictureAt((eye + ray * crossing).xy, level).a : 0.0;
+  light1 *= 1.0 - covered;
+  light2 *= 1.0 - covered;
   // Half of the round middle shines through the dust of the disc.
   float edge = 1.0 - smoothstep(0.75, ${f(MAP_REACH)}, length(cross(eye, ray)));
   light += vTint.rgb * vLook.y * 7.0 * KPC * edge * (light1 + light2 * exp(-depth));
   float bright = max(max(light.r, light.g), light.b) + 1e-6;
   float shown = pow(asinh(bright * 2.4) / asinh(170.0), 1.35) * 1.45;
-  gl_FragColor = vec4((light / bright * shown + min(seen, 1.0)) * vTint.a, 1.0);
+  light *= shown / bright;
+  if (vFacing > 0.0) {
+    vec4 picture = facingPicture(eye, ray);
+    light *= mix(1.0, vPicture.r, vFacing) * (1.0 - picture.a);
+    seen = picture.rgb * picture.a;
+  }
+  gl_FragColor = vec4((light + min(seen, 1.0)) * vTint.a, 1.0);
 }
 `;
 

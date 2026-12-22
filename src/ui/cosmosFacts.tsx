@@ -14,7 +14,7 @@ import {
 import type { DistanceMethod, Galaxy } from '@/core/cosmos/galaxies.ts';
 import { type Landmark, quasars, superclusterList } from '@/core/cosmos/landmarks.ts';
 import type { Nebula } from '@/core/cosmos/nebulae.ts';
-import { pageOf, pictures } from '@/core/cosmos/pictures.ts';
+import { pictures } from '@/core/cosmos/pictures.ts';
 import { type CosmicPlace, fixedPlaces, type StarCluster } from '@/core/cosmos/places.ts';
 import { length } from '@/core/math/vec3.ts';
 import { LIGHT_YEAR_KM } from '@/core/stars/position.ts';
@@ -71,17 +71,20 @@ const whereFacts = (place: CosmicPlace): Fact[] => [
 function PictureNote({ place, depth }: { place: CosmicPlace; depth: string }) {
   const picture = pictures[place.id];
   if (!picture) return null;
-  const { shows, credit } = picture;
+  const { light, by, credit, page } = picture;
   return (
     <>
       <p>
-        {shows} {depth}
+        {picture.facing || place.kind === 'nebula'
+          ? 'What you see from our side is a real picture '
+          : 'The disc is a real picture '}
+        {light}. {depth}
       </p>
       <p className="muted">
-        <a href={pageOf(picture)} target="_blank" rel="noreferrer">
-          Picture by the Webb telescope
+        <a href={page} target="_blank" rel="noreferrer">
+          Picture by {by}
         </a>
-        : {credit}, CC BY 4.0. Changed: turned, cut, and most stars taken out.
+        : {credit}, CC BY 4.0. Changed: turned, cut, contrast raised, and most stars taken out.
       </p>
     </>
   );
@@ -153,7 +156,8 @@ function ClusterFacts({ place, cluster }: { place: CosmicPlace; cluster: StarClu
   );
 }
 
-function typeOf({ stage, bar, typed, width }: Galaxy): string {
+function typeOf({ stage, bar, typed, width, known }: Galaxy): string {
+  if (known?.type) return known.type;
   if (!typed) return width < 6 ? 'Small galaxy' : 'Galaxy';
   if (stage <= -4) return 'Elliptical galaxy';
   if (stage <= 0) return 'Lens-shaped galaxy';
@@ -202,7 +206,11 @@ function GalaxyFacts({ place, galaxy }: { place: CosmicPlace; galaxy: Galaxy }) 
       <Chapter title="What is real here">
         <PictureNote
           place={place}
-          depth="It lies on the disc as a thin sheet. Orange is warm dust, blue is mostly older stars."
+          depth={
+            pictures[place.id]?.facing
+              ? 'It is flat. When you fly around the galaxy, it fades, and a drawn model takes its place.'
+              : 'It lies on the disc as a thin sheet, and what lies outside the disc is left out.'
+          }
         />
         <p>
           Measured: its place, its width, its brightness{galaxy.typed ? ', its type' : ''}
@@ -211,8 +219,9 @@ function GalaxyFacts({ place, galaxy }: { place: CosmicPlace; galaxy: Galaxy }) 
         <p>
           {measuredArms
             ? 'How tightly the arms are wound is measured as well.'
-            : 'What its arms and clouds look like is an example for a galaxy of this type.'}{' '}
-          {pictures[place.id] && 'Around the picture the arms are drawn, in similar colours. '}
+            : !pictures[place.id] &&
+              'What its arms and clouds look like is an example for a galaxy of this type.'}{' '}
+          {pictures[place.id] && 'What you see around the picture is drawn, in similar colours. '}
           {known?.pose?.winding && 'Which way the arms wind is known from pictures. '}
           {known?.pose?.nearSide === undefined &&
             galaxy.stage > -4 &&
@@ -323,8 +332,9 @@ function NebulaMap() {
   return (
     <>
       <p>
-        Red dots are clouds where stars are born, green ones are shells of dying stars, and pale
-        blue ones are what is left of exploded stars. Click one to fly there.
+        Red dots are clouds where stars are born, green ones are shells of dying stars, violet ones
+        are bubbles that a hot star has blown, and pale blue ones are what is left of exploded
+        stars. Click one to fly there.
       </p>
       <KeyFacts
         facts={[

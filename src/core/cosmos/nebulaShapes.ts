@@ -39,6 +39,7 @@ export interface NebulaShape {
 
 const HOT: Readonly<Vec3> = [0.62, 0.8, 1.25];
 const WHITE: Readonly<Vec3> = [1.1, 1.1, 1.2];
+const ORANGE: Readonly<Vec3> = [1.3, 0.8, 0.45];
 const star = (position: Vec3, size = 5, color = HOT): NebulaStar => ({ position, color, size });
 
 /** A layer with its middle at 0. */
@@ -224,7 +225,7 @@ function lagoon(): NebulaShape {
       const n = glowAround(gas, x * 0.98, y * 1.95, z * 1.4, out);
       const lane = (x - 0.6 + 0.55 * y + 3.2 * (n - 0.5)) / 0.85;
       out.dust =
-        1.7 * bell(lane) * step(-1.5, 1.5, z) * step(9, 4, Math.abs(z)) +
+        1.7 * bell(lane) * step(-1.5, 1.5, z) * step(9, 4, Math.abs(z)) * step(5, 3, Math.abs(y)) +
         0.45 * step(0.64, 0.8, n) * step(2, 5, Math.hypot(x, 2 * y));
       const core = Math.hypot(x + 1.6, y - 0.1, z);
       out.red += 1.1 * Math.exp(-core / 0.9);
@@ -234,27 +235,26 @@ function lagoon(): NebulaShape {
 }
 
 function trifid(): NebulaShape {
-  const gas: Bubble = { inner: 1.5, outer: 6.4, clump: 1.9, ragged: 0.4 };
+  const gas: Bubble = { inner: 1.2, outer: 4.2, clump: 1.6, ragged: 0.4 };
   // Three lanes meet in front of the star; angles from north to east.
   const lanes = [70, 195, 305].map((angle) => (angle / 360) * TAU);
   return {
     reach: 8.6,
-    stars: [star([0, 0, 0], 7), star([0.12, -0.05, 0], 4), star([1.2, 6.3, -0.6], 6, WHITE)],
+    stars: [star([0, 0, 0], 7), star([0.12, -0.05, 0], 4), star([0.8, 2.9, -0.6], 6, WHITE)],
     cluster: { count: 90, radius: 2 },
     fill: (x, y, z, out) => {
-      const [sx, sy] = [x + 0.2, y + 1.4];
-      const n = glowAround(gas, sx, sy, z, out);
-      const flat = Math.hypot(sx, sy);
-      const angle = Math.atan2(sx, sy) + 0.5 * (n - 0.5);
+      const n = glowAround(gas, x, y, z, out);
+      const flat = Math.hypot(x, y);
+      const angle = Math.atan2(x, y) + 0.5 * (n - 0.5);
       let dust = 0;
       for (const lane of lanes) {
         const turned = Math.atan2(Math.sin(angle - lane), Math.cos(angle - lane));
         const off = Math.abs(turned) * flat;
         dust += Math.abs(turned) < 1 ? bell(off / (0.22 + 0.12 * flat)) : 0;
       }
-      out.dust = 2 * dust * step(0.3, 0.9, flat) * step(5.6, 3.6, flat) * bell((z - 2.3) / 1.2);
+      out.dust = 2 * dust * step(0.3, 0.9, flat) * step(1.5, 0.9, flat) * bell((z - 1.3) / 0.8);
       // The part in the north only reflects the light of a cooler star.
-      const north = Math.hypot(x - 1.2, y - 5.4, z + 0.4) * (1 + 0.8 * (n - 0.5));
+      const north = Math.hypot(x, y - 3.8, z + 0.4) * (1 + 0.8 * (n - 0.5));
       out.blue = 0.85 * step(3.4, 0.4, north) * (0.25 + 0.9 * n);
     },
   };
@@ -306,7 +306,7 @@ function rosette(): NebulaShape {
 
 function northAmerica(): NebulaShape {
   return {
-    reach: 19,
+    reach: 27,
     stars: [star([-6.5, -1.5, -2], 6)],
     cluster: { count: 200, radius: 8 },
     fill: (x, y, z, out) => {
@@ -369,11 +369,13 @@ function horsehead(): NebulaShape {
       const curtain = bell((z + 0.75) / 0.2) * step(0.9, -0.2, x);
       out.red = curtain * (0.42 + 0.75 * streak);
       const rough = 0.17 * (n - 0.5) + 0.08 * (fine - 0.5);
-      const cloud = 0.5 - x - 0.1 * Math.sin(3 * y) + rough;
-      const neck = Math.max(Math.abs(y + 0.02 - 0.12 * x) - (0.17 + 0.1 * x), -x - 0.32) + rough;
-      const head = Math.hypot((x + 0.33) * 1.05, (y - 0.03) * 0.95) - 0.22 + rough;
-      const nose = Math.hypot((x + 0.22) * 1.5, (y - 0.27) * 0.95) - 0.17 + rough;
-      const body = Math.min(cloud, Math.max(neck, x - 0.7), head, nose);
+      // The head is 5 arcminutes high.
+      const [u, v] = [x * 2.1 - 0.26, y * 2.1 + 0.05];
+      const cloud = 0.5 - u - 0.1 * Math.sin(3 * v) + rough;
+      const neck = Math.max(Math.abs(v + 0.02 - 0.12 * u) - (0.17 + 0.1 * u), -u - 0.32) + rough;
+      const head = Math.hypot((u + 0.33) * 1.05, (v - 0.03) * 0.95) - 0.22 + rough;
+      const nose = Math.hypot((u + 0.22) * 1.5, (v - 0.27) * 0.95) - 0.17 + rough;
+      const body = Math.min(cloud, Math.max(neck, u - 0.7), head, nose);
       const depth = bell(z / (body < cloud ? 0.17 : 0.34));
       out.dust = 3 * step(0.03, -0.05, body) * depth;
       out.red += 0.5 * bell((body - 0.03) / 0.03) * depth;
@@ -614,6 +616,208 @@ function dumbbell(): NebulaShape {
   };
 }
 
+/**
+ * The Omega: we look along a wall that young stars have lit, so its bright bar is a sheet seen from its
+ * edge. The dark cloud that it eats into lies in the south-west.
+ */
+function omega(): NebulaShape {
+  return {
+    reach: 3.3,
+    stars: [star([-0.5, -0.2, 0], 5), star([-0.3, 0.1, 0.4], 4), star([-0.8, 0.1, -0.3], 4)],
+    cluster: { count: 260, radius: 0.9, middle: [-0.5, 0, 0] },
+    fill: (x, y, z, out) => {
+      const n = clouds(x * 0.9, y * 0.9, z * 0.9);
+      const thread = threads(x * 1.2, y * 1.2, z * 1.2);
+      // Across the bar, towards the open side in the north-east.
+      const across = 0.55 * x + 0.84 * y + 0.35 + 0.22 * z * z + 1.1 * (n - 0.5);
+      const far = Math.hypot(x, y, 0.8 * z);
+      const wall = across > 0 ? Math.exp(-across / 0.7) : Math.exp(across / 0.35);
+      const gas = step(3.2, 1.4, far) * (0.3 + 0.9 * n + 0.8 * thread);
+      out.red = gas * (1.1 * wall + 0.12);
+      out.green = 0.8 * gas * wall * step(-0.3, 0.3, across);
+      out.dust = 0.9 * step(0, -0.8, across) * step(3.2, 2, far) * step(0.35, 0.65, n);
+    },
+  };
+}
+
+/** The Flame: a glowing hollow behind a dark lane from north to south, in which a cluster hides. */
+function flame(): NebulaShape {
+  const gas: Bubble = { inner: 0.45, outer: 2.6, clump: 0.8, ragged: 0.5 };
+  return {
+    reach: 2.8,
+    stars: [star([0, 0, -0.2], 4, ORANGE)],
+    cluster: { count: 220, radius: 0.35, middle: [0, 0, -0.2] },
+    fill: (x, y, z, out) => {
+      const n = glowAround(gas, x * 0.9, y * 1.3, z + 0.2, out);
+      out.green *= 0.5;
+      const lane = (x + 0.12 * y + 0.5 * (n - 0.5)) / (0.16 + 0.1 * Math.abs(y));
+      out.dust = 2 * bell(lane) * bell((z - 0.5) / 0.35) * step(1.7, 0.9, Math.abs(y));
+    },
+  };
+}
+
+/** The Bubble: a thin skin around the wind of a star, which stands closer to its northern side. */
+function bubble(): NebulaShape {
+  const middle: Readonly<Vec3> = [-0.14, -0.48, 0];
+  return {
+    reach: 3,
+    stars: [star([0.23, 0.16, 0.2], 6)],
+    fill: (x, y, z, out) => {
+      const n = clouds(x * 1.3, y * 1.3, z * 1.3);
+      const thread = threads(x * 1.6, y * 1.6, z * 1.6);
+      const [a, b, c] = [x - middle[0], y - middle[1], z - middle[2]];
+      const r = Math.hypot(a, b, c) * (1 + 0.05 * (n - 0.5));
+      const skin = bell((r - 1.15) / 0.055);
+      const north = 0.5 + 0.5 * (b / Math.max(r, 1e-3));
+      out.blue = skin * (0.5 + 1.2 * north) * (0.4 + 0.7 * thread) + 0.05 * step(1.15, 0.9, r);
+      out.green = 0.8 * skin * (0.3 + north) * (0.4 + n);
+      // The cloud around it is thickest in the north-east.
+      const cloud = step(0.4, 2.2, 0.55 * x + 0.85 * y + 1.2 * (n - 0.5)) * step(1.15, 1.35, r);
+      const far = step(3, 2, Math.hypot(x, y, 1.2 * z));
+      out.red = far * (0.9 * cloud * (0.3 + thread) + 0.1 * n);
+      out.dust = 0.7 * far * cloud * step(0.5, 0.75, n);
+      // Knots next to the star that its light wears away.
+      out.red += 1.4 * bell(Math.hypot(x + 0.25, y - 0.3, z + 0.1) / 0.16) * (0.4 + thread);
+    },
+  };
+}
+
+/** Thor’s Helmet: a shell of 2.4 parsecs around a hot star, with wings where it meets a cloud. */
+function thorsHelmet(): NebulaShape {
+  const middle: Readonly<Vec3> = [-0.23, 0.54, 0];
+  return {
+    reach: 5,
+    stars: [star([0, 0.65, 0], 6)],
+    fill: (x, y, z, out) => {
+      const n = clouds(x * 0.7, y * 0.7, z * 0.7);
+      const thread = threads(x * 0.9, y * 0.9, z * 0.9);
+      const [a, b] = [x - middle[0], y - middle[1]];
+      const r = Math.hypot(a, b, z) * (1 + 0.14 * (n - 0.5));
+      const skin = bell((r - 2.35) / 0.16) + 0.4 * bell((r - 1.5) / 0.2) * thread;
+      const far = step(5, 3.4, Math.hypot(x, y, 1.2 * z));
+      out.green = 1.2 * skin * (0.3 + 1.1 * thread) + 0.06 * step(2.35, 1.6, r);
+      out.blue = 0.25 * skin;
+      // The cloud lies in the east and south.
+      const cloud = step(0.3, 2.6, 0.75 * x - 0.8 * y + 1.6 * (n - 0.5)) * step(2.2, 2.6, r);
+      out.red = far * cloud * (0.35 + 1.1 * thread) + 0.4 * skin * step(-0.5, 1.5, x - y);
+      out.dust = 0.6 * far * cloud * step(0.55, 0.75, n);
+    },
+  };
+}
+
+/**
+ * The Southern Ring: a ring that we look into, 25 by 18 arcseconds, and a second one of dust that stands
+ * nearly on its edge.
+ */
+function southernRing(): NebulaShape {
+  // Parsecs per arcsecond at 754 pc.
+  const second = 0.003656;
+  const barrel = along(60, 70);
+  const belt = along(150, 12);
+  return {
+    reach: 0.34,
+    stars: [star([0, 0, 0], 5), star([0.006, 0.003, 0], 4, WHITE)],
+    fill: (px, py, pz, out) => {
+      const [x, y, z] = [px / second, py / second, pz / second];
+      const n = clouds(x / 9, y / 9, z / 9);
+      const thread = threads(x / 9, y / 9, z / 9);
+      const [a, u, v] = barrel(x, y, z);
+      // The second axis of the barrel lies in the plane of our sky, along the longer side.
+      const round = Math.hypot(u / 25, v / 18) * (1 + 0.16 * (n - 0.5));
+      const egg = Math.hypot(round, a / 34);
+      const wall = bell((egg - 0.95) / 0.1) * step(1, 0.6, Math.abs(a) / 34);
+      out.green = 0.35 * step(0.95, 0.5, egg) + 0.6 * wall;
+      out.blue = 0.35 * step(0.9, 0.2, egg);
+      out.red = 1.2 * wall * (0.4 + n + 0.6 * thread);
+      const [h, s, t] = belt(x, y, z);
+      const wide = Math.hypot(s, t);
+      out.red += 0.7 * bell((wide - 25) / 3.5) * bell(h / 3.5) * (0.4 + thread);
+      const r = Math.hypot(x, y, z);
+      out.red += 0.5 * step(24, 34, r) * step(85, 40, r) * thread * (0.3 + n);
+    },
+  };
+}
+
+/** The Ant: three pairs of lobes on one axis, which lies 17 degrees from the plane of our sky. */
+function ant(): NebulaShape {
+  // Parsecs per arcsecond at 2.4 kpc.
+  const second = 0.01164;
+  const axis = along(8, 17);
+  return {
+    reach: 0.76,
+    stars: [star([0, 0, 0], 5, WHITE)],
+    fill: (px, py, pz, out) => {
+      const [x, y, z] = [px / second, py / second, pz / second];
+      const n = clouds(x / 7, y / 7, z / 7);
+      const [a, u, v] = axis(x, y, z);
+      const [far, flat] = [Math.abs(a), Math.hypot(u, v)];
+      const rough = 1 + 0.18 * (n - 0.5);
+      const inner = Math.hypot((far - 7.5) / 7.8, flat / 6.4) * rough;
+      const streak = threads(u / (4 + 0.16 * far), v / (4 + 0.16 * far), a / 34);
+      out.red = 1.4 * bell((inner - 0.95) / 0.09) * (0.4 + n);
+      out.green = 0.6 * bell((inner - 0.9) / 0.12) + 0.2 * step(0.9, 0.3, inner);
+      // The columns are 24 arcseconds wide, and the rays open by 50 degrees.
+      const column = bell((flat * rough - 10.5) / 2.2) * step(48, 26, far) * step(6, 14, far);
+      const ray = step(1.05, 0.85, flat / (3 + 0.47 * far)) * step(62, 30, far) * step(8, 16, far);
+      out.red += 0.8 * column * (0.2 + streak) + 0.7 * ray * streak ** 1.5;
+      out.green += 0.4 * ray * streak;
+      const [ring, height] = [Math.hypot(u, v), Math.abs(a)];
+      out.red += 0.12 * bell((ring - 37) / 7) * bell(height / 3) * (0.3 + n);
+    },
+  };
+}
+
+/**
+ * The Hourglass: its axis stands 52 degrees out of the plane of our sky, with the south-eastern half
+ * towards us. Rings run around both halves like etchings on a glass.
+ */
+function hourglass(): NebulaShape {
+  // Parsecs per arcsecond at 3.2 kpc.
+  const second = 0.01551;
+  const axis = along(148, 52);
+  return {
+    reach: 0.25,
+    stars: [star([0, 0, 0], 4, WHITE)],
+    fill: (px, py, pz, out) => {
+      const [x, y, z] = [px / second, py / second, pz / second];
+      const n = clouds(x / 2.4, y / 2.4, z / 2.4);
+      const [a, u, v] = axis(x, y, z);
+      const [far, flat] = [Math.abs(a), Math.hypot(u, v)];
+      const width = 0.9 + 3.4 * Math.sin(Math.min(1, far / 9) * 0.5 * Math.PI) ** 0.9;
+      const wall = bell((flat * (1 + 0.06 * (n - 0.5)) - width) / 0.38) * step(10.4, 9.4, far);
+      const etched = 0.45 + 0.9 * bell((((far * 0.55) % 1) - 0.5) / 0.2);
+      out.red = 1.5 * wall * etched * (0.5 + n);
+      // The small inner hourglass, seen as an eye.
+      const eye = Math.hypot(a / 1.4, flat / 1.1);
+      out.green = 1.2 * bell((eye - 1) / 0.25);
+      out.blue = 0.4 * bell(eye / 0.7);
+    },
+  };
+}
+
+/** The Saturn: an egg within a rounder shell, and two knots far out on its long axis. */
+function saturn(): NebulaShape {
+  const axis = along(79, 3);
+  return {
+    reach: 0.25,
+    stars: [star([0, 0, 0], 4, WHITE)],
+    fill: (x, y, z, out) => {
+      const n = clouds(x * 40, y * 40, z * 40);
+      const [a, u, v] = axis(x, y, z);
+      const [far, flat] = [Math.abs(a), Math.hypot(u, v)];
+      const egg = Math.hypot(a / 0.073, flat / 0.038) * (1 + 0.14 * (n - 0.5));
+      const outer = Math.hypot(a, 1.15 * flat) * (1 + 0.1 * (n - 0.5));
+      out.green = 1.3 * bell((egg - 0.95) / 0.12) + 0.45 * step(1, 0.4, egg);
+      out.green += 0.35 * bell((outer - 0.08) / 0.008) + 0.12 * step(0.085, 0.06, outer);
+      const stream = bell(flat / 0.009) * step(0.07, 0.09, far) * step(0.17, 0.15, far);
+      const knot = bell(Math.hypot(far - 0.161, flat) / 0.012);
+      out.red = 1.6 * knot * (0.5 + n) + 0.35 * stream;
+      out.red += 0.5 * bell((outer - 0.082) / 0.009) * step(0.6, 0.75, n);
+      out.green += 0.05 * Math.exp(-Math.hypot(x, y, z) / 0.06);
+    },
+  };
+}
+
 export const nebulaShapes = {
   orion,
   eagle,
@@ -633,6 +837,14 @@ export const nebulaShapes = {
   'cats-eye': catsEye,
   butterfly,
   dumbbell,
+  omega,
+  flame,
+  bubble,
+  'thors-helmet': thorsHelmet,
+  'southern-ring': southernRing,
+  ant,
+  hourglass,
+  'saturn-nebula': saturn,
 } satisfies Record<string, () => NebulaShape>;
 export type NebulaId = keyof typeof nebulaShapes;
 

@@ -483,10 +483,11 @@ export class Simulation {
     this.anchor = null;
     const distance = this.fitDistance(place.radius * stopAt(place.id));
     const usual =
-      place.kind === 'galaxy' && isDisc(place.galaxy)
-        ? bestView(place.position, poseOf(place.galaxy))
-        : pictures[place.id]
-          ? { yaw: 0, pitch: 0 }
+      // As in its picture, if there is one.
+      pictures[place.id]
+        ? { yaw: 0, pitch: 0 }
+        : place.kind === 'galaxy' && isDisc(place.galaxy)
+          ? bestView(place.position, poseOf(place.galaxy))
           : COSMIC_POSE;
     const full = { ...usual, distance, ...pose };
     const pace = this.pace(place.id, full.distance);

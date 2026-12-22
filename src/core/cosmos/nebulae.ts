@@ -5,7 +5,12 @@ export interface Nebula {
   name: string;
   /** Other names to find it by. */
   also: string;
-  kind: 'Star nursery' | 'Dark cloud' | 'Remains of an exploded star' | 'Shell of a dying star';
+  kind:
+    | 'Star nursery'
+    | 'Dark cloud'
+    | 'Bubble around a hot star'
+    | 'Remains of an exploded star'
+    | 'Shell of a dying star';
   /** Degrees. */
   ra: number;
   dec: number;
@@ -254,5 +259,119 @@ export const nebulae: readonly Nebula[] = [
     shape:
       'Measured: an egg that we see from its side. From its end it would look like the Ring Nebula.',
     sources: [wikipedia('Dumbbell Nebula')],
+  },
+  {
+    ...{ id: 'omega', name: 'Omega Nebula', also: 'M17 Swan NGC 6618', kind: 'Star nursery' },
+    ...{ ...at(18, 20, 47, -16, 10, 18), distance: 1980, radius: 2.8 },
+    facts: [
+      ['Star cluster in it', 'less than a million years old'],
+      ['Large, hot stars', 'about 100'],
+    ],
+    story:
+      'One of the brightest places where large stars are born, and the closest one of its size. Some see a swan in it, others the Greek letter Omega.',
+    shape:
+      'Measured: we look along the edge of the cloud, so the wall that the young stars light up shows as a bright bar. How deep it goes is a guess.',
+    sources: [
+      'Distance and layout: Lim, De Buizer & Radomski 2020, ApJ 888, 98, arXiv 1912.02855',
+      wikipedia('Omega Nebula'),
+    ],
+  },
+  {
+    ...{ id: 'flame', name: 'Flame Nebula', also: 'NGC 2024', kind: 'Star nursery' },
+    ...{ ...at(5, 41, 42, -1, 51, 0), distance: 415, radius: 1.8 },
+    facts: [['Stars in it', 'about 800, most of them behind dust']],
+    story:
+      'It burns next to Alnitak, the eastern star in the belt of Orion, but only looks close to it. The young stars that light it hide behind a dark lane.',
+    shape: 'That the dark lane is in front of the light is certain. All other depths are a guess.',
+    sources: [wikipedia('Flame Nebula')],
+  },
+  {
+    ...{ id: 'bubble', name: 'Bubble Nebula', also: 'NGC 7635', kind: 'Bubble around a hot star' },
+    ...{ ...at(23, 20, 42.1, 61, 11, 28.4), distance: 2700, radius: 1.9 },
+    facts: [
+      ['Width of the bubble', '7.5 light-years'],
+      ['Star that blew it', 'BD+60°2522, 45 times the mass of the Sun'],
+    ],
+    story:
+      'The wind of one hot star pushes the gas around it together into a thin skin. The star moves, and the gas in front of it is denser, so it does not stand in the middle.',
+    shape:
+      'Measured: the width of the bubble, and where the star stands in it on our sky. The bubble is drawn as a ball, and the cloud around it is a guess.',
+    sources: ['Size and distance: Green et al. 2019, A&A 625, A4, arXiv 1903.05505'],
+  },
+  {
+    ...{ id: 'thors-helmet', name: 'Thor’s Helmet', also: 'NGC 2359' },
+    ...{ kind: 'Bubble around a hot star', ...at(7, 18, 30, -13, 13, 48), distance: 3670 },
+    radius: 3.7,
+    facts: [
+      ['Radius of the bubble', '8 light-years'],
+      ['Star that blew it', 'WR 7, near the end of its life'],
+      ['Grows by', '10 to 30 km/s'],
+    ],
+    story:
+      'A star that has lost its outer layers blows a wind of 1,600 km/s. The bubble hits a cloud of gas, which bends it into a helmet with wings.',
+    shape: 'The radius of the bubble is measured. The depth of the wings is a guess.',
+    sources: [
+      'Size, distance and wind: Zhekov 2014, MNRAS 443, 12, arXiv 1406.2463',
+      wikipedia('NGC 2359'),
+    ],
+  },
+  {
+    ...{ id: 'southern-ring', name: 'Southern Ring Nebula', also: 'NGC 3132 Eight-Burst' },
+    ...{ kind: 'Shell of a dying star', ...at(10, 7, 1.8, -40, 26, 11), distance: 754 },
+    radius: 0.24,
+    facts: [
+      ['Main ring', '50 × 36 arcseconds'],
+      ['Star in the middle', '140,000 K'],
+      ['Age of the outer ring', 'about 3,700 years'],
+    ],
+    story:
+      'One of the first places that the Webb telescope showed in 2022. The dying star is the fainter one of the two in the middle. The dust it threw off hides part of its light.',
+    shape:
+      'Measured: two rings of gas at nearly right angles. We look into one from 15 to 45° off its axis, and see the other nearly from its edge.',
+    sources: [
+      'Shape and distance: Kastner et al. 2024, ApJ 965, 21, arXiv 2402.11850',
+      wikipedia('NGC 3132'),
+    ],
+  },
+  {
+    ...{ id: 'ant', name: 'Ant Nebula', also: 'Mz 3 Menzel 3', kind: 'Shell of a dying star' },
+    ...{ ...at(16, 17, 13.4, -51, 59, 10), distance: 2400, radius: 0.58 },
+    facts: [['Speed of the columns', 'up to 300 km/s']],
+    story:
+      'It looks like the head and body of an ant. A second star that circles the dying one probably shapes the gas into such narrow lobes.',
+    shape:
+      'Measured: round lobes, columns and wide rays, one pair in the other, on one axis that lies about 17° from the plane of our sky. The distance is known only roughly, so its real size is uncertain.',
+    sources: [
+      'Shape: Guerrero et al. 2004, AJ 128, 1694, arXiv astro-ph/0407030; Santander-García et al. 2004, A&A 426, 185',
+      wikipedia('Mz 3'),
+    ],
+  },
+  {
+    ...{ id: 'hourglass', name: 'Hourglass Nebula', also: 'MyCn 18 Etched' },
+    ...{ kind: 'Shell of a dying star', ...at(13, 39, 35.1, -67, 22, 52), distance: 3200 },
+    radius: 0.17,
+    facts: [['Age', 'about 2,700 years']],
+    story:
+      'Rings like etchings run around both halves, and in the middle there seems to be an eye. The star does not stand exactly in its centre.',
+    shape:
+      'Measured: an hourglass that stands 52° out of the plane of our sky, with the south-eastern half towards us, and a smaller one inside.',
+    sources: ['Shape and distance: Clyne et al. 2014, A&A 569, A50, arXiv 1408.4030'],
+  },
+  {
+    ...{ id: 'saturn-nebula', name: 'Saturn Nebula', also: 'NGC 7009' },
+    ...{ kind: 'Shell of a dying star', ...at(21, 4, 10.9, -11, 21, 48), distance: 1400 },
+    radius: 0.18,
+    facts: [
+      ['From the star to each handle', 'half a light-year'],
+      ['Age', 'about 6,000 years'],
+    ],
+    story:
+      'William Herschel found it in 1782. Two handles make it look like Saturn with its rings from the side.',
+    shape:
+      'Measured: an egg inside a rounder shell. Its long axis lies almost in the plane of our sky, with a knot of gas at each end.',
+    sources: [
+      'Shape and distance: Sabbadin et al. 2004, A&A 416, 955, arXiv astro-ph/0312261',
+      wikipedia('Saturn Nebula'),
+    ],
   },
 ];
