@@ -10,6 +10,8 @@ browser. There is no backend: the build is a folder of static files.
 - The solar wind, the edges of the heliosphere, and the bow shock in front of the Earth's magnetic field
 - Any moment from 1800 to 2200, from real time up to years per second, forwards or backwards
 - Real eclipses, ring shadows, lunar phases, day and night, axial tilt and comet tails
+- Every solar eclipse from 1800 to 2200: the Moon's shadow on its way over the Earth, with the path of totality,
+  within about 2 km of NASA's tables for the eclipses of 2026 and 2027
 - City lights on Earth's night side
 - Magnetic fields of the Sun and all eight planets, from the models that spacecraft measured
 - Auroras around both magnetic poles, as strong as they were measured on the date, back to 1957

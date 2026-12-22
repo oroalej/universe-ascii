@@ -4,12 +4,14 @@ import {
   followPaths,
   showOverview,
   toggleMotion,
+  visitEclipse,
   visitField,
   visitGalaxy,
   visitMoment,
   visitShower,
   visitSpiral,
 } from '@/app/actions.ts';
+import { upcomingEclipses } from '@/app/eclipseDates.ts';
 import { upcomingShowers } from '@/app/meteors.ts';
 import { moments } from '@/app/moments.ts';
 import { outerMoon } from '@/app/paths.ts';
@@ -19,6 +21,7 @@ import { bodies, bodyById, childrenOf } from '@/core/bodies/index.ts';
 import type { BodyDefinition, SpacecraftRole } from '@/core/bodies/types.ts';
 import { formatUtc, utcMsToTdb } from '@/core/time/index.ts';
 import { useSettings } from '@/state/settings.ts';
+import { ECLIPSE_NAMES } from '@/ui/eclipseFacts.tsx';
 import { Panel } from '@/ui/Panel.tsx';
 
 interface Group {
@@ -228,6 +231,7 @@ export function Navigator({ onClose }: { onClose: () => void }) {
                 </li>
               ))}
             </ul>
+            <EclipseList />
             <ShowerList />
           </Fold>
         </>
@@ -254,11 +258,40 @@ function Fold({ title, startsOpen = false, children }: FoldProps) {
 }
 
 const MONTHS = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
+/** "4 Jan 2027" */
+function dayText(tdb: number): string {
+  const [year, month, day] = formatUtc(tdb).slice(0, 10).split('-').map(Number);
+  return `${day} ${MONTHS[month - 1]} ${year}`;
+}
 /** "4 Jan 2027, 3:00 UTC" */
 function peakTime(tdb: number): string {
-  const [date, time] = formatUtc(tdb + 1 / 48).split(' ');
-  const [year, month, day] = date.split('-').map(Number);
-  return `${day} ${MONTHS[month - 1]} ${year}, ${Number(time.slice(0, 2))}:00 UTC`;
+  const rounded = tdb + 1 / 48;
+  return `${dayText(rounded)}, ${Number(formatUtc(rounded).slice(11, 13))}:00 UTC`;
+}
+
+/** The next eclipses of the Sun from today on, whatever date the clock shows. */
+function EclipseList() {
+  const simulation = useSimulation();
+  const [upcoming] = useState(() => upcomingEclipses(utcMsToTdb(Date.now())));
+  if (upcoming.length === 0) return null;
+  return (
+    <section>
+      <h3>Solar eclipses</h3>
+      <p className="muted">The Moon’s shadow on its way over the Earth.</p>
+      <ul className="moment-list">
+        {upcoming.map(({ id, type, where, tdb }) => (
+          <li key={id}>
+            <button type="button" className="moment" onClick={() => visitEclipse(simulation, tdb)}>
+              <span>
+                {dayText(tdb)}, {ECLIPSE_NAMES[type].toLowerCase()}
+              </span>
+              <span className="muted">Over {where}.</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
 }
 
 /** The next peak of every shower from today on, whatever date the clock shows. */
