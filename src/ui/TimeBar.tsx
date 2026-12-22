@@ -1,8 +1,10 @@
 import { type FormEvent, useState } from 'react';
+import { visitLife } from '@/app/actions.ts';
 import { speedIndex } from '@/app/speeds.ts';
 import { DAYS_PER_JULIAN_YEAR } from '@/core/constants.ts';
 import { formatUtc } from '@/core/time/index.ts';
 import {
+  secondsAt,
   stageAt,
   stages,
   stageStarts,
@@ -146,10 +148,13 @@ export function TimeBar() {
   );
 }
 
-/** Any point in the story of the Sun, with a mark where each stage begins. */
+const share = (seconds: number) => `${(seconds / STORY_SECONDS) * 100}%`;
+
+/** Any point in the story of the Sun, with the name of each stage where it begins. */
 function LifeScrubber() {
   const simulation = useLive();
   const { life } = simulation;
+  const current = stageAt(life.age).id;
   return (
     <div className="scrubber">
       <input
@@ -165,10 +170,26 @@ function LifeScrubber() {
           simulation.notify();
         }}
       />
-      <div className="scrubber-marks" aria-hidden="true">
-        {stages.slice(1).map(({ id }, i) => (
-          <span key={id} style={{ left: `${(stageStarts[i + 1] / STORY_SECONDS) * 100}%` }} />
+      <div className="scrubber-stages">
+        {stages.map((stage, i) => (
+          <button
+            key={stage.id}
+            type="button"
+            style={{ left: share(stageStarts[i]), width: `calc(${share(stage.seconds)} + 4px)` }}
+            aria-current={(current === stage.id && 'step') || undefined}
+            onClick={() => visitLife(simulation, stage.start)}
+          >
+            {stage.name}
+          </button>
         ))}
+        <button
+          type="button"
+          className="scrubber-today"
+          style={{ left: share(secondsAt(TODAY)) }}
+          onClick={() => visitLife(simulation)}
+        >
+          Today
+        </button>
       </div>
     </div>
   );

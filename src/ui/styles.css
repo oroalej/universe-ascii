@@ -518,19 +518,53 @@ summary {
 }
 
 /* As far from the ends as the middle of the knob is. */
-.scrubber-marks {
+.scrubber-stages {
+  position: relative;
+  height: 32px;
+  margin: 0 8px;
+}
+
+.scrubber-stages button {
   position: absolute;
-  inset: 0 8px;
+  top: 0;
+  padding: 3px 0 0 4px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.scrubber-stages button::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: -15px;
+  width: 1px;
+  height: 30px;
+  background: var(--ink);
+  opacity: 0.55;
   pointer-events: none;
 }
 
-.scrubber-marks span {
-  position: absolute;
-  top: 1px;
-  width: 1px;
-  height: 14px;
-  background: var(--ink);
-  opacity: 0.55;
+.scrubber-stages button:hover {
+  color: var(--ink);
+}
+
+.scrubber-stages [aria-current] {
+  color: var(--sun);
+}
+
+.scrubber-stages .scrubber-today {
+  color: var(--ink);
+}
+
+/* The names of the stages make the time bar taller. */
+.hud:has(.time-bar-life) .panel {
+  bottom: 122px;
+  max-height: calc(100dvh - 56px - 122px);
 }
 
 .life-chart {
@@ -630,6 +664,24 @@ summary {
   .time-bar-life .date {
     width: 100%;
     text-align: center;
+  }
+
+  .hud:has(.time-bar-life) .panel {
+    bottom: 176px;
+    max-height: min(46dvh, calc(100dvh - 240px));
+  }
+
+  /* No room for the names, only for the marks. */
+  .scrubber-stages {
+    height: 2px;
+  }
+
+  .scrubber-stages button {
+    font-size: 0;
+  }
+
+  .scrubber-stages button::before {
+    height: 14px;
   }
 }
 
