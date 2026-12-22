@@ -39,6 +39,8 @@ export interface Settings {
   focusId: string;
   /** Id of another star or of one of its planets, while the camera is there. */
   star: string | null;
+  /** Id of what the camera looks at in the line-up of sizes, while it is there. */
+  size: string | null;
   /** Id of a nebula, a galaxy or another place far outside, while the camera is there. */
   cosmos: string | null;
   /** A landing site on the body in focus that the camera stays above. */
@@ -58,11 +60,12 @@ export interface Settings {
   setWeather: (id: string | null) => void;
   setFontPx: (fontPx: number) => void;
   /**
-   * Every trip to a body also leaves the other stars, the Galaxy, the colliding black holes, the Sun's life,
-   * the spiral, the eruptions and the storms.
+   * Every trip to a body also leaves the other stars, the line-up of sizes, the Galaxy, the colliding
+   * black holes, the Sun's life, the spiral, the eruptions and the storms.
    */
   setFocus: (id: string, siteId?: string) => void;
   setStar: (id: string) => void;
+  setSize: (id: string) => void;
   setCosmos: (id: string) => void;
 }
 
@@ -80,6 +83,7 @@ export const CHARACTER_SIZES = [
 const AWAY = {
   focusId: 'sun',
   star: null,
+  size: null,
   cosmos: null,
   siteId: null,
   weatherId: null,
@@ -115,6 +119,7 @@ export const useSettings = create<Settings>()((set) => ({
   fontPx: CHARACTER_SIZES[1].px,
   focusId: 'sun',
   star: null,
+  size: null,
   cosmos: null,
   siteId: null,
   weatherId: null,
@@ -136,6 +141,7 @@ export const useSettings = create<Settings>()((set) => ({
       siteId: siteId ?? null,
       weatherId: null,
       star: null,
+      size: null,
       cosmos: null,
       galaxy: false,
       merger: false,
@@ -144,5 +150,6 @@ export const useSettings = create<Settings>()((set) => ({
       eruptions: false,
     }),
   setStar: (star) => set({ ...AWAY, star }),
+  setSize: (size) => set({ ...AWAY, size }),
   setCosmos: (cosmos) => set({ ...AWAY, cosmos }),
 }));

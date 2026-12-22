@@ -18,6 +18,8 @@ import {
   visitWeather,
 } from '@/app/actions.ts';
 import { cloudsAt, eruptionView } from '@/app/eruptions.ts';
+import { advanceLife } from '@/app/life.ts';
+import { heavyLife } from '@/core/stars/otherLives.ts';
 import { fieldExtent, fieldStrength, spiralStrength } from '@/app/magnetism.ts';
 import { landingMarks, sunAltitude } from '@/app/landings.ts';
 import { activeShowers, streamStrengths, upcomingShowers } from '@/app/meteors.ts';
@@ -800,6 +802,24 @@ describe('the colliding black holes', () => {
     while (simulation.rig.flying) simulation.tick(FRAME);
     expect(mergerView(simulation)).toBeNull();
     expect(simulation.rig.focusId).toBe('sun');
+  });
+
+  it('do not let the explosion of a star pass while the camera is on its way there', async () => {
+    const simulation = await start(calendarToTdb(2026, 12, 22));
+    const { rig, life } = simulation;
+    visitMerger(simulation, 'holes');
+    while (rig.flying) simulation.tick(FRAME);
+    visitLife(simulation, heavyLife, heavyLife.collapse!);
+    const { seconds } = life;
+    const step = () => {
+      advanceLife(simulation, FRAME);
+      simulation.tick(FRAME);
+    };
+    step();
+    while (rig.flying) step();
+    expect(life.seconds).toBe(seconds);
+    step();
+    expect(life.seconds).toBeGreaterThan(seconds);
   });
 
   it('are kept by a link, and left behind by a trip to a body', async () => {

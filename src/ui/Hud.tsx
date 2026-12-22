@@ -1,11 +1,20 @@
 import { useCallback, useRef, useState } from 'react';
-import { focusBody, showOverview, showStarMap, toggleMotion } from '@/app/actions.ts';
+import {
+  focusBody,
+  showOverview,
+  showSizes,
+  showStarMap,
+  toggleMotion,
+  toggleTour,
+} from '@/app/actions.ts';
 import { formatView } from '@/app/shareLink.ts';
 import { useSimulation } from '@/app/SimulationContext.ts';
 import { speedIndex } from '@/app/speeds.ts';
+import { sizeEntry } from '@/core/sizes/index.ts';
 import { useSettings } from '@/state/settings.ts';
 import { Inspector } from '@/ui/Inspector.tsx';
 import { Navigator } from '@/ui/Navigator.tsx';
+import { SizeBar } from '@/ui/SizeBar.tsx';
 import { TimeBar } from '@/ui/TimeBar.tsx';
 import { useKeyboard } from '@/ui/useKeyboard.ts';
 import { ViewOptions } from '@/ui/ViewOptions.tsx';
@@ -23,6 +32,8 @@ const PANELS: readonly { id: PanelId; label: string }[] = [
 
 export function Hud() {
   const simulation = useSimulation();
+  const sizeId = useSettings((state) => state.size);
+  const size = sizeId && sizeEntry(sizeId);
   // Wide screens start with both side panels; small ones show the scene first.
   const [open, setOpen] = useState<ReadonlySet<PanelId>>(
     () => new Set(window.matchMedia(WIDE_SCREEN).matches ? (['go', 'info'] as const) : []),
@@ -52,11 +63,11 @@ export function Hud() {
 
   const copyLink = () => {
     const { rig, clock, drift, galaxyTime, mergerTime } = simulation;
-    const { focusId, siteId, weatherId, star, cosmos, motion, trueLength, galaxy, merger, life } =
-      useSettings.getState();
+    const { focusId, siteId, weatherId, star, size, cosmos } = useSettings.getState();
+    const { motion, trueLength, galaxy, merger, life } = useSettings.getState();
     const hash = formatView({
       tdb: clock.tdb,
-      focus: star ?? focusId,
+      focus: size ?? star ?? focusId,
       place: cosmos,
       site: siteId,
       weather: weatherId,
@@ -67,8 +78,8 @@ export function Hud() {
       trueLength,
       // Zoomed out from the Sun, it still looks at the Sun.
       galaxy: galaxy && rig.focusId !== 'sun',
+      life: life ? { star: simulation.life.story.id, age: simulation.life.age } : null,
       mergerSeconds: merger ? mergerTime.seconds : null,
-      age: life ? simulation.life.age : null,
       years: [drift, galaxyTime].find(({ active }) => active)?.years ?? 0,
     });
     window.history.replaceState(null, '', hash);
@@ -103,6 +114,7 @@ export function Hud() {
   const settings = useSettings.getState;
   useKeyboard({
     ' ': () => {
+      if (settings().size) return toggleTour(simulation);
       simulation.time.control.togglePlaying();
       simulation.notify();
     },
@@ -130,6 +142,7 @@ export function Hud() {
     '3': () => focusBody(simulation, 'earth'),
     '4': () => showOverview(simulation, 'heliosphere'),
     '5': () => showStarMap(simulation),
+    '6': () => showSizes(simulation),
     '+': () => simulation.rig.zoom(0.7),
     '=': () => simulation.rig.zoom(0.7),
     '-': () => simulation.rig.zoom(1 / 0.7),
@@ -180,7 +193,7 @@ export function Hud() {
       )}
       {open.has('info') && <Inspector onClose={() => closePanel('info')} />}
 
-      <TimeBar />
+      {size ? <SizeBar chosen={size} /> : <TimeBar />}
       <p className="toast" role="status">
         {message}
       </p>

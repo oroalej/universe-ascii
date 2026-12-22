@@ -2,14 +2,16 @@ import { weatherById } from '@/app/weather.ts';
 import { bodyById } from '@/core/bodies/index.ts';
 import { landingById } from '@/core/landings/index.ts';
 import { motionFrames, type MotionFrameId } from '@/core/physics/solarMotion.ts';
+import { sizeEntry } from '@/core/sizes/index.ts';
 import { starPlace } from '@/core/stars/catalogue.ts';
-import { TODAY } from '@/core/stars/sunLife.ts';
+import { lifeById } from '@/core/stars/lives.ts';
+import type { LifeId } from '@/core/stars/starLife.ts';
 import { formatUtc, utcMsToTdb } from '@/core/time/index.ts';
 
 /** A view that can be written into the page address and read back. */
 export interface SharedView {
   tdb: number | null;
-  /** A body, another star, or a planet of another star. */
+  /** A body, another star, a planet of another star, or something in the line-up of sizes. */
   focus: string | null;
   /** A nebula, a galaxy or another place far outside. */
   place: string | null;
@@ -24,12 +26,12 @@ export interface SharedView {
   /** Whether the way forward is drawn at its real length. */
   trueLength: boolean;
   galaxy: boolean;
+  /** The star whose life is told, and its age in years. Null outside such a story. */
+  life: { star: LifeId; age: number } | null;
   /** The black holes of the first gravitational wave. */
   merger: boolean;
   /** Seconds before or after their crash. */
   seconds: number | null;
-  /** Age of the Sun in the story of its life, years. Null outside it. */
-  age: number | null;
   /** Time on the map of nearby stars, in years from the date. */
   years: number | null;
 }
@@ -39,6 +41,14 @@ function finite(value: string | null): number | null {
   const number = Number(value);
   return Number.isFinite(number) ? number : null;
 }
+
+function parseLife(params: URLSearchParams): SharedView['life'] {
+  const { id, opening } = lifeById(params.get('star'));
+  return { star: id, age: finite(params.get('age')) ?? opening };
+}
+
+/** An explosion is a matter of days, so its age needs more than whole years. */
+const lifeAge = (age: number): string => String(Number(age.toFixed(6)));
 
 /** How the ids of places far outside are written. The list of galaxies may not be loaded yet. */
 const PLACE = /^[a-z0-9-]+$/;
@@ -52,7 +62,7 @@ export function parseView(hash: string): SharedView {
   const distance = finite(params.get('d'));
   return {
     tdb: Number.isNaN(time) ? null : utcMsToTdb(time),
-    focus: focus && (bodyById(focus) || starPlace(focus)) ? focus : null,
+    focus: focus && (bodyById(focus) || starPlace(focus) || sizeEntry(focus)) ? focus : null,
     place: PLACE.exec(params.get('place') ?? '')?.[0] ?? null,
     site: site?.id ?? null,
     weather: site ? null : (storm?.id ?? null),
@@ -62,9 +72,9 @@ export function parseView(hash: string): SharedView {
     motion: motionFrames.find((frame) => frame.id === params.get('motion'))?.id ?? null,
     trueLength: params.get('length') === 'true',
     galaxy: params.get('view') === 'galaxy',
+    life: params.get('view') === 'life' ? parseLife(params) : null,
     merger: params.get('view') === 'black-holes',
     seconds: finite(params.get('seconds')),
-    age: params.get('view') === 'life' ? (finite(params.get('age')) ?? TODAY) : null,
     years: finite(params.get('years')),
   };
 }
@@ -81,9 +91,9 @@ export function formatView(view: {
   motion: MotionFrameId | null;
   trueLength: boolean;
   galaxy: boolean;
+  life?: SharedView['life'];
   /** Seconds before or after two black holes collide, while that is in view. */
   mergerSeconds?: number | null;
-  age?: number | null;
   years?: number;
 }): string {
   const params = new URLSearchParams({
@@ -94,8 +104,8 @@ export function formatView(view: {
         ? { place: view.place }
         : typeof view.mergerSeconds === 'number'
           ? { view: 'black-holes', seconds: view.mergerSeconds.toFixed(4) }
-          : typeof view.age === 'number'
-            ? { view: 'life', age: view.age.toFixed(0) }
+          : view.life
+            ? { view: 'life', star: view.life.star, age: lifeAge(view.life.age) }
             : view.site
               ? { site: view.site }
               : view.weather

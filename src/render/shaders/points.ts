@@ -1,9 +1,25 @@
+/**
+ * A black hole in front of the sky. xyz is the way to it, and w the square of the angle of its Einstein ring, or 0.
+ * This is the usual formula for light that passes at a distance; close to the dark disc it is only roughly right.
+ */
+const lensGlsl = /* glsl */ `
+uniform vec4 uLens;
+vec3 turned(vec3 way, float angle) {
+  vec3 side = way - uLens.xyz * dot(way, uLens.xyz);
+  return uLens.xyz * cos(angle) + side / max(1e-6, length(side)) * sin(angle);
+}
+float fromHole(vec3 way) {
+  return acos(clamp(dot(way, uLens.xyz), -1.0, 1.0));
+}
+`;
+
 /** Stars, drawn as directions from the camera with the brightness they have from there. */
 export const starVertex = /* glsl */ `
 attribute float aMagnitude;
 attribute vec3 aColor;
 uniform float uStrength;
 varying vec3 vColor;
+${lensGlsl}
 void main() {
   // Too faint for the eye, or the star that the camera is at.
   if (aMagnitude > 6.5) {
@@ -14,7 +30,16 @@ void main() {
   float light = pow(10.0, -0.4 * (aMagnitude - 0.5) * 0.52);
   vColor = aColor * clamp(light, 0.06, 1.4) * uStrength;
   gl_PointSize = aMagnitude < -3.0 ? 3.0 : aMagnitude < 0.8 ? 2.0 : 1.0;
-  vec4 clip = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.0);
+  vec3 way = position;
+  if (uLens.w > 0.0) {
+    float straight = fromHole(way);
+    float seen = 0.5 * (straight + sqrt(straight * straight + 4.0 * uLens.w));
+    way = turned(way, seen);
+    // The hole also gathers light.
+    float ring = uLens.w / (seen * seen);
+    vColor *= min(4.0, 1.0 / max(1e-3, 1.0 - ring * ring));
+  }
+  vec4 clip = projectionMatrix * vec4(mat3(viewMatrix) * way, 1.0);
   gl_Position = clip.xyww;
 }
 `;
@@ -42,8 +67,14 @@ uniform sampler2D uMap;
 uniform mat3 uToEquatorial;
 uniform float uStrength;
 varying vec3 vDirection;
+${lensGlsl}
 void main() {
-  vec3 d = normalize(uToEquatorial * vDirection);
+  vec3 way = normalize(vDirection);
+  if (uLens.w > 0.0) {
+    float seen = max(1e-3, fromHole(way));
+    way = turned(way, seen - uLens.w / seen);
+  }
+  vec3 d = normalize(uToEquatorial * way);
   float ra = atan(d.y, d.x) / 6.28318530718;
   // The panorama is centred on the galactic centre's right ascension, 266.4 degrees.
   vec2 uv = vec2(fract(0.5 + 0.74 - ra), 0.5 + asin(clamp(d.z, -1.0, 1.0)) / 3.14159265359);

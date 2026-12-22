@@ -13,6 +13,7 @@ import {
   Points,
   ShaderMaterial,
   SphereGeometry,
+  Vector4,
 } from 'three';
 import { dataUrl, fetchBinary } from '@/app/data.ts';
 import { galaxyParts } from '@/app/galaxy.ts';
@@ -63,7 +64,7 @@ function createStars(listed: Float32Array, distances: Float32Array) {
     new ShaderMaterial({
       vertexShader: starVertex,
       fragmentShader: starFragment,
-      uniforms: { uStrength: { value: 1 } },
+      uniforms: { uStrength: { value: 1 }, uLens: { value: new Vector4() } },
       ...BACKGROUND,
     }),
   );
@@ -102,6 +103,7 @@ function createMilkyWay(): Mesh<SphereGeometry, ShaderMaterial> {
     uniforms: {
       uMap: { value: null },
       uStrength: { value: 1 },
+      uLens: { value: new Vector4() },
       uToEquatorial: { value: new Matrix3().set(...ECLIPTIC_TO_ICRF) },
     },
   });
@@ -111,6 +113,8 @@ function createMilkyWay(): Mesh<SphereGeometry, ShaderMaterial> {
   return mesh;
 }
 
+/** Behind a black hole it comes forward: the hole itself is only a gap in it. */
+const BEHIND_HOLE = 1.9;
 /** Under the map of nearby stars, the sky steps back. */
 const BEHIND_MAP = 0.35;
 
@@ -132,7 +136,13 @@ export function Sky() {
 
   useFrame(() => {
     const parts = galaxyParts(simulation);
-    const strength = parts.sky * (1 - (1 - BEHIND_MAP) * parts.neighbours);
+    const lens = simulation.lifeView?.lens;
+    const strength =
+      parts.sky * (1 - (1 - BEHIND_MAP) * parts.neighbours) * (lens ? BEHIND_HOLE : 1);
+    for (const material of [milkyWay.material, stars?.points.material]) {
+      if (lens) material?.uniforms.uLens.value.set(...lens.towards, lens.strength);
+      else material?.uniforms.uLens.value.set(0, 0, 0, 0);
+    }
     const map = surfaceMap('milky-way.webp');
     if (map) milkyWay.material.uniforms.uMap.value = map.texture;
     milkyWay.visible = map !== null && strength > 0;

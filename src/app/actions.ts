@@ -5,15 +5,21 @@ import { earthVelocity, type UpcomingShower } from '@/app/meteors.ts';
 import type { Moment } from '@/app/moments.ts';
 import { headingOf, nextCloud } from '@/app/eruptions.ts';
 import { cosmosParts } from '@/app/cosmosParts.ts';
-import { CLOSE, shotDistance } from '@/app/life.ts';
+import { CLOSE, FARTHEST, LIFE_POSES, shotDistance } from '@/app/life.ts';
 import { currentOrbit } from '@/app/orbits.ts';
 import { MERGER_VIEWS, type MergerViewId } from '@/app/merger.ts';
 import { type ActiveMoon, enceladusPose, ioPose, tritonPose } from '@/app/plumes.ts';
 import { describePaths, moonReach, outerMoon } from '@/app/paths.ts';
 import type { SharedView } from '@/app/shareLink.ts';
-import { EVERYTHING_KM, OVERVIEW, type Simulation } from '@/app/Simulation.ts';
+import {
+  EVERYTHING_KM,
+  OVERVIEW,
+  prefersReducedMotion,
+  type Simulation,
+} from '@/app/Simulation.ts';
 import type { SimulationClock } from '@/app/SimulationClock.ts';
 import { SPEEDS, speedIndex } from '@/app/speeds.ts';
+import { LINE_SUN, neighbour } from '@/app/sizes.ts';
 import { shieldScale, solarWindAxes } from '@/app/winds.ts';
 import { weatherById, type WeatherView } from '@/app/weather.ts';
 import { bodyById, isSatellite } from '@/core/bodies/index.ts';
@@ -33,10 +39,13 @@ import { HELIOSPHERE_AXES } from '@/core/physics/heliosphere.ts';
 import { arrivalVelocity } from '@/core/physics/meteors.ts';
 import type { ShieldedPlanet } from '@/core/physics/planetShields.ts';
 import { motionFrames, type MotionFrameId } from '@/core/physics/solarMotion.ts';
+import { sizeEntry, type SizeEntry } from '@/core/sizes/index.ts';
 import { type StarPlace, starPlace } from '@/core/stars/catalogue.ts';
 import type { Pass } from '@/core/stars/drift.ts';
 import { LIGHT_YEAR_KM } from '@/core/stars/position.ts';
-import { secondsAt, TODAY } from '@/core/stars/sunLife.ts';
+import { lifeById } from '@/core/stars/lives.ts';
+import type { StarLife } from '@/core/stars/starLife.ts';
+import { sunLife } from '@/core/stars/sunLife.ts';
 import { useSettings } from '@/state/settings.ts';
 
 /** Fastest clock that still lets you watch a body turn; overview speeds make it a blur. */
@@ -170,8 +179,8 @@ export function followZoom(simulation: Simulation): void {
   const { rig, cosmos, life } = simulation;
   const { galaxy, setGalaxy } = useSettings.getState();
   if (rig.focusId === 'sun') {
-    // The story of the Sun's life ends among the closest stars.
-    rig.maxDistance = life.active ? NEIGHBOURHOOD_KM : EVERYTHING_KM;
+    // The story of a star's life stays among the closest stars.
+    rig.maxDistance = life.active ? FARTHEST : EVERYTHING_KM;
     const outside = rig.distance > NEIGHBOURHOOD_KM;
     if (outside !== galaxy && !rig.flying && !life.active) setGalaxy(outside);
   }
@@ -204,22 +213,28 @@ export function visitMerger(simulation: Simulation, id: MergerViewId): void {
   simulation.notify();
 }
 
-/** A little above the orbits, so that they open up around the Sun. */
-const LIFE_VIEW = { yaw: OVERVIEW.yaw, pitch: 0.42 };
-
-/** The story of the Sun's life, from an age in years on. */
-export function visitLife(simulation: Simulation, age = TODAY): void {
+/** The story of a star's life, from an age in years on. */
+export function visitLife(
+  simulation: Simulation,
+  story: StarLife = sunLife,
+  age = story.opening,
+): void {
   const settings = useSettings.getState();
   const { life } = simulation;
+  const pose = LIFE_POSES[story.id];
+  if (settings.life && life.story !== story) {
+    simulation.rig.rotate(pose.yaw - simulation.rig.yaw, pose.pitch - simulation.rig.pitch);
+  }
+  life.story = story;
   // Just past the start, so that the stage is the right one.
-  life.seek(secondsAt(age) + 1e-3);
+  life.seek(story.secondsAt(age) + 1e-3);
   life.playing = true;
   life.setRate(1);
   if (!settings.life) {
     settings.setMotion(null);
     slowTo(simulation.clock, INNER_RATE);
-    life.shot = Math.max(CLOSE, shotDistance(life.seconds));
-    simulation.flyTo('sun', { ...LIFE_VIEW, distance: simulation.fitDistance(life.shot) });
+    life.shot = Math.max(CLOSE, shotDistance(life.story, life.seconds));
+    simulation.flyTo('sun', { ...pose, distance: simulation.fitDistance(life.shot) });
     settings.setFocus('sun');
     settings.setLife(true);
     life.active = true;
@@ -280,6 +295,59 @@ export function visitStar(
   simulation.notify();
 }
 
+/** Flies to something in the line-up of sizes, which ends the tour along it. */
+export function visitSize(
+  simulation: Simulation,
+  entry: SizeEntry,
+  pose?: Partial<CameraPose>,
+  instant?: boolean,
+): void {
+  simulation.sizeTour.stop();
+  goToSize(simulation, entry, pose, instant);
+}
+
+function goToSize(
+  simulation: Simulation,
+  entry: SizeEntry,
+  pose?: Partial<CameraPose>,
+  instant?: boolean,
+): void {
+  useSettings.getState().setSize(entry.id);
+  simulation.flyToSize(entry, pose, instant);
+  simulation.notify();
+}
+
+/** Starts at the Sun, or at another entry, and goes on to ever larger ones. */
+export function playSizes(simulation: Simulation, from = LINE_SUN): void {
+  simulation.clock.playing = true;
+  goToSize(simulation, sizeEntry(from)!);
+  simulation.rig.guided = true;
+  simulation.sizeTour.start();
+  simulation.notify();
+}
+
+/** Pauses the tour, or goes on from here. After the last one it starts over. */
+export function toggleTour(simulation: Simulation): void {
+  const { sizeTour, rig } = simulation;
+  if (!sizeTour.playing) return playSizes(simulation, neighbour(rig.focusId, 1) && rig.focusId);
+  sizeTour.stop();
+  simulation.notify();
+}
+
+/** Opens the line-up at the Sun. The tour waits for a click where people prefer less motion. */
+export function showSizes(simulation: Simulation): void {
+  if (prefersReducedMotion()) visitSize(simulation, sizeEntry(LINE_SUN)!);
+  else playSizes(simulation);
+}
+
+/** Call once per frame. */
+export function advanceTour(simulation: Simulation, seconds: number): void {
+  const next = simulation.sizeTour.advance(simulation, seconds);
+  if (!next) return;
+  goToSize(simulation, next);
+  simulation.rig.guided = true;
+}
+
 /** Keeps a slower clock, and the direction of time, as they are. */
 function slowTo(clock: SimulationClock, limit: number): void {
   if (Math.abs(clock.rate) > limit) clock.setRate(Math.sign(clock.rate) * limit);
@@ -289,6 +357,8 @@ function slowTo(clock: SimulationClock, limit: number): void {
 export function focusBody(simulation: Simulation, id: string): void {
   const place = starPlace(id);
   if (place) return visitStar(simulation, place);
+  const size = sizeEntry(id);
+  if (size) return visitSize(simulation, size);
   const cosmic = simulation.cosmos.place(id);
   if (cosmic) return visitCosmos(simulation, cosmic);
   if (!bodyById(id)) return;
@@ -686,14 +756,18 @@ export function applyView(simulation: Simulation, view: SharedView): void {
       true,
     );
     if (view.seconds !== null) simulation.mergerTime.set(view.seconds);
-  } else if (view.age !== null) {
+  } else if (view.life) {
     const { life, rig } = simulation;
-    life.setAge(view.age);
+    life.story = lifeById(view.life.star);
+    life.setAge(view.life.age);
     life.playing = false;
-    life.shot = shotDistance(life.seconds);
+    life.shot = shotDistance(life.story, life.seconds);
     simulation.flyTo(
       'sun',
-      { yaw: view.yaw ?? LIFE_VIEW.yaw, pitch: view.pitch ?? LIFE_VIEW.pitch },
+      {
+        yaw: view.yaw ?? LIFE_POSES[life.story.id].yaw,
+        pitch: view.pitch ?? LIFE_POSES[life.story.id].pitch,
+      },
       true,
     );
     // A white dwarf is seen from closer than the Sun of today allows.
@@ -706,6 +780,8 @@ export function applyView(simulation: Simulation, view: SharedView): void {
     const pose = poseOf(view);
     const place = starPlace(view.focus);
     if (place) return visitStar(simulation, place, pose, true);
+    const size = sizeEntry(view.focus);
+    if (size) return visitSize(simulation, size, pose, true);
     const site = view.site ? landingById(view.site) : undefined;
     const storm = view.weather ? weatherById(view.weather) : undefined;
     if (site) simulation.flyToSite(site, pose, true);

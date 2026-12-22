@@ -7,13 +7,20 @@ import { useSettings } from '@/state/settings.ts';
 const COMPANION = 'life-companion';
 const orbitMark = (planet: string): string => `life-${planet}`;
 
-/** Names in the story of the Sun's life. */
+/** Names in the story of a star's life. */
 export const lifeMarks: readonly { id: string; label: string }[] = [
   { id: COMPANION, label: 'Sun today' },
   ...bodies
     .filter(({ kind }) => kind === 'planet')
     .map(({ id, name }) => ({ id: orbitMark(id), label: name })),
 ];
+
+const FOR_SIZE = {
+  sun: 'Sun, for size',
+  jupiter: 'Jupiter, for size',
+  earth: 'Earth, for size',
+  phobos: 'Phobos, for size',
+};
 
 /** From the camera's side of an orbit towards the right, radians. */
 const ASIDE = 1.15;
@@ -28,9 +35,9 @@ export function locateLifeMarks(
   const found = new Map<string, { at: Vec3; text: string }>();
   const { lifeView, rig } = simulation;
   if (!shown || !lifeView) return found;
-  const { companion, orbits, local, drawRadius } = lifeView;
+  const { companion, orbits, local, drawRadius, borrowed } = lifeView;
   if (companion) {
-    const text = companion.id === 'earth' ? 'Earth, for size' : 'Sun today';
+    const text = !borrowed && companion.id === 'sun' ? 'Sun today' : FOR_SIZE[companion.id];
     // Below the ball, where it hides nothing, and from its left edge on.
     const at = companion.local.map(
       (v, i) => v - companion.radius * (1.35 * rig.up[i] + companion.right[i]),
@@ -46,7 +53,10 @@ export function locateLifeMarks(
       (v, i) => v + major[i] * Math.cos(angle) + minor[i] * Math.sin(angle),
     ) as Vec3;
     if (!doomed && distance(at, local) < drawRadius) continue;
-    found.set(orbitMark(id), { at, text: doomed ? `${name} is gone` : name });
+    found.set(orbitMark(id), {
+      at,
+      text: doomed ? `${name} is gone` : borrowed ? `${name}’s orbit` : name,
+    });
   }
   return found;
 }

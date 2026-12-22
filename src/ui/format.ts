@@ -58,6 +58,13 @@ export function rough(value: number): string {
   return plain(Math.round(value / unit) * unit, 0);
 }
 
+/** "450 million", for counts and distances that grow beyond everyday numbers. */
+export function magnitude(value: number): string {
+  if (value >= 1e9) return `${rough(value / 1e9)} billion`;
+  if (value >= 1e6) return `${rough(value / 1e6)} million`;
+  return value < 1000 ? rough(value) : plain(Number(value.toPrecision(3)), 0);
+}
+
 export function roughDuration(days: number): string {
   if (days < 2) return `${rough(days * 24)} hours`;
   if (days < 700) return `${rough(days)} days`;
@@ -107,13 +114,18 @@ export function millionsAway(myr: number): string {
   return myr > 0 ? `in ${whole} million years` : `${whole} million years ago`;
 }
 
-/** Three significant figures and a unit: "7.59 billion years", "143 million years", "500 years". */
+/** Three significant figures and a unit: "7.59 billion years", "143 million years", "500 years", "18 days". */
 export function longTime(years: number): string {
   const size = Math.abs(years);
   const short = (value: number) => plain(value, value < 9.995 ? 2 : value < 99.95 ? 1 : 0);
+  if (size >= 999.5e9) return `${short(size / 1e12)} trillion years`;
   if (size >= 999.5e6) return `${short(size / 1e9)} billion years`;
   if (size >= 999.5e3) return `${short(size / 1e6)} million years`;
-  return `${rough(size)} years`;
+  if (size >= 1.95) return `${rough(size)} years`;
+  const days = size * 365.25;
+  if (days >= 1.95) return `${rough(days)} days`;
+  if (days * 24 >= 1.95) return `${rough(days * 24)} hours`;
+  return `${rough(days * 1440)} minutes`;
 }
 
 /** The same, from today: "in 7.59 billion years", "today". */

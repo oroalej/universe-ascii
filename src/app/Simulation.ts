@@ -21,6 +21,15 @@ import { orbitalAxes } from '@/app/orbits.ts';
 import type { PathView } from '@/app/paths.ts';
 import { SimulationClock, type TimeControl } from '@/app/SimulationClock.ts';
 import {
+  closestTo,
+  LINE_ZOOM_KM,
+  locateSize,
+  sizePose,
+  SizeTour,
+  SizeViews,
+  stepSeconds,
+} from '@/app/sizes.ts';
+import {
   DRIFT_SPEEDS,
   GALAXY_SPEEDS,
   LIFE_SPEEDS,
@@ -47,11 +56,11 @@ import { SolarSystem, SystemSnapshot } from '@/core/ephemeris/SolarSystem.ts';
 import { addScaled, copy, distance, dot, length, sub, type Vec3 } from '@/core/math/vec3.ts';
 import { apply, applyTranspose, identity, type Mat3 } from '@/core/math/mat3.ts';
 import { bodyToIcrf } from '@/core/orientation/index.ts';
+import { sizeEntry, type SizeEntry } from '@/core/sizes/index.ts';
 import { type StarPlace, starPlace } from '@/core/stars/catalogue.ts';
 import { LIGHT_YEAR_KM, starPosition } from '@/core/stars/position.ts';
 import { dataUrl, fetchBinary, fetchJson } from '@/app/data.ts';
 
-export const FIELD_OF_VIEW = 45;
 /** Radians above the ecliptic for close-ups. */
 const DEFAULT_PITCH = 0.28;
 const RINGED_PITCH = 0.48;
@@ -111,7 +120,7 @@ interface Trip {
 
 export type PoseRequest = Partial<CameraPose> | (() => Partial<CameraPose>);
 
-const prefersReducedMotion = (): boolean =>
+export const prefersReducedMotion = (): boolean =>
   globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
 /** The mutable, per-frame half of the app. React state only holds settings and selections. */
@@ -124,6 +133,9 @@ export class Simulation {
   readonly views = new BodyViews();
   /** Everything around other stars. */
   readonly starViews = new StarViews();
+  /** The line-up of sizes, and the tour along it. */
+  readonly sizeViews = new SizeViews();
+  readonly sizeTour = new SizeTour();
   /** Everything beyond those. */
   readonly cosmos = new Cosmos();
   /** Time on the map of nearby stars. */
@@ -204,6 +216,11 @@ export class Simulation {
     const place = starPlace(id);
     if (place) {
       this.starViews.locate(place, this.clock.tdb, out);
+      return true;
+    }
+    const size = sizeEntry(id);
+    if (size) {
+      locateSize(size, out);
       return true;
     }
     const cosmic = this.cosmos.place(id);
@@ -287,6 +304,11 @@ export class Simulation {
     };
     for (const { position: center, radius } of this.starViews.current?.bodies ?? []) {
       keepAway(center, radius * CLEARANCE);
+    }
+    if (this.sizeViews.active) {
+      for (const { entry, position: center } of this.sizeViews.list) {
+        if (entry.kind !== 'orbits') keepAway(center, entry.radius * CLEARANCE);
+      }
     }
     const focus = bodyById(this.rig.focusId);
     const below = focus && isSatellite(focus) ? focus.parent : null;
@@ -427,6 +449,27 @@ export class Simulation {
     const extent = planet || partner ? radius : systemExtent(star);
     full.distance ??= this.fitDistance(extent * (planet ? 3.5 : partner ? 20 : 3));
     this.rig.flyTo(place.id, radius * 1.15, full, this.pace(place.id, full.distance));
+    if (instant) this.rig.settle();
+  }
+
+  /** Flies to something in the line-up of sizes, seen from the front. */
+  flyToSize(
+    entry: SizeEntry,
+    pose: Partial<CameraPose> = {},
+    instant = prefersReducedMotion(),
+  ): void {
+    this.waiting = null;
+    this.anchor = null;
+    const { focusId, focusPosition, distance: start } = this.rig;
+    const full = { ...sizePose(this, entry), ...pose };
+    const separation = distance(focusPosition, locateSize(entry));
+    // Along the line, the camera backs out and moves over at one even pace.
+    const pace = sizeEntry(focusId)
+      ? { far: true, seconds: stepSeconds(start, full.distance, separation || 1) }
+      : this.pace(entry.id, full.distance);
+    this.rig.setAxes(identity());
+    this.rig.maxDistance = LINE_ZOOM_KM;
+    this.rig.flyTo(entry.id, closestTo(entry), full, pace);
     if (instant) this.rig.settle();
   }
 

@@ -3,16 +3,8 @@ import { visitLife } from '@/app/actions.ts';
 import { speedIndex } from '@/app/speeds.ts';
 import { DAYS_PER_JULIAN_YEAR } from '@/core/constants.ts';
 import { formatUtc } from '@/core/time/index.ts';
-import {
-  secondsAt,
-  stageAt,
-  stages,
-  stageStarts,
-  STORY_SECONDS,
-  TODAY,
-  yearsPerSecond,
-} from '@/core/stars/sunLife.ts';
 import * as format from '@/ui/format.ts';
+import { momentIn } from '@/ui/lifeFacts.tsx';
 import { parseUtc } from '@/ui/parseUtc.ts';
 import { useLive } from '@/ui/useLive.ts';
 
@@ -45,7 +37,7 @@ export function TimeBar() {
 
   const far = drift.active || galaxyTime.active || mergerTime.active;
   const status = life.active
-    ? `${backwards ? 'Back ' : ''}${format.longTime(yearsPerSecond(life.seconds) * life.rate)} / s`
+    ? `${backwards ? 'Back ' : ''}${format.longTime(life.story.yearsPerSecond(life.seconds) * life.rate)} / s`
     : far
       ? speed
       : clock.atLimit
@@ -58,10 +50,7 @@ export function TimeBar() {
     <section className={life.active ? 'time-bar time-bar-life' : 'time-bar'} aria-label="Time">
       {life.active && <LifeScrubber />}
       {life.active ? (
-        <p className="date">
-          {format.capitalised(format.longTimeAway(life.age - TODAY))}{' '}
-          <span className="muted">{stageAt(life.age).name}</span>
-        </p>
+        <p className="date">{format.capitalised(momentIn(life.story, life.age))}</p>
       ) : drift.active ? (
         <p className="date">
           {format.farYear(2000 + clock.tdb / DAYS_PER_JULIAN_YEAR + drift.years)}{' '}
@@ -128,7 +117,7 @@ export function TimeBar() {
           Reverse
         </button>
         <button type="button" className="button" onClick={() => change(() => control.now())}>
-          {mergerTime.active ? 'Replay' : 'Now'}
+          {mergerTime.active ? 'Replay' : life.active && !life.story.landmark ? 'Start' : 'Now'}
         </button>
       </div>
 
@@ -153,48 +142,53 @@ export function TimeBar() {
   );
 }
 
-const share = (seconds: number) => `${(seconds / STORY_SECONDS) * 100}%`;
-
-/** Any point in the story of the Sun, with the name of each stage where it begins. */
+/** Any point in the story of the star, with the name of each stage where it begins. */
 function LifeScrubber() {
   const simulation = useLive();
   const { life } = simulation;
-  const current = stageAt(life.age).id;
+  const { story } = life;
+  const current = story.stageAt(life.age).id;
+  const share = (seconds: number) => `${(seconds / story.seconds) * 100}%`;
   return (
     <div className="scrubber">
       <input
         type="range"
         min={0}
-        max={STORY_SECONDS}
+        max={story.seconds}
         step={0.05}
         value={life.seconds}
-        aria-label="Place in the life of the Sun"
-        aria-valuetext={`${stageAt(life.age).name}, ${format.longTimeAway(life.age - TODAY)}`}
+        aria-label="Place in the life of the star"
+        aria-valuetext={`${story.stageAt(life.age).name}, ${momentIn(story, life.age)}`}
         onChange={(event) => {
           life.seek(Number(event.target.value));
           simulation.notify();
         }}
       />
       <div className="scrubber-stages">
-        {stages.map((stage, i) => (
+        {story.stages.map((stage, i) => (
           <button
             key={stage.id}
             type="button"
-            style={{ left: share(stageStarts[i]), width: `calc(${share(stage.seconds)} + 4px)` }}
+            style={{
+              left: share(story.stageStarts[i]),
+              width: `calc(${share(stage.seconds)} + 4px)`,
+            }}
             aria-current={(current === stage.id && 'step') || undefined}
-            onClick={() => visitLife(simulation, stage.start)}
+            onClick={() => visitLife(simulation, story, stage.start)}
           >
             {stage.name}
           </button>
         ))}
-        <button
-          type="button"
-          className="scrubber-today"
-          style={{ left: share(secondsAt(TODAY)) }}
-          onClick={() => visitLife(simulation)}
-        >
-          Today
-        </button>
+        {story.landmark && (
+          <button
+            type="button"
+            className="scrubber-today"
+            style={{ left: share(story.secondsAt(story.landmark.age)) }}
+            onClick={() => visitLife(simulation, story)}
+          >
+            {story.landmark.name}
+          </button>
+        )}
       </div>
     </div>
   );

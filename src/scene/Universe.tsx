@@ -1,5 +1,5 @@
 import { Canvas } from '@react-three/fiber';
-import { FIELD_OF_VIEW } from '@/app/Simulation.ts';
+import { FIELD_OF_VIEW } from '@/app/CameraRig.ts';
 import { bodies } from '@/core/bodies/index.ts';
 import { cometActivity, type CometId } from '@/core/physics/cometTails.ts';
 import { AsciiRenderer } from '@/scene/AsciiRenderer.tsx';
@@ -27,12 +27,13 @@ import { OrbitLine } from '@/scene/OrbitLine.tsx';
 import { ProbeLine } from '@/scene/ProbeLine.tsx';
 import { SagittariusA } from '@/scene/SagittariusA.tsx';
 import { SimulationDriver } from '@/scene/SimulationDriver.tsx';
+import { SizeLine } from '@/scene/SizeLine.tsx';
 import { Sky } from '@/scene/Sky.tsx';
 import { SolarSpiral } from '@/scene/SolarSpiral.tsx';
 import { SpacecraftMesh } from '@/scene/SpacecraftMesh.tsx';
 import { StarMap } from '@/scene/StarMap.tsx';
 import { StarSystem } from '@/scene/StarSystem.tsx';
-import { SunLife } from '@/scene/SunLife.tsx';
+import { StarLife } from '@/scene/StarLife.tsx';
 import { SunMesh } from '@/scene/SunMesh.tsx';
 import { WindBoundaries } from '@/scene/WindBoundaries.tsx';
 import { Winds } from '@/scene/Winds.tsx';
@@ -98,9 +99,10 @@ export function Universe({ onReady, onError }: UniverseProps) {
         <WindBoundaries />
         <Winds />
       </Nearby>
-      <SunLife />
+      <StarLife />
       <StarSystem />
       <StarMap />
+      <SizeLine />
       <CosmicWeb />
       <Galaxies />
       <GalaxyView />

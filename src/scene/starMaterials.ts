@@ -16,6 +16,12 @@ const tones = ({ cool, hot }: Tones) => ({
   uHot: { value: new Vector3(...hot) },
 });
 
+/** Our Sun, as it is drawn everywhere. */
+export const SUN_COLORS: StarColors = {
+  disc: { cool: [0.95, 0.32, 0.05], hot: [1, 0.86, 0.5] },
+  corona: { cool: [1, 0.36, 0.06], hot: [1, 0.74, 0.34] },
+};
+
 /** The glowing surface of a star, and the light around it. */
 export function createStarMaterials(colors: StarColors) {
   const disc = new ShaderMaterial({

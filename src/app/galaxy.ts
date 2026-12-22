@@ -1,4 +1,5 @@
 import type { Simulation } from '@/app/Simulation.ts';
+import { fromLine, LINE_REACH_KM } from '@/app/sizes.ts';
 import { ramp } from '@/app/winds.ts';
 import { AU_KM } from '@/core/constants.ts';
 import { GRAVITATIONAL_RADIUS_KM } from '@/core/galaxy/sagittariusA.ts';
@@ -69,8 +70,10 @@ export function galaxyParts({ rig, cosmos, life }: Simulation): GalaxyParts {
   const outside = ramp(fromSun, NEIGHBOURHOOD_FADES);
   const sky = 1 - outside;
   // On the way between two stars the camera is far from both, so the map shows then too.
+  // The largest black holes in the line of sizes are light-months wide with their gas.
+  const line = 1 - ramp(fromLine(rig.position), LINE_REACH_KM);
   const visiting = rig.focusId !== 'sun' && cosmos.place(rig.focusId);
-  const neighbours = home || visiting ? 0 : sky * ramp(rig.distance, MAP_FADES);
+  const neighbours = home || visiting ? 0 : sky * ramp(rig.distance, MAP_FADES) * (1 - line);
   if (home || fromSun > LOST_KM)
     return { home, sky, neighbours, disc: 0, crowd: 0, stars: 0, hole: 0 };
   const away = distance(rig.position, GALAXY_POSITION);

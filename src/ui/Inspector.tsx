@@ -19,6 +19,7 @@ import {
 } from '@/core/physics/properties.ts';
 import { isComet } from '@/core/physics/cometTails.ts';
 import { axialTilt, rotationPeriodDays } from '@/core/physics/spin.ts';
+import { sizeEntry } from '@/core/sizes/index.ts';
 import { starPlace } from '@/core/stars/catalogue.ts';
 import { formatUtc } from '@/core/time/index.ts';
 import { useSettings } from '@/state/settings.ts';
@@ -40,6 +41,7 @@ import { GalaxyInspector } from '@/ui/galaxyFacts.tsx';
 import { LandingInspector } from '@/ui/landingFacts.tsx';
 import { LifeInspector } from '@/ui/lifeFacts.tsx';
 import { MagneticSection } from '@/ui/magneticFacts.tsx';
+import { SizeInspector } from '@/ui/sizeFacts.tsx';
 import { StarInspector, StarMapInspector } from '@/ui/starFacts.tsx';
 import { EruptionSection } from '@/ui/eruptionFacts.tsx';
 import { EclipseSection } from '@/ui/eclipseFacts.tsx';
@@ -65,9 +67,12 @@ export function Inspector({ onClose }: { onClose: () => void }) {
   const merger = useSettings((state) => state.merger);
   const life = useSettings((state) => state.life);
   const star = useSettings((state) => state.star);
+  const sizeId = useSettings((state) => state.size);
   const cosmos = useSettings((state) => state.cosmos);
   if (merger) return <MergerInspector onClose={onClose} />;
   if (galaxy) return <GalaxyInspector onClose={onClose} />;
+  const size = sizeId && sizeEntry(sizeId);
+  if (size) return <SizeInspector entry={size} onClose={onClose} />;
   const distant = cosmos && simulation.cosmos.place(cosmos);
   if (distant) return <CosmosInspector key={distant.id} place={distant} onClose={onClose} />;
   if (life) return <LifeInspector onClose={onClose} />;
