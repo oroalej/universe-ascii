@@ -10,7 +10,7 @@ import { AU_KM, SECONDS_PER_DAY } from '@/core/constants.ts';
 import { apply, type Mat3 } from '@/core/math/mat3.ts';
 import { distance, type Vec3 } from '@/core/math/vec3.ts';
 import { QUIET_WIND } from '@/core/physics/magnetosphere.ts';
-import { barePlanets } from '@/core/physics/planetFields.ts';
+import { type BarePlanet, obstacles } from '@/core/physics/planetFields.ts';
 import { spiralTurn } from '@/core/physics/solarField.ts';
 import { flowAround, traceWind } from '@/core/physics/windFlow.ts';
 import { createThreads } from '@/scene/threads.ts';
@@ -36,9 +36,9 @@ const SPLIT = 0.15;
 const FASTEST = 16;
 
 /** Gas on one line is held up in front of the planet, which bends the line around it. */
-function drape(id: keyof typeof barePlanets) {
+function drape(id: BarePlanet) {
   const { radius } = bodyById(id)!;
-  const { obstacle } = barePlanets[id];
+  const obstacle = obstacles[id];
   const speed = (QUIET_WIND.speed * SECONDS_PER_DAY) / radius.mean;
   const life = (UPWIND - DOWNWIND) / speed;
   const step = life / STEPS;

@@ -83,11 +83,12 @@ void shape(out vec3 place, out vec3 facing) {
 }
 `);
 
-/** The edge of a magnetic field, in radii of the Earth. */
+/** The edge of a magnetic field, in radii of its planet. */
 export const magnetopauseVertex = boundary(/* glsl */ `
 uniform float uNose;
 uniform float uFlare;
-uniform float uWaves; // height
+uniform float uWaves; // height on the evening side
+uniform float uMorning; // height on the other side, compared with that
 uniform float uPhase;
 attribute vec2 aPlace; // angle from the front, and around the axis
 attribute vec3 aCrests; // passed on the way here, more per radian, and how much they have grown
@@ -98,7 +99,8 @@ vec3 edge(float angle, float turn, float crests) {
   float phase = 6.2831853 * crests - uPhase + (side > 0.0 ? 0.0 : 2.1);
   // The front of a wave is steeper than its back, and no two are alike.
   float wave = sin(phase - 0.5 * sin(phase)) + 0.45 * sin(phase * 0.618 + 1.3 + 0.7 * sin(turn));
-  float off = r * sin(angle) + uWaves * aCrests.z * side * side * wave;
+  float height = uWaves * aCrests.z * mix(uMorning, 1.0, smoothstep(-0.2, 0.2, side));
+  float off = r * sin(angle) + height * side * side * wave;
   return vec3(off * sin(turn), r * cos(angle), off * cos(turn));
 }
 void shape(out vec3 place, out vec3 facing) {

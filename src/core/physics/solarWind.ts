@@ -1,20 +1,20 @@
-import { DAYS_PER_JULIAN_YEAR, DEG } from '@/core/constants.ts';
+import { AU_KM, DAYS_PER_JULIAN_YEAR, DEG, SECONDS_PER_DAY, TAU } from '@/core/constants.ts';
 import record from '@/core/physics/solarWindRecord.json';
 import { calendarToTdb } from '@/core/time/index.ts';
 
 /**
- * The solar wind at the Earth as spacecraft measured it, from NASA's OMNI 2 archive (King &
+ * The solar wind as spacecraft measured it at the Earth, from NASA's OMNI 2 archive (King &
  * Papitashvili 2005, JGR 110, A02104): the average pressure of every year since 1964, and one turn
  * of the Sun hour by hour. `tools/solarwind` builds the file.
  */
-export interface WindAtEarth {
+export interface Wind {
   /** Pressure of the wind, nPa. */
   pressure: number;
   /** North-south part of its magnetic field, nT. */
   fieldNorth: number;
   /**
-   * Where the wind blows to, radians away from straight out: towards the side that the Earth comes
-   * from, and towards the north. The motion of the Earth is not in it.
+   * Where the wind blows to, radians away from straight out: towards the side that the planet comes
+   * from, and towards the north. The motion of the planet is not in it.
    */
   longitude: number;
   latitude: number;
@@ -61,7 +61,7 @@ const usualWhenMeasured = yearlyPressure((HOURLY.start + HOURLY.end) / 2);
  * The wind at one moment. The measured hours repeat with every turn of the Sun as an example for all
  * other dates, made as strong as the wind was in that year.
  */
-export function windAtEarth(tdb: number): WindAtEarth {
+export function windAtEarth(tdb: number): Wind {
   const at = ((((tdb - HOURLY.start) * 24) % HOURS) + HOURS) % HOURS;
   const hour = Math.floor(at) % HOURS;
   const next = (hour + 1) % HOURS;
@@ -74,5 +74,48 @@ export function windAtEarth(tdb: number): WindAtEarth {
     fieldNorth: value(hours.fieldNorth),
     longitude: value(hours.longitude) * DEG,
     latitude: value(hours.latitude) * DEG,
+  };
+}
+
+/** An ordinary speed of the wind, km/s. It hardly changes on the way out. */
+export const WIND_SPEED = 400;
+
+/** Where a planet is, as far as the wind is concerned. */
+export interface WindPlace {
+  /** Distance from the Sun. */
+  au: number;
+  /** How far it is ahead of the Earth on the way around the Sun, radians. */
+  ahead: number;
+}
+
+/** Days from one meeting with a stream from the Sun to the next, at the Earth: the whole record. */
+const TURN_DAYS = HOURS / 24;
+
+/**
+ * When the Earth met the stream of wind that is at a planet now. The Sun turns, so each stream sweeps
+ * around like the water of a lawn sprinkler, and it takes four days for every au further out. This is the
+ * usual way to map the wind over short distances (arXiv 2109.03742).
+ */
+export function metByEarth(tdb: number, { au, ahead }: WindPlace): number {
+  const sweep = TAU / TURN_DAYS;
+  const spin = sweep + TAU / DAYS_PER_JULIAN_YEAR;
+  const flight = ((au - 1) * AU_KM) / WIND_SPEED / SECONDS_PER_DAY;
+  return tdb - (spin * flight + ahead) / sweep;
+}
+
+/**
+ * An estimate of the wind at another planet, from the hours measured at the Earth. It thins out with
+ * the square of the distance (Richardson & Schwadron 2008, The Limits of Our Solar System). The way it
+ * swings to the side fades further out (EGU General Assembly 2021, abstract 2877); how fast is an
+ * estimate.
+ */
+export function windAtPlanet(tdb: number, place: WindPlace): Wind {
+  const wind = windAtEarth(metByEarth(tdb, place));
+  const fading = 1 / Math.max(1, place.au);
+  return {
+    pressure: wind.pressure / place.au ** 2,
+    fieldNorth: wind.fieldNorth,
+    longitude: wind.longitude * fading,
+    latitude: wind.latitude * fading,
   };
 }

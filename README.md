@@ -7,7 +7,7 @@ browser. There is no backend: the build is a folder of static files.
 - 18 space telescopes, from Hubble and James Webb to Roman, launched in August 2026
 - The Voyagers, New Horizons and Parker Solar Probe on their real paths since launch
 - The International Space Station, Tiangong and 16 other satellites on their real orbits
-- The solar wind, the edges of the heliosphere, and the Earth's magnetic shield, all moving with the wind that
+- The solar wind, the edges of the heliosphere, and the magnetic shields of the planets, all moving with the wind that
   spacecraft measured
 - Any moment from 1800 to 2200, from real time up to years per second, forwards or backwards
 - Real eclipses, ring shadows, lunar phases, day and night, axial tilt
@@ -193,6 +193,21 @@ other dates they repeat as an example, made as strong as the wind was in that ye
 whole shield turns with the wind like a windsock, and waves run down its sides, as long and as frequent as the Cluster
 satellites found them.
 
+Every other planet has the same view below its name: "Magnetic shield", or "Bow shock" for Venus and Mars, which have no
+field to hold off the wind. Each follows its own published formula (`src/core/physics/planetShields.ts`).
+
+- **Estimated:** the wind there. Nobody measures it all the time, so the hours from the Earth are carried over: the
+  Sun's rotation sweeps the same stream past each planet at another moment, 400 km/s decide how much later it gets further
+  out, and it thins out with the square of the distance. The averages agree with what probes found near Mercury,
+  Jupiter and Uranus.
+- **Mercury:** shrinks and grows once per orbit, and has waves on its evening side (MESSENGER).
+- **Venus and Mars:** gusts hardly matter. The shock of Mars stands 11% further out when it is closest to the Sun (Mars
+  Express), and that of Venus 12% further out when the Sun is active (Pioneer Venus).
+- **Jupiter:** needs about three hours to follow the wind. The pressure inside moves its edge as well, which is not shown.
+- **Saturn:** also beats once per turn, by a tenth of its distance (Cassini). When in each turn is an example.
+- **Uranus:** its sides open and close as the tilted field turns. How far comes from a computer model.
+- **Neptune:** dips when a magnetic pole turns towards the Sun, as Voyager 2 saw. A later computer model finds the opposite.
+
 ### Magnetic fields
 
 Pick the Sun or a planet in the Go to panel, and then "Magnetic field" below its name (`F` switches the fields off). Lines
@@ -201,7 +216,7 @@ needle points. They turn with the body.
 
 - **Measured:** Mercury (MESSENGER), Earth (IGRF-14, back to 1800), Jupiter (Juno), Saturn (Cassini), Uranus and
   Neptune (Voyager 2). The lines are traced through the published models (`src/core/physics/planetFields.ts`), as far
-  out as the planet's own field rules. The edge and the bow shock stand where spacecraft usually crossed them.
+  out as the planet's own field rules. The edge and the bow shock follow the wind, see above.
 - **Not certain:** which side the fields of Uranus and Neptune are turned to today. Voyager 2 measured them once, and
   the length of a day was not known well enough to keep count since.
 - **No global field:** Venus and Mars. The Sun's field drapes around them, in a simple model of the flow, and how the
