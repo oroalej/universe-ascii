@@ -20,6 +20,7 @@ import { cellSize } from '@/render/ascii/glyphAtlas.ts';
 import { locateFlare } from '@/scene/flareMark.ts';
 import { galaxyMarks } from '@/scene/galaxyMarks.ts';
 import { locateEclipse } from '@/scene/eclipseMark.ts';
+import { locatePlumeMarks, plumeMarks } from '@/scene/plumeMarks.ts';
 import { byRank, isMinor, ringMarks, ZONE_LABEL } from '@/scene/starMarks.ts';
 import { locateStreamMarks, streamMarks } from '@/scene/streamMarks.ts';
 import { locateWindMarks, windMarks } from '@/scene/windMarks.ts';
@@ -198,7 +199,22 @@ export function LabelProjector() {
       }
     };
 
+    const plumePlaces = locatePlumeMarks(
+      simulation,
+      toggles.skyLights && toggles.labels && motion === null && !outside,
+    );
+    const placePlumes = () => {
+      for (const { id } of plumeMarks) {
+        const element = simulation.labels.get(id);
+        if (element) element.hidden = true;
+        const position = plumePlaces.get(id);
+        const at = position && project(...position);
+        if (at) place(id, at.x + 12, at.y, false);
+      }
+    };
+
     placeLandings();
+    placePlumes();
     if (outside) {
       placeMarks();
       placeApex(simulation, project, place);
