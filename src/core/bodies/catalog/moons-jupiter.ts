@@ -33,7 +33,11 @@ export const jupiterMoons: readonly BodyDefinition[] = [
     albedo: 0.62,
     temperatureK: 118,
     summary: 'The most volcanically active body known, heated by tides raised by Jupiter.',
-    appearance: { color: [0.85, 0.77, 0.42], texture: 'io.webp' },
+    appearance: {
+      color: [0.85, 0.77, 0.42],
+      texture: 'io.webp',
+      note: 'The map joins pictures from Voyager and Galileo, taken between 1979 and 1999, so the lava is not that of this date. To the eye the colours are paler. Within 5 degrees of the poles the ground was never photographed and is filled in.',
+    },
     sources: [
       ...SOURCES,
       SOURCE.satelliteShape,
@@ -63,7 +67,11 @@ export const jupiterMoons: readonly BodyDefinition[] = [
     albedo: 0.68,
     temperatureK: 103,
     summary: 'Europa has a cracked ice shell that very probably covers a salty ocean.',
-    appearance: { color: [0.8, 0.74, 0.64], texture: 'europa.webp' },
+    appearance: {
+      color: [0.8, 0.74, 0.64],
+      texture: 'europa.webp',
+      note: 'The map joins pictures from Voyager and Galileo. Where it changes abruptly, one was taken under a lower Sun or from further away. The south pole was never photographed and is left plain.',
+    },
     sources: [...SOURCES, SOURCE.satelliteShape],
   },
   {

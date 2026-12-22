@@ -5,7 +5,7 @@ import type { BodyDefinition } from '@/core/bodies/types.ts';
 import { landingSites, type LandingSite, touchdownTdb } from '@/core/landings/index.ts';
 import { ICRF_TO_ECLIPTIC } from '@/core/math/frames.ts';
 import { apply, identity, type Mat3, multiply } from '@/core/math/mat3.ts';
-import { add, dot, scale, sub, type Vec3 } from '@/core/math/vec3.ts';
+import { add, dot, normalize, scale, sub, type Vec3 } from '@/core/math/vec3.ts';
 import { altitudeAt, bodyToIcrf, groundNormal, groundPoint } from '@/core/orientation/index.ts';
 import { useSettings } from '@/state/settings.ts';
 
@@ -24,6 +24,7 @@ interface Landing {
 const landings: readonly Landing[] = landingSites.map((site) => {
   const body = bodyById(site.body)!;
   const ground = groundPoint(body.radius, site);
+  if (site.fromCentre) scale(ground, normalize([0, 0, 0], ground), site.fromCentre);
   return {
     site,
     body,
@@ -68,8 +69,12 @@ export function landingMarks(simulation: Simulation): LandingMark[] {
   });
 }
 
-/** Height of the Sun over a landing site at the moment shown, degrees. */
+/**
+ * Height of the Sun over a landing site at the moment shown, degrees. Null on a lumpy body too, where
+ * nothing is level.
+ */
 export function sunAltitude(simulation: Simulation, site: LandingSite): number | null {
+  if (site.fromCentre) return null;
   const { snapshot } = simulation;
   const { radius, rotation } = bodyById(site.body) ?? {};
   const own = snapshot.get(site.body);

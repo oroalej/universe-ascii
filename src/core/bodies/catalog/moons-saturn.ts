@@ -147,6 +147,7 @@ export const saturnMoons: readonly BodyDefinition[] = [
       color: [0.83, 0.62, 0.3],
       texture: 'titan.webp',
       atmosphere: { color: [0.89, 0.64, 0.31], height: 300 },
+      note: 'Drawn as Cassini saw the ground, in infrared light that gets through the haze. The orange is added: to the eye, Titan is a plain orange ball. Straight edges are where pictures meet, and even patches were never photographed.',
     },
     sources: [...SOURCES, 'Temperature: Huygens surface measurement, Fulchignoni et al. 2005'],
   },

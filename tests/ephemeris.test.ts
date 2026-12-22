@@ -2,8 +2,9 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import type { EphemerisStore } from '@/core/ephemeris/EphemerisStore.ts';
 import { SolarSystem, SystemSnapshot } from '@/core/ephemeris/SolarSystem.ts';
 import { createState } from '@/core/ephemeris/types.ts';
-import { bodies, gmOf, systemGm } from '@/core/bodies/index.ts';
+import { bodies, bodyById, gmOf, systemGm } from '@/core/bodies/index.ts';
 import { distance, length, sub, type Vec3 } from '@/core/math/vec3.ts';
+import { subPoint } from '@/core/orientation/index.ts';
 import { calendarToTdb } from '@/core/time/index.ts';
 import fixture from './fixtures/de440-states.json';
 import { loadStore } from './loadStore.ts';
@@ -78,6 +79,22 @@ describe('SolarSystem', () => {
     system.barycenterStateAt('pluto', 0, barycenter);
     expect(distance(pluto.position, barycenter.position)).toBeGreaterThan(2000);
     expect(distance(pluto.position, barycenter.position)).toBeLessThan(2250);
+  });
+
+  it('turns the heart of Pluto away from Charon', async () => {
+    // Longitude 0 faces Charon and the heart, Sputnik Planitia, is near 180, at the edges of the map.
+    const system = new SolarSystem(store);
+    const pluto = createState();
+    const charon = createState();
+    for (const tdb of [0, 9853]) {
+      await store.loadPlanets(tdb);
+      expect(system.stateAt('pluto', tdb, pluto)).toBe(true);
+      expect(system.stateAt('charon', tdb, charon)).toBe(true);
+      const toCharon = sub([0, 0, 0], charon.position, pluto.position);
+      const below = subPoint(bodyById('pluto')!.rotation!, tdb, toCharon);
+      expect(Math.abs(below.lon), `${tdb}`).toBeLessThan(2);
+      expect(Math.abs(below.lat), `${tdb}`).toBeLessThan(2);
+    }
   });
 
   it('has a position for every catalogued body today', async () => {

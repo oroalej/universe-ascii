@@ -11,6 +11,8 @@ export interface LandingSite {
   lat: number;
   /** Longitude, degrees, east positive, -180 to 180. */
   lon: number;
+  /** Distance from the centre of a body with a measured shape, km. Others use their three axes. */
+  fromCentre?: number;
   /** Touchdown in UTC, at the lander and not when the signal reached Earth. Without a time of day where none was found. */
   landed: string;
   /** What to know about that time. */
