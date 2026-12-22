@@ -73,7 +73,7 @@ export function ViewOptions({ onClose, onCopyFrame, onCopyLink, onHide }: ViewOp
           <Shortcut keys=", ." action="Slower, faster" />
           <Shortcut keys="R" action="Reverse time" />
           <Shortcut keys="N" action="Jump to now" />
-          <Shortcut keys="1 2 3 4" action="Inner, outer, Earth, heliosphere" />
+          <Shortcut keys="1 2 3 4 5" action="Inner, outer, Earth, heliosphere, nearby stars" />
           <Shortcut keys="M" action="Paths through space" />
           <Shortcut keys="O L A S" action="Orbits, names, asteroids, spacecraft" />
           <Shortcut keys="W F U" action="Solar wind, magnetic fields, auroras and meteors" />

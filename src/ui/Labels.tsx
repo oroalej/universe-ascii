@@ -6,6 +6,7 @@ import { galaxyMarks } from '@/scene/galaxyMarks.ts';
 import { APEX_LABEL } from '@/scene/LabelProjector.tsx';
 import { streamMarks } from '@/scene/streamMarks.ts';
 import { windMarks } from '@/scene/windMarks.ts';
+import { StarLabels } from '@/ui/StarLabels.tsx';
 
 /** Names of bodies. The scene moves these nodes directly, so React renders them only once. */
 export const Labels = memo(function Labels() {
@@ -30,6 +31,7 @@ export const Labels = memo(function Labels() {
           {body.name}
         </button>
       ))}
+      <StarLabels register={register} />
       <span ref={register(APEX_LABEL)} hidden className="label label-apex">
         The Sun is heading here
       </span>

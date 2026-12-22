@@ -1,6 +1,7 @@
 import { useFrame, useThree } from '@react-three/fiber';
 import { type PerspectiveCamera, Vector3 } from 'three';
 import { MARKS_PER_CHARACTER } from '@/app/BodyViews.ts';
+import { galaxyParts } from '@/app/galaxy.ts';
 import { describePaths } from '@/app/paths.ts';
 import { FIELD_OF_VIEW } from '@/app/Simulation.ts';
 import { useSimulation } from '@/app/SimulationContext.ts';
@@ -43,7 +44,9 @@ export function SimulationDriver() {
       focusId,
       clockRate: simulation.clock.playing ? simulation.clock.rate : 0,
     });
-    simulation.paths = galaxy ? null : describePaths(simulation, motion, trueLength);
+    simulation.starViews.update(simulation.rig.position, markAngle, simulation.clock.tdb);
+    const outside = galaxy || !galaxyParts(simulation).home;
+    simulation.paths = outside ? null : describePaths(simulation, motion, trueLength);
   }, FRAME.simulate);
 
   return null;

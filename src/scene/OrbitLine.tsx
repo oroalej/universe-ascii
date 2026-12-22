@@ -34,6 +34,29 @@ const orbitGeometry = (() => {
   return geometry;
 })();
 
+/** An ellipse that is brightest behind the body on it. Its uniforms say where it is. */
+export function createOrbitLine(color: Readonly<Vec3>): Line<BufferGeometry, ShaderMaterial> {
+  const material = new ShaderMaterial({
+    vertexShader: orbitVertex,
+    fragmentShader: orbitFragment,
+    blending: AdditiveBlending,
+    transparent: true,
+    depthWrite: false,
+    uniforms: {
+      uBody: { value: new Vector3() },
+      uMajor: { value: new Vector3() },
+      uMinor: { value: new Vector3() },
+      uAnomaly: { value: 0 },
+      uColor: { value: new Vector3(...color) },
+      uStrength: { value: 0 },
+    },
+  });
+  const line = new Line(orbitGeometry, material);
+  line.frustumCulled = false;
+  line.renderOrder = 1;
+  return line;
+}
+
 const scratch: Vec3 = [0, 0, 0];
 const setEcliptic = (out: Vector3, icrf: Readonly<Vec3>) =>
   out.set(...apply(scratch, ICRF_TO_ECLIPTIC, icrf));
@@ -69,28 +92,10 @@ function strength(view: BodyView, focusId: string): number {
 
 export function OrbitLine({ id }: { id: string }) {
   const simulation = useSimulation();
-  const line = useMemo(() => {
-    const color = simulation.views.get(id)?.body.appearance.color ?? [1, 1, 1];
-    const material = new ShaderMaterial({
-      vertexShader: orbitVertex,
-      fragmentShader: orbitFragment,
-      blending: AdditiveBlending,
-      transparent: true,
-      depthWrite: false,
-      uniforms: {
-        uBody: { value: new Vector3() },
-        uMajor: { value: new Vector3() },
-        uMinor: { value: new Vector3() },
-        uAnomaly: { value: 0 },
-        uColor: { value: new Vector3(...color) },
-        uStrength: { value: 0 },
-      },
-    });
-    const object = new Line(orbitGeometry, material);
-    object.frustumCulled = false;
-    object.renderOrder = 1;
-    return object;
-  }, [id, simulation]);
+  const line = useMemo(
+    () => createOrbitLine(simulation.views.get(id)?.body.appearance.color ?? [1, 1, 1]),
+    [id, simulation],
+  );
 
   useFrame(() => {
     const view = simulation.views.get(id);
@@ -105,7 +110,7 @@ export function OrbitLine({ id }: { id: string }) {
     const orbit = currentOrbit(simulation, view.body);
     if (!orbit) return;
     line.visible = true;
-    const { uniforms } = line.material as ShaderMaterial;
+    const { uniforms } = line.material;
     uniforms.uBody.value.set(...view.local);
     setEcliptic(uniforms.uMajor.value, orbit.major);
     setEcliptic(uniforms.uMinor.value, orbit.minor);

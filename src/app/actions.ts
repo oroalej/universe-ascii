@@ -9,7 +9,7 @@ import { OVERVIEW, type Simulation } from '@/app/Simulation.ts';
 import { SPEEDS, speedIndex } from '@/app/speeds.ts';
 import { solarWindAxes } from '@/app/winds.ts';
 import { bodyById, isSatellite } from '@/core/bodies/index.ts';
-import { AU_KM } from '@/core/constants.ts';
+import { AU_KM, DAYS_PER_JULIAN_YEAR, SECONDS_PER_DAY } from '@/core/constants.ts';
 import { GRAVITATIONAL_RADIUS_KM } from '@/core/galaxy/sagittariusA.ts';
 import { direction, ICRF_TO_ECLIPTIC } from '@/core/math/frames.ts';
 import { apply, identity, type Mat3 } from '@/core/math/mat3.ts';
@@ -19,6 +19,8 @@ import { KPC_KM } from '@/core/physics/galacticOrbit.ts';
 import { HELIOSPHERE_AXES } from '@/core/physics/heliosphere.ts';
 import { arrivalVelocity } from '@/core/physics/meteors.ts';
 import { motionFrames, type MotionFrameId } from '@/core/physics/solarMotion.ts';
+import { type StarPlace, starPlace } from '@/core/stars/catalogue.ts';
+import { LIGHT_YEAR_KM } from '@/core/stars/position.ts';
 import { useSettings } from '@/state/settings.ts';
 
 /** Fastest clock that still lets you watch a body turn; overview speeds make it a blur. */
@@ -74,8 +76,48 @@ export function visitGalaxy(simulation: Simulation, id: GalaxyViewId): void {
   simulation.notify();
 }
 
+/** Real seconds for one orbit of a typical planet of another star, or of two stars. */
+const ORBIT_SECONDS = 12;
+/** The map holds stars up to 52 light-years away. This shows the closest 25 or so around the Sun. */
+const STAR_MAP = { yaw: -1.9, pitch: 0.5, distance: 42 * LIGHT_YEAR_KM };
+
+/** The stars around the Sun, from outside. */
+export function showStarMap(simulation: Simulation): void {
+  const settings = useSettings.getState();
+  settings.setMotion(null);
+  settings.setFocus('sun');
+  simulation.flyTo('sun', { ...STAR_MAP, distance: simulation.fitOverview(STAR_MAP.distance) });
+  simulation.notify();
+}
+
+/** Flies to another star, or to one of its planets. */
+export function visitStar(
+  simulation: Simulation,
+  place: StarPlace,
+  pose?: Partial<CameraPose>,
+  instant?: boolean,
+): void {
+  const { clock } = simulation;
+  const { planets, double } = place.star;
+  if (place.planet) {
+    if (Math.abs(clock.rate) > CLOSE_UP_RATE) clock.setRate(CLOSE_UP_RATE);
+  } else if (planets || double) {
+    // The middle one of all the periods, by how many times longer each is than the last.
+    const logs = planets?.map(({ period }) => Math.log(period)) ?? [
+      Math.log(double!.orbit.period * DAYS_PER_JULIAN_YEAR),
+    ];
+    const days = Math.exp(logs.reduce((sum, log) => sum + log, 0) / logs.length);
+    clock.setRate(SPEEDS[speedIndex((days * SECONDS_PER_DAY) / ORBIT_SECONDS)].rate);
+  }
+  useSettings.getState().setStar(place.id);
+  simulation.flyToStar(place, pose, instant);
+  simulation.notify();
+}
+
 /** A close-up of a body, standing still. */
 export function focusBody(simulation: Simulation, id: string): void {
+  const place = starPlace(id);
+  if (place) return visitStar(simulation, place);
   if (!bodyById(id)) return;
   const { clock } = simulation;
   const limit = isSatellite(bodyById(id))
@@ -279,6 +321,8 @@ export function applyView(simulation: Simulation, view: SharedView): void {
     if (view.distance !== null) pose.distance = view.distance;
     if (view.yaw !== null) pose.yaw = view.yaw;
     if (view.pitch !== null) pose.pitch = view.pitch;
+    const place = starPlace(view.focus);
+    if (place) return visitStar(simulation, place, pose, true);
     simulation.flyTo(view.focus, pose, true);
     settings.setFocus(view.focus);
     simulation.clock.setRate(1);

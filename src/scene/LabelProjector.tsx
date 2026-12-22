@@ -5,12 +5,18 @@ import { galaxyParts, HEIGHT_FACTOR } from '@/app/galaxy.ts';
 import { streamStrengths } from '@/app/meteors.ts';
 import type { Simulation } from '@/app/Simulation.ts';
 import { useSimulation } from '@/app/SimulationContext.ts';
+import { starAxes } from '@/app/StarViews.ts';
 import type { PathView } from '@/app/paths.ts';
 import { windView } from '@/app/winds.ts';
 import { bodyById, isSatellite } from '@/core/bodies/index.ts';
+import { AU_KM } from '@/core/constants.ts';
+import { apply } from '@/core/math/mat3.ts';
 import { distance, dot, length, scale, sub, type Vec3 } from '@/core/math/vec3.ts';
+import { habitableZone } from '@/core/stars/light.ts';
+import { LIGHT_YEAR_KM } from '@/core/stars/position.ts';
 import { cellSize } from '@/render/ascii/glyphAtlas.ts';
 import { galaxyMarks } from '@/scene/galaxyMarks.ts';
+import { byRank, isMinor, ringMarks, ZONE_LABEL } from '@/scene/starMarks.ts';
 import { locateStreamMarks, streamMarks } from '@/scene/streamMarks.ts';
 import { locateWindMarks, windMarks } from '@/scene/windMarks.ts';
 import { useSettings } from '@/state/settings.ts';
@@ -73,8 +79,12 @@ export function LabelProjector() {
       return inside ? { x: sx, y: sy } : null;
     };
 
+    const parts = galaxyParts(simulation);
+    // Whether the solar system is only a point, or not in view at all.
+    const outside = galaxy || !parts.home;
     for (const view of simulation.views.list) {
-      view.screen = view.available ? project(...view.local) : null;
+      const shown = view.available && (!outside || view.body.id === 'sun');
+      view.screen = shown ? project(...view.local) : null;
     }
 
     const placed: Box[] = [];
@@ -94,15 +104,16 @@ export function LabelProjector() {
       return true;
     };
 
-    const parts = galaxyParts(simulation);
-    if (galaxy) {
+    if (outside) {
+      const sunShown = parts.disc > 0.5 || (toggles.labels && parts.sky > 0);
       for (const { body, screen } of simulation.views.list) {
         const element = simulation.labels.get(body.id);
         if (element) element.hidden = true;
-        if (body.id !== 'sun' || !screen || parts.disc < 0.5) continue;
+        if (body.id !== 'sun' || !screen || !sunShown) continue;
         place('sun', screen.x + 16, screen.y, true);
       }
     }
+    placeStars(simulation, { project, place, markPx, shown: toggles.labels && !galaxy });
     const seenFrom = Math.abs(rig.pitch) > SIDE_VIEW ? 'above' : 'side';
     for (const { id, part, only = seenFrom, position } of galaxyMarks) {
       const element = simulation.labels.get(id);
@@ -118,11 +129,11 @@ export function LabelProjector() {
     }
     const winds = windView(
       simulation,
-      toggles.solarWind && toggles.labels && motion === null && !galaxy,
+      toggles.solarWind && toggles.labels && motion === null && !outside,
     );
     const streams = streamStrengths(
       simulation,
-      toggles.skyLights && toggles.labels && motion === null && !spiral && !galaxy,
+      toggles.skyLights && toggles.labels && motion === null && !spiral && !outside,
     );
     const marks = [...windMarks, ...streamMarks];
     const markPlaces = [
@@ -139,7 +150,7 @@ export function LabelProjector() {
         });
       });
 
-    if (galaxy) {
+    if (outside) {
       placeMarks();
       placeApex(simulation, project, place);
       return;
@@ -168,6 +179,86 @@ export function LabelProjector() {
   });
 
   return null;
+}
+
+interface Placing {
+  project: (x: number, y: number, z: number) => { x: number; y: number } | null;
+  place: (id: string, x: number, y: number, required: boolean) => boolean;
+  markPx: number;
+  shown: boolean;
+}
+
+/** Most names on the map of nearby stars at once. */
+const MOST_STAR_NAMES = 36;
+/** How far away a star on the map may be to get a name, in distances of the camera from its focus. */
+const NAMED_WITHIN = 2.2;
+/** The map names dim stars once the view is this narrow, km. */
+const CLOSE_MAP_KM = 14 * LIGHT_YEAR_KM;
+const namedLastFrame = new WeakMap<Simulation, Set<string>>();
+
+/** Names of the system that the camera is at, and of the stars on the map. */
+function placeStars(simulation: Simulation, { project, place, markPx, shown }: Placing): void {
+  const { starViews, rig, labels } = simulation;
+  const { star: focus, toggles } = useSettings.getState();
+  const { home, neighbours } = galaxyParts(simulation);
+  const last = namedLastFrame.get(simulation) ?? new Set();
+  for (const id of last) {
+    const element = labels.get(id);
+    if (element) element.hidden = true;
+  }
+  const named = new Set<string>();
+  namedLastFrame.set(simulation, named);
+  for (const mapped of starViews.map) mapped.screen = null;
+  const { current } = starViews;
+  for (const view of current?.bodies ?? []) view.screen = null;
+  if (home) return;
+  const name = (id: string, x: number, y: number, required = false) => {
+    if (shown && place(id, x, y, required)) named.add(id);
+  };
+
+  if (current) {
+    const order = (id: string) => (id === focus ? 0 : id === current.star.id ? 1 : 2);
+    const bodies = [...current.bodies].sort((a, b) => order(a.place.id) - order(b.place.id));
+    for (const view of bodies) {
+      const { id, planet } = view.place;
+      const at = view.presence > 0.5 ? project(...view.local) : null;
+      view.screen = at;
+      // From next to a planet, the others are only specks.
+      const speck = planet && view.cameraDistance > 400 * rig.distance;
+      if (at && !speck)
+        name(id, at.x + Math.min(view.pixels * markPx, 260) + 8, at.y, id === focus);
+    }
+    const zone = current.star.planets && habitableZone(current.star);
+    if (zone && toggles.orbits) {
+      const radius = ((zone.inner + zone.outer) / 2) * AU_KM;
+      const width = radius / rig.distance;
+      // In front of the star and to the right, whichever way the camera has turned.
+      const angle = rig.yaw + 0.35;
+      const place: Vec3 = [radius * Math.cos(angle), radius * Math.sin(angle), 0];
+      const [x, y, z] = apply(place, starAxes(current.star)!, place);
+      const [cx, cy, cz] = current.bodies[0].local;
+      const at = width > 0.1 && width < 1.2 ? project(cx + x, cy + y, cz + z) : null;
+      if (at) name(ZONE_LABEL, at.x, at.y);
+    }
+  }
+  if (neighbours < 0.4) return;
+  const ranked = [...starViews.map].sort(byRank);
+  for (const mapped of ranked) {
+    const { star, position } = mapped;
+    if (star === current?.star) continue;
+    const local = sub(point3, position, rig.position);
+    mapped.screen = project(...local);
+    if (!mapped.screen || named.size >= MOST_STAR_NAMES) continue;
+    if (length(local) > NAMED_WITHIN * rig.distance) continue;
+    if (isMinor(star) && rig.distance > CLOSE_MAP_KM) continue;
+    name(star.id, mapped.screen.x + 9, mapped.screen.y);
+  }
+  for (const { id, radius } of ringMarks) {
+    const far = radius * LIGHT_YEAR_KM;
+    const local = sub(point3, [0.62 * far, -0.785 * far, 0], rig.position);
+    const at = project(...local);
+    if (at) name(id, at.x + 4, at.y);
+  }
 }
 
 /** Close to a planet, names of far-off asteroids and other planets' moons would only be clutter. */

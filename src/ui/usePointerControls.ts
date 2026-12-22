@@ -88,18 +88,21 @@ export function usePointerControls(target: RefObject<HTMLElement | null>): void 
   }, [simulation, target]);
 }
 
-/** The nearest drawn body to a point on the canvas, other than the one already in focus. */
+/** The nearest drawn body or star to a point on the canvas, other than the one already in focus. */
 function pick(simulation: Simulation, x: number, y: number): string | null {
+  const { views, starViews, rig } = simulation;
+  const drawn = [
+    ...views.list
+      .filter(({ presence, steady }) => presence * steady >= 0.5)
+      .map(({ body, screen }) => ({ id: body.id, screen })),
+    ...(starViews.current?.bodies ?? []).map(({ place, screen }) => ({ id: place.id, screen })),
+    ...starViews.map.map(({ star, screen }) => ({ id: star.id, screen })),
+  ];
   let best: { id: string; gap: number } | null = null;
-  for (const view of simulation.views.list) {
-    if (
-      !view.screen ||
-      view.presence * view.steady < 0.5 ||
-      view.body.id === simulation.rig.focusId
-    )
-      continue;
-    const gap = Math.hypot(view.screen.x - x, view.screen.y - y);
-    if (gap < PICK_RADIUS_PX && (!best || gap < best.gap)) best = { id: view.body.id, gap };
+  for (const { id, screen } of drawn) {
+    if (!screen || id === rig.focusId) continue;
+    const gap = Math.hypot(screen.x - x, screen.y - y);
+    if (gap < PICK_RADIUS_PX && (!best || gap < best.gap)) best = { id, gap };
   }
   return best?.id ?? null;
 }

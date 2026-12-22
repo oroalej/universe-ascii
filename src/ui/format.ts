@@ -1,4 +1,5 @@
 import { AU_KM, SPEED_OF_LIGHT_KMS } from '@/core/constants.ts';
+import { LIGHT_YEAR_KM } from '@/core/stars/position.ts';
 
 const plain = (value: number, digits: number) =>
   value.toLocaleString('en-US', { maximumFractionDigits: digits, minimumFractionDigits: digits });
@@ -23,6 +24,9 @@ export function lightTime(km: number): string {
   if (seconds < 6000) return `${plain(seconds / 60, 1)} min`;
   return `${plain(seconds / 3600, 2)} h`;
 }
+
+/** "4.25 light-years" */
+export const lightYears = (km: number): string => `${plain(km / LIGHT_YEAR_KM, 2)} light-years`;
 
 export function duration(days: number): string {
   const size = Math.abs(days);

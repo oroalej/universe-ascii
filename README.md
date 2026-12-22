@@ -18,6 +18,8 @@ browser. There is no backend: the build is a folder of static files.
   Sun, the Sun loops around the centre of mass, and the whole system goes around the Galaxy
 - The Milky Way from outside, built from measured star-forming regions and star clusters, with the black hole at its
   centre and the stars that orbit it
+- 413 stars near the Sun and 237 planets that circle them: fly to Proxima Centauri or TRAPPIST-1, stand next to a
+  planet, and look back at the Sun as one star among the others
 - Works on phones, and a link reproduces the exact view
 
 ## Run it
@@ -80,6 +82,25 @@ The app therefore shortens the way forward, says by how much, and keeps the orbi
 - **The Sun around the Galaxy** integrates its path back 450 million years, about two laps, through the gravity that
   Khalil et al. (2025) fitted to the stars that Gaia measured, with the pull of the bar and the spiral arms
   (`src/core/physics/galacticOrbit.ts`). It is a calculation, not a record.
+
+### Nearby stars
+
+"Nearby stars" in the Go to panel opens a map of the stars around the Sun, and a list of the closest, the brightest and
+those with planets. A click flies there.
+
+- **Which stars:** everything within ten parsecs (32.6 light-years) from the census of Reylé et al. 2021, every star with
+  confirmed planets out to about 52 light-years, and a few bright ones up to there.
+- **Measured:** place, distance and motion of the stars; period, distance and least mass of the planets. Alpha Centauri,
+  Sirius and Procyon circle with their partners as published.
+- **Estimated, and the Info panel says so:** the size of a planet that never passes in front of its star, and the tilt
+  of its orbit. No telescope shows a surface, so colours and patterns are made up to fit the size and the warmth
+  (`src/scene/exoplanetLook.ts`). Which way an orbit is turned around our line of sight is never known.
+- **The green belt** is where a planet like the Earth could have liquid water (Kopparapu et al. 2014).
+- **The sky changes on the way.** The 5,044 stars that the eye sees from here are moved by their own distances, where
+  one is known (939 of them), so Sirius fades and the Sun appears. The rest stay where they are.
+- The solar system disappears about one light-year out, and the map gives way to the whole Galaxy further away.
+
+[tools/stars](tools/stars/README.md) builds the lists and says where each number comes from.
 
 ### Milky Way
 
@@ -195,8 +216,18 @@ Differences from JPL's own values, measured when the data was built. The tests k
 | Other probes                         | Horizons states, integrated  | under 740 km                                       |
 | Space stations, satellites           | SGP4, fitted to Horizons     | 1.2 km (Chandra 33 km) on 21 and 22 Dec 2026       |
 
+Horizons has no stars. The tests compare them with other published measurements instead:
+
+| What                                     | Compared with                          | Largest difference           |
+| ---------------------------------------- | -------------------------------------- | ---------------------------- |
+| Partners of Alpha Cen, Sirius, Procyon   | Measured angles and gaps, 1995 to 2019 | 0.03 arcseconds, 0.3 degrees |
+| Places and distances of six stars        | Values quoted from Gaia                | 3 arcseconds, 1.5%           |
+| Transits of the seven TRAPPIST-1 planets | Agol et al. 2021                       | 2.1 hours                    |
+
 Known limits:
 
+- Stars move in straight lines across the sky, without their motion towards or away from us. Close companions of a star are counted in its Info panel, but only the three pairs above are drawn as two stars.
+- Planets drift from their computed places over the years, as far as the measured period is uncertain. Some have no measured date at all, and the Info panel says so.
 - Apophis is only shown for 1950 to 2060, Encke and 67P for 1980 to 2060. Their orbits are not predictable enough outside that.
 - Moons outside 1950 to 2050 are extrapolated and unchecked.
 - Orbits of satellites age quickly, because of air drag and engine burns. A week away from the measurement the six we checked were 1 to 162 km off. Months away, only the height and tilt of the orbit mean anything. They are shown from launch until 2031, and the Info panel says how old the measurement is.
@@ -211,5 +242,5 @@ Known limits:
 
 Sources and licences are in [public/credits.html](public/credits.html), which the app links to. The data
 pipelines are described in [tools/ephemeris](tools/ephemeris/README.md), [tools/assets](tools/assets/README.md),
-[tools/spacecraft](tools/spacecraft/README.md), [tools/aurora](tools/aurora/README.md) and
+[tools/spacecraft](tools/spacecraft/README.md), [tools/stars](tools/stars/README.md), [tools/aurora](tools/aurora/README.md) and
 [tools/magnetism](tools/magnetism/README.md).

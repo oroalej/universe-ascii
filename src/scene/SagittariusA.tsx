@@ -174,7 +174,7 @@ export function SagittariusA() {
       [others, parts.crowd],
       [lines, parts.stars],
       [stars, parts.stars],
-      [mark, parts.home ? 0 : 1 - parts.hole],
+      [mark, parts.sky > 0 ? 0 : 1 - parts.hole],
     ] as const;
     for (const [object, strength] of strengths) {
       object.visible = strength > 0;

@@ -258,16 +258,17 @@ describe('visiting the Galaxy', () => {
   it('shows one thing at a time on the way from the solar system to the black hole', async () => {
     const simulation = await Simulation.create(NOW);
     simulation.tick(1 / 60);
-    expect(galaxyParts(simulation)).toEqual({ home: true, disc: 0, crowd: 0, stars: 0, hole: 0 });
+    const nothing = { home: false, sky: 0, neighbours: 0, disc: 0, crowd: 0, stars: 0, hole: 0 };
+    expect(galaxyParts(simulation)).toEqual({ ...nothing, home: true, sky: 1 });
     visitGalaxy(simulation, 'above');
     arrive(simulation);
-    expect(galaxyParts(simulation)).toEqual({ home: false, disc: 1, crowd: 0, stars: 0, hole: 0 });
+    expect(galaxyParts(simulation)).toEqual({ ...nothing, disc: 1 });
     visitGalaxy(simulation, 'stars');
     arrive(simulation);
     expect(galaxyParts(simulation)).toMatchObject({ home: false, disc: 0, stars: 1, hole: 0 });
     visitGalaxy(simulation, 'hole');
     arrive(simulation);
-    expect(galaxyParts(simulation)).toEqual({ home: false, disc: 0, crowd: 0, stars: 0, hole: 1 });
+    expect(galaxyParts(simulation)).toEqual({ ...nothing, hole: 1 });
     // The camera is on our side of the black hole.
     const away = distance(simulation.rig.position, GALAXY_POSITION) / GRAVITATIONAL_RADIUS_KM;
     expect(away).toBeLessThan(80);

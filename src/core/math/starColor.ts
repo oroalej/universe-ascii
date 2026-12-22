@@ -1,11 +1,15 @@
-/**
- * Approximate sRGB colour of a star from its B-V index: Ballesteros (2012) gives the temperature,
- * then a fit to the Planckian locus gives the colour. Saturation is raised slightly because a
- * coloured character on black reads paler than a point of light.
- */
+/** Approximate sRGB colour of a star from its B-V index: Ballesteros (2012) gives the temperature. */
 export function starColor(bv: number): [number, number, number] {
   const index = Math.min(2, Math.max(-0.4, bv));
-  const kelvin = 4600 * (1 / (0.92 * index + 1.7) + 1 / (0.92 * index + 0.62));
+  return heatColor(4600 * (1 / (0.92 * index + 1.7) + 1 / (0.92 * index + 0.62)));
+}
+
+/**
+ * Approximate sRGB colour of something that glows at a temperature, from a fit to the Planckian
+ * locus. Saturation is raised slightly because a coloured character on black reads paler than a
+ * point of light.
+ */
+export function heatColor(kelvin: number): [number, number, number] {
   const t = Math.min(40_000, Math.max(1000, kelvin)) / 100;
   // Tanner Helland's fit to Mitchell Charity's blackbody table, 0..255.
   const red = t <= 66 ? 255 : 329.698727446 * (t - 60) ** -0.1332047592;

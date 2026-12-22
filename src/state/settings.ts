@@ -26,6 +26,8 @@ export interface Settings {
   /** Character size in CSS pixels. */
   fontPx: number;
   focusId: string;
+  /** Id of another star or of one of its planets, while the camera is there. */
+  star: string | null;
   toggle: (id: ToggleId) => void;
   setToggle: (id: ToggleId, value: boolean) => void;
   setMotion: (motion: MotionFrameId | null) => void;
@@ -33,8 +35,9 @@ export interface Settings {
   setGalaxy: (value: boolean) => void;
   setSpiral: (value: boolean) => void;
   setFontPx: (fontPx: number) => void;
-  /** Every trip to a body also leaves the views of the Galaxy and of the spiral. */
+  /** Every trip to a body also leaves the other stars, the Galaxy and the spiral. */
   setFocus: (id: string) => void;
+  setStar: (id: string) => void;
 }
 
 /** Small characters show more, but need a dense screen to stay readable. */
@@ -66,6 +69,7 @@ export const useSettings = create<Settings>()((set) => ({
   spiral: false,
   fontPx: CHARACTER_SIZES[1].px,
   focusId: 'sun',
+  star: null,
   toggle: (id) => set((s) => ({ toggles: { ...s.toggles, [id]: !s.toggles[id] } })),
   setToggle: (id, value) => set((s) => ({ toggles: { ...s.toggles, [id]: value } })),
   setMotion: (motion) => set({ motion }),
@@ -73,5 +77,6 @@ export const useSettings = create<Settings>()((set) => ({
   setGalaxy: (galaxy) => set({ galaxy }),
   setSpiral: (spiral) => set({ spiral }),
   setFontPx: (fontPx) => set({ fontPx }),
-  setFocus: (focusId) => set({ focusId, galaxy: false, spiral: false }),
+  setFocus: (focusId) => set({ focusId, star: null, galaxy: false, spiral: false }),
+  setStar: (star) => set({ star, focusId: 'sun', galaxy: false, spiral: false, motion: null }),
 }));

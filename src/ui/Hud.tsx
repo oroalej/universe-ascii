@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from 'react';
-import { focusBody, showOverview, toggleMotion } from '@/app/actions.ts';
+import { focusBody, showOverview, showStarMap, toggleMotion } from '@/app/actions.ts';
 import { formatView } from '@/app/shareLink.ts';
 import { useSimulation } from '@/app/SimulationContext.ts';
 import { SPEEDS, speedIndex } from '@/app/speeds.ts';
@@ -52,10 +52,10 @@ export function Hud() {
 
   const copyLink = () => {
     const { rig, clock } = simulation;
-    const { focusId, motion, trueLength, galaxy } = useSettings.getState();
+    const { focusId, star, motion, trueLength, galaxy } = useSettings.getState();
     const hash = formatView({
       tdb: clock.tdb,
-      focus: focusId,
+      focus: star ?? focusId,
       distance: rig.distance,
       yaw: rig.yaw,
       pitch: rig.pitch,
@@ -120,6 +120,7 @@ export function Hud() {
     '2': () => showOverview(simulation, 'outer'),
     '3': () => focusBody(simulation, 'earth'),
     '4': () => showOverview(simulation, 'heliosphere'),
+    '5': () => showStarMap(simulation),
     '+': () => simulation.rig.zoom(0.7),
     '=': () => simulation.rig.zoom(0.7),
     '-': () => simulation.rig.zoom(1 / 0.7),

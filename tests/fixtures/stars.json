@@ -1,0 +1,147 @@
+{
+  "comment": "Published measurements to check the stars against. Horizons has no stars. Places and distances: Wikipedia's list of nearest stars and its pages on TRAPPIST-1 and Wolf 359, which quote Gaia. Double stars: Akeson et al. 2021 (table 6), Bond et al. 2017 (table 2), Bond et al. 2015. Transits, BJD TDB: Agol et al. 2021 (table 2), not the source of the places that the app uses. Light: insolation and equilibrium temperature in the NASA Exoplanet Archive.",
+  "stars": [
+    {
+      "id": "proxima-centauri",
+      "lightYears": 4.2465,
+      "ra": 217.429167,
+      "dec": -62.679444
+    },
+    {
+      "id": "barnards-star",
+      "lightYears": 5.9629,
+      "ra": 269.452083,
+      "dec": 4.693333
+    },
+    {
+      "id": "wolf-359",
+      "lightYears": 7.856,
+      "ra": 164.120504,
+      "dec": 7.014722
+    },
+    {
+      "id": "sirius",
+      "lightYears": 8.7094,
+      "ra": 101.287083,
+      "dec": -16.716111
+    },
+    {
+      "id": "tau-ceti",
+      "lightYears": 11.9118,
+      "ra": 26.017083,
+      "dec": -15.9375
+    },
+    {
+      "id": "trappist-1",
+      "lightYears": 40.66,
+      "ra": 346.622367,
+      "dec": -5.0414
+    }
+  ],
+  "doubles": [
+    {
+      "id": "alpha-centauri",
+      "year": 2019.6505,
+      "separation": 5.27869,
+      "angle": 343.7729
+    },
+    {
+      "id": "alpha-centauri",
+      "year": 2018.7846,
+      "separation": 4.80434,
+      "angle": 336.2542
+    },
+    {
+      "id": "sirius",
+      "year": 2016.6361,
+      "separation": 10.6983,
+      "angle": 74.645
+    },
+    {
+      "id": "sirius",
+      "year": 2005.3012,
+      "separation": 6.7901,
+      "angle": 109.353
+    },
+    {
+      "id": "sirius",
+      "year": 1997.2137,
+      "separation": 3.6811,
+      "angle": 191.864
+    },
+    {
+      "id": "procyon",
+      "year": 2014.7038,
+      "separation": 3.7966,
+      "angle": 285.721
+    },
+    {
+      "id": "procyon",
+      "year": 1995.1745,
+      "separation": 4.9389,
+      "angle": 42.977
+    }
+  ],
+  "transits": [
+    {
+      "id": "trappist-1-b",
+      "bjd": 2457257.55044
+    },
+    {
+      "id": "trappist-1-c",
+      "bjd": 2457258.58728
+    },
+    {
+      "id": "trappist-1-d",
+      "bjd": 2457257.06768
+    },
+    {
+      "id": "trappist-1-e",
+      "bjd": 2457257.82771
+    },
+    {
+      "id": "trappist-1-f",
+      "bjd": 2457257.07426
+    },
+    {
+      "id": "trappist-1-g",
+      "bjd": 2457257.71462
+    },
+    {
+      "id": "trappist-1-h",
+      "bjd": 2457249.60676
+    }
+  ],
+  "light": [
+    {
+      "id": "trappist-1-b",
+      "light": 4.153,
+      "kelvin": 397.6
+    },
+    {
+      "id": "trappist-1-e",
+      "light": 0.646,
+      "kelvin": 249.7
+    },
+    {
+      "id": "trappist-1-h",
+      "light": 0.144,
+      "kelvin": 171.7
+    },
+    {
+      "id": "gj-486-b",
+      "light": 39.2,
+      "kelvin": 696.3
+    },
+    {
+      "id": "gj-1214-b",
+      "light": 17.2,
+      "kelvin": 567
+    },
+    {
+      "id": "l-98-59-d",
+      "light": 4.97,
+      "kelvin": 416
+    }
+  ]
+}
