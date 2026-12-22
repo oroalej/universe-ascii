@@ -53,6 +53,8 @@ const PC_KM = MPC_KM / 1e6;
 const VOLUME_SIZE = 76;
 /** A nebula turns from a dot into a cloud, and a cluster into stars, between these angles, radians. */
 const LARGE = [0.03, 0.07] as const;
+/** Places looked at along each line of sight. The haze seen from inside a cloud needs fewer. */
+const STEPS = { usual: 60, inside: 20 };
 /** Star clusters that are kept ready at the same time. */
 const MOST_CLUSTERS = 24;
 
@@ -158,6 +160,7 @@ function createCloud({ size, values }: NebulaVolume, grain: Data3DTexture) {
         uEye: { value: new Vector3() },
         uExposure: { value: 1 / fullestColumn(size, values) },
         uStrength: { value: 1 },
+        uSteps: { value: STEPS.usual },
         uPicture: { value: null },
         uFrame: { value: new Vector4() },
         uColumn: { value: null },
@@ -319,6 +322,7 @@ class NebulaModels {
     // Gas is thin: from inside a large cloud you hardly see it, only the smaller ones in it.
     const inside = smooth(0.25, 1.3, length(middle) / (reach / PC_KM));
     cloud.material.uniforms.uStrength.value = strength * (0.1 + 0.9 * inside);
+    cloud.material.uniforms.uSteps.value = inside < 0.4 ? STEPS.inside : STEPS.usual;
     const [x, y, z] = applyTranspose([0, 0, 0], axes, offset);
     cloud.material.uniforms.uEye.value.set(-x / reach, -y / reach, -z / reach);
   }

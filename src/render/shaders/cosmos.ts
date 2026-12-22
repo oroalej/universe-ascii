@@ -229,6 +229,8 @@ uniform sampler2D uColumn;
 uniform float uMeet;
 // The colour of the picture as a whole. What lies around it takes on some of it, and is dimmer.
 uniform vec4 uAround;
+// How many places along each line of sight are looked at.
+uniform float uSteps;
 varying vec3 vPlace;
 const int STEPS = 60;
 // Turns the grain, so that its rows of cells do not line up with anything.
@@ -257,11 +259,12 @@ void main() {
   float near = max(0.0, middle - sqrt(half2));
   float far = middle + sqrt(half2);
   if (near >= far) discard;
-  float stepSize = (far - near) / float(STEPS);
+  float stepSize = (far - near) / uSteps;
   float jitter = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);
   vec3 light = vec3(0.0);
   vec3 depth = vec3(0.0);
   for (int i = 0; i < STEPS; i++) {
+    if (float(i) >= uSteps) break;
     vec3 p = eye + ray * (near + (float(i) + jitter) * stepSize);
     // Threads and clouds that are finer than the cells of the volume, which they also pull out of shape.
     vec2 wide = texture(uGrain, TURN * p * 0.83 + 0.21).rg;
