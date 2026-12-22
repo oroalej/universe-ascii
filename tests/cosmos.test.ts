@@ -348,6 +348,16 @@ describe('flying there', () => {
     expect(cosmosParts(simulation).edge).toBe(1);
   });
 
+  it('stays among the closest stars while the life of the Sun is told', async () => {
+    const simulation = await Simulation.create(NOW);
+    simulation.life.active = true;
+    simulation.flyTo('sun', { distance: 200 * MPC_KM }, true);
+    expect(Object.values(cosmosParts(simulation)).every((part) => part === 0)).toBe(true);
+    followZoom(simulation);
+    expect(useSettings.getState().galaxy).toBe(false);
+    expect(simulation.rig.maxDistance).toBeLessThan(MPC_KM);
+  });
+
   it('goes on from the Sun to everything there is when you zoom out', async () => {
     const simulation = await Simulation.create(NOW);
     focusBody(simulation, 'sun');

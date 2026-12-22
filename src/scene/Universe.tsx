@@ -31,6 +31,7 @@ import { SolarSpiral } from '@/scene/SolarSpiral.tsx';
 import { SpacecraftMesh } from '@/scene/SpacecraftMesh.tsx';
 import { StarMap } from '@/scene/StarMap.tsx';
 import { StarSystem } from '@/scene/StarSystem.tsx';
+import { SunLife } from '@/scene/SunLife.tsx';
 import { SunMesh } from '@/scene/SunMesh.tsx';
 import { WindBoundaries } from '@/scene/WindBoundaries.tsx';
 import { Winds } from '@/scene/Winds.tsx';
@@ -96,6 +97,7 @@ export function Universe({ onReady, onError }: UniverseProps) {
         <WindBoundaries />
         <Winds />
       </Nearby>
+      <SunLife />
       <StarSystem />
       <StarMap />
       <CosmicWeb />

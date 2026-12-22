@@ -4,6 +4,7 @@ import { followZoom } from '@/app/actions.ts';
 import { MARKS_PER_CHARACTER } from '@/app/BodyViews.ts';
 import { cosmosParts } from '@/app/cosmosParts.ts';
 import { galaxyParts } from '@/app/galaxy.ts';
+import { advanceLife, lifeView } from '@/app/life.ts';
 import { describePaths } from '@/app/paths.ts';
 import { FIELD_OF_VIEW, GALAXY_CENTER } from '@/app/Simulation.ts';
 import { useSimulation } from '@/app/SimulationContext.ts';
@@ -28,7 +29,10 @@ export function SimulationDriver() {
   const pixelRatio = useThree((state) => state.viewport.dpr);
 
   useFrame((_, delta) => {
+    const { life } = useSettings.getState();
     simulation.aspect = size.width / size.height;
+    simulation.life.active = life;
+    advanceLife(simulation, Math.min(delta, MAX_STEP_SECONDS));
     simulation.tick(Math.min(delta, MAX_STEP_SECONDS));
     followZoom(simulation);
     const { fontPx, toggles, motion, trueLength, galaxy, focusId, star } = useSettings.getState();
@@ -49,6 +53,7 @@ export function SimulationDriver() {
       focusId,
       clockRate: simulation.clock.playing ? simulation.clock.rate : 0,
     });
+    simulation.lifeView = lifeView(simulation, markAngle);
     const { drift, galaxyTime, rig, clock } = simulation;
     drift.active = !galaxy && star === null && galaxyParts(simulation).neighbours > 0.5;
     drift.advance(Math.min(delta, MAX_STEP_SECONDS));

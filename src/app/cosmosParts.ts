@@ -29,7 +29,13 @@ const GALAXIES = [14 * KPC_KM, 40 * KPC_KM];
 const WEB = [70 * MPC_KM, 250 * MPC_KM];
 const EDGE = [1500 * MPC_KM, 9000 * MPC_KM];
 
-export function cosmosParts({ rig }: Simulation): CosmosParts {
+const NOTHING: CosmosParts = {
+  ...{ nebulae: 0, milkyWay: 0, stars: 0 },
+  ...{ galaxies: 0, web: 0, edge: 0 },
+};
+
+export function cosmosParts({ rig, life }: Simulation): CosmosParts {
+  if (life.active) return NOTHING;
   const fromSun = length(rig.position);
   const away = distance(rig.position, GALAXY_POSITION);
   // Around the centre the Galaxy turns, while these are only known where they are today.

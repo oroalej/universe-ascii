@@ -28,6 +28,8 @@ browser. There is no backend: the build is a folder of static files.
   Sun, the Sun loops around the centre of mass, and the whole system goes around the Galaxy
 - The Milky Way from outside, built from measured star-forming regions and star clusters, with the black hole at its
   centre and the stars that orbit it
+- The life of the Sun, from a million years after its birth through the red giant that swallows the Earth to a cold
+  white dwarf
 - 413 stars near the Sun and 237 planets that circle them: fly to Proxima Centauri or TRAPPIST-1, stand next to a
   planet, and look back at the Sun as one star among the others
 - Everything beyond: zoom out from the Sun through nebulae and star clusters to 9,984 galaxies, superclusters, the first
@@ -109,6 +111,24 @@ The app therefore shortens the way forward, says by how much, and keeps the orbi
 - **The Sun around the Galaxy** integrates its path back 450 million years, about two laps, through the gravity that
   Khalil et al. (2025) fitted to the stars that Gaia measured, with the pull of the bar and the spiral arms
   (`src/core/physics/galacticOrbit.ts`). It is a calculation, not a record.
+
+### Life of the Sun
+
+Pick the Sun in the Go to panel, and then "Life story" below its name, or type "red giant" or "white dwarf". The story
+plays in about two minutes. The time bar has a second slider for any point in it, and the Info panel a button for each stage.
+
+- **From models of the Sun:** size, light, warmth and mass (`src/core/stars/sunLife.json`). The giant is the one of
+  Schröder & Smith 2008, 256 times as wide as the Sun today. Between the published points the course follows the tracks of
+  Hurley et al. 2000. The giant's size at the
+  moment it swallows the Earth was not put in, and comes out right.
+- **To scale:** everything. The Sun of today stands next to the older one, and the Earth next to the white dwarf. Orbits
+  widen as the Sun loses mass.
+- **Time slows down** where a lot happens, from 400 million years per second to a few thousand. The time bar says how fast it goes.
+- **Disputed:** how large the giant gets, 170 to 256 Suns, and with it whether the Earth survives. Here it does not.
+- **Not known:** where a planet is on its orbit billions of years ahead, so only the orbits are drawn.
+- **Sketched:** the pattern on the surface, the last pulses, and the shape of the shell of gas.
+
+[tools/life](tools/life/README.md) builds the numbers and says where each comes from.
 
 ### Nearby stars
 

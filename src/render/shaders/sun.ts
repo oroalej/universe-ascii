@@ -11,6 +11,10 @@ uniform float uMapLod;
 uniform vec3 uCool;
 uniform vec3 uHot;
 uniform float uFlat;
+/** Size of the pattern on the surface: 1 as on the Sun, less for the few huge cells of a giant. */
+uniform float uGrain;
+/** 1 for a surface without a pattern. */
+uniform float uSmooth;
 varying vec3 vSurface;
 varying vec3 vNormalWorld;
 varying vec3 vRelative;
@@ -20,9 +24,9 @@ ${noiseGlsl}
 void main() {
   vec3 p = normalize(vSurface);
   float facing = max(dot(normalize(vNormalWorld), normalize(vToCamera)), 0.0);
-  float cells = fractalNoise(p * 9.0 + vec3(0.0, 0.0, uTime * 0.05));
-  float fine = fractalNoise(p * 38.0 + vec3(uTime * 0.11));
-  float heat = 0.1 + 0.9 * cells + 0.6 * fine;
+  float cells = fractalNoise(p * 9.0 * uGrain + vec3(0.0, 0.0, uTime * 0.05));
+  float fine = fractalNoise(p * 38.0 * uGrain + vec3(uTime * 0.11));
+  float heat = mix(0.1 + 0.9 * cells + 0.6 * fine, 1.0, uSmooth);
   // Limb darkening: linear law with a coefficient of 0.6, close to the visible-light value.
   float limb = 1.0 - 0.6 * (1.0 - facing);
   float glow = heat * limb;

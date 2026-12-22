@@ -1,0 +1,52 @@
+import type { Simulation } from '@/app/Simulation.ts';
+import { bodies } from '@/core/bodies/index.ts';
+import type { Vec3 } from '@/core/math/vec3.ts';
+import { distance } from '@/core/math/vec3.ts';
+import { useSettings } from '@/state/settings.ts';
+
+const COMPANION = 'life-companion';
+const orbitMark = (planet: string): string => `life-${planet}`;
+
+/** Names in the story of the Sun's life. */
+export const lifeMarks: readonly { id: string; label: string }[] = [
+  { id: COMPANION, label: 'Sun today' },
+  ...bodies
+    .filter(({ kind }) => kind === 'planet')
+    .map(({ id, name }) => ({ id: orbitMark(id), label: name })),
+];
+
+/** From the camera's side of an orbit towards the right, radians. */
+const ASIDE = 1.15;
+/** An orbit gets a name between these sizes, in distances of the camera. */
+const NAMED = { least: 0.07, most: 1.1 };
+
+/** Where each name goes, relative to the camera, and what it says. */
+export function locateLifeMarks(
+  simulation: Simulation,
+  shown: boolean,
+): Map<string, { at: Vec3; text: string }> {
+  const found = new Map<string, { at: Vec3; text: string }>();
+  const { lifeView, rig } = simulation;
+  if (!shown || !lifeView) return found;
+  const { companion, orbits, local, drawRadius } = lifeView;
+  if (companion) {
+    const text = companion.id === 'earth' ? 'Earth, for size' : 'Sun today';
+    // Below the ball, where it hides nothing, and from its left edge on.
+    const at = companion.local.map(
+      (v, i) => v - companion.radius * (1.35 * rig.up[i] + companion.right[i]),
+    ) as Vec3;
+    found.set(COMPANION, { at, text });
+  }
+  if (!useSettings.getState().toggles.orbits) return found;
+  for (const { id, name, center, major, minor, strength, doomed } of orbits) {
+    const size = Math.hypot(...major) / rig.distance;
+    if (strength < 0.1 || size < NAMED.least || size > NAMED.most) continue;
+    const angle = rig.yaw + ASIDE - Math.atan2(major[1], major[0]);
+    const at = center.map(
+      (v, i) => v + major[i] * Math.cos(angle) + minor[i] * Math.sin(angle),
+    ) as Vec3;
+    if (!doomed && distance(at, local) < drawRadius) continue;
+    found.set(orbitMark(id), { at, text: doomed ? `${name} is gone` : name });
+  }
+  return found;
+}

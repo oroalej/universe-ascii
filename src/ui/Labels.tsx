@@ -8,6 +8,7 @@ import { cometMarks } from '@/scene/cometMarks.ts';
 import { cosmicLabels, MILKY_WAY_LABEL, VISITED_LABEL } from '@/scene/cosmicMarks.ts';
 import { galaxyMarks } from '@/scene/galaxyMarks.ts';
 import { APEX_LABEL, ECLIPSE_LABEL, FLARE_LABEL, WEATHER_LABEL } from '@/scene/LabelProjector.tsx';
+import { lifeMarks } from '@/scene/lifeMarks.ts';
 import { plumeMarks } from '@/scene/plumeMarks.ts';
 import { streamMarks } from '@/scene/streamMarks.ts';
 import { windMarks } from '@/scene/windMarks.ts';
@@ -91,13 +92,18 @@ export const Labels = memo(function Labels() {
       >
         {redSpot.name}
       </button>
-      {[...galaxyMarks, ...cometMarks, ...windMarks, ...streamMarks, ...plumeMarks].map(
-        ({ id, label }) => (
-          <span key={id} ref={register(id)} hidden className="label label-apex">
-            {label}
-          </span>
-        ),
-      )}
+      {[
+        ...galaxyMarks,
+        ...cometMarks,
+        ...windMarks,
+        ...streamMarks,
+        ...plumeMarks,
+        ...lifeMarks,
+      ].map(({ id, label }) => (
+        <span key={id} ref={register(id)} hidden className="label label-apex">
+          {label}
+        </span>
+      ))}
     </div>
   );
 });

@@ -13,6 +13,7 @@ import {
   visitField,
   visitGalaxy,
   visitLanding,
+  visitLife,
   visitMoment,
   visitPlumes,
   visitShield,
@@ -52,6 +53,7 @@ import {
   stars,
 } from '@/core/stars/catalogue.ts';
 import { LIGHT_YEAR_KM, starDistanceKm } from '@/core/stars/position.ts';
+import { type Stage, stages } from '@/core/stars/sunLife.ts';
 import { isComet } from '@/core/physics/cometTails.ts';
 import { formatUtc, utcMsToTdb } from '@/core/time/index.ts';
 import { globalStorms } from '@/core/weather/marsStorms.ts';
@@ -63,6 +65,7 @@ import * as format from '@/ui/format.ts';
 import { roughDuration, timeUntil } from '@/ui/format.ts';
 import { useLive } from '@/ui/useLive.ts';
 import { landingDay } from '@/ui/landingFacts.tsx';
+import { StageList } from '@/ui/lifeFacts.tsx';
 import { Panel } from '@/ui/Panel.tsx';
 
 interface Group {
@@ -160,7 +163,10 @@ function viewsOf({ id, kind }: BodyDefinition): Shortcut[] {
     });
   }
   if (id === 'sun') {
-    views.unshift({ label: 'Plasma bursts', go: visitEruptions });
+    views.unshift(
+      { label: 'Life story', go: (simulation) => visitLife(simulation) },
+      { label: 'Plasma bursts', go: visitEruptions },
+    );
     views.push(
       { label: 'Field spiral', go: visitSpiral },
       { label: 'Its own loops', go: (simulation) => followPaths(simulation, 'wobble') },
@@ -227,6 +233,9 @@ const siteMatches = ({ name, also = '' }: LandingSite, query: string): boolean =
 const stormMatches = ({ name }: WeatherView, query: string): boolean =>
   plain(name).includes(plain(query));
 
+const stageMatches = ({ name, also = '' }: Stage, query: string): boolean =>
+  plain(`${name} ${also} life of the sun`).includes(plain(query));
+
 export function Navigator({ onClose }: { onClose: () => void }) {
   const simulation = useSimulation();
   const star = useSettings((state) => state.star);
@@ -246,6 +255,7 @@ export function Navigator({ onClose }: { onClose: () => void }) {
     ? allStarPlaces.filter((place) => starMatches(place, needle)).slice(0, MOST_FOUND)
     : [];
   const foundStorms = needle ? weatherViews.filter((view) => stormMatches(view, needle)) : [];
+  const foundStages = needle ? stages.filter((stage) => stageMatches(stage, needle)) : [];
   const foundSites = needle ? landingSites.filter((site) => siteMatches(site, needle)) : [];
 
   const foundPlaces = needle ? simulation.cosmos.find(needle, MOST_FOUND) : [];
@@ -411,6 +421,7 @@ export function Navigator({ onClose }: { onClose: () => void }) {
             if (event.key !== 'Enter') return;
             if (found[0]) focusBody(simulation, found[0].id);
             else if (foundStorms[0]) visitWeather(simulation, foundStorms[0]);
+            else if (foundStages[0]) visitLife(simulation, foundStages[0].start);
             else if (foundSites[0]) visitLanding(simulation, foundSites[0]);
             else if (foundStars[0]) focusBody(simulation, foundStars[0].id);
             else if (foundPlaces[0]) visitCosmos(simulation, foundPlaces[0]);
@@ -419,12 +430,9 @@ export function Navigator({ onClose }: { onClose: () => void }) {
       </label>
 
       {needle ? (
-        found.length +
-          foundStorms.length +
-          foundSites.length +
-          foundStars.length +
-          foundPlaces.length >
-        0 ? (
+        [found, foundStorms, foundStages, foundSites, foundStars, foundPlaces].some(
+          (list) => list.length > 0,
+        ) ? (
           <>
             {found.length > 0 && <ul className="body-list">{found.map(entry)}</ul>}
             {foundStorms.length > 0 && (
@@ -435,6 +443,12 @@ export function Navigator({ onClose }: { onClose: () => void }) {
                     stormButton(view, view.name, `On ${bodyById(view.body)?.name}`),
                   )}
                 </ul>
+              </section>
+            )}
+            {foundStages.length > 0 && (
+              <section>
+                <h3>Life of the Sun</h3>
+                <StageList stages={foundStages} />
               </section>
             )}
             {foundSites.length > 0 && (

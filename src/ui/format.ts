@@ -107,6 +107,21 @@ export function millionsAway(myr: number): string {
   return myr > 0 ? `in ${whole} million years` : `${whole} million years ago`;
 }
 
+/** Three significant figures and a unit: "7.59 billion years", "143 million years", "500 years". */
+export function longTime(years: number): string {
+  const size = Math.abs(years);
+  const short = (value: number) => plain(value, value < 9.995 ? 2 : value < 99.95 ? 1 : 0);
+  if (size >= 999.5e6) return `${short(size / 1e9)} billion years`;
+  if (size >= 999.5e3) return `${short(size / 1e6)} million years`;
+  return `${rough(size)} years`;
+}
+
+/** The same, from today: "in 7.59 billion years", "today". */
+export function longTimeAway(years: number): string {
+  if (Math.abs(years) < 5e6) return 'today';
+  return years > 0 ? `in ${longTime(years)}` : `${longTime(years)} ago`;
+}
+
 export const capitalised = (text: string): string => text[0].toUpperCase() + text.slice(1);
 
 /** "in 36,300 years", "79,800 years ago", or "today". */
