@@ -117,6 +117,7 @@ export const galaxyVertex = /* glsl */ `
 ${galaxyGlsl}
 attribute vec3 aColor;
 attribute float aSize;
+uniform float uLarger;
 uniform vec3 uEye;
 varying vec3 vColor;
 void main() {
@@ -139,7 +140,8 @@ void main() {
     }
   }
   vColor = aColor * exp(-depth * vec3(0.75, 1.0, 1.35));
-  gl_PointSize = aSize;
+  // Example stars stay as fine as the picture allows; measured things have to stand out.
+  gl_PointSize = aSize > 1.5 ? aSize * uLarger : aSize;
   gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(position, 1.0);
 }
 `;

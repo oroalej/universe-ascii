@@ -38,7 +38,7 @@ import {
   sunPathFragment,
   sunPathVertex,
 } from '@/render/shaders/galaxy.ts';
-import { createMark } from '@/scene/createMark.ts';
+import { createMark, keepSize } from '@/scene/createMark.ts';
 import { SUN_PATH_MYR, sunPath } from '@/scene/galaxyMarks.ts';
 import { useSettings } from '@/state/settings.ts';
 
@@ -104,10 +104,11 @@ function createStars(map: GalaxyMap, bar: BarMap, { positions, colors, sizes }: 
     new ShaderMaterial({
       vertexShader: galaxyVertex,
       fragmentShader: galaxyFragment,
-      uniforms: { ...shared, uStrength: { value: 1 } },
+      uniforms: { ...shared, uStrength: { value: 1 }, uLarger: { value: 1 } },
       ...OVERLAY,
     }),
   );
+  keepSize(stars);
   return { disc, stars, eye: shared.uEye.value };
 }
 
@@ -154,7 +155,7 @@ function createPath() {
       ...OVERLAY,
     }),
   );
-  return { path, circle, sun: createMark([-SUN_GALACTIC_RADIUS_KPC, 0, 0], [2.4, 2.0, 0.6], 15) };
+  return { path, circle, sun: createMark([-SUN_GALACTIC_RADIUS_KPC, 0, 0], [2.4, 2.0, 0.6], 26) };
 }
 
 /** Everything in the view. The arms and the bar join in when `prepare` has worked them out. */

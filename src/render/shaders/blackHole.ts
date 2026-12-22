@@ -130,10 +130,11 @@ void main() {
 export const dotVertex = /* glsl */ `
 attribute vec3 aColor;
 attribute float aSize;
+uniform float uLarger;
 varying vec3 vColor;
 void main() {
   vColor = aColor;
-  gl_PointSize = aSize;
+  gl_PointSize = aSize * uLarger;
   gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(position, 1.0);
 }
 `;

@@ -36,7 +36,7 @@ import {
   orbitVertex,
 } from '@/render/shaders/blackHole.ts';
 import { galaxyFragment } from '@/render/shaders/galaxy.ts';
-import { createMark } from '@/scene/createMark.ts';
+import { createMark, keepSize } from '@/scene/createMark.ts';
 
 const OVERLAY = {
   blending: AdditiveBlending,
@@ -102,7 +102,7 @@ function createOrbits() {
     crowd.colors,
     crowd.sizes,
   );
-  const mark = createMark([0, 0, 0], [1.9, 2.3, 2.6], 21);
+  const mark = createMark([0, 0, 0], [1.9, 2.3, 2.6], 36);
   [others, lines, stars, mark].forEach((object, i) => {
     object.frustumCulled = false;
     object.renderOrder = 20 + i;
@@ -115,15 +115,17 @@ function createDots(positions: Float32Array, colors: ArrayLike<number>, sizes: A
   geometry.setAttribute('position', new Float32BufferAttribute(positions, 3));
   geometry.setAttribute('aColor', new Float32BufferAttribute(Float32Array.from(colors), 3));
   geometry.setAttribute('aSize', new Float32BufferAttribute(Float32Array.from(sizes), 1));
-  return new Points(
+  const dots = new Points(
     geometry,
     new ShaderMaterial({
       vertexShader: dotVertex,
       fragmentShader: galaxyFragment,
-      uniforms: { uStrength: { value: 1 } },
+      uniforms: { uStrength: { value: 1 }, uLarger: { value: 1 } },
       ...OVERLAY,
     }),
   );
+  keepSize(dots);
+  return dots;
 }
 
 function createHole() {
