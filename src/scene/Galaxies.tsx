@@ -29,8 +29,9 @@ import { clearUnder, drawOtherGalaxy, layPicture, MAP_REACH } from '@/core/cosmo
 import type { MapPicture } from '@/core/cosmos/galaxyMaps.ts';
 import { discToPicture, frameOf, pictures, pictureUrl } from '@/core/cosmos/pictures.ts';
 import { discAxes, placeOnSky, skyAt } from '@/core/cosmos/sky.ts';
-import type { Mat3 } from '@/core/math/mat3.ts';
-import type { Vec3 } from '@/core/math/vec3.ts';
+import { DEG } from '@/core/constants.ts';
+import { applyTranspose, type Mat3 } from '@/core/math/mat3.ts';
+import { dot, normalize, sub, type Vec3 } from '@/core/math/vec3.ts';
 import {
   galaxiesFragment,
   galaxiesVertex,
@@ -46,13 +47,15 @@ const KPC = 1e-3;
 /** Galaxies that are drawn as more than a dot at the same time, and different discs among them. */
 const MOST = 48;
 const LAYERS = 24;
-/** Galaxies with a picture; each has a layer of its own for it. */
-const PICTURED = Object.keys(pictures).filter((id) => /^(ngc|ic|eso)/.test(id));
+/** Pictures of galaxies that are kept at the same time. */
+const LAID_LAYERS = 6;
 const MAP_SIZE = 320;
 /** Pictures show more detail than the maps. */
 const LAID_SIZE = 1024;
 /** Width of a galaxy, over its distance, from which on it is more than a dot. */
 const LEAST_WIDTH = 0.012;
+/** Width from which on it shows its picture. */
+const PICTURE_FROM = 0.05;
 /** Width from which on single stars show. */
 const STARS_FROM = 0.25;
 
@@ -61,7 +64,16 @@ const CROWDED = 170;
 const VERY_CROWDED = 1200;
 
 type Attributes = Record<
-  'aCenter' | 'aAlong' | 'aAcross' | 'aPole' | 'aLook' | 'aTint' | 'aPicture',
+  | 'aCenter'
+  | 'aAlong'
+  | 'aAcross'
+  | 'aPole'
+  | 'aLook'
+  | 'aTint'
+  | 'aPicture'
+  | 'aWest'
+  | 'aSouth'
+  | 'aFacing',
   InstancedBufferAttribute
 >;
 
@@ -126,7 +138,7 @@ function createLayers(size: number, count: number): DataArrayTexture {
 /** Boxes in which the discs are drawn, all in one go. */
 function createDiscs() {
   const maps = createLayers(MAP_SIZE, LAYERS);
-  const laid = createLayers(LAID_SIZE, PICTURED.length);
+  const laid = createLayers(LAID_SIZE, LAID_LAYERS);
   laid.minFilter = LinearMipmapLinearFilter;
   laid.generateMipmaps = true;
   const box = new BoxGeometry(2 * MAP_REACH, 2 * MAP_REACH, 2 * GALAXY_HEIGHT);
@@ -147,6 +159,9 @@ function createDiscs() {
     aLook: attribute('aLook', 4),
     aTint: attribute('aTint', 3),
     aPicture: attribute('aPicture', 4),
+    aWest: attribute('aWest', 4),
+    aSouth: attribute('aSouth', 4),
+    aFacing: attribute('aFacing', 1),
   };
   const mesh = new Mesh(
     geometry,
@@ -171,23 +186,76 @@ interface Layer {
 
 const NO_DISC: Readonly<Layer> = { index: -1, ready: true, used: 0 };
 
-/** Loads the picture of a galaxy and finds where it lies on the disc. */
-async function loadPicture(galaxy: Galaxy): Promise<MapPicture> {
-  const picture = pictures[galaxy.id]!;
+/** The layers of a texture. When all are taken, the one that nobody needs any more makes room. */
+class Shelf {
+  private readonly layers = new Map<string, Layer>();
+
+  constructor(
+    readonly texture: DataArrayTexture,
+    private readonly count: number,
+    /** Works out what a layer shows, and hands it over once it is there. */
+    private readonly fill: (galaxy: Galaxy, done: (values: Uint8Array) => void) => void,
+  ) {}
+
+  /** The layer for a galaxy, or null while there is no room. Galaxies with the same key share it. */
+  layer(key: string, galaxy: Galaxy, frame: number): Layer | null {
+    let layer = this.layers.get(key);
+    if (!layer) {
+      let index = this.layers.size;
+      if (index === this.count) {
+        const [oldest, old] = [...this.layers].reduce((a, b) => (b[1].used < a[1].used ? b : a));
+        if (old.used >= frame - 1 || !old.ready) return null;
+        this.layers.delete(oldest);
+        index = old.index;
+      }
+      const added: Layer = { index, ready: false, used: 0 };
+      layer = added;
+      this.layers.set(key, added);
+      this.fill(galaxy, (values) => {
+        this.texture.image.data!.set(values, index * values.length);
+        this.texture.addLayerUpdate(index);
+        this.texture.needsUpdate = true;
+        added.ready = true;
+      });
+    }
+    layer.used = frame;
+    return layer;
+  }
+
+  valuesOf({ index }: Layer): Uint8Array {
+    const data = this.texture.image.data as Uint8Array;
+    const size = data.length / this.count;
+    return data.subarray(index * size, (index + 1) * size);
+  }
+}
+
+/** The pixels of a picture, no more than `most` along each side. */
+async function pixelsOf(
+  id: string,
+  most = Infinity,
+): Promise<{ size: number; pixels: Uint8ClampedArray }> {
   const image = new Image();
-  image.src = dataUrl(pictureUrl(picture));
+  image.src = dataUrl(pictureUrl(id));
   await image.decode();
-  const radius = (galaxy.width * KPC) / 2;
-  const frame = frameOf(picture, placeOnSky(galaxy.position));
-  // About one pixel for each cell of the layer, so that shrinking it evens out what is smaller.
-  const wanted = Math.ceil((frame.half / radius / MAP_REACH) * LAID_SIZE);
-  const size = Math.min(image.width, wanted);
+  const size = Math.min(image.width, most);
   const canvas = document.createElement('canvas');
   canvas.width = size;
   canvas.height = size;
   const context = canvas.getContext('2d', { willReadFrequently: true })!;
   context.imageSmoothingQuality = 'high';
   context.drawImage(image, 0, 0, size, size);
+  return { size, pixels: context.getImageData(0, 0, size, size).data };
+}
+
+const radiusOf = (galaxy: Galaxy): number => (galaxy.width * KPC) / 2;
+
+/** Loads a picture that lies on the disc of a galaxy, and finds where. */
+async function loadPicture(galaxy: Galaxy): Promise<MapPicture> {
+  const frame = frameOf(pictures[galaxy.id]!, placeOnSky(galaxy.position));
+  const radius = radiusOf(galaxy);
+  // About one pixel for each cell of the layer, so that shrinking it evens out what is smaller.
+  const wanted = Math.ceil((frame.half / radius / MAP_REACH) * LAID_SIZE);
+  const { size, pixels } = await pixelsOf(galaxy.id, wanted);
   const axes = discAxes(galaxy.position, poseOf(galaxy));
   const { east, north } = skyAt(galaxy.position);
   const onSky = (axis: number): [number, number] => {
@@ -195,9 +263,31 @@ async function loadPicture(galaxy: Galaxy): Promise<MapPicture> {
     return [x * east[0] + y * east[1] + z * east[2], x * north[0] + y * north[1] + z * north[2]];
   };
   const toPicture = discToPicture(frame, radius, { along: onSky(0), across: onSky(1) });
-  const { data: pixels } = context.getImageData(0, 0, size, size);
   return { size, pixels, toPicture };
 }
+
+/** Where a picture that faces us is, for `galaxiesVertex`, and the way to us. */
+interface Facing {
+  west: [...Vec3, number];
+  south: [...Vec3, number];
+  toUs: Vec3;
+}
+
+function facingOf(galaxy: Galaxy, axes: Mat3): Facing | null {
+  const picture = pictures[galaxy.id];
+  if (!picture?.facing) return null;
+  const { east, north, half } = frameOf(picture, placeOnSky(galaxy.position));
+  const sky = skyAt(galaxy.position);
+  const share = (axis: Vec3, middle: number): [...Vec3, number] => {
+    const [x, y, z] = applyTranspose([0, 0, 0], axes, axis);
+    const scale = -radiusOf(galaxy) / (2 * half);
+    return [x * scale, y * scale, z * scale, 0.5 + middle / (2 * half)];
+  };
+  return { west: share(sky.east, east), south: share(sky.north, north), toUs: sky.toUs };
+}
+
+/** From how far off our line of sight a picture that faces us starts and ends to show, as cosines. */
+const FACES = [Math.cos(40 * DEG), Math.cos(16 * DEG)] as const;
 
 /** What does not change about a galaxy while it is in view. */
 interface Model {
@@ -205,18 +295,42 @@ interface Model {
   /** Null for a round galaxy. */
   look: string | null;
   bulge: { light: number; radius: number };
+  tint: Vec3;
+  facing: Facing | null;
 }
+
+const NOWHERE: Facing['west'] = [0, 0, 0, 0];
+
+/** How much a picture that faces us shows from where the camera is, from 0 to 1. */
+function facesUs(toUs: Readonly<Vec3>, camera: Readonly<Vec3>, { position }: Galaxy): number {
+  const way = normalize([0, 0, 0], sub([0, 0, 0], camera, position));
+  const t = Math.min(1, Math.max(0, (dot(way, toUs) - FACES[0]) / (FACES[1] - FACES[0])));
+  return t * t * (3 - 2 * t);
+}
+
+const YELLOW: Readonly<Vec3> = [1, 0.74, 0.46];
 
 class GalaxyModels {
   readonly group = new Group();
   private readonly dots: ReturnType<typeof createDots>;
   private readonly discs = createDiscs();
-  private readonly layers = new Map<string, Layer>();
   private readonly models = new Map<Galaxy, Model>();
   private readonly workshop = new Workshop();
-  private stars: { galaxy: Galaxy; points: ReturnType<typeof createPoints> } | null = null;
-  /** Galaxies whose picture is there. */
-  private readonly laid = new Set<string>();
+  private stars: {
+    key: string;
+    points: ReturnType<typeof createPoints>;
+  } | null = null;
+  private readonly maps = new Shelf(this.discs.maps, LAYERS, (galaxy, done) =>
+    this.workshop.add(drawOtherGalaxy(lookOf(galaxy), MAP_SIZE), done),
+  );
+  private readonly laid = new Shelf(this.discs.laid, LAID_LAYERS, (galaxy, done) => {
+    const loading = pictures[galaxy.id]!.facing
+      ? pixelsOf(galaxy.id, LAID_SIZE).then(({ pixels }) => done(new Uint8Array(pixels.buffer)))
+      : loadPicture(galaxy).then((picture) =>
+          this.workshop.add(layPicture(LAID_SIZE, picture), done),
+        );
+    loading.catch(() => console.warn(`Could not load the picture of ${galaxy.name}`));
+  });
   private frame = 0;
 
   constructor(private readonly galaxies: readonly Galaxy[]) {
@@ -252,25 +366,40 @@ class GalaxyModels {
     const { geometry, attributes, mesh } = this.discs;
     let count = 0;
     let closest: Galaxy | null = null;
-    // The furthest first, so that the dust of closer ones has nothing to hide.
+    const hidden = new Map<string, number>();
+    // The largest first, so that they get their pictures.
     for (const { galaxy, width } of large.slice(0, MOST)) {
       const model = this.modelOf(galaxy);
-      const layer = model.look === null ? NO_DISC : this.layerOf(galaxy, model.look);
+      const layer = model.look === null ? NO_DISC : this.maps.layer(model.look, galaxy, this.frame);
       if (!layer?.ready) continue;
+      const laid = width / magnified > PICTURE_FROM ? this.pictureOf(galaxy) : null;
       const [x, y, z] = galaxy.position;
       const radius = (galaxy.width * KPC * magnified) / 2;
       const { axes, bulge } = model;
-      const shown = strength * Math.min(1, Math.max(0, (width - least) / least));
+      const facing = laid && model.facing ? facesUs(model.facing.toUs, camera, galaxy) : 0;
+      const { covers } = pictures[galaxy.id] ?? {};
+      if (covers) hidden.set(covers, facing);
+      const kept = strength * (1 - (hidden.get(galaxy.id) ?? 0));
+      const shown = kept * Math.min(1, Math.max(0, (width - least) / least));
       attributes.aCenter.setXYZ(count, x - cx, y - cy, z - cz);
       attributes.aAlong.setXYZ(count, axes[0] * radius, axes[3] * radius, axes[6] * radius);
       attributes.aAcross.setXYZ(count, axes[1] * radius, axes[4] * radius, axes[7] * radius);
       attributes.aPole.setXYZW(count, axes[2] * radius, axes[5] * radius, axes[8] * radius, shown);
       const round = Math.max(0.35, galaxy.stage <= -4 ? galaxy.ratio : 0.75);
       attributes.aLook.setXYZW(count, layer.index, bulge.light, bulge.radius, round);
-      attributes.aTint.setXYZ(count, 1, 0.74, 0.46);
+      attributes.aTint.setXYZ(count, ...model.tint);
       const { around = [1, 1, 1], outside = 1 } = pictures[galaxy.id] ?? {};
-      const laid = this.laid.has(galaxy.id) ? PICTURED.indexOf(galaxy.id) : -1;
-      attributes.aPicture.setXYZW(count, ...(around.map((v) => v * outside) as Vec3), laid);
+      attributes.aPicture.setXYZW(
+        ...([
+          count,
+          ...(around.map((v) => (model.facing ? 1 : v) * outside) as Vec3),
+          laid?.index ?? -1,
+        ] as const),
+      );
+      const { west = NOWHERE, south = NOWHERE } = model.facing ?? {};
+      attributes.aWest.setXYZW(count, ...west);
+      attributes.aSouth.setXYZW(count, ...south);
+      attributes.aFacing.setX(count, model.facing ? facing : -1);
       count++;
       if (!closest && width > STARS_FROM) closest = galaxy;
     }
@@ -286,71 +415,30 @@ class GalaxyModels {
     if (!model) {
       model = {
         axes: discAxes(galaxy.position, poseOf(galaxy)),
-        // A galaxy with a picture has a map of its own.
-        look: isDisc(galaxy) ? JSON.stringify([lookOf(galaxy), pictures[galaxy.id]?.file]) : null,
+        look: isDisc(galaxy) ? JSON.stringify(lookOf(galaxy)) : null,
         bulge: bulgeOf(galaxy),
+        tint: YELLOW.map((v, i) => (v + (pictures[galaxy.id]?.around[i] ?? v)) / 2) as Vec3,
+        facing: null,
       };
+      model.facing = facingOf(galaxy, model.axes);
       this.models.set(galaxy, model);
     }
     return model;
   }
 
-  /** The map of a disc. Galaxies of one type share it, and the one that nobody needs makes room. */
-  private layerOf(galaxy: Galaxy, key: string): Layer | null {
-    const { maps } = this.discs;
-    let layer = this.layers.get(key);
-    if (!layer) {
-      let index = this.layers.size;
-      if (index === LAYERS) {
-        const [oldest, old] = [...this.layers].reduce((a, b) => (b[1].used < a[1].used ? b : a));
-        if (old.used >= this.frame - 1 || !old.ready) return null;
-        this.layers.delete(oldest);
-        index = old.index;
-      }
-      const added: Layer = { index, ready: false, used: 0 };
-      layer = added;
-      this.layers.set(key, added);
-      const place = (values: Uint8Array): void => {
-        // It may have had to make room for another one while its picture was loading.
-        if (this.layers.get(key) !== added) return;
-        maps.image.data!.set(values, index * values.length);
-        maps.addLayerUpdate(index);
-        maps.needsUpdate = true;
-        added.ready = true;
-      };
-      this.workshop.add(drawOtherGalaxy(lookOf(galaxy), MAP_SIZE), (values) => {
-        if (!pictures[galaxy.id]) return place(values);
-        loadPicture(galaxy)
-          .then((picture) =>
-            this.workshop.add(layPicture(LAID_SIZE, picture), (laid) => {
-              const own = PICTURED.indexOf(galaxy.id);
-              this.discs.laid.image.data!.set(laid, own * laid.length);
-              this.discs.laid.addLayerUpdate(own);
-              this.discs.laid.needsUpdate = true;
-              this.laid.add(galaxy.id);
-              clearUnder(values, MAP_SIZE, laid, LAID_SIZE);
-              place(values);
-            }),
-          )
-          .catch(() => {
-            console.warn(`Could not load the picture of ${galaxy.name}`);
-            place(values);
-          });
-      });
-    }
-    layer.used = this.frame;
-    return layer;
-  }
-
-  private mapOf(look: string): Uint8Array {
-    const start = this.layers.get(look)!.index * MAP_SIZE * MAP_SIZE * 4;
-    const maps = this.discs.maps.image.data as Uint8Array;
-    return maps.subarray(start, start + MAP_SIZE * MAP_SIZE * 4);
+  /** The layer with the picture of a galaxy, once it is there. */
+  private pictureOf(galaxy: Galaxy): Layer | null {
+    if (!pictures[galaxy.id]) return null;
+    const layer = this.laid.layer(galaxy.id, galaxy, this.frame);
+    return layer?.ready ? layer : null;
   }
 
   /** Stars, nurseries and star clusters of the galaxy that fills the picture. */
   private showStars(galaxy: Galaxy | null, camera: Readonly<Vec3>, strength: number): void {
-    if (this.stars && this.stars.galaxy !== galaxy) {
+    const laid = galaxy && this.pictureOf(galaxy);
+    // Where a picture lies on the disc, it shows the stars.
+    const key = galaxy ? `${galaxy.id} ${laid ? 'pictured' : ''}` : '';
+    if (this.stars && this.stars.key !== key) {
       const { points } = this.stars;
       this.group.remove(points);
       points.geometry.dispose();
@@ -358,22 +446,28 @@ class GalaxyModels {
       this.stars = null;
     }
     if (!galaxy) return;
-    const { axes, bulge, look } = this.modelOf(galaxy);
+    const { axes, bulge, look, facing } = this.modelOf(galaxy);
     if (!this.stars) {
-      const points = createPoints(
-        galaxyStars(look === null ? null : this.mapOf(look), MAP_SIZE, bulge, galaxy.index + 1),
-      );
+      let map: Uint8Array | null = null;
+      if (look !== null) {
+        map = this.maps.valuesOf(this.maps.layer(look, galaxy, this.frame)!);
+        if (laid && !facing) map = clearUnder(map, MAP_SIZE, this.laid.valuesOf(laid), LAID_SIZE);
+      }
+      const points = createPoints(galaxyStars(map, MAP_SIZE, bulge, galaxy.index + 1));
       points.matrixAutoUpdate = false;
       points.renderOrder = 9;
       this.group.add(points);
-      this.stars = { galaxy, points };
+      this.stars = { key, points };
     }
     const { points } = this.stars;
     const middle = galaxy.position.map((mpc, i) => mpc - camera[i]) as Vec3;
     const width = (galaxy.width * KPC) / Math.hypot(...middle);
     points.matrix.copy(toMatrix(axes, (galaxy.width * KPC) / 2, middle));
+    // Around a picture there are fewer of them, as the picture shows that there is little there.
+    const covered = !laid ? 0 : facing ? facesUs(facing.toUs, camera, galaxy) : 1;
+    const left = 1 - covered * (1 - (pictures[galaxy.id]?.outside ?? 1));
     points.material.uniforms.uStrength.value =
-      strength * Math.min(1, (width - STARS_FROM) / STARS_FROM);
+      strength * left * Math.min(1, (width - STARS_FROM) / STARS_FROM);
   }
 }
 

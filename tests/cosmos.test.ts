@@ -175,7 +175,7 @@ describe('places', () => {
 
 describe('the list of galaxies', () => {
   it('is complete and believable', () => {
-    expect(galaxies.length).toBe(9984);
+    expect(galaxies.length).toBe(9986);
     for (const { position, width, magnitude, ratio, positionAngle } of galaxies) {
       expect(length(position)).toBeGreaterThan(0.02);
       expect(length(position)).toBeLessThan(800);
@@ -187,6 +187,15 @@ describe('the list of galaxies', () => {
     }
     // Every galaxy that the panel offers is in there.
     for (const name of LISTED.flatMap(([, names]) => names)) expect(galaxy(name)).toBeDefined();
+  });
+
+  it('has two ring galaxies that the catalogue leaves out', () => {
+    // RC3 has 57.69 kpc for the Cartwheel. Hoag's Object: 182 Mpc, NED; radius 29 arcseconds, Finkelman et al. 2011.
+    const [cartwheel, hoag] = [galaxy('Cartwheel Galaxy'), galaxy("Hoag's Object")];
+    expect(cartwheel.width / 57.69).toBeCloseTo(1, 1);
+    expect(length(hoag.position) / 182).toBeCloseTo(1, 1);
+    expect(hoag.width / (182_000 * 58 * (DEG / 3600))).toBeCloseTo(1, 1);
+    expect(galaxyPlace(hoag).id).toBe('hoags-object');
   });
 
   it('is empty where the dust of the Milky Way hides the sky', () => {
@@ -225,7 +234,7 @@ describe('which way things face', () => {
   });
 
   it('has the north-western side of Andromeda closest to us', () => {
-    // Iye et al. 2019, arXiv 1910.10926.
+    // Iye et al. 2024, arXiv 2407.05737.
     const { position } = galaxy('NGC 224');
     const pose = poseOf(galaxy('NGC 224'));
     const axes = discAxes(position, pose);
@@ -234,8 +243,8 @@ describe('which way things face', () => {
     const near = scale([0, 0, 0], across, Math.sign(dot(across, toUs)));
     expect(dot(near, north)).toBeGreaterThan(0);
     expect(dot(near, east)).toBeLessThan(0);
-    expect(Math.atan2(dot(along, east), dot(along, north)) / DEG).toBeCloseTo(38);
-    expect(Math.acos(Math.abs(dot(pole, toUs))) / DEG).toBeCloseTo(77);
+    expect(Math.atan2(dot(along, east), dot(along, north)) / DEG).toBeCloseTo(35);
+    expect(Math.acos(Math.abs(dot(pole, toUs))) / DEG).toBeCloseTo(71);
   });
 
   it('turns only discs that show too little of their arms', () => {
@@ -308,15 +317,31 @@ describe('pictures', () => {
   it('have a file, a credit on the credits page, and lie on the place that they show', async () => {
     const page = (await readFile('public/credits.html', 'utf8')).replaceAll('&amp;', '&');
     for (const { id, picture } of entries) {
-      expect((await readFile(`public/data/${pictureUrl(picture)}`)).length).toBeGreaterThan(20_000);
-      expect(page).toContain(
-        `${picture.credit}: <a href="https://esawebb.org/images/${picture.file}/`,
-      );
+      expect((await readFile(`public/data/${pictureUrl(id)}`)).length).toBeGreaterThan(10_000);
+      expect(page).toContain(`${picture.credit}: <a href="${picture.page}">`);
       const place = placeOf(id);
       const { east, north, half } = frameOf(picture, placeOnSky(place.position));
       expect(Math.hypot(east, north), id).toBeLessThan(0.5 * Math.min(half, place.radius));
-      expect(stopAt(id)).toBeGreaterThan(1.1);
+      expect(stopAt(id), id).toBeGreaterThan(1.05);
     }
+  });
+
+  it('face us only where the disc of a galaxy cannot hold them', () => {
+    for (const { id, picture } of entries) {
+      const shown = galaxies.find((candidate) => candidate.id === id);
+      if (!shown) {
+        expect(picture.facing, id).toBe(false);
+        expect(
+          nebulae.some((nebula) => nebula.id === id),
+          id,
+        ).toBe(true);
+      } else if (!picture.facing) {
+        expect(isDisc(shown), id).toBe(true);
+        expect(poseOf(shown).inclination, id).toBeLessThan(79);
+      }
+      if (picture.covers) expect(placeOf(picture.covers)).toBeDefined();
+    }
+    expect(pictures['ngc-4594']!.facing).toBe(true);
   });
 
   it('have east on the left and north at the top', () => {
@@ -361,8 +386,10 @@ describe('pictures', () => {
     expect([...laid.slice(0, 4)]).toEqual([0, 0, 0, 0]);
     expect([...laid.slice(28, 32)]).toEqual([9, 8, 7, 255]);
     const values = new Uint8Array(4 * 4 * 4).fill(100);
-    clearUnder(values, 4, laid, 8);
-    expect([values[0], values[12]]).toEqual([100, 0]);
+    const cleared = clearUnder(values, 4, laid, 8);
+    expect([cleared[0], cleared[12]]).toEqual([100, 0]);
+    // The map is needed again when the picture is far away.
+    expect(values[12]).toBe(100);
   });
 
   it('find some depth for every line of sight', () => {

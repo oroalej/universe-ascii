@@ -33,8 +33,8 @@ browser. There is no backend: the build is a folder of static files.
   white dwarf
 - 413 stars near the Sun and 237 planets that circle them: fly to Proxima Centauri or TRAPPIST-1, stand next to a
   planet, and look back at the Sun as one star among the others
-- Everything beyond: zoom out from the Sun through nebulae and star clusters to 9,984 galaxies, superclusters, the first
-  galaxies and the oldest light, or fly into the Orion Nebula and to Andromeda
+- Everything beyond: zoom out from the Sun through nebulae and star clusters to 9,986 galaxies, superclusters, the first
+  galaxies and the oldest light, or fly into the Orion Nebula, to Andromeda and to the Sombrero Galaxy
 - Works on phones, and a link reproduces the exact view
 
 ## Run it
@@ -195,23 +195,26 @@ galaxies, superclusters, and the shell from which the oldest light comes. "Milky
 Go to panel have a button for each step and lists of the best known places. The search finds every galaxy by any of its
 names, and a click on a dot flies there.
 
-- **Nebulae, shaped after measurements:** 18 of them, as clouds with depth that you can circle (`src/core/cosmos/nebulaShapes.ts`).
+- **Nebulae, shaped after measurements:** 26 of them, as clouds with depth that you can circle (`src/core/cosmos/nebulaShapes.ts`).
   Size, tilt and the order of the layers follow the papers named under Info: the Ring Nebula is an egg that we look into
   from its end, the Crab is heart-shaped, Orion is a hollow in the front of a dark cloud. The fine clouds and threads are
   examples.
-- **Real pictures from the Webb telescope:** the Pillars of Creation, the Tarantula, the Ring, the Crab, the Butterfly and
-  Cassiopeia A, and the inner parts of the Phantom Galaxy and NGC 1300. Their place, size and turn on the sky come from the
-  files. From where you arrive, a nebula looks like its picture. A picture is flat, so the depth of each thread follows
-  from the shape and is an estimate. The colours stand for infrared light, and most stars were taken out. What lies around
-  a picture is an example (`src/core/cosmos/pictures.ts`).
+- **Real pictures from telescopes:** 24 nebulae and 22 galaxies show one, taken by Webb, Hubble, and telescopes of ESO and
+  NOIRLab. Their place, size and turn on the sky come from the files. From where you arrive, a nebula looks like its picture.
+  A picture is flat, so the depth of each thread follows from the shape and is an estimate. Most stars were taken out and
+  the contrast was raised. What lies around a picture is an example (`src/core/cosmos/pictures.ts`).
+- **Pictures of galaxies:** where we see the disc, the picture lies on it, so you can fly around it. Six that we see from
+  the side, or that have no disc, face us, such as the Sombrero, the Cigar and the Antennae. From other sides a drawn model
+  takes over.
 - **Star clusters, measured:** place, distance and width of 352. Their single stars are examples.
-- **Galaxies, measured:** direction, brightness, outline and type of 9,984 from the OpenNGC catalogue. The distances of 84
+- **Galaxies, measured:** direction, brightness, outline and type of 9,984 from the OpenNGC catalogue, and of two ring galaxies
+  that it does not list, the Cartwheel and Hoag's Object. The distances of 87
   were measured one by one, 903 have that of their group, and the rest follow from the redshift, which can be 10 to 20
   percent off close by. The catalogue ends with what amateur telescopes show, so dim galaxies are missing.
 - **How galaxies look:** the tilt follows from the outline, the arms, bars and rings from measurements for the best known,
-  and from the type for all others (`src/core/cosmos/galaxyLooks.ts`). Which side is nearer to us was only looked up for
-  Andromeda and the Large Magellanic Cloud, and which way the arms wind also for the Whirlpool, the Phantom Galaxy and
-  NGC 1300, from Webb's pictures. Andromeda is shown from a little further above than we see it.
+  and from the type for all others (`src/core/cosmos/galaxyLooks.ts`). The arms wind as they do in
+  the pictures. Which side is nearer to us comes from papers, or from the winding and the side that moves away from us.
+  Where neither is known, the Info panel says so. A galaxy with a picture opens as we see it from here.
 - **Drawn larger:** galaxies in the view of the Local Group, 2.2 times. The Info panel says so.
 - **Superclusters:** 44 at their measured places. Their dots are examples.
 - **Far away:** 470 quasars, and eight named objects up to MoM-z14, whose light left 280 million years after the

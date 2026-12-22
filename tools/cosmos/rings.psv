@@ -1,0 +1,4 @@
+# Ring galaxies that OpenNGC does not list. Their sources are in README.md.
+# name|other name|right ascension|declination [degrees]|redshift|long axis [arcminutes]|short over long axis|position angle [degrees]|blue magnitude|type
+Cartwheel Galaxy|ESO 350-40|9.4181|-33.7160|0.030187|1.5|0.72|124|15.2|S0-a
+Hoag's Object|PGC 54559|229.31003|21.58552|0.042423|0.97|0.95|43|16.2|S0-a

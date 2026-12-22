@@ -16,6 +16,8 @@ export interface GalaxyLook {
   bar: number;
   /** Radius of a ring in the same units; 0 for none. */
   ring: number;
+  /** Half the width of that ring, where it is known. */
+  ringWidth?: number;
   /** 0 for an even disc, 1 for a heap of clouds. */
   ragged: number;
   /** How many young stars there are, and how much dust. */
@@ -65,8 +67,14 @@ export function* layPicture(
   return laid;
 }
 
-/** Takes out of a map what a picture on the disc shows in its place. */
-export function clearUnder(values: Uint8Array, size: number, laid: Uint8Array, wide: number): void {
+/** A map without what a picture on the disc shows in its place. */
+export function clearUnder(
+  map: Uint8Array,
+  size: number,
+  laid: Uint8Array,
+  wide: number,
+): Uint8Array {
+  const values = map.slice();
   const step = wide / size;
   for (let j = 0; j < size; j++) {
     for (let i = 0; i < size; i++) {
@@ -76,6 +84,7 @@ export function clearUnder(values: Uint8Array, size: number, laid: Uint8Array, w
       for (let k = 0; k < 4; k++) values[4 * (j * size + i) + k] *= left;
     }
   }
+  return values;
 }
 
 /**
@@ -86,7 +95,7 @@ export function* drawOtherGalaxy(
   look: GalaxyLook,
   size: number,
 ): Generator<void, Uint8Array<ArrayBuffer>, void> {
-  const { seed, arms, pitch, bar, ring, ragged, young, dust } = look;
+  const { seed, arms, pitch, bar, ring, ringWidth, ragged, young, dust } = look;
   const values = new Uint8Array(size * size * 4);
   const pack = (value: number): number =>
     Math.round(255 * Math.sqrt(Math.min(1, Math.max(0, value / MAP_FULLEST))));
@@ -125,7 +134,7 @@ export function* drawOtherGalaxy(
         if (arms > 3) arm *= smooth(0.3, 0.62, large + 0.3 * (small - 0.5));
       }
       if (ring > 0) {
-        const width = 0.045 + 0.05 * small;
+        const width = ringWidth ?? 0.045 + 0.05 * small;
         const off = (r - ring * (1 + 0.14 * (large - 0.5))) / width;
         arm = Math.max(arm, bell(off));
         lane = Math.max(lane, bell(off + 0.9));

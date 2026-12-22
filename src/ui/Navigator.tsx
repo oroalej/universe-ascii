@@ -570,7 +570,7 @@ const nebulaeOf = (title: string, ...kinds: Nebula['kind'][]): PlaceGroup => ({
 });
 /** Each one is listed once. The search and the map have the other star clusters. */
 const INSIDE: readonly PlaceGroup[] = [
-  nebulaeOf('Star nurseries', 'Star nursery', 'Dark cloud'),
+  nebulaeOf('Star nurseries', 'Star nursery', 'Dark cloud', 'Bubble around a hot star'),
   nebulaeOf('Dying stars', 'Shell of a dying star'),
   nebulaeOf('Exploded stars', 'Remains of an exploded star'),
   { title: 'Star clusters', places: namedClusters },
