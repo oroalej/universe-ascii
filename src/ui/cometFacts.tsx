@@ -1,0 +1,73 @@
+import { cometNow } from '@/app/comets.ts';
+import type { Simulation } from '@/app/Simulation.ts';
+import { AU_KM, DEG, SECONDS_PER_DAY } from '@/core/constants.ts';
+import {
+  cometActivity,
+  type CometId,
+  gasPlace,
+  lagAngle,
+  nearestPerihelion,
+  WIND_SPEED,
+} from '@/core/physics/cometTails.ts';
+import { formatUtc } from '@/core/time/index.ts';
+import { type Fact, Facts } from '@/ui/Facts.tsx';
+import * as format from '@/ui/format.ts';
+
+/** What is known about the tails of each one. */
+const NOTES: Record<CometId, string> = {
+  halley: 'In 1986 it had both tails. The one of gas tore off again and again, and grew back.',
+  encke: 'Observers saw a thin tail of gas in 2013, and none of dust in 2017.',
+  'churyumov-gerasimenko':
+    'Its tail of dust was up to 1.5 million km long in 2021. Observers searched for one of gas in 2015 and found none.',
+  'hale-bopp':
+    'In spring 1997 both tails were about 150 million km long, as far as from the Sun to the Earth.',
+};
+
+const long = (km: number): string =>
+  km > 0.1 * AU_KM ? `${format.rough(km / AU_KM)} au` : `${format.rough(km)} km`;
+
+/** How long the tails of a comet are, and where they point. */
+export function CometSection({ simulation, id }: { simulation: Simulation; id: CometId }) {
+  const comet = cometNow(simulation, id);
+  if (!comet) return null;
+  const { tdb } = simulation.snapshot;
+  const { now, orbit } = comet;
+  const activity = cometActivity[id];
+  const perihelion = nearestPerihelion(activity, tdb);
+  const lag = now.gasTail
+    ? lagAngle(orbit, gasPlace(orbit, tdb, now.gasTail / WIND_SPEED / SECONDS_PER_DAY)) / DEG
+    : null;
+  const awake = now.awake > 0;
+  const facts: Fact[] = [
+    activity.gasTail && ['Gas tail', awake ? `about ${long(now.gasTail)}` : 'None now'],
+    activity.dustTail && ['Dust tail', awake ? `about ${long(now.dustTail)}` : 'None now'],
+    awake && ['Glow', `about ${long(now.coma)} wide`],
+    awake && ['Water lost', `about ${format.rough(now.water / 1000)} tons/s`],
+    awake && lag !== null && ['Gas tail lags by', format.degrees(lag)],
+    [
+      perihelion < tdb ? 'Was closest to Sun' : 'Closest to Sun',
+      formatUtc(perihelion).slice(0, 10),
+    ],
+  ];
+  return (
+    <>
+      <Facts title="Tails" facts={facts} />
+      <p>
+        {NOTES[id]}{' '}
+        {!awake &&
+          'This far from the Sun its ice stays frozen. Pick “Tails” below its name in the Go to panel to see it awake.'}
+      </p>
+      <p>
+        Near the Sun, ice turns to gas and takes dust along. The solar wind sweeps the gas away into
+        a straight blue tail. Sunlight pushes the dust more gently, so each grain falls behind on an
+        orbit of its own, and the tail bends.
+      </p>
+      <p>
+        The path of the dust is computed for grains from half a thousandth to a tenth of a
+        millimetre in radius. Lengths follow from how bright observers saw this comet, and are often
+        off by a third or more. The strands and waves in the gas are examples, and both tails are
+        drawn much brighter than they are.
+      </p>
+    </>
+  );
+}

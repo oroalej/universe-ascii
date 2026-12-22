@@ -4,6 +4,7 @@ import { useSimulation } from '@/app/SimulationContext.ts';
 import { weatherById } from '@/app/weather.ts';
 import { bodies } from '@/core/bodies/index.ts';
 import { landingSites } from '@/core/landings/index.ts';
+import { cometMarks } from '@/scene/cometMarks.ts';
 import { galaxyMarks } from '@/scene/galaxyMarks.ts';
 import { APEX_LABEL, ECLIPSE_LABEL, FLARE_LABEL, WEATHER_LABEL } from '@/scene/LabelProjector.tsx';
 import { plumeMarks } from '@/scene/plumeMarks.ts';
@@ -69,11 +70,13 @@ export const Labels = memo(function Labels() {
       >
         {redSpot.name}
       </button>
-      {[...galaxyMarks, ...windMarks, ...streamMarks, ...plumeMarks].map(({ id, label }) => (
-        <span key={id} ref={register(id)} hidden className="label label-apex">
-          {label}
-        </span>
-      ))}
+      {[...galaxyMarks, ...cometMarks, ...windMarks, ...streamMarks, ...plumeMarks].map(
+        ({ id, label }) => (
+          <span key={id} ref={register(id)} hidden className="label label-apex">
+            {label}
+          </span>
+        ),
+      )}
     </div>
   );
 });
