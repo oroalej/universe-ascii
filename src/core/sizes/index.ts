@@ -15,6 +15,8 @@ export type SizeKind = 'planet' | 'star' | 'black-hole' | 'orbits';
 export interface SizeEntry {
   id: string;
   name: string;
+  /** For a narrow place, where the name is long. */
+  short?: string;
   kind: SizeKind;
   /** What it is, in a few words. */
   type: string;
@@ -200,6 +202,7 @@ export const sizes: readonly SizeEntry[] = [
   hole({
     id: 'size-andromeda',
     name: 'Andromeda’s black hole',
+    short: 'Andromeda’s hole',
     type: 'Black hole at the centre of the Andromeda Galaxy',
     mass: 1.4e8,
     range: [1.1e8, 2.3e8],

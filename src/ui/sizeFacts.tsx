@@ -1,5 +1,5 @@
-import { playSizes, visitSize } from '@/app/actions.ts';
-import { neighbour, threeFigures, timesSun, widthInSuns } from '@/app/sizes.ts';
+import { visitSize } from '@/app/actions.ts';
+import { threeFigures, timesSun, widthInSuns } from '@/app/sizes.ts';
 import { useSimulation } from '@/app/SimulationContext.ts';
 import { bodyById } from '@/core/bodies/index.ts';
 import { AU_KM, SECONDS_PER_DAY, SPEED_OF_LIGHT_KMS } from '@/core/constants.ts';
@@ -8,14 +8,12 @@ import {
   lapSeconds,
   SHADOW_TO_HORIZON,
   type SizeEntry,
-  sizes,
   swallows,
 } from '@/core/sizes/index.ts';
 import { SUN_RADIUS_KM } from '@/core/stars/position.ts';
 import { type Fact, Facts } from '@/ui/Facts.tsx';
 import { Panel } from '@/ui/Panel.tsx';
 import * as format from '@/ui/format.ts';
-import { useLive } from '@/ui/useLive.ts';
 
 /** "6.5 billion Suns" */
 function suns(value: number): string {
@@ -84,36 +82,11 @@ function otherFacts(entry: SizeEntry): Fact[] {
   ];
 }
 
-/** One entry of the line-up of sizes, with the way to the next. */
+/** One entry of the line-up of sizes. */
 export function SizeInspector({ entry, onClose }: { entry: SizeEntry; onClose: () => void }) {
-  const simulation = useLive();
-  const { sizeTour } = simulation;
-  const step = (to: SizeEntry | undefined, label: string) => (
-    <button
-      type="button"
-      className="button"
-      disabled={!to}
-      onClick={() => to && visitSize(simulation, to)}
-    >
-      {label}
-    </button>
-  );
-  const last = entry === sizes.at(-1);
-  const toggleTour = () => {
-    if (sizeTour.playing) sizeTour.stop();
-    else playSizes(simulation, last ? undefined : entry.id);
-    simulation.notify();
-  };
   return (
     <Panel title={entry.name} side="right" onClose={onClose}>
       <p className="muted">{entry.type}</p>
-      <div className="button-row">
-        {step(neighbour(entry.id, -1), 'Smaller')}
-        {step(neighbour(entry.id, 1), 'Bigger')}
-        <button type="button" className="button" onClick={toggleTour}>
-          {sizeTour.playing ? 'Stop the tour' : last ? 'Tour from the Sun' : 'Play the tour'}
-        </button>
-      </div>
       <p>{entry.text}</p>
       <Facts title="Size" facts={sizeFacts(entry)} />
       <Facts title="More" facts={otherFacts(entry)} />
@@ -151,7 +124,7 @@ export function SizeInspector({ entry, onClose }: { entry: SizeEntry; onClose: (
 
 const MARKS = { planet: 'o', star: '*', 'black-hole': '●', orbits: '◎' } as const;
 
-/** All of the line-up, small to large. */
+/** What a search found in the line-up. */
 export function SizeList({
   entries,
   chosen,

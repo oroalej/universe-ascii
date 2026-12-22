@@ -161,11 +161,12 @@ those with planets. A click flies there.
 ### Biggest stars and black holes
 
 "Compare with the Sun" in the Go to panel (or the `6` key) flies to a line of planets, stars and black holes, from small on the
-left to big on the right. A tour goes from the Sun to ever bigger ones until you take the camera. "Smaller" and "Bigger" in the
-Info panel go one step at a time.
+left to big on the right. A tour goes from the Sun to ever bigger ones until you take the camera.
 
-A legend at the top shows the scale: a bar with its length in Suns, in kilometres and in Earths or trips to the Sun, and a strip
-with every size, where the part that you see now is lit. It also says how many times too large the dot of the Sun is.
+The bar at the bottom takes the place of the time bar here. It holds all of them from small to big, each with its width in Suns:
+click a name, drag the knob, or go one step with "Smaller" and "Bigger". The names of what is in the picture are lit. Below is a
+scale with its length in Suns, in kilometres and in Earths or trips to the Sun, and a note on how many times too large the dot of
+the Sun is.
 
 - **True to scale:** the width of everything in the line, from the 193 km of the black hole Gaia BH3 to the 1,600 au of TON 618.
   The Sun stays as a dot when it gets too small to see, and its name says so. The line itself is made up: it stands in an empty

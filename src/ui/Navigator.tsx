@@ -488,9 +488,6 @@ export function Navigator({ onClose }: { onClose: () => void }) {
             <div className="button-row">
               {button({ label: 'Compare with the Sun', go: showSizes })}
             </div>
-            <Fold title="From small to big" startsOpen={sizeId !== null}>
-              <SizeList entries={sizes} chosen={sizeId} />
-            </Fold>
           </section>
           <section>
             <h3>Milky Way</h3>

@@ -12,7 +12,7 @@ import type { SharedView } from '@/app/shareLink.ts';
 import { OVERVIEW, prefersReducedMotion, type Simulation } from '@/app/Simulation.ts';
 import type { SimulationClock } from '@/app/SimulationClock.ts';
 import { SPEEDS, speedIndex } from '@/app/speeds.ts';
-import { LINE_SUN } from '@/app/sizes.ts';
+import { LINE_SUN, neighbour } from '@/app/sizes.ts';
 import { shieldScale, solarWindAxes } from '@/app/winds.ts';
 import { weatherById, type WeatherView } from '@/app/weather.ts';
 import { bodyById, isSatellite } from '@/core/bodies/index.ts';
@@ -230,6 +230,14 @@ export function playSizes(simulation: Simulation, from = LINE_SUN): void {
   simulation.clock.playing = true;
   goToSize(simulation, sizeEntry(from)!);
   simulation.sizeTour.start();
+  simulation.notify();
+}
+
+/** Pauses the tour, or goes on from here. After the last one it starts over. */
+export function toggleTour(simulation: Simulation): void {
+  const { sizeTour, rig } = simulation;
+  if (!sizeTour.playing) return playSizes(simulation, neighbour(rig.focusId, 1) && rig.focusId);
+  sizeTour.stop();
   simulation.notify();
 }
 

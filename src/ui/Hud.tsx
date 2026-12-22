@@ -1,12 +1,20 @@
 import { useCallback, useRef, useState } from 'react';
-import { focusBody, showOverview, showSizes, showStarMap, toggleMotion } from '@/app/actions.ts';
+import {
+  focusBody,
+  showOverview,
+  showSizes,
+  showStarMap,
+  toggleMotion,
+  toggleTour,
+} from '@/app/actions.ts';
 import { formatView } from '@/app/shareLink.ts';
 import { useSimulation } from '@/app/SimulationContext.ts';
 import { speedIndex } from '@/app/speeds.ts';
+import { sizeEntry } from '@/core/sizes/index.ts';
 import { useSettings } from '@/state/settings.ts';
 import { Inspector } from '@/ui/Inspector.tsx';
 import { Navigator } from '@/ui/Navigator.tsx';
-import { SizeLegend } from '@/ui/SizeLegend.tsx';
+import { SizeBar } from '@/ui/SizeBar.tsx';
 import { TimeBar } from '@/ui/TimeBar.tsx';
 import { useKeyboard } from '@/ui/useKeyboard.ts';
 import { ViewOptions } from '@/ui/ViewOptions.tsx';
@@ -24,6 +32,8 @@ const PANELS: readonly { id: PanelId; label: string }[] = [
 
 export function Hud() {
   const simulation = useSimulation();
+  const sizeId = useSettings((state) => state.size);
+  const size = sizeId && sizeEntry(sizeId);
   // Wide screens start with both side panels; small ones show the scene first.
   const [open, setOpen] = useState<ReadonlySet<PanelId>>(
     () => new Set(window.matchMedia(WIDE_SCREEN).matches ? (['go', 'info'] as const) : []),
@@ -101,6 +111,7 @@ export function Hud() {
   const settings = useSettings.getState;
   useKeyboard({
     ' ': () => {
+      if (settings().size) return toggleTour(simulation);
       simulation.time.control.togglePlaying();
       simulation.notify();
     },
@@ -179,8 +190,7 @@ export function Hud() {
       )}
       {open.has('info') && <Inspector onClose={() => closePanel('info')} />}
 
-      <SizeLegend />
-      <TimeBar />
+      {size ? <SizeBar chosen={size} /> : <TimeBar />}
       <p className="toast" role="status">
         {message}
       </p>

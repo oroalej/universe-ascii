@@ -40,8 +40,6 @@ export const fromLine = (position: Readonly<Vec3>): number => distance(position,
 export class SizeViews {
   /** Whether the camera is at the line. */
   active = false;
-  /** Width of one mark at a distance of 1, for the scale of the picture. */
-  markAngle = 0;
   readonly list: readonly SizeView[] = sizes.map((entry) => ({
     entry,
     position: locateSize(entry),
@@ -59,7 +57,6 @@ export class SizeViews {
   update(camera: Readonly<Vec3>, markAngle: number, hidden = false): void {
     this.active = !hidden && fromLine(camera) < LINE_REACH_KM[1];
     if (!this.active) return;
-    this.markAngle = markAngle;
     for (const view of this.list) {
       const { entry } = view;
       sub(view.local, view.position, camera);
@@ -93,30 +90,27 @@ export function roundWidth(most: number): number {
 export interface PictureScale {
   /** One CSS pixel. */
   pixel: number;
-  /** The smallest thing that is more than a dot. */
-  smallest: number;
-  /** From the left edge to the right one. */
-  widest: number;
   /** How many times too large the Sun is drawn. */
   sunEnlarged: number;
   sunInView: boolean;
+  /** Places in the line of the smallest and the largest thing in the picture, apart from the Sun's dot. */
+  first: number;
+  last: number;
 }
 
-/** @param width of the view in CSS pixels, and its height */
-export function pictureScale(
-  { rig, sizeViews }: Simulation,
-  width: number,
-  height: number,
-): PictureScale {
+const inPicture = ({ screen, pixels }: SizeView): boolean => screen !== null && pixels >= 1;
+
+/** @param height of the view in CSS pixels */
+export function pictureScale({ rig, sizeViews }: Simulation, height: number): PictureScale {
   const suns = rig.distance / (2 * SUN_RADIUS_KM);
   const pixel = (2 * Math.tan((FIELD_OF_VIEW * DEG) / 2) * suns) / height;
   const sun = sizeViews.list.find(({ entry }) => entry.id === LINE_SUN)!;
   return {
     pixel,
-    smallest: 2 * SMALLEST_SUN * sizeViews.markAngle * suns,
-    widest: pixel * width,
     sunEnlarged: sun.drawRadius / sun.entry.radius,
     sunInView: sun.screen !== null,
+    first: sizeViews.list.findIndex(inPicture),
+    last: sizeViews.list.findLastIndex(inPicture),
   };
 }
 

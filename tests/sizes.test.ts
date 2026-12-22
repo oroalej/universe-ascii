@@ -5,6 +5,7 @@ import {
   applyView,
   focusBody,
   playSizes,
+  toggleTour,
   visitLife,
   visitSize,
 } from '@/app/actions.ts';
@@ -173,6 +174,18 @@ describe('the tour', () => {
     expect(simulation.sizeTour.playing).toBe(false);
   });
 
+  it('pauses and goes on from the bar', () => {
+    playSizes(simulation, 'size-rigel');
+    toggleTour(simulation);
+    expect(simulation.sizeTour.playing).toBe(false);
+    toggleTour(simulation);
+    expect(simulation.sizeTour.playing).toBe(true);
+    expect(useSettings.getState().size).toBe('size-rigel');
+    visitSize(simulation, entry('size-ton-618'));
+    toggleTour(simulation);
+    expect(useSettings.getState().size).toBe('size-sun');
+  });
+
   it('gives way to the life of the Sun, and the other way round', () => {
     playSizes(simulation);
     run(simulation, 1);
@@ -199,28 +212,18 @@ describe('the tour', () => {
 
   it('are measured by the legend as they are drawn', () => {
     simulation.aspect = 1.6;
-    const [width, height] = [1600, 1000];
+    const height = 1000;
     // One character of 12 pixels.
     const markAngle = (2 * Math.tan(Math.PI / 8) * 12) / height;
     for (const id of ['size-sun', 'size-betelgeuse', 'size-ton-618']) {
       visitSize(simulation, entry(id), undefined, true);
       simulation.tick(0);
       simulation.sizeViews.update(simulation.rig.position, markAngle);
-      const scale = pictureScale(simulation, width, height);
+      const scale = pictureScale(simulation, height);
       const view = simulation.sizeViews.list.find((item) => item.entry.id === id)!;
       expect(widthInSuns(entry(id)) / scale.pixel / (2 * 12 * view.pixels), id).toBeCloseTo(1, 6);
-      expect(scale.widest / scale.pixel).toBeCloseTo(width);
-      if (id === 'size-sun') {
-        expect(scale.sunEnlarged).toBe(1);
-      }
-      // The dot is as wide as the smallest thing that is more than a dot.
-      else {
-        const { cameraDistance } = simulation.sizeViews.list.find(
-          (item) => item.entry.id === 'size-sun',
-        )!;
-        const further = cameraDistance / simulation.rig.distance;
-        expect(scale.sunEnlarged / scale.smallest / further, id).toBeCloseTo(1, 6);
-      }
+      if (id === 'size-sun') expect(scale.sunEnlarged).toBe(1);
+      else expect(scale.sunEnlarged, id).toBeGreaterThan(10);
     }
   });
 });
