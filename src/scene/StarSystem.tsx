@@ -25,7 +25,8 @@ import {
   planetEllipse,
 } from '@/core/stars/position.ts';
 import { zoneFragment, zoneVertex } from '@/render/shaders/stars.ts';
-import { createBodyMaterial, unitSphere } from '@/scene/BodyMesh.tsx';
+import { createBodyMaterial } from '@/scene/BodyMesh.tsx';
+import { unitSphere } from '@/scene/spheres.ts';
 import { exoplanetLook } from '@/scene/exoplanetLook.ts';
 import { createOrbitLine } from '@/scene/OrbitLine.tsx';
 import {

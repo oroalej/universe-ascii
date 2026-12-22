@@ -61,14 +61,18 @@ void main() {
 `;
 
 /** Adds up the light along the line of sight, dimmed and reddened by the dust in front of it. */
+/** Places looked at along each line of sight. */
+export const DISC_STEPS = 44;
+
 export const discFragment = /* glsl */ `
 precision highp float;
 #include <common>
 ${galaxyGlsl}
 uniform vec3 uEye;
 uniform float uStrength;
+uniform float uSteps;
 varying vec3 vPlace;
-const int STEPS = 44;
+const int MOST_STEPS = ${DISC_STEPS};
 
 float barAt(vec3 p) {
   vec2 c = vec2(${f(Math.cos(BAR_ANGLE))}, ${f(Math.sin(BAR_ANGLE))});
@@ -88,7 +92,7 @@ void main() {
   crossing = clamp(crossing, ends.x, ends.y);
   float scale = 0.22 / max(abs(ray.z), 0.012);
   vec2 u = asinh((ends - crossing) / scale);
-  float stepSize = (u.y - u.x) / float(STEPS);
+  float stepSize = (u.y - u.x) / uSteps;
   float jitter = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);
 
   // Seen from above, the arms are lifted so that they stand out against the old stars. Seen from the
@@ -96,7 +100,8 @@ void main() {
   float lift = mix(2.2, 13.0, smoothstep(0.0, 0.7, abs(ray.z)));
   vec3 light = vec3(0.0);
   vec3 depth = vec3(0.0);
-  for (int i = 0; i < STEPS; i++) {
+  for (int i = 0; i < MOST_STEPS; i++) {
+    if (float(i) >= uSteps) break;
     float v = u.x + (float(i) + jitter) * stepSize;
     vec3 p = uEye + ray * (crossing + scale * sinh(v));
     float along = scale * cosh(v) * stepSize;

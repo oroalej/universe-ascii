@@ -48,6 +48,10 @@ export interface Settings {
   eruptions: boolean;
   /** Character size in CSS pixels. */
   fontPx: number;
+  /** Whether a slow computer gets less detail. */
+  adapts: boolean;
+  /** How much detail it gets at the moment, see app/detail.ts. 0 is everything. */
+  level: number;
   focusId: string;
   /** Id of another star or of one of its planets, while the camera is there. */
   star: string | null;
@@ -73,6 +77,8 @@ export interface Settings {
   setWeather: (id: string | null) => void;
   setLook: (look: LookId | null) => void;
   setFontPx: (fontPx: number) => void;
+  setAdapts: (adapts: boolean) => void;
+  setLevel: (level: number) => void;
   /**
    * Every trip to a body also leaves the other stars, the line-up of sizes, the Galaxy, the colliding
    * black holes, the Sun's life, the spiral, the eruptions, the storms and the way it was looked at.
@@ -132,6 +138,8 @@ export const useSettings = create<Settings>()((set) => ({
   spiral: false,
   eruptions: false,
   fontPx: CHARACTER_SIZES[1].px,
+  adapts: true,
+  level: 0,
   focusId: 'sun',
   star: null,
   size: null,
@@ -152,6 +160,8 @@ export const useSettings = create<Settings>()((set) => ({
   setWeather: (weatherId) => set({ weatherId }),
   setLook: (look) => set({ look }),
   setFontPx: (fontPx) => set({ fontPx }),
+  setAdapts: (adapts) => set({ adapts }),
+  setLevel: (level) => set({ level }),
   setFocus: (focusId, siteId) =>
     set({
       focusId,

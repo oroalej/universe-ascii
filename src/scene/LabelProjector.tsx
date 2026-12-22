@@ -2,6 +2,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { Vector3 } from 'three';
 import { type BodyView, MARKS_PER_CHARACTER } from '@/app/BodyViews.ts';
 import { cosmosParts } from '@/app/cosmosParts.ts';
+import { characterPx } from '@/app/detail.ts';
 import { galaxyParts, HEIGHT_FACTOR, locateInGalaxy } from '@/app/galaxy.ts';
 import { landingMarks } from '@/app/landings.ts';
 import { streamStrengths } from '@/app/meteors.ts';
@@ -88,22 +89,12 @@ export function LabelProjector() {
   const pixelRatio = useThree((state) => state.viewport.dpr);
 
   useFrame(({ camera }) => {
-    const {
-      toggles,
-      focusId,
-      siteId,
-      fontPx,
-      galaxy,
-      merger,
-      spiral,
-      motion,
-      trueLength,
-      eruptions,
-    } = useSettings.getState();
+    const { toggles, focusId, siteId, galaxy, merger, spiral, motion, trueLength, eruptions } =
+      useSettings.getState();
     const { rig } = simulation;
     const cosmos = simulation.cosmos.place(rig.focusId);
     const { milkyWay, nebulae } = cosmosParts(simulation);
-    const cell = cellSize(fontPx, pixelRatio);
+    const cell = cellSize(characterPx(), pixelRatio);
     const cellWidth = cell.width / pixelRatio;
     const cellHeight = cell.height / pixelRatio;
     const markPx = cellHeight / MARKS_PER_CHARACTER;

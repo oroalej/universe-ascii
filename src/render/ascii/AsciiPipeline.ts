@@ -19,6 +19,7 @@ import {
   type WebGLRenderer,
   WebGLRenderTarget,
 } from 'three';
+import { isReady } from '@/render/ShaderGate.ts';
 import type { GlyphAtlas } from '@/render/ascii/glyphAtlas.ts';
 import {
   CHAR_COUNT,
@@ -41,6 +42,7 @@ export class AsciiPipeline {
   rows = 0;
   private atlas: GlyphAtlas | null = null;
   private scale = 1;
+  private ordered = false;
   private readonly sceneTarget: WebGLRenderTarget;
   private readonly cellTarget: WebGLRenderTarget;
   private readonly cellMaterial: ShaderMaterial;
@@ -111,13 +113,16 @@ export class AsciiPipeline {
     this.cellMaterial.uniforms.uShapes.value = shapes;
   }
 
-  /** Fits the grid to the canvas, in device pixels. The last column and row may be cut off. */
-  resize(width: number, height: number): void {
+  /**
+   * Fits the grid to the canvas, in device pixels. The last column and row may be cut off. `finest` as for
+   * `sceneScale`.
+   */
+  resize(width: number, height: number, finest: number): void {
     if (!this.atlas) return;
     const columns = Math.max(1, Math.ceil(width / this.atlas.cellWidth));
     const rows = Math.max(1, Math.ceil(height / this.atlas.cellHeight));
     this.glyphMaterial.uniforms.uCanvasHeight.value = height;
-    const scale = sceneScale(this.atlas.cellWidth);
+    const scale = sceneScale(this.atlas.cellWidth, finest);
     if (columns === this.columns && rows === this.rows && scale === this.scale) return;
     this.scale = scale;
     this.columns = columns;
@@ -147,8 +152,30 @@ export class AsciiPipeline {
     return this.rows * (this.atlas?.cellHeight ?? 1);
   }
 
-  render(renderer: WebGLRenderer, scene: Scene, camera: Camera): void {
+  /** Has the shaders of the characters translated on the side. Returns whether they are ready. */
+  prepare(renderer: WebGLRenderer): boolean {
+    const passes = [
+      [this.cellMaterial, this.cellTarget],
+      [this.glyphMaterial, null],
+    ] as const;
+    if (!this.ordered) {
+      this.ordered = true;
+      for (const [material, target] of passes) {
+        this.quad.material = material;
+        renderer.setRenderTarget(target);
+        renderer.compile(this.quadScene, this.quadCamera);
+      }
+    }
+    return passes.every(([material]) => isReady(renderer, material));
+  }
+
+  /** What the scene is drawn into from here on. Shaders depend on it. */
+  aim(renderer: WebGLRenderer): void {
     renderer.setRenderTarget(this.sceneTarget);
+  }
+
+  render(renderer: WebGLRenderer, scene: Scene, camera: Camera): void {
+    this.aim(renderer);
     renderer.clear();
     renderer.render(scene, camera);
 

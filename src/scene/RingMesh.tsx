@@ -50,6 +50,7 @@ export function RingMesh({ view, rings, attitude }: RingMeshProps) {
         vertexShader: ringVertex,
         fragmentShader: ringFragment,
         side: DoubleSide,
+        forceSinglePass: true,
         transparent: true,
         depthWrite: false,
         uniforms: {

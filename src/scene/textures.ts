@@ -1,10 +1,10 @@
 import {
   ClampToEdgeWrapping,
+  ImageBitmapLoader,
   LinearFilter,
   LinearMipmapLinearFilter,
   RepeatWrapping,
-  type Texture,
-  TextureLoader,
+  Texture,
 } from 'three';
 import { dataUrl } from '@/app/data.ts';
 
@@ -23,7 +23,30 @@ export interface SurfaceMap {
   chroma: number;
 }
 
-const loader = new TextureLoader();
+/**
+ * Unpacks pictures on the side. As usual elements of a page, they would hold up the first frame that
+ * draws them. The options do what three.js asks the graphics card to do with those.
+ */
+const loader = new ImageBitmapLoader().setOptions({
+  imageOrientation: 'flipY',
+  premultiplyAlpha: 'none',
+});
+
+/** Loads a picture into a texture whose first row is at the bottom. */
+export function loadPicture(url: string, done: (texture: Texture) => void, fail: () => void): void {
+  loader.load(
+    url,
+    (image) => {
+      const texture = new Texture(image);
+      texture.flipY = false;
+      texture.needsUpdate = true;
+      done(texture);
+    },
+    undefined,
+    fail,
+  );
+}
+
 const cache = new Map<string, SurfaceMap | 'loading' | 'failed'>();
 
 /** Returns the map once it has loaded. Starts loading on the first call; later calls are cheap. */
@@ -31,17 +54,16 @@ export function surfaceMap(file: string): SurfaceMap | null {
   const cached = cache.get(file);
   if (cached) return typeof cached === 'string' ? null : cached;
   cache.set(file, 'loading');
-  loader.load(
+  loadPicture(
     dataUrl(`textures/${file}`),
     (texture) => {
       texture.wrapS = RepeatWrapping;
       texture.wrapT = ClampToEdgeWrapping;
       texture.minFilter = LinearMipmapLinearFilter;
       texture.magFilter = LinearFilter;
-      const image = texture.image as HTMLImageElement;
+      const image = texture.image as ImageBitmap;
       cache.set(file, { texture, width: image.width, ...measure(image) });
     },
-    undefined,
     () => {
       cache.set(file, 'failed');
       console.warn(`Could not load ${file}; using a plain surface`);
@@ -50,12 +72,14 @@ export function surfaceMap(file: string): SurfaceMap | null {
   return null;
 }
 
-function measure(image: HTMLImageElement): Omit<SurfaceMap, 'texture' | 'width'> {
+function measure(image: ImageBitmap): Omit<SurfaceMap, 'texture' | 'width'> {
   const canvas = document.createElement('canvas');
   canvas.width = 64;
   canvas.height = 32;
-  const context = canvas.getContext('2d');
+  const context = canvas.getContext('2d', { willReadFrequently: true });
   if (!context) return { gain: 1, mean: 0.5, contrast: 1, tint: [0, 0, 0], chroma: 1 };
+  // Shrunk so far, it would otherwise leave most pixels out.
+  context.imageSmoothingQuality = 'high';
   context.drawImage(image, 0, 0, 64, 32);
   const { data } = context.getImageData(0, 0, 64, 32);
   const count = data.length / 4;

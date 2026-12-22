@@ -15,6 +15,19 @@ export default defineConfig({
     // Published next to credits.html, which links to it.
     license: { fileName: 'licenses.txt' },
     chunkSizeWarningLimit: 1500,
+    rolldownOptions: {
+      output: {
+        // Libraries and tables of numbers change far less often than the rest, so that browsers can keep
+        // them between visits.
+        codeSplitting: {
+          groups: [
+            { name: 'three', test: /node_modules[\\/](three|@react-three)[\\/]/ },
+            { name: 'libraries', test: /node_modules[\\/]/ },
+            { name: 'tables', test: /(\.json|Tables\.ts)$/ },
+          ],
+        },
+      },
+    },
   },
   test: {
     environment: 'node',

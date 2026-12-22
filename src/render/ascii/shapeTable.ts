@@ -9,10 +9,11 @@
 export const SUB_X = 3;
 export const SUB_Y = 5;
 /**
- * Pixels rendered per sample, along each axis. Large characters have room for finer colours than
- * the shape search needs; small ones do not.
+ * Pixels rendered per sample, along each axis, but no more than `finest`. Large characters have room for
+ * finer colours than the shape search needs; small ones do not.
  */
-export const sceneScale = (cellWidth: number): number => (cellWidth >= SUB_X * 2 ? 2 : 1);
+export const sceneScale = (cellWidth: number, finest = 2): number =>
+  Math.min(finest, cellWidth >= SUB_X * 2 ? 2 : 1);
 
 export const SAMPLES = SUB_X * SUB_Y;
 

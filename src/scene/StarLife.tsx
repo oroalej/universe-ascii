@@ -25,7 +25,8 @@ import {
   shellVertex,
 } from '@/render/shaders/life.ts';
 import { orbitVertex } from '@/render/shaders/lines.ts';
-import { createBodyMaterial, unitSphere } from '@/scene/BodyMesh.tsx';
+import { createBodyMaterial } from '@/scene/BodyMesh.tsx';
+import { unitSphere } from '@/scene/spheres.ts';
 import { orbitGeometry } from '@/scene/OrbitLine.tsx';
 import {
   CORONA_RADII,
@@ -164,6 +165,7 @@ function createBeams(group: Group) {
     vertexShader: beamVertex,
     fragmentShader: beamFragment,
     side: DoubleSide,
+    forceSinglePass: true,
     blending: AdditiveBlending,
     transparent: true,
     depthWrite: false,

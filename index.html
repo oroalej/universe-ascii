@@ -10,9 +10,26 @@
     />
     <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
     <title>Universe ASCII</title>
+    <!-- What the first picture needs, so that it arrives along with the program instead of after it. -->
+    <link rel="preload" href="%BASE_URL%data/ephemeris/manifest.json" as="fetch" crossorigin />
+    <!-- The planets of this quarter of a century. A link to another date loads its own. -->
+    <link rel="preload" href="%BASE_URL%data/ephemeris/de440-2025.bin" as="fetch" crossorigin />
+    <link
+      rel="preload"
+      href="/node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-600-normal.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
   </head>
   <body>
-    <div id="root"></div>
+    <!-- The same as Splash.tsx, on the screen before the program has loaded. -->
+    <div id="root">
+      <div class="splash" role="status">
+        <p class="splash-title">Universe ASCII</p>
+        <p class="muted">Loading planet positions…</p>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
