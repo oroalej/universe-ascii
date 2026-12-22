@@ -114,3 +114,15 @@ export function yearsAway(years: number): string {
   const text = `${plain(Math.round(Math.abs(years) / 100) * 100, 0)} years`;
   return years > 0 ? `in ${text}` : `${text} ago`;
 }
+
+/** "0.214 s before the crash" */
+/** 0.004 -> "about 250 times slower". */
+export function slowness(rate: number): string {
+  const slower = 1 / Math.abs(rate);
+  return slower < 1.05 ? 'real time' : `about ${rough(slower)} times slower`;
+}
+
+export function toCrash(seconds: number): string {
+  const text = `${plain(Math.abs(seconds), 3)} s`;
+  return `${text} ${seconds < 0 ? 'before' : 'after'} the crash`;
+}

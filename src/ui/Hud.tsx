@@ -51,8 +51,8 @@ export function Hud() {
   };
 
   const copyLink = () => {
-    const { rig, clock, drift, galaxyTime } = simulation;
-    const { focusId, siteId, weatherId, star, motion, trueLength, galaxy, life } =
+    const { rig, clock, drift, galaxyTime, mergerTime } = simulation;
+    const { focusId, siteId, weatherId, star, motion, trueLength, galaxy, merger, life } =
       useSettings.getState();
     const hash = formatView({
       tdb: clock.tdb,
@@ -65,6 +65,7 @@ export function Hud() {
       motion,
       trueLength,
       galaxy,
+      mergerSeconds: merger ? mergerTime.seconds : null,
       age: life ? simulation.life.age : null,
       years: [drift, galaxyTime].find(({ active }) => active)?.years ?? 0,
     });

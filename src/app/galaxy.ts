@@ -39,6 +39,8 @@ export interface GalaxyParts {
   hole: number;
 }
 
+/** From here the Galaxy is only a dot. */
+const LOST_KM = 60_000 * KPC_KM;
 /** Far outside the solar system, and a quarter of the way to the nearest star. */
 export const HOME_REACH_KM = 1e13;
 const PC_KM = KPC_KM / 1000;
@@ -68,7 +70,8 @@ export function galaxyParts({ rig, life }: Simulation): GalaxyParts {
   const sky = 1 - outside;
   // On the way between two stars the camera is far from both, so the map shows then too.
   const neighbours = home ? 0 : sky * ramp(rig.distance, MAP_FADES);
-  if (home) return { home, sky, neighbours, disc: 0, crowd: 0, stars: 0, hole: 0 };
+  if (home || fromSun > LOST_KM)
+    return { home, sky, neighbours, disc: 0, crowd: 0, stars: 0, hole: 0 };
   const away = distance(rig.position, GALAXY_POSITION);
   return {
     ...{ home, sky, neighbours },

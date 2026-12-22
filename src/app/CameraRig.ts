@@ -1,5 +1,15 @@
 import { apply, applyTranspose, identity, type Mat3 } from '@/core/math/mat3.ts';
-import { type Vec3, add, addScaled, copy, distance, length, lerp, sub } from '@/core/math/vec3.ts';
+import {
+  type Vec3,
+  add,
+  addScaled,
+  copy,
+  distance,
+  length,
+  lerp,
+  scale,
+  sub,
+} from '@/core/math/vec3.ts';
 
 export interface CameraPose {
   yaw: number;
@@ -50,6 +60,8 @@ export class CameraRig {
   distance: number;
   minDistance = 1;
   maxDistance = MAX_DISTANCE_KM;
+  /** Whether a view may move the camera by itself. Ends as soon as someone turns or zooms it. */
+  guided = false;
 
   /** Columns are the axes that yaw and pitch refer to: the ecliptic, or an orbit to ride along. */
   private axes: Mat3 = identity();
@@ -60,6 +72,12 @@ export class CameraRig {
   /** Last known position of the focused body. */
   private readonly destination: Vec3 = [0, 0, 0];
   private readonly from: Vec3 = [0, 0, 0];
+  /**
+   * From the point the camera circles to both ends of its flight. Worked out apart from the places
+   * themselves, whose doubles are too coarse for this at the distance of other galaxies.
+   */
+  private readonly toDestination: Vec3 = [0, 0, 0];
+  private readonly toStart: Vec3 = [0, 0, 0];
 
   constructor(focusId: string, pose: CameraPose) {
     this.focusId = focusId;
@@ -72,12 +90,21 @@ export class CameraRig {
     return this.flight !== null;
   }
 
+  /** Moves the camera for a view that tells a story. */
+  guide(turn: number, pitch: number, distance: number): void {
+    this.targetYaw += turn;
+    this.targetPitch = pitch;
+    this.targetDistance = this.clampDistance(distance);
+  }
+
   rotate(deltaYaw: number, deltaPitch: number): void {
+    this.guided = false;
     this.targetYaw += deltaYaw;
     this.targetPitch = Math.min(MAX_PITCH, Math.max(-MAX_PITCH, this.targetPitch + deltaPitch));
   }
 
   zoom(factor: number): void {
+    this.guided = false;
     this.targetDistance = this.clampDistance(this.targetDistance * factor);
   }
 
@@ -118,6 +145,9 @@ export class CameraRig {
       far,
     };
     this.focusId = id;
+    this.guided = false;
+    // Not known before the next update.
+    this.toDestination.fill(Infinity);
     this.minDistance = minDistance;
     this.targetDistance = this.clampDistance(pose.distance ?? this.targetDistance);
     if (pose.yaw !== undefined) {
@@ -131,6 +161,7 @@ export class CameraRig {
   /** Skips the flight, for a first frame or for people who prefer reduced motion. */
   settle(): void {
     this.flight = null;
+    this.toDestination.fill(0);
     this.yaw = this.targetYaw;
     this.pitch = this.targetPitch;
     this.distance = this.targetDistance;
@@ -141,6 +172,7 @@ export class CameraRig {
     // If the focus has no position for this date, stay at its last known place.
     locate(this.focusId, this.destination);
     copy(this.focusPosition, this.destination);
+    this.toDestination.fill(0);
     const ease = 1 - Math.exp(-DAMPING * seconds);
 
     if (this.flight) {
@@ -160,6 +192,18 @@ export class CameraRig {
 
     addScaled(this.position, this.focusPosition, this.backward, this.distance);
     this.turnUp(this.flight ? 1 - Math.exp(-DAMPING * 0.4 * seconds) : ease);
+  }
+
+  /**
+   * Where the camera is relative to the body it is at, came from or flies to, km; null for others.
+   * It stays exact however far that is from the Sun.
+   */
+  offsetFrom(id: string): Vec3 | null {
+    const back = this.backward;
+    if (id === this.focusId)
+      return addScaled(back, scale([0, 0, 0], this.toDestination, -1), back, this.distance);
+    if (id !== this.flight?.fromId) return null;
+    return addScaled(back, scale([0, 0, 0], this.toStart, -1), back, this.distance);
   }
 
   private turnUp(share: number): void {
@@ -188,12 +232,17 @@ export class CameraRig {
     if (locate(flight.fromId, this.from)) {
       add(this.from, this.from, flight.fromOffset);
       const separation = distance(this.from, this.destination);
+      const way = sub([0, 0, 0], this.destination, this.from);
       if (flight.far && separation > 0) {
         const step = zoomAndPan(flight.fromDistance, this.targetDistance, separation, s);
         lerp(this.focusPosition, this.from, this.destination, step.share);
+        scale(this.toDestination, way, step.left / separation);
+        scale(this.toStart, way, -step.across / separation);
         this.distance = step.width;
         return;
       }
+      scale(this.toDestination, way, 1 - s);
+      scale(this.toStart, way, -s);
       // Pull back far enough on the way to see both ends of the trip.
       if (separation > 0) lift = Math.max(0, Math.log(separation) - Math.max(from, to));
       lerp(this.focusPosition, this.from, this.destination, s);
@@ -219,8 +268,11 @@ function zoomAndPan(from: number, to: number, separation: number, s: number) {
   const { start, length: total } = farPath(from, to, separation);
   const here = RHO * s * total + start;
   const width = (from * Math.cosh(start)) / Math.cosh(here);
-  const across = (from / RHO ** 2) * (Math.cosh(start) * Math.tanh(here) - Math.sinh(start));
-  return { width, share: Math.min(1, Math.max(0, across / separation)) };
+  // The way covered and the way left, each without taking two large numbers from each other.
+  const end = start + RHO * total;
+  const across = ((from / RHO ** 2) * Math.sinh(here - start)) / Math.cosh(here);
+  const left = ((width / RHO ** 2) * Math.sinh(end - here)) / Math.cosh(end);
+  return { width, across, left, share: Math.min(1, Math.max(0, across / separation)) };
 }
 
 /** Time for a far trip, so that all of them zoom at about the same pace. */
