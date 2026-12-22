@@ -15,6 +15,7 @@ import { identity, multiply } from '@/core/math/mat3.ts';
 import { bodyToIcrf } from '@/core/orientation/index.ts';
 import type { FieldLine } from '@/core/physics/magneticField.ts';
 import { fieldFragment, fieldVertex } from '@/render/shaders/magnetism.ts';
+import { bodyById } from '@/core/bodies/index.ts';
 import { useSettings } from '@/state/settings.ts';
 
 /** Time for working out lines in one frame: milliseconds, or a share of what a slow frame takes. */
@@ -127,7 +128,8 @@ export function FieldLines() {
   const time = useMemo(() => ({ beads: 0 }), []);
 
   useFrame((_, delta) => {
-    const { toggles, motion, eruptions, weatherId } = useSettings.getState();
+    const { toggles, motion, eruptions, focusId, weatherId } = useSettings.getState();
+    const origin = bodyById(focusId)?.kind === 'moon' ? bodyById(focusId)?.parent : focusId;
     const { snapshot, clock } = simulation;
     if (clock.playing) time.beads += Math.min(delta, 0.1) * BEADS;
     const budget = Math.max(BUDGET, Math.min(100, SLOW_SHARE * delta * 1000));
@@ -137,7 +139,7 @@ export function FieldLines() {
       const hidden =
         !toggles.magnetism ||
         motion !== null ||
-        (eruptions && source.id === 'sun') ||
+        (eruptions && source.id === origin) ||
         weatherId !== null;
       const strength = hidden ? 0 : fieldStrength(simulation, source);
       object.visible = false;

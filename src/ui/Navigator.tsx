@@ -11,6 +11,7 @@ import {
   visitGalaxy,
   visitLanding,
   visitMoment,
+  visitPlumes,
   visitShower,
   visitSpiral,
   visitWeather,
@@ -19,12 +20,15 @@ import { upcomingEclipses } from '@/app/eclipseDates.ts';
 import { upcomingShowers } from '@/app/meteors.ts';
 import { type Moment, splitMoments } from '@/app/moments.ts';
 import { outerMoon } from '@/app/paths.ts';
+import { type ActiveMoon, isActiveMoon } from '@/app/plumes.ts';
 import type { Simulation } from '@/app/Simulation.ts';
 import { useSimulation } from '@/app/SimulationContext.ts';
 import { weatherOf, weatherViews, type WeatherView } from '@/app/weather.ts';
 import { bodies, bodyById, childrenOf } from '@/core/bodies/index.ts';
 import type { BodyDefinition, SpacecraftRole } from '@/core/bodies/types.ts';
 import { landingSites, landingsOn, type LandingSite } from '@/core/landings/index.ts';
+import { plumes } from '@/core/plumes/io.ts';
+import { darkPlumes } from '@/core/plumes/triton.ts';
 import {
   allStarPlaces,
   type NearbyStar,
@@ -122,6 +126,12 @@ function viewsOf({ id, kind }: BodyDefinition): Shortcut[] {
   if (kind === 'star' || kind === 'planet') {
     views.push({ label: 'Magnetic field', go: (simulation) => visitField(simulation, id) });
   }
+  if (isActiveMoon(id)) {
+    views.push({
+      label: id === 'io' ? 'Volcanoes' : 'Geysers',
+      go: (simulation) => visitPlumes(simulation, id),
+    });
+  }
   if (id === 'sun') {
     views.unshift({ label: 'Plasma bursts', go: visitEruptions });
     views.push(
@@ -171,8 +181,17 @@ const SWATCH: Partial<Record<BodyDefinition['kind'], string>> = {
 };
 
 function matches(body: BodyDefinition, query: string): boolean {
-  return body.name.toLowerCase().includes(query) || body.id.includes(query);
+  const { id, name } = body;
+  const names = [name.toLowerCase(), id, ...(isActiveMoon(id) ? PLUME_WORDS[id] : [])];
+  return names.some((text) => text.includes(query));
 }
+
+/** Other words that find a moon with plumes. */
+const PLUME_WORDS: Record<ActiveMoon, readonly string[]> = {
+  io: ['volcanoes', 'lava', 'plumes', 'loki patera', ...plumes.map(({ id }) => id)],
+  enceladus: ['geysers', 'plumes', 'tiger stripes'],
+  triton: ['geysers', 'plumes', ...darkPlumes.map(({ id }) => id)],
+};
 
 const plain = (text: string): string => text.toLowerCase().replace(/['’]/g, '');
 const siteMatches = ({ name, also = '' }: LandingSite, query: string): boolean =>

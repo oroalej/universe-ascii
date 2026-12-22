@@ -9,6 +9,7 @@ import {
   visitField,
   visitLanding,
   visitMoment,
+  visitPlumes,
   visitShower,
   visitSpiral,
 } from '@/app/actions.ts';
@@ -19,6 +20,7 @@ import { activeShowers, streamStrengths, upcomingShowers } from '@/app/meteors.t
 import { upcomingEclipses } from '@/app/eclipseDates.ts';
 import { moments } from '@/app/moments.ts';
 import { currentOrbit, orbitalPeriodDays } from '@/app/orbits.ts';
+import { activeMoons, enceladusAnomaly, plumeStrength, tritonSunLatitude } from '@/app/plumes.ts';
 import { journeyOf, loopOf } from '@/app/ProbePath.ts';
 import { formatView, parseView } from '@/app/shareLink.ts';
 import { Simulation } from '@/app/Simulation.ts';
@@ -31,8 +33,10 @@ import { HELIOSPHERE_NOSE } from '@/core/physics/heliosphere.ts';
 import { showers } from '@/core/physics/meteors.ts';
 import { locateEclipse } from '@/scene/eclipseMark.ts';
 import { locateFlare } from '@/scene/flareMark.ts';
+import { locatePlumeMarks } from '@/scene/plumeMarks.ts';
 import { useSettings } from '@/state/settings.ts';
 import { calendarToTdb, formatUtc } from '@/core/time/index.ts';
+import horizonsPlumes from './fixtures/horizons-moon-plumes.json';
 
 const FRAME = 1 / 60;
 /** Files that fail to load, and the number of requests for each file. */
@@ -563,5 +567,72 @@ describe('plasma bursts', () => {
     placeViews();
     expect(eruptionView(simulation, true)).toEqual({ prominences: 0, flares: 0, clouds: 0 });
     expect(locateFlare(simulation)).toBeNull();
+  });
+});
+
+describe('plumes on moons', () => {
+  const placeViews = (simulation: Simulation) =>
+    simulation.views.updateCamera(simulation.rig.position, 1e-3, {
+      satellites: false,
+      focusId: useSettings.getState().focusId,
+      clockRate: 0,
+    });
+  const arrived = async (simulation: Simulation, id: string) => {
+    await vi.waitFor(() => {
+      simulation.tick(FRAME);
+      expect(simulation.rig.focusId).toBe(id);
+    });
+    run(simulation, 9);
+    placeViews(simulation);
+  };
+
+  it('of Enceladus are strongest when JPL Horizons has it farthest from Saturn', async () => {
+    const dateOf = ([year, month, day, hour, minute]: number[]) =>
+      calendarToTdb(year, month, day, hour, minute);
+    for (const { closest, farthest } of horizonsPlumes.enceladus) {
+      const simulation = await start(dateOf(closest));
+      await loaded(simulation, 'enceladus');
+      const degrees = (tdb: number) => (enceladusAnomaly(simulation, tdb) * 180) / Math.PI;
+      // Ten degrees are an hour. The distance hardly changes then.
+      expect(Math.abs(((degrees(dateOf(closest)) + 180) % 360) - 180)).toBeLessThan(10);
+      expect(Math.abs(degrees(dateOf(farthest)) - 180)).toBeLessThan(10);
+    }
+  });
+
+  it('are in view and named after a visit, and too small to see from elsewhere', async () => {
+    const simulation = await start(calendarToTdb(2026, 12, 22, 12));
+    for (const id of activeMoons) {
+      visitPlumes(simulation, id);
+      expect(useSettings.getState().focusId).toBe(id);
+      expect(useSettings.getState().eruptions).toBe(true);
+      await arrived(simulation, id);
+      expect(plumeStrength(simulation, id)).toBe(1);
+      const names = [...locatePlumeMarks(simulation, true).keys()];
+      if (id === 'io') expect(names.length).toBeGreaterThan(2);
+      if (id === 'triton') expect(names).toEqual(['plume-mahilani', 'plume-hili']);
+      expect(locatePlumeMarks(simulation, false).size).toBe(0);
+    }
+    // Triton is shown on the day that Voyager 2 flew past.
+    expect(formatUtc(simulation.clock.tdb)).toMatch(/^1989-08-25/);
+    expect(tritonSunLatitude(simulation)).toBeCloseTo(-45.4, 1);
+    focusBody(simulation, 'earth');
+    expect(useSettings.getState().eruptions).toBe(false);
+    await arrived(simulation, 'earth');
+    for (const id of activeMoons) expect(plumeStrength(simulation, id)).toBe(0);
+  });
+
+  it('stand over the edge of Io in the view of a past event', async () => {
+    const simulation = await start(calendarToTdb(2026, 12, 22));
+    visitMoment(
+      simulation,
+      moments.find(({ id }) => id === 'tvashtar-2007')!,
+    );
+    await arrived(simulation, 'io');
+    expect(formatUtc(simulation.clock.tdb)).toMatch(/^2007-03-01/);
+    const tvashtar = locatePlumeMarks(simulation, true).get('plume-tvashtar')!;
+    const { local } = simulation.views.get('io')!;
+    const along = dot(tvashtar, local) / dot(local, local);
+    const aside = distance(tvashtar, local.map((value) => value * along) as typeof tvashtar);
+    expect(aside).toBeGreaterThan(bodyById('io')!.radius.mean);
   });
 });

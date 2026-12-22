@@ -6,6 +6,7 @@ import { bodies } from '@/core/bodies/index.ts';
 import { landingSites } from '@/core/landings/index.ts';
 import { galaxyMarks } from '@/scene/galaxyMarks.ts';
 import { APEX_LABEL, ECLIPSE_LABEL, FLARE_LABEL, WEATHER_LABEL } from '@/scene/LabelProjector.tsx';
+import { plumeMarks } from '@/scene/plumeMarks.ts';
 import { streamMarks } from '@/scene/streamMarks.ts';
 import { windMarks } from '@/scene/windMarks.ts';
 import { StarLabels } from '@/ui/StarLabels.tsx';
@@ -68,7 +69,7 @@ export const Labels = memo(function Labels() {
       >
         {redSpot.name}
       </button>
-      {[...galaxyMarks, ...windMarks, ...streamMarks].map(({ id, label }) => (
+      {[...galaxyMarks, ...windMarks, ...streamMarks, ...plumeMarks].map(({ id, label }) => (
         <span key={id} ref={register(id)} hidden className="label label-apex">
           {label}
         </span>
