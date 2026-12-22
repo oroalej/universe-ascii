@@ -1,0 +1,132 @@
+import { useState } from 'react';
+import { focusBody, showOverview, visitMoment } from '@/app/actions.ts';
+import { moments } from '@/app/moments.ts';
+import { useSimulation } from '@/app/SimulationContext.ts';
+import { bodies, childrenOf } from '@/core/bodies/index.ts';
+import type { BodyDefinition } from '@/core/bodies/types.ts';
+import { useSettings } from '@/state/settings.ts';
+import { Panel } from '@/ui/Panel.tsx';
+
+const GROUPS: readonly { title: string; bodies: readonly BodyDefinition[] }[] = [
+  {
+    title: 'Sun and planets',
+    bodies: bodies.filter((b) => b.kind === 'star' || b.kind === 'planet'),
+  },
+  { title: 'Dwarf planets', bodies: bodies.filter((b) => b.kind === 'dwarf-planet') },
+  { title: 'Asteroids', bodies: bodies.filter((b) => b.kind === 'asteroid') },
+  { title: 'Comets', bodies: bodies.filter((b) => b.kind === 'comet') },
+];
+
+function matches(body: BodyDefinition, query: string): boolean {
+  return body.name.toLowerCase().includes(query);
+}
+
+export function Navigator({ onClose }: { onClose: () => void }) {
+  const simulation = useSimulation();
+  const focusId = useSettings((state) => state.focusId);
+  const [query, setQuery] = useState('');
+  const needle = query.trim().toLowerCase();
+  const found = needle ? bodies.filter((body) => matches(body, needle)) : [];
+
+  const entry = (body: BodyDefinition) => {
+    const moons = childrenOf(body.id).filter((child) => child.kind === 'moon');
+    const expanded = !needle && moons.some((moon) => moon.id === focusId);
+    const showMoons = moons.length > 0 && !needle && (expanded || body.id === focusId);
+    return (
+      <li key={body.id}>
+        <button
+          type="button"
+          className="body-link"
+          aria-current={body.id === focusId || undefined}
+          onClick={() => focusBody(simulation, body.id)}
+        >
+          <span className="swatch" style={{ color: cssColor(body) }} aria-hidden="true">
+            {body.kind === 'star' ? '@' : body.kind === 'moon' ? 'o' : 'O'}
+          </span>
+          {body.name}
+          {moons.length > 0 && !showMoons && (
+            <span className="muted">
+              {' '}
+              {moons.length === 1 ? '1 moon' : `${moons.length} moons`}
+            </span>
+          )}
+        </button>
+        {showMoons && <ul className="moons">{moons.map(entry)}</ul>}
+      </li>
+    );
+  };
+
+  return (
+    <Panel title="Go to" side="left" onClose={onClose}>
+      <label className="field">
+        <span className="visually-hidden">Find a body</span>
+        <input
+          type="search"
+          value={query}
+          placeholder="Find a planet, moon or comet"
+          onChange={(event) => setQuery(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter' && found[0]) focusBody(simulation, found[0].id);
+          }}
+        />
+      </label>
+
+      {needle ? (
+        found.length > 0 ? (
+          <ul className="body-list">{found.map(entry)}</ul>
+        ) : (
+          <p className="muted">Nothing here is called “{query.trim()}”.</p>
+        )
+      ) : (
+        <>
+          <div className="button-row">
+            <button
+              type="button"
+              className="button"
+              onClick={() => showOverview(simulation, 'inner')}
+            >
+              Inner system
+            </button>
+            <button
+              type="button"
+              className="button"
+              onClick={() => showOverview(simulation, 'outer')}
+            >
+              Outer system
+            </button>
+          </div>
+          {GROUPS.map((group) => (
+            <section key={group.title}>
+              <h3>{group.title}</h3>
+              <ul className="body-list">{group.bodies.map(entry)}</ul>
+            </section>
+          ))}
+          <section>
+            <h3>Dates worth seeing</h3>
+            <ul className="moment-list">
+              {moments.map((moment) => (
+                <li key={moment.id}>
+                  <button
+                    type="button"
+                    className="moment"
+                    onClick={() => void visitMoment(simulation, moment)}
+                  >
+                    <span>{moment.title}</span>
+                    <span className="muted">{moment.detail}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        </>
+      )}
+    </Panel>
+  );
+}
+
+function cssColor(body: BodyDefinition): string {
+  // Dark bodies such as Phobos would vanish against the panel, so lift them to a minimum.
+  const [r, g, b] = body.appearance.color;
+  const lift = Math.max(1, 0.7 / Math.max(r, g, b));
+  return `rgb(${[r, g, b].map((v) => Math.round(Math.min(1, v * lift) * 255)).join(' ')})`;
+}

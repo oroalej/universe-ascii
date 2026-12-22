@@ -1,0 +1,160 @@
+import { useCallback, useState } from 'react';
+import { focusBody, showOverview } from '@/app/actions.ts';
+import { formatView } from '@/app/shareLink.ts';
+import { useSimulation } from '@/app/SimulationContext.ts';
+import { SPEEDS, speedIndex } from '@/app/speeds.ts';
+import { useSettings } from '@/state/settings.ts';
+import { Inspector } from '@/ui/Inspector.tsx';
+import { Navigator } from '@/ui/Navigator.tsx';
+import { TimeBar } from '@/ui/TimeBar.tsx';
+import { useKeyboard } from '@/ui/useKeyboard.ts';
+import { ViewOptions } from '@/ui/ViewOptions.tsx';
+
+type PanelId = 'go' | 'view' | 'info';
+const WIDE_SCREEN = '(min-width: 1000px)';
+
+const PANELS: readonly { id: PanelId; label: string }[] = [
+  { id: 'go', label: 'Go to' },
+  { id: 'view', label: 'View' },
+  { id: 'info', label: 'Info' },
+];
+
+export function Hud() {
+  const simulation = useSimulation();
+  // Wide screens start with both side panels; small ones show the scene first.
+  const [open, setOpen] = useState<ReadonlySet<PanelId>>(
+    () => new Set(window.matchMedia(WIDE_SCREEN).matches ? (['go', 'info'] as const) : []),
+  );
+  const [hidden, setHidden] = useState(false);
+  const [message, setMessage] = useState('');
+
+  const say = useCallback((text: string) => {
+    setMessage(text);
+    window.setTimeout(() => setMessage((current) => (current === text ? '' : current)), 2600);
+  }, []);
+
+  const copy = async (text: string, done: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      say(done);
+    } catch {
+      say('The browser blocked access to the clipboard.');
+    }
+  };
+
+  const copyFrame = () => {
+    const text = simulation.captureText?.();
+    if (text) void copy(text, 'Copied this view as text.');
+  };
+
+  const copyLink = () => {
+    const { rig, clock } = simulation;
+    const { focusId, motion } = useSettings.getState();
+    const hash = formatView({
+      tdb: clock.tdb,
+      focus: focusId,
+      distance: rig.distance,
+      yaw: rig.yaw,
+      pitch: rig.pitch,
+      motion,
+    });
+    window.history.replaceState(null, '', hash);
+    void copy(window.location.href, 'Copied a link to this view.');
+  };
+
+  const togglePanel = (id: PanelId) =>
+    setOpen((current) => {
+      const wide = window.matchMedia(WIDE_SCREEN).matches;
+      const next = new Set(current);
+      if (next.delete(id)) return next;
+      // "Go to" and "View" share the left edge; on small screens only one panel fits at all.
+      if (!wide) next.clear();
+      if (id === 'go') next.delete('view');
+      if (id === 'view') next.delete('go');
+      return next.add(id);
+    });
+
+  const changeSpeed = (step: number) => {
+    const { clock } = simulation;
+    const index = Math.min(SPEEDS.length - 1, Math.max(0, speedIndex(clock.rate) + step));
+    clock.setRate(SPEEDS[index].rate * (Math.sign(clock.rate) || 1));
+    simulation.notify();
+  };
+
+  const settings = useSettings.getState;
+  useKeyboard({
+    ' ': () => {
+      simulation.clock.togglePlaying();
+      simulation.notify();
+    },
+    '.': () => changeSpeed(1),
+    ',': () => changeSpeed(-1),
+    r: () => {
+      simulation.clock.reverse();
+      simulation.notify();
+    },
+    n: () => {
+      simulation.clock.now();
+      simulation.notify();
+    },
+    o: () => settings().toggle('orbits'),
+    l: () => settings().toggle('labels'),
+    a: () => settings().toggle('asteroids'),
+    h: () => setHidden((value) => !value),
+    '1': () => showOverview(simulation, 'inner'),
+    '2': () => showOverview(simulation, 'outer'),
+    '3': () => focusBody(simulation, 'earth'),
+    '+': () => simulation.rig.zoom(0.7),
+    '=': () => simulation.rig.zoom(0.7),
+    '-': () => simulation.rig.zoom(1 / 0.7),
+    ArrowLeft: () => simulation.rig.rotate(-0.15, 0),
+    ArrowRight: () => simulation.rig.rotate(0.15, 0),
+    ArrowUp: () => simulation.rig.rotate(0, 0.12),
+    ArrowDown: () => simulation.rig.rotate(0, -0.12),
+  });
+
+  if (hidden) {
+    return (
+      <button type="button" className="button show-controls" onClick={() => setHidden(false)}>
+        Show controls
+      </button>
+    );
+  }
+
+  return (
+    <div className="hud">
+      <header className="masthead">
+        <h1>Universe ASCII</h1>
+        <nav className="panel-tabs" aria-label="Panels">
+          {PANELS.map(({ id, label }) => (
+            <button
+              key={id}
+              type="button"
+              className="button"
+              aria-expanded={open.has(id)}
+              onClick={() => togglePanel(id)}
+            >
+              {label}
+            </button>
+          ))}
+        </nav>
+      </header>
+
+      {open.has('go') && <Navigator onClose={() => togglePanel('go')} />}
+      {open.has('view') && (
+        <ViewOptions
+          onClose={() => togglePanel('view')}
+          onCopyFrame={copyFrame}
+          onCopyLink={copyLink}
+          onHide={() => setHidden(true)}
+        />
+      )}
+      {open.has('info') && <Inspector onClose={() => togglePanel('info')} />}
+
+      <TimeBar />
+      <p className="toast" role="status">
+        {message}
+      </p>
+    </div>
+  );
+}

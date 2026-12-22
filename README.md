@@ -1,3 +1,79 @@
 # universe-ascii
 
-An accurate, frontend-only universe rendered in ASCII, starting with the solar system.
+The solar system in ASCII, computed from public astronomical data and drawn in real time in the
+browser. There is no backend: the build is a folder of static files.
+
+- 51 bodies: the Sun, 8 planets, dwarf planets, 24 moons, asteroids and comets, plus 7,074 real asteroid orbits
+- Any moment from 1800 to 2200, from real time up to years per second, forwards or backwards
+- Real eclipses, ring shadows, lunar phases, day and night, axial tilt and comet tails
+- The Sun's own motion through the Galaxy, with trails drawn to scale
+- Works on phones, and a link reproduces the exact view
+
+## Run it
+
+Needs Node 22.12 or newer.
+
+```sh
+npm install
+npm run dev      # development server
+npm test         # physics and data checks
+npm run build    # static site in dist/
+```
+
+To publish on GitHub Pages, open Settings, Pages and set the source to "GitHub Actions". Every push to
+`main` then deploys. Any other static host works too, because the build uses relative URLs.
+
+## Stack
+
+| Part         | Choice                              | Why                                                    |
+| ------------ | ----------------------------------- | ------------------------------------------------------ |
+| UI           | React 19, TypeScript, Zustand       | Components, strict types, a small settings store       |
+| 3D           | three.js through @react-three/fiber | WebGL with a React scene graph                         |
+| ASCII        | Own shader pipeline                 | Picks each glyph by its shape, not only its brightness |
+| Build, tests | Vite, Vitest, ESLint, Prettier      |                                                        |
+
+## How it works
+
+```
+src/core     Physics and data. Plain TypeScript, no React or three.js (ESLint enforces this).
+src/app      Simulation: clock, camera, trails, moments, share links.
+src/render   ASCII pipeline and shaders.
+src/scene    React Three Fiber components.
+src/ui       Panels, labels, time bar, input.
+src/state    View settings.
+tools        Offline scripts that build public/data.
+```
+
+1. `EphemerisStore` loads the 25-year chunk of JPL data for the current date and evaluates its Chebyshev polynomials.
+2. `SolarSystem` adds the moons and turns the result into positions in kilometres (ICRF axes).
+3. `Simulation` subtracts the camera position in double precision, so the view stays stable at any scale.
+4. The scene renders with 2x3 samples per character cell. A shader matches the light pattern
+   in each cell to the closest glyph, then draws it with a glow.
+
+To add a body, add an entry to `src/core/bodies/catalog` and a source for its position: a row in
+`tools/ephemeris/small_bodies.json`, or a satellite model in `src/core/ephemeris/satellites`.
+
+## Accuracy
+
+Differences from JPL's own values, measured when the data was built. The tests keep a sample of them fixed.
+
+| Body                                 | Source                       | Largest difference                                 |
+| ------------------------------------ | ---------------------------- | -------------------------------------------------- |
+| Sun, Moon, planets                   | JPL DE440, refitted          | 0.32 km from DE440                                 |
+| Moons other than ours                | Published theories and fits  | 0.4% of the orbit radius, checked 1950 to 2050     |
+| Main-belt and trans-Neptunian bodies | DE441 and n-body integration | under 300 km                                       |
+| Halley, Hale-Bopp, Apophis, Eros     | N-body integration           | 51 km                                              |
+| Encke                                | N-body integration           | about 1,600 km                                     |
+| 67P/Churyumov-Gerasimenko            | N-body integration           | 25 km in 2015, up to 270,000 km near 1984 and 2050 |
+
+Known limits:
+
+- Apophis is only shown for 1950 to 2060, Encke and 67P for 1980 to 2060. Their orbits are not predictable enough outside that.
+- Moons outside 1950 to 2050 are extrapolated and unchecked.
+- Asteroids in the background cloud follow fixed ellipses, without planetary pulls.
+- Brightness is compressed so that Neptune is visible next to the Sun. Bodies too small to see are drawn larger, and the Info panel says by how much; close up, every size is true.
+
+## Data and credits
+
+Sources and licences are in [public/credits.html](public/credits.html), which the app links to. The data
+pipelines are described in [tools/ephemeris](tools/ephemeris/README.md) and [tools/assets](tools/assets/README.md).

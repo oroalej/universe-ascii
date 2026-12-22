@@ -1,0 +1,180 @@
+import type { ReactNode } from 'react';
+import type { Simulation } from '@/app/Simulation.ts';
+import { bodyById } from '@/core/bodies/index.ts';
+import type { BodyDefinition } from '@/core/bodies/types.ts';
+import { AU_KM, DEG } from '@/core/constants.ts';
+import { provenanceOf } from '@/core/ephemeris/provenance.ts';
+import { ICRF_TO_ECLIPTIC } from '@/core/math/frames.ts';
+import { apply } from '@/core/math/mat3.ts';
+import { distance } from '@/core/math/vec3.ts';
+import {
+  escapeVelocity,
+  massKg,
+  meanDensity,
+  relativeSunlight,
+  surfaceGravity,
+} from '@/core/physics/properties.ts';
+import { axialTilt, rotationPeriodDays } from '@/core/physics/spin.ts';
+import { formatUtc } from '@/core/time/index.ts';
+import { currentOrbit } from '@/scene/OrbitLine.tsx';
+import { useSettings } from '@/state/settings.ts';
+import { Panel } from '@/ui/Panel.tsx';
+import * as format from '@/ui/format.ts';
+import { useLive } from '@/ui/useLive.ts';
+
+const KIND_LABEL: Record<BodyDefinition['kind'], string> = {
+  star: 'Star',
+  planet: 'Planet',
+  'dwarf-planet': 'Dwarf planet',
+  moon: 'Moon',
+  asteroid: 'Asteroid',
+  comet: 'Comet',
+};
+
+type Fact = readonly [label: string, value: ReactNode] | false | null;
+
+function Facts({ title, facts }: { title: string; facts: readonly Fact[] }) {
+  const shown = facts.filter((fact): fact is Exclude<Fact, false | null> => Boolean(fact));
+  if (shown.length === 0) return null;
+  return (
+    <section>
+      <h3>{title}</h3>
+      <dl className="facts">
+        {shown.map(([label, value]) => (
+          <div key={label}>
+            <dt>{label}</dt>
+            <dd>{value}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  );
+}
+
+export function Inspector({ onClose }: { onClose: () => void }) {
+  const simulation = useLive();
+  const focusId = useSettings((state) => state.focusId);
+  const body = bodyById(focusId);
+  if (!body) return null;
+  const parent = body.parent ? bodyById(body.parent) : undefined;
+
+  return (
+    <Panel title={body.name} side="right" onClose={onClose}>
+      <p className="muted">
+        {KIND_LABEL[body.kind]}
+        {parent && body.kind === 'moon' && ` of ${parent.name}`}
+      </p>
+      <p>{body.summary}</p>
+      <Facts title="At this moment" facts={liveFacts(simulation, body, parent)} />
+      <Facts title="Orbit" facts={orbitFacts(simulation, body)} />
+      <Facts title="Physical" facts={physicalFacts(body)} />
+      <Accuracy simulation={simulation} body={body} />
+    </Panel>
+  );
+}
+
+function liveFacts(
+  simulation: Simulation,
+  body: BodyDefinition,
+  parent: BodyDefinition | undefined,
+): Fact[] {
+  const own = simulation.snapshot.get(body.id);
+  const sun = simulation.snapshot.get('sun');
+  const earth = simulation.snapshot.get('earth');
+  const center = parent && simulation.snapshot.get(parent.id);
+  if (!own || !sun || !earth) return [];
+  const fromSun = distance(own.position, sun.position);
+  const fromEarth = distance(own.position, earth.position);
+  return [
+    body.id !== 'sun' && ['From the Sun', format.distance(fromSun)],
+    body.id !== 'earth' && ['From Earth', format.distance(fromEarth)],
+    body.id !== 'earth' && ['Light takes', `${format.lightTime(fromEarth)} to Earth`],
+    parent !== undefined &&
+      body.kind === 'moon' &&
+      center !== undefined && [
+        `From ${parent.name}`,
+        format.distance(distance(own.position, center.position)),
+      ],
+    center !== undefined &&
+      parent !== undefined && [
+        'Orbital speed',
+        format.speed(distance(own.velocity, center.velocity)),
+      ],
+    body.id !== 'sun' && [
+      'Sunlight',
+      `${format.number(relativeSunlight(fromSun / AU_KM) * 100)}% of Earth’s average`,
+    ],
+  ];
+}
+
+function orbitFacts(simulation: Simulation, body: BodyDefinition): Fact[] {
+  const orbit = simulation.snapshot.get(body.id) && currentOrbit(simulation, body);
+  if (!orbit) return [];
+  const normal = apply([0, 0, 0], ICRF_TO_ECLIPTIC, orbit.normal);
+  const { rotation } = body;
+  return [
+    ['Period', format.duration(orbit.periodDays)],
+    ['Semi-major axis', format.distance(orbit.semiMajorAxis)],
+    ['Eccentricity', orbit.eccentricity.toFixed(5)],
+    ['Tilt to ecliptic', format.degrees(Math.acos(normal[2]) / DEG)],
+    rotation !== null && [
+      'Axial tilt',
+      format.degrees(axialTilt(rotation, simulation.snapshot.tdb, orbit.normal)),
+    ],
+  ];
+}
+
+function physicalFacts(body: BodyDefinition): Fact[] {
+  const { gm, radius, rotation, temperatureK, albedo } = body;
+  return [
+    ['Mean radius', `${format.number(radius.mean)} km`],
+    gm !== null && ['Mass', `${format.scientific(massKg(gm))} kg`],
+    gm !== null && ['Density', `${format.number(meanDensity(gm, radius))} g/cm³`],
+    gm !== null && ['Gravity', `${format.number(surfaceGravity(gm, radius.mean))} m/s²`],
+    gm !== null && ['Escape speed', format.speed(escapeVelocity(gm, radius.mean))],
+    rotation !== null && [
+      'Rotation',
+      `${format.duration(rotationPeriodDays(rotation))}${rotationPeriodDays(rotation) < 0 ? ', backwards' : ''}`,
+    ],
+    temperatureK !== null && ['Temperature', `${temperatureK} K`],
+    albedo !== null && ['Geometric albedo', String(albedo)],
+  ];
+}
+
+function Accuracy({ simulation, body }: { simulation: Simulation; body: BodyDefinition }) {
+  const source = provenanceOf(body, simulation.store);
+  const year = Number(formatUtc(simulation.snapshot.tdb).slice(0, 4));
+  const outside = year < source.fromYear || year >= source.toYear;
+  const missing = simulation.snapshot.get(body.id) === undefined;
+  const enlargement = simulation.views.get(body.id)?.enlargement ?? 1;
+  return (
+    <section>
+      <h3>Accuracy</h3>
+      <p>
+        Position from {source.model}. Typical error {format.errorSize(source.errorKm)} between{' '}
+        {source.fromYear} and {source.toYear}.
+      </p>
+      {missing ? (
+        <p className="warning">There is no reliable position for this date, so it is not shown.</p>
+      ) : (
+        outside && (
+          <p className="warning">This date is outside that range, so the error is larger.</p>
+        )
+      )}
+      {enlargement > 1.05 && (
+        <p>
+          Drawn {format.number(enlargement)} times its real size so you can see it. Zoom in for true
+          scale.
+        </p>
+      )}
+      <details>
+        <summary>Sources</summary>
+        <ul className="sources">
+          {body.sources.map((text) => (
+            <li key={text}>{text}</li>
+          ))}
+        </ul>
+      </details>
+    </section>
+  );
+}

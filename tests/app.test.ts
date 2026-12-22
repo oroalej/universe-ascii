@@ -1,0 +1,135 @@
+import { existsSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { moments } from '@/app/moments.ts';
+import { formatView, parseView } from '@/app/shareLink.ts';
+import { SPEEDS, speedIndex } from '@/app/speeds.ts';
+import { TrailBuffer } from '@/app/TrailBuffer.ts';
+import { bodies, bodyById } from '@/core/bodies/index.ts';
+import { formatUtc } from '@/core/time/index.ts';
+import {
+  buildShapeTable,
+  CHAR_COUNT,
+  patternIndex,
+  SAMPLES,
+  VARIANTS,
+} from '@/render/ascii/shapeTable.ts';
+import { parseUtc } from '@/ui/parseUtc.ts';
+
+describe('shape table', () => {
+  /** A font of blanks, except for a few characters with known ink. */
+  const coverage = new Float32Array(CHAR_COUNT * SAMPLES);
+  const draw = (char: string, ink: number[]) =>
+    coverage.set(ink, (char.charCodeAt(0) - 32) * SAMPLES);
+  draw('@', [1, 1, 1, 1, 1, 1]);
+  draw('_', [0, 0, 0, 0, 1, 1]);
+  draw('/', [0, 1, 0.5, 0.5, 1, 0]);
+  const table = buildShapeTable(coverage);
+  const best = (levels: number[]) =>
+    String.fromCharCode(32 + table[patternIndex(levels) * VARIANTS]);
+
+  it('matches light to characters of the same shape', () => {
+    expect(best([3, 3, 3, 3, 3, 3])).toBe('@');
+    expect(best([0, 0, 0, 0, 3, 3])).toBe('_');
+    expect(best([0, 3, 1, 2, 3, 0])).toBe('/');
+  });
+
+  it('leaves only darkness blank', () => {
+    expect(best([0, 0, 0, 0, 0, 0])).toBe(' ');
+    for (let i = VARIANTS; i < table.length; i++) expect(table[i]).toBeGreaterThan(0);
+  });
+});
+
+describe('TrailBuffer', () => {
+  const sample = (tdb: number, out: [number, number, number]) => {
+    out[0] = tdb;
+    return tdb >= 0;
+  };
+
+  it('gives the same trail whether it is built at once or step by step', () => {
+    const moving = new TrailBuffer(16, sample);
+    for (const tdb of [100, 100.4, 103.7, 109.2, 104.1, 98.5, 300, 299.9]) {
+      moving.update(tdb, 1, 0);
+      const fresh = new TrailBuffer(16, sample);
+      fresh.update(tdb, 1, 0);
+      expect(moving.positions).toEqual(fresh.positions);
+      expect(moving.ages).toEqual(fresh.ages);
+    }
+  });
+
+  it('stops where there is no data', () => {
+    const trail = new TrailBuffer(16, sample);
+    trail.update(5.5, 1, 0);
+    // The body itself, then days 5, 4, 3, 2, 1 and 0.
+    expect(trail.count).toBe(7);
+  });
+});
+
+describe('links and dates', () => {
+  it('restores a shared view', () => {
+    const tdb = parseUtc('2027-08-02 09:40')!;
+    const link = formatView({
+      tdb,
+      focus: 'earth',
+      distance: 24_000,
+      yaw: 1.5,
+      pitch: -0.2,
+      motion: 'galaxy',
+    });
+    const view = parseView(link);
+    expect(view.tdb).toBeCloseTo(tdb, 8);
+    expect(view).toMatchObject({
+      focus: 'earth',
+      distance: 24_000,
+      yaw: 1.5,
+      pitch: -0.2,
+      motion: 'galaxy',
+    });
+  });
+
+  it('ignores nonsense in the address', () => {
+    expect(parseView('#t=soon&focus=__proto__&d=-4&yaw=&pitch=x&motion=warp')).toEqual({
+      tdb: null,
+      focus: null,
+      distance: null,
+      yaw: null,
+      pitch: null,
+      motion: null,
+    });
+  });
+
+  it('reads typed dates and refuses impossible ones', () => {
+    expect(formatUtc(parseUtc('1969-07-20 20:17')!)).toBe('1969-07-20 20:17:00');
+    expect(parseUtc('2027-8-2')).toBe(parseUtc('2027-08-02 00:00'));
+    for (const bad of ['', 'tomorrow', '2027-02-30', '2027-13-01', '2027-01-01 25:00']) {
+      expect(parseUtc(bad), bad).toBeNull();
+    }
+  });
+
+  it('snaps to the offered speeds in both directions', () => {
+    SPEEDS.forEach(({ rate }, i) => {
+      expect(speedIndex(rate)).toBe(i);
+      expect(speedIndex(-rate)).toBe(i);
+    });
+  });
+});
+
+describe('shipped data', () => {
+  it('includes every map the catalogue refers to', () => {
+    const files = bodies.flatMap(({ appearance }) => [
+      appearance.texture,
+      appearance.nightTexture,
+      appearance.rings?.texture,
+    ]);
+    for (const file of files.filter((name) => name !== undefined)) {
+      expect(existsSync(`public/data/textures/${file}`), file).toBe(true);
+    }
+  });
+
+  it('has valid targets for every moment', () => {
+    for (const moment of moments) {
+      expect(bodyById(moment.focus), moment.id).toBeDefined();
+      if (moment.seenFrom) expect(bodyById(moment.seenFrom), moment.id).toBeDefined();
+      expect(SPEEDS[speedIndex(moment.rate)].rate, moment.id).toBe(moment.rate);
+    }
+  });
+});

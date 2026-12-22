@@ -1,0 +1,48 @@
+import { Canvas } from '@react-three/fiber';
+import { FIELD_OF_VIEW } from '@/app/Simulation.ts';
+import { bodies } from '@/core/bodies/index.ts';
+import { AsciiRenderer } from '@/scene/AsciiRenderer.tsx';
+import { AsteroidCloud } from '@/scene/AsteroidCloud.tsx';
+import { BodyMesh } from '@/scene/BodyMesh.tsx';
+import { CometTail } from '@/scene/CometTail.tsx';
+import { LabelProjector } from '@/scene/LabelProjector.tsx';
+import { MotionTrails } from '@/scene/MotionTrails.tsx';
+import { OrbitLine } from '@/scene/OrbitLine.tsx';
+import { SimulationDriver } from '@/scene/SimulationDriver.tsx';
+import { Sky } from '@/scene/Sky.tsx';
+import { SunMesh } from '@/scene/SunMesh.tsx';
+
+/** Kilometres. The logarithmic depth buffer covers this whole range evenly. */
+const NEAR = 1e-3;
+const FAR = 1e13;
+const orbiting = bodies.filter((body) => body.id !== 'sun');
+const comets = bodies.filter((body) => body.kind === 'comet');
+
+export function Universe({ onReady }: { onReady: () => void }) {
+  return (
+    <Canvas
+      flat
+      linear
+      dpr={[1, 2]}
+      camera={{ fov: FIELD_OF_VIEW, near: NEAR, far: FAR, position: [0, 0, 0] }}
+      gl={{ antialias: false, logarithmicDepthBuffer: true, powerPreference: 'high-performance' }}
+    >
+      <SimulationDriver />
+      <Sky />
+      <SunMesh />
+      {orbiting.map(({ id }) => (
+        <BodyMesh key={id} id={id} />
+      ))}
+      {orbiting.map(({ id }) => (
+        <OrbitLine key={id} id={id} />
+      ))}
+      {comets.map(({ id }) => (
+        <CometTail key={id} id={id} />
+      ))}
+      <AsteroidCloud />
+      <MotionTrails />
+      <LabelProjector />
+      <AsciiRenderer onReady={onReady} />
+    </Canvas>
+  );
+}

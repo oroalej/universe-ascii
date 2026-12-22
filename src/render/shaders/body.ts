@@ -1,0 +1,133 @@
+import { noiseGlsl, shadowGlsl } from '@/render/shaders/common.ts';
+
+export const MAX_OCCLUDERS = 4;
+
+/** Axes: the sphere's own geometry is the body-fixed frame, z = north pole, x = prime meridian. */
+export const bodyVertex = /* glsl */ `
+#include <common>
+#include <logdepthbuf_pars_vertex>
+uniform vec3 uRadii;
+varying vec3 vSurface;
+varying vec3 vNormalWorld;
+varying vec3 vRelative;
+varying vec3 vToCamera;
+
+void main() {
+  vSurface = position;
+  vec4 world = modelMatrix * vec4(position, 1.0);
+  mat3 rotation = mat3(modelMatrix);
+  // On a unit sphere scaled by radii the normal is position / radii. The model matrix holds
+  // rotation * radii, so dividing by radii twice cancels its scale and leaves one division.
+  vNormalWorld = normalize(rotation * (position / (uRadii * uRadii)));
+  vRelative = rotation * position;
+  vToCamera = -world.xyz;
+  gl_Position = projectionMatrix * viewMatrix * world;
+  #include <logdepthbuf_vertex>
+}
+`;
+
+export const bodyFragment = /* glsl */ `
+precision highp float;
+#include <common>
+#include <logdepthbuf_pars_fragment>
+uniform sampler2D uMap;
+uniform sampler2D uNightMap;
+uniform sampler2D uRingMap;
+uniform bool uHasMap;
+uniform bool uHasNightMap;
+uniform bool uHasRingMap;
+uniform float uMapLod;
+uniform float uMapGain;
+uniform float uMapMean;
+uniform float uMapContrast;
+uniform int uPattern;
+uniform vec3 uColor;
+uniform vec3 uSunPosition;
+uniform vec3 uSunBody;
+uniform float uSunRadius;
+uniform vec4 uOccluders[${MAX_OCCLUDERS}];
+uniform vec3 uUmbraColor;
+uniform float uShadowScale;
+uniform vec2 uRingRadii;
+uniform vec3 uRadii;
+uniform vec3 uAtmosphere;
+uniform float uAtmosphereStrength;
+uniform float uPresence;
+varying vec3 vSurface;
+varying vec3 vNormalWorld;
+varying vec3 vRelative;
+varying vec3 vToCamera;
+${noiseGlsl}
+${shadowGlsl}
+
+vec3 patternColor(vec3 p) {
+  if (uPattern == 1) { // cratered
+    float n = fractalNoise(p * 4.0) * 0.7 + fractalNoise(p * 13.0) * 0.5;
+    return uColor * (0.45 + 0.9 * n);
+  }
+  if (uPattern == 2) { // banded
+    float n = valueNoise(vec3(0.0, 0.0, p.z * 9.0)) + 0.25 * fractalNoise(p * vec3(3.0, 3.0, 14.0));
+    return uColor * (0.65 + 0.5 * n);
+  }
+  if (uPattern == 3) { // clouds, swept back from the equator like those of Venus
+    float swirl = atan(p.y, p.x) + 2.2 * abs(p.z);
+    float n = fractalNoise(vec3(cos(swirl) * 1.6, sin(swirl) * 1.6, p.z * 5.0));
+    return uColor * (0.72 + 0.5 * n);
+  }
+  if (uPattern == 4) { // two-tone: the hemisphere facing forward along the orbit (90 W) is dark
+    float edge = smoothstep(-0.25, 0.3, -p.y + 0.35 * (fractalNoise(p * 4.0) - 0.5));
+    return mix(uColor * 1.15, uColor * 0.16, edge) * (0.75 + 0.5 * fractalNoise(p * 9.0));
+  }
+  return uColor * (0.85 + 0.25 * fractalNoise(p * 3.0));
+}
+
+float ringShadow(vec3 p) {
+  // Follow the ray towards the Sun to the ring plane, in body-fixed axes.
+  float steps = -p.z / uSunBody.z;
+  if (steps <= 0.0) return 1.0;
+  float radius = length(p.xy + uSunBody.xy * steps);
+  float across = (radius - uRingRadii.x) / (uRingRadii.y - uRingRadii.x);
+  if (across < 0.0 || across > 1.0) return 1.0;
+  return 1.0 - 0.85 * texture2D(uRingMap, vec2(across, 0.5)).a;
+}
+
+void main() {
+  vec3 p = normalize(vSurface);
+  vec2 uv = vec2(atan(p.y, p.x) / 6.28318530718 + 0.5, 0.5 + asin(clamp(p.z, -1.0, 1.0)) / 3.14159265359);
+  vec3 surface;
+  if (uHasMap) {
+    vec3 map = textureLod(uMap, uv, uMapLod).rgb;
+    surface = max(map + (dot(map, vec3(0.3333)) - uMapMean) * (uMapContrast - 1.0), 0.0) * uMapGain;
+  } else {
+    surface = patternColor(p);
+  }
+
+  vec3 normal = normalize(vNormalWorld);
+  vec3 toSun = normalize(uSunPosition);
+  vec3 toCamera = normalize(vToCamera);
+  float sunHeight = dot(normal, toSun);
+  float facing = max(dot(normal, toCamera), 0.0);
+  float light = smoothstep(-0.02, 0.06, sunHeight) * pow(max(sunHeight, 0.0), 0.8);
+
+  // Eclipse geometry uses true sizes even when the body is drawn enlarged.
+  vec3 truePoint = vRelative * uShadowScale;
+  vec3 tint = vec3(1.0);
+  for (int i = 0; i < ${MAX_OCCLUDERS}; i++) {
+    float visible = sunVisible(truePoint, uSunPosition, uSunRadius, uOccluders[i]);
+    tint *= mix(uUmbraColor, vec3(1.0), visible);
+  }
+  if (uHasRingMap) light *= ringShadow(p * uRadii);
+
+  // A trace of light keeps the night side readable against space.
+  vec3 color = surface * (light * tint * 1.08 + 0.022);
+  if (uHasNightMap) {
+    float city = textureLod(uNightMap, uv, uMapLod).r;
+    color += vec3(1.0, 0.72, 0.35) * smoothstep(0.16, 0.65, city) * (1.0 - smoothstep(-0.12, 0.08, sunHeight)) * 0.75;
+  }
+  float limb = pow(1.0 - facing, 3.0);
+  color += uAtmosphere * limb * uAtmosphereStrength * smoothstep(-0.25, 0.35, sunHeight) * tint;
+
+  gl_FragColor = vec4(color * uPresence, 1.0);
+  #include <logdepthbuf_fragment>
+}
+`;

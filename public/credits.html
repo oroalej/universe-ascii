@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Credits · universe-ascii</title>
+    <style>
+      :root { color-scheme: dark; }
+      body { margin: 0 auto; max-width: 60rem; padding: 2rem 1rem; background: #05070c; color: #c9d1dc; font: 0.95rem/1.6 system-ui, sans-serif; }
+      a { color: #ffc46b; }
+      table { width: 100%; border-collapse: collapse; }
+      th, td { padding: 0.5rem 0.75rem 0.5rem 0; border-bottom: 1px solid #1f2733; text-align: left; vertical-align: top; }
+      pre { white-space: pre-wrap; font-size: 0.8rem; }
+    </style>
+  </head>
+  <body>
+    <p><a href="./">Back to the solar system</a></p>
+    <h1>Data and image credits</h1>
+<p>The app ships copies of the data below. Positions and physical values are facts published by the
+sources named here; the images keep the terms given in the last column.</p>
+<h2>Positions</h2>
+<table>
+<thead>
+<tr>
+<th>What</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Sun, Moon, planets</td>
+<td>JPL DE440 (Park et al. 2021, AJ 161, 105), from the PyPI package <code>naif-de440</code></td>
+</tr>
+<tr>
+<td>Ceres, Pallas, Vesta, Hygiea, Psyche</td>
+<td>JPL DE441 small-body kernel <code>sb441-n16</code>, from the PyPI package <code>jpl-small-bodies-de441-n16</code></td>
+</tr>
+<tr>
+<td>Other dwarf planets, asteroids, comets</td>
+<td>Elements from the <a href="https://ssd.jpl.nasa.gov/tools/sbdb_lookup.html">JPL Small-Body Database</a>, integrated with <a href="https://github.com/matthewholman/assist">ASSIST</a> (Holman et al. 2023)</td>
+</tr>
+<tr>
+<td>Asteroid cloud (7,074 orbits)</td>
+<td>JPL Small-Body Database, through the export in KStars</td>
+</tr>
+<tr>
+<td>Phobos, Deimos</td>
+<td>MarsSat (Lainey et al. 2007), code by Johannes Gajdosik, MIT</td>
+</tr>
+<tr>
+<td>Io, Europa, Ganymede, Callisto</td>
+<td>L1.2 (Lainey et al.), tables from <a href="https://github.com/cosinekitty/astronomy">astronomy-engine</a> by Don Cross, MIT</td>
+</tr>
+<tr>
+<td>Mimas to Iapetus</td>
+<td>TASS 1.7 (Vienne &amp; Duriez 1995), code by Johannes Gajdosik, MIT. Mimas&#39;s longitude is refitted to JPL Horizons</td>
+</tr>
+<tr>
+<td>Miranda to Oberon</td>
+<td>GUST86 (Laskar &amp; Jacobson 1987), code by Johannes Gajdosik, MIT</td>
+</tr>
+<tr>
+<td>Triton, Nereid, Proteus, Charon, Nix, Hydra</td>
+<td>Precessing ellipses fitted to JPL Horizons</td>
+</tr>
+<tr>
+<td>Reference values in <code>tests/fixtures</code></td>
+<td><a href="https://ssd.jpl.nasa.gov/horizons/">JPL Horizons</a> and the DE440 kernel</td>
+</tr>
+</tbody></table>
+<p>Per-body sources for sizes, masses, rotation and albedo are listed in the catalogue
+(<code>src/core/bodies/catalog</code>) and shown in the app under Info, Sources.</p>
+<h2>Sky</h2>
+<table>
+<thead>
+<tr>
+<th>What</th>
+<th>Source</th>
+<th>Terms</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>5,044 stars and constellation lines</td>
+<td><a href="https://github.com/ofrohn/d3-celestial">d3-celestial</a> by Olaf Frohn (XHIP catalogue)</td>
+<td>BSD-3-Clause</td>
+</tr>
+<tr>
+<td>Milky Way panorama</td>
+<td>Axel Mellinger, University of Potsdam</td>
+<td>Modification and redistribution permitted with credit</td>
+</tr>
+</tbody></table>
+<h2>Surface maps</h2>
+<p>All maps were resized; the app adjusts their contrast and brightness.</p>
+<table>
+<thead>
+<tr>
+<th>Maps</th>
+<th>Source</th>
+<th>Terms</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Earth by day (Blue Marble) and night</td>
+<td>NASA Earth Observatory / Visible Earth, via <a href="https://github.com/vasturiano/three-globe">three-globe</a></td>
+<td>Public domain</td>
+</tr>
+<tr>
+<td>Moon</td>
+<td>USGS Astrogeology and Clementine data, via Stellarium</td>
+<td>Public domain</td>
+</tr>
+<tr>
+<td>Mercury</td>
+<td>NASA MESSENGER, coloured for Stellarium</td>
+<td>Public domain source</td>
+</tr>
+<tr>
+<td>Ganymede</td>
+<td>USGS, via Stellarium</td>
+<td>Public domain</td>
+</tr>
+<tr>
+<td>Mimas, Enceladus, Tethys, Dione, Rhea</td>
+<td>NASA / CICLOPS (Cassini), via Stellarium</td>
+<td>Public domain</td>
+</tr>
+<tr>
+<td>Jupiter</td>
+<td>James Hastings-Trew, from Cassini data</td>
+<td>Free to use</td>
+</tr>
+<tr>
+<td>Saturn and its rings</td>
+<td>Björn Jónsson</td>
+<td>Free to use with credit</td>
+</tr>
+<tr>
+<td>Io, Europa, Callisto</td>
+<td>John van Vliet, from PDS data, modified for Stellarium</td>
+<td>CC BY-SA</td>
+</tr>
+<tr>
+<td>Vesta</td>
+<td>NASA Photojournal (Dawn), via Stellarium</td>
+<td><a href="https://www.jpl.nasa.gov/jpl-image-use-policy">JPL image use policy</a></td>
+</tr>
+<tr>
+<td>Mars, Uranus, Neptune, Titan, Pluto, Charon, Ceres and the remaining moons</td>
+<td>Stellarium&#39;s texture set, which credits maps it does not list one by one to JPL&#39;s collection by David Seal</td>
+<td><a href="https://www.jpl.nasa.gov/jpl-image-use-policy">JPL image use policy</a></td>
+</tr>
+</tbody></table>
+<h2>Software notices</h2>
+<p>Bundled packages and their licences are listed in <a href="licenses.txt">licenses.txt</a>. The font is
+<a href="https://www.jetbrains.com/lp/mono/">JetBrains Mono</a>, SIL Open Font License 1.1.</p>
+<h3>Satellite theories: MarsSat, TASS 1.7, GUST86</h3>
+<pre>Copyright (c) 2005, 2006 Johannes Gajdosik
+
+Permission is hereby granted, free of charge, to any person obtaining a
+copy of this software and associated documentation files (the "Software"),
+to deal in the Software without restriction, including without limitation
+the rights to use, copy, modify, merge, publish, distribute, sublicense,
+and/or sell copies of the Software, and to permit persons to whom the
+Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included
+in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre>
+<h3>Satellite theory L1.2, from astronomy-engine</h3>
+<pre>Copyright (c) 2019-2023 Don Cross
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre>
+<h3>d3-celestial</h3>
+<pre>Copyright (c) 2015, Olaf Frohn
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this list of conditions and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright notice, this list of conditions and the following disclaimer in the documentation and/or other materials provided with the distribution.
+
+3. Neither the name of the copyright holder nor the names of its contributors may be used to endorse or promote products derived from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.</pre>
+
+  </body>
+</html>
