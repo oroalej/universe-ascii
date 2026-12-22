@@ -12,7 +12,7 @@ import {
 import type { Simulation } from '@/app/Simulation.ts';
 import { useSimulation } from '@/app/SimulationContext.ts';
 import { WindClock } from '@/app/WindClock.ts';
-import { HELIOSPHERE_AXES, solarWindAxes, type WindView, windView } from '@/app/winds.ts';
+import { solarWindAxes, type WindView, windView } from '@/app/winds.ts';
 import { sun } from '@/core/bodies/catalog/sun.ts';
 import { AU_KM, SECONDS_PER_DAY, TAU } from '@/core/constants.ts';
 import { ICRF_TO_ECLIPTIC } from '@/core/math/frames.ts';
@@ -21,10 +21,13 @@ import type { Vec3 } from '@/core/math/vec3.ts';
 import { bodyToIcrf } from '@/core/orientation/index.ts';
 import {
   AU_PER_DAY,
-  HELIOPAUSE_NOSE_AU,
+  bendFlow,
+  FLOW_NOSE_AU,
+  HELIOSPHERE_AXES,
   INTERSTELLAR_WIND,
   SOLAR_WIND,
-  TERMINATION_SHOCK_AU,
+  TAIL_SEEN_AU,
+  terminationShockAt,
 } from '@/core/physics/heliosphere.ts';
 import {
   EARTH_RADIUS_KM,
@@ -98,16 +101,15 @@ const betweenPlanets: Flow = (index, days, out) => {
 };
 
 const toTheEdge: Flow = (index, days, out) => {
-  const perDay = SOLAR_WIND.speed * AU_PER_DAY;
-  const life = TERMINATION_SHOCK_AU / perDay;
-  const age = (((days + spread(index, ONE) * life) % life) + life) % life;
   const longitude = TAU * spread(index, TWO);
   const height = spread(index, THREE) * 2 - 1;
   const flat = Math.sqrt(1 - height * height);
+  const toward: Vec3 = [flat * Math.cos(longitude), flat * Math.sin(longitude), height];
+  const perDay = SOLAR_WIND.speed * AU_PER_DAY;
+  const life = terminationShockAt(toward) / perDay;
+  const age = (((days + spread(index, ONE) * life) % life) + life) % life;
   const r = age * perDay;
-  out[0] = r * flat * Math.cos(longitude);
-  out[1] = r * flat * Math.sin(longitude);
-  out[2] = r * height;
+  for (let axis = 0; axis < 3; axis++) out[axis] = r * toward[axis];
   out[3] = Math.min(1, r / 6);
 };
 
@@ -137,29 +139,43 @@ function along(lines: readonly Streamline[], step: number, light: Flow): Flow {
 const LINES = 48;
 const lineNumbers = Array.from({ length: LINES }, (_, i) => (i + 0.5) / LINES);
 
+/** Where the picture of the tail ends, au. */
+const TAIL_END = -1.4 * TAIL_SEEN_AU;
+
+/** Takes grains off the plain flow and around the measured edges, and fades them down the tail. */
+const bent =
+  (inside: boolean): Flow =>
+  (_, __, out) => {
+    const r = Math.hypot(out[0], out[1], out[2]);
+    if (r === 0) return;
+    const toward: Vec3 = [out[0] / r, out[1] / r, out[2] / r];
+    const moved = bendFlow(toward, r);
+    for (let axis = 0; axis < 3; axis++) out[axis] = moved * toward[axis];
+    if (inside && moved < terminationShockAt(toward)) out[3] = 0;
+    out[3] *= Math.min(1, Math.max(0, 1 - out[0] / TAIL_END));
+  };
+
 /** The wind that the shock has slowed down, on its way into the tail. */
 const heliosheath = (): Flow => {
   const step = 40;
-  const field = flowAround(HELIOPAUSE_NOSE_AU, SOLAR_WIND.sheathSpeed * AU_PER_DAY);
+  const field = flowAround(FLOW_NOSE_AU, SOLAR_WIND.sheathSpeed * AU_PER_DAY);
+  // From inside the shock, which is closest at 74 au. The grains light up once they have passed it.
+  const start = 70;
   const lines = lineNumbers.map((share) => {
     const cos = 1 - 2 * share;
-    const start = [
-      TERMINATION_SHOCK_AU * cos,
-      TERMINATION_SHOCK_AU * Math.sqrt(1 - cos * cos),
-    ] as const;
-    return traceWind(field, start, step, -700, 700);
+    return traceWind(field, [start * cos, start * Math.sqrt(1 - cos * cos)], step, TAIL_END, 700);
   });
-  return along(lines, step, (_, __, out) => (out[3] *= Math.min(1, Math.max(0, 1 + out[0] / 700))));
+  return along(lines, step, bent(true));
 };
 
 /** The gas between the stars, which has to go around. */
 const interstellar = (): Flow => {
   const step = 150;
-  const field = flowAround(HELIOPAUSE_NOSE_AU, INTERSTELLAR_WIND.speed * AU_PER_DAY);
+  const field = flowAround(FLOW_NOSE_AU, INTERSTELLAR_WIND.speed * AU_PER_DAY);
   const lines = lineNumbers.map((share) =>
-    traceWind(field, [430, 330 * Math.sqrt(share)], step, -700, 700),
+    traceWind(field, [430, 330 * Math.sqrt(share)], step, TAIL_END, 700),
   );
-  return along(lines, step, (_, __, out) => (out[3] *= Math.min(1, Math.max(0, 1 + out[0] / 700))));
+  return along(lines, step, bent(false));
 };
 
 /** Seconds of flight are counted in days, like every other time. */

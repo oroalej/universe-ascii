@@ -3,7 +3,13 @@ import {
   EARTH_RADIUS_KM,
   MAGNETOPAUSE_NOSE,
 } from '@/core/physics/magnetosphere.ts';
-import { crossings, INTERSTELLAR_WIND, SOLAR_WIND } from '@/core/physics/heliosphere.ts';
+import {
+  crossings,
+  INTERSTELLAR_WIND,
+  RIPPLE_AU,
+  SOLAR_WIND,
+  TAIL_SEEN_AU,
+} from '@/core/physics/heliosphere.ts';
 import { type Fact, Facts } from '@/ui/Facts.tsx';
 import * as format from '@/ui/format.ts';
 
@@ -33,8 +39,14 @@ export function SolarWindSection() {
     <>
       <Facts title="Solar wind and heliosphere" facts={SUN_FACTS} />
       <p>
-        Only the two Voyagers have crossed these edges, so the distances are measured in two places
-        and the shape in between is a model. How long the tail is, nobody knows.
+        The two Voyagers crossed these edges, and the IBEX satellite sounded their distance in other
+        directions. They are lopsided: the Sun sits near the front of the inner one, and the outer
+        one is closer in the south than in the north. The shape between those directions is a fit.
+      </p>
+      <p>
+        IBEX also found ripples of about {RIPPLE_AU} au. Their size is measured, but where each one
+        sits is an example. IBEX followed the tail to about {TAIL_SEEN_AU} au. How long it is,
+        nobody knows.
       </p>
       <p>
         A bow shock was long expected about 230 au out. In 2012 the IBEX satellite found that the

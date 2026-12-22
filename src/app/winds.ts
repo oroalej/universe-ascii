@@ -2,9 +2,9 @@ import type { Simulation } from '@/app/Simulation.ts';
 import { AU_KM } from '@/core/constants.ts';
 import { ICRF_TO_ECLIPTIC } from '@/core/math/frames.ts';
 import { apply, type Mat3 } from '@/core/math/mat3.ts';
-import { cross, normalize, sub, type Vec3 } from '@/core/math/vec3.ts';
-import { HELIOSPHERE_NOSE } from '@/core/physics/heliosphere.ts';
+import { normalize, sub } from '@/core/math/vec3.ts';
 import { windwardOf } from '@/core/physics/magnetosphere.ts';
+import { windAxes } from '@/core/physics/windFlow.ts';
 
 /** How strongly each part of the solar wind is drawn from where the camera is, 0 to 1. */
 export interface WindView {
@@ -43,16 +43,7 @@ export function windView(simulation: Simulation, shown: boolean): WindView {
   };
 }
 
-/** Columns on ecliptic axes, the first towards where a wind comes from. */
-export function windAxes(windward: Readonly<Vec3>): Mat3 {
-  const y = normalize([0, 0, 0], cross([0, 0, 0], [0, 0, 1], windward));
-  const z = cross([0, 0, 0], windward, y);
-  return [windward[0], y[0], z[0], windward[1], y[1], z[1], windward[2], y[2], z[2]];
-}
-
-export const HELIOSPHERE_AXES: Readonly<Mat3> = windAxes(HELIOSPHERE_NOSE);
-
-/** The same for the solar wind as it meets the Earth. */
+/** Axes of the solar wind as it meets the Earth, on ecliptic axes. */
 export function solarWindAxes(simulation: Simulation): Mat3 | null {
   const sun = simulation.snapshot.get('sun');
   const earth = simulation.snapshot.get('earth');

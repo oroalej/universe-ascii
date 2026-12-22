@@ -6,6 +6,19 @@
  * from the source towards where the wind comes from, and `rho`, the distance from the axis.
  */
 
+import type { Mat3 } from '@/core/math/mat3.ts';
+import { cross, normalize, type Vec3 } from '@/core/math/vec3.ts';
+
+/**
+ * Axes of a wind as columns: x towards where it comes from, then to the left and up when looking
+ * that way with `[0, 0, 1]` at the top.
+ */
+export function windAxes(windward: Readonly<Vec3>): Mat3 {
+  const y = normalize([0, 0, 0], cross([0, 0, 0], [0, 0, 1], windward));
+  const z = cross([0, 0, 0], windward, y);
+  return [windward[0], y[0], z[0], windward[1], y[1], z[1], windward[2], y[2], z[2]];
+}
+
 export type FlowPoint = readonly [x: number, rho: number];
 export type FlowField = (x: number, rho: number) => FlowPoint;
 

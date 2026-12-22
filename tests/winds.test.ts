@@ -1,13 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import { DEG } from '@/core/constants.ts';
-import { dot, length } from '@/core/math/vec3.ts';
+import { direction } from '@/core/math/frames.ts';
+import { applyTranspose } from '@/core/math/mat3.ts';
+import { fitOnSky, tabulate } from '@/core/math/sky.ts';
+import { dot, length, normalize, type Vec3 } from '@/core/math/vec3.ts';
 import {
+  bendFlow,
+  bowWaveAt,
   crossings,
-  HELIOPAUSE_NOSE_AU,
+  HELIOSPHERE_AXES,
   HELIOSPHERE_NOSE,
   heliopauseAt,
   regionOf,
-  TERMINATION_SHOCK_AU,
+  RIPPLE_AU,
+  terminationShockAt,
 } from '@/core/physics/heliosphere.ts';
 import {
   BOW_SHOCK_NOSE,
@@ -24,18 +30,67 @@ import { flattening, longestRadius, semiAxes } from '@/core/bodies/shape.ts';
 import { bodyById } from '@/core/bodies/index.ts';
 
 describe('the heliosphere', () => {
-  it('has a boundary that fits both Voyagers to 6 percent', () => {
-    // Directions of the crossings, as angles from the nose.
-    for (const [probe, angle] of [
-      ['voyager-1', 29.9],
-      ['voyager-2', 52.6],
-    ] as const) {
-      const { au } = crossings.find((c) => c.probe === probe && c.edge === 'heliopause')!;
-      expect(Math.abs(heliopauseAt(angle * DEG) / au - 1)).toBeLessThan(0.06);
+  const ecliptic = (longitude: number, latitude: number): Vec3 =>
+    applyTranspose([0, 0, 0], HELIOSPHERE_AXES, direction(longitude, latitude));
+  const everywhere: Vec3[] = [];
+  for (let longitude = 0; longitude < 360; longitude += 6) {
+    for (let latitude = -87; latitude < 90; latitude += 6) {
+      everywhere.push(direction(longitude, latitude));
     }
-    expect(heliopauseAt(0)).toBe(HELIOPAUSE_NOSE_AU);
-    const shocks = crossings.filter((c) => c.edge === 'termination-shock').map((c) => c.au);
-    expect((shocks[0] + shocks[1]) / 2).toBeCloseTo(TERMINATION_SHOCK_AU, 0);
+  }
+
+  it.each(crossings)('has its $edge where $probe crossed it', ({ edge, toward, au }) => {
+    const surface = edge === 'heliopause' ? heliopauseAt : terminationShockAt;
+    expect(Math.abs(surface(ecliptic(...toward)) - au)).toBeLessThan(1);
+  });
+
+  it('is lopsided the way that IBEX found', () => {
+    // Reisenfeld et al. 2021 and Zirnstein et al. 2022: distance and one standard deviation.
+    const measured: [Vec3, number, number][] = [
+      [[1, 0, 0], 105, 15],
+      [ecliptic(242, -10), 115, 5],
+      [[0, 0, 1], 175, 15],
+      [ecliptic(0, -87), 135, 6],
+      [[0, 1, 0], 170, 15],
+      [[0, -1, 0], 170, 15],
+    ];
+    for (const [toward, au, error] of measured) {
+      expect(Math.abs(heliopauseAt(toward) - au)).toBeLessThan(error);
+    }
+    expect(heliopauseAt([0, 0, 1])).toBeGreaterThan(heliopauseAt([0, 0, -1]) + 25);
+  });
+
+  it('has a termination shock with the Sun off its centre', () => {
+    // McComas et al. 2019: between 74 and 161 au away, closest on the south side of the nose.
+    const distances = everywhere.map(terminationShockAt);
+    expect(Math.abs(Math.min(...distances) - 74)).toBeLessThan(2 * RIPPLE_AU);
+    expect(Math.abs(Math.max(...distances) - 161)).toBeLessThan(2 * RIPPLE_AU);
+    const closest = everywhere[distances.indexOf(Math.min(...distances))];
+    expect(closest[0]).toBeGreaterThan(0.5);
+    expect(closest[2]).toBeLessThan(0);
+  });
+
+  it('keeps its edges apart and in order', () => {
+    for (const toward of everywhere) {
+      expect(heliopauseAt(toward) - terminationShockAt(toward)).toBeGreaterThan(10);
+      expect(bowWaveAt(toward)).toBeGreaterThan(heliopauseAt(toward) + 60);
+    }
+  });
+
+  it('leads the wind around the edge without letting it through', () => {
+    for (const toward of everywhere) {
+      const edge = heliopauseAt(toward);
+      let last = 0;
+      for (let au = 5; au < 600; au += 5) {
+        const moved = bendFlow(toward, au);
+        expect(moved).toBeGreaterThan(last);
+        last = moved;
+      }
+      expect(bendFlow(toward, 1e6) / 1e6).toBeCloseTo(1, 3);
+      // The surface of the plain flow lands on the measured one.
+      const plain = 112.1 / Math.sqrt((1 + toward[0]) / 2);
+      expect(bendFlow(toward, plain)).toBeCloseTo(edge, 6);
+    }
   });
 
   it('points at the constellation Ophiuchus, where the gas between the stars comes from', () => {
@@ -48,6 +103,33 @@ describe('the heliosphere', () => {
     expect(regionOf('voyager-1', 0, 90)).toBe('solar-wind');
     expect(regionOf('voyager-1', 3000, 110)).toBe('heliosheath');
     expect(regionOf('voyager-1', 9000, 170)).toBe('interstellar');
+  });
+});
+
+describe('a fit on the sky', () => {
+  const samples = [
+    { toward: [1, 0, 0] as Vec3, value: 0.3, error: 0.001 },
+    { toward: [0, 1, 0] as Vec3, value: -0.2, error: 0.001 },
+  ];
+  const fit = fitOnSky(samples, { spread: 0.2, reach: 0.5 });
+
+  it('agrees with the measurements and forgets them far away', () => {
+    for (const { toward, value } of samples) expect(fit(toward)).toBeCloseTo(value, 3);
+    expect(Math.abs(fit([-1, 0, 0]))).toBeLessThan(0.02);
+  });
+
+  it('gives the same from a table, also at the poles and across the seam', () => {
+    const table = tabulate(fit);
+    for (const [x, y, z] of [
+      [1, 0.001, 0],
+      [0, 1, 0.0001],
+      [0, 1, -0.0001],
+      [-0.3, 0.8, -0.5],
+      [-1, 0, 0],
+    ]) {
+      const toward = normalize([0, 0, 0], [x, y, z]);
+      expect(table(toward)).toBeCloseTo(fit(toward), 3);
+    }
   });
 });
 

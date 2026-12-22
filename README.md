@@ -83,8 +83,13 @@ at the true speed of the wind for the date on the clock, up to a limit where the
 
 - **Measured:** where the two Voyagers crossed the termination shock and the heliopause, and the direction and
   speed of the gas that the Sun flies through. The probes' own paths, from JPL, reach those edges on the right days.
-- **Modelled:** the shape in between. It is the simplest flow of one wind around another (Parker 1961), set to
-  fit both Voyagers to 6%. The length of the tail is unknown.
+- **Sounded from afar:** the IBEX satellite measured the distance to both edges in other directions. The Sun sits
+  well off the centre of the termination shock, 74 au from its near side and 161 au from the far side (McComas et
+  al. 2019). The heliopause is closest just south of the front, and nearer in the south than in the north
+  (Reisenfeld et al. 2021, Zirnstein et al. 2022).
+- **Fitted:** the shape in between. A smooth surface bends the simplest flow of one wind around another (Parker 1961) until it passes through all of those distances (`src/core/physics/heliosphere.ts`). The ripples have the
+  size that IBEX found, but where each one sits is an example.
+- **Unknown:** the tail beyond about 350 au, where IBEX loses sight of it. The edge fades out there.
 - **Debated:** the bow shock of the Sun. It was expected about 230 au out until the IBEX satellite found in 2012
   that the Sun moves too slowly for one. The app draws a dim bow wave there and says so.
 

@@ -5,7 +5,7 @@ import { describePaths, moonReach, outerMoon } from '@/app/paths.ts';
 import type { SharedView } from '@/app/shareLink.ts';
 import { OVERVIEW, type Simulation } from '@/app/Simulation.ts';
 import { SPEEDS, speedIndex } from '@/app/speeds.ts';
-import { HELIOSPHERE_AXES, solarWindAxes } from '@/app/winds.ts';
+import { solarWindAxes } from '@/app/winds.ts';
 import { bodyById, isSatellite } from '@/core/bodies/index.ts';
 import { AU_KM } from '@/core/constants.ts';
 import { direction, GALACTIC_TO_ICRF, ICRF_TO_ECLIPTIC } from '@/core/math/frames.ts';
@@ -13,6 +13,7 @@ import { apply, identity, type Mat3 } from '@/core/math/mat3.ts';
 import { add, sub, type Vec3 } from '@/core/math/vec3.ts';
 import { bodyToIcrf } from '@/core/orientation/index.ts';
 import { KPC_KM } from '@/core/physics/galacticOrbit.ts';
+import { HELIOSPHERE_AXES } from '@/core/physics/heliosphere.ts';
 import { motionFrames, type MotionFrameId } from '@/core/physics/solarMotion.ts';
 import { useSettings } from '@/state/settings.ts';
 
