@@ -1,4 +1,5 @@
 import { noiseGlsl, shadowGlsl } from '@/render/shaders/common.ts';
+import { weatherGlsl } from '@/render/shaders/weather.ts';
 
 export const MAX_OCCLUDERS = 4;
 
@@ -61,12 +62,15 @@ uniform vec3 uRadii;
 uniform vec3 uAtmosphere;
 uniform float uAtmosphereStrength;
 uniform float uPresence;
+/** 1 = the light of a whole day at once, for a camera that turns with a body too fast for the eye. */
+uniform float uDayMean;
 varying vec3 vSurface;
 varying vec3 vNormalWorld;
 varying vec3 vRelative;
 varying vec3 vToCamera;
 ${noiseGlsl}
 ${shadowGlsl}
+${weatherGlsl}
 
 vec3 patternColor(vec3 p) {
   if (uPattern == 1) { // cratered
@@ -80,23 +84,31 @@ vec3 patternColor(vec3 p) {
   return uColor * (0.85 + 0.25 * fractalNoise(p * 3.0));
 }
 
-float ringShadow(vec3 p) {
+float ringShadow(vec3 p, vec3 sun) {
   // Follow the ray towards the Sun to the ring plane, in body-fixed axes.
-  float steps = -p.z / uSunBody.z;
+  float steps = -p.z / sun.z;
   if (steps <= 0.0) return 1.0;
-  float radius = length(p.xy + uSunBody.xy * steps);
+  float radius = length(p.xy + sun.xy * steps);
   float across = (radius - uRingRadii.x) / (uRingRadii.y - uRingRadii.x);
   if (across < 0.0 || across > 1.0) return 1.0;
   return 1.0 - 0.85 * texture2D(uRingMap, vec2(across, 0.5)).a;
 }
 
 /** How much more or less a slope faces the Sun than level ground. */
-float relief(vec3 p, vec2 uv) {
+float relief(vec3 p, vec2 uv, vec3 sun) {
   vec2 slope = textureLod(uReliefMap, uv, uMapLod).rg * 2.0 - 1.0;
   vec3 east = normalize(vec3(-p.y, p.x, 1e-6));
   vec3 north = cross(p, east);
   // The maps exaggerate heights. Half of that is still plenty along the terminator.
-  return 0.55 * (slope.x * dot(east, uSunBody) + slope.y * dot(north, uSunBody));
+  return 0.55 * (slope.x * dot(east, sun) + slope.y * dot(north, sun));
+}
+
+/** Height of the Sun, as a sine, averaged over a day in which the body turns once. */
+float dayMean(vec3 p) {
+  float across = length(p.xy) * length(uSunBody.xy);
+  float along = p.z * uSunBody.z;
+  float noonToSunset = acos(clamp(-along / max(across, 1e-5), -1.0, 1.0));
+  return max(0.0, (noonToSunset * along + across * sin(noonToSunset)) / 3.14159265359);
 }
 
 void main() {
@@ -104,7 +116,7 @@ void main() {
   vec2 uv = vec2(atan(p.y, p.x) / 6.28318530718 + 0.5, 0.5 + asin(clamp(p.z, -1.0, 1.0)) / 3.14159265359);
   vec3 surface;
   if (uHasMap) {
-    vec3 map = textureLod(uMap, uv, uMapLod).rgb;
+    vec3 map = surfaceMap(p, uv);
     // Keep the overall colour of the body and spread the differences around it.
     float grey = dot(map, vec3(0.3333));
     vec3 shade = uMapTint * grey;
@@ -115,13 +127,24 @@ void main() {
   } else {
     surface = patternColor(p);
   }
+  float smoothed = 0.0;
+#if defined(WEATHER_SATURN)
+  surface = polarStorm(p, surface);
+#elif defined(WEATHER_MARS)
+  vec2 dust = dustAt(p);
+  smoothed = dust.y;
+  surface = mix(surface, vec3(0.83, 0.54, 0.31) * max(0.62, 0.86 + 0.7 * dust.x), dust.y);
+#endif
 
   vec3 normal = normalize(vNormalWorld);
   vec3 toSun = normalize(uSunPosition);
   vec3 toCamera = normalize(vToCamera);
   float sunHeight = dot(normal, toSun);
   float facing = clamp(dot(normal, toCamera), 0.0, 1.0);
-  float lit = uHasReliefMap ? sunHeight + relief(p, uv) : sunHeight;
+  vec3 noon = vec3(normalize(p.xy + vec2(1e-6, 0.0)) * length(uSunBody.xy), uSunBody.z);
+  vec3 sun = normalize(mix(uSunBody, noon, uDayMean));
+  float slopes = uHasReliefMap ? relief(p, uv, sun) * (1.0 - smoothed) : 0.0;
+  float lit = sunHeight + slopes;
   float glint = 0.0;
   float cloud = 0.0;
   if (uHasCloudMap) {
@@ -133,6 +156,13 @@ void main() {
     surface = mix(surface, vec3(0.9, 0.93, 0.98), cloud);
   }
   float light = smoothstep(-0.02, 0.06, sunHeight) * pow(max(lit, 0.0), 0.8);
+  if (uDayMean > 0.0) {
+    // Exposed longer than a moment, or it would be a third as bright. Darker towards the edge.
+    float mean = dayMean(p);
+    float exposed = pow(max(mean * (1.0 + slopes), 0.0) * 2.7, 0.8) * (0.3 + 0.7 * sqrt(facing));
+    light = mix(light, exposed, uDayMean);
+    sunHeight = mix(sunHeight, 2.0 * mean - 0.25, uDayMean);
+  }
 
   // Eclipse geometry uses true sizes even when the body is drawn enlarged.
   vec3 truePoint = vRelative * uShadowScale;
@@ -141,7 +171,9 @@ void main() {
     float visible = sunVisible(truePoint, uSunPosition, uSunRadius, uOccluders[i]);
     tint *= mix(uUmbraColor, vec3(1.0), visible);
   }
-  if (uHasRingMap) light *= ringShadow(p * uRadii);
+  // Shadows of moons rush by.
+  tint = mix(tint, vec3(1.0), uDayMean);
+  if (uHasRingMap) light *= ringShadow(p * uRadii, sun);
 
   // A trace of light keeps the night side readable against space.
   vec3 color = surface * (light * tint * 1.08 + 0.022);

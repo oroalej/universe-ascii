@@ -107,6 +107,7 @@ describe('links and dates', () => {
       tdb: null,
       focus: null,
       site: null,
+      weather: null,
       distance: null,
       yaw: null,
       pitch: null,
