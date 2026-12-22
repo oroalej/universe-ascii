@@ -40,6 +40,7 @@ describe('shape table', () => {
 });
 
 describe('TrailBuffer', () => {
+  const ORIGIN = [0, 0, 0] as const;
   const sample = (tdb: number, out: [number, number, number]) => {
     out[0] = tdb;
     return tdb >= 0;
@@ -48,17 +49,28 @@ describe('TrailBuffer', () => {
   it('gives the same trail whether it is built at once or step by step', () => {
     const moving = new TrailBuffer(16, sample);
     for (const tdb of [100, 100.4, 103.7, 109.2, 104.1, 98.5, 300, 299.9]) {
-      moving.update(tdb, 1, 0);
+      moving.update(tdb, 1, 0, ORIGIN, ORIGIN);
       const fresh = new TrailBuffer(16, sample);
-      fresh.update(tdb, 1, 0);
+      fresh.update(tdb, 1, 0, ORIGIN, ORIGIN);
       expect(moving.positions).toEqual(fresh.positions);
       expect(moving.ages).toEqual(fresh.ages);
     }
   });
 
+  it('stays exact next to a camera far from the Sun', () => {
+    const far = 5e9;
+    const trail = new TrailBuffer(4, (tdb, out) => {
+      out[0] = far + tdb;
+      return true;
+    });
+    trail.update(7.25, 1, 0, [far, 0, 0], [10, 0, 0]);
+    // Now, then days 7, 6 and 5, each carried back by 10 km per day.
+    expect([0, 1, 2, 3].map((i) => trail.positions[i * 3])).toEqual([7.25, 4.5, -6.5, -17.5]);
+  });
+
   it('stops where there is no data', () => {
     const trail = new TrailBuffer(16, sample);
-    trail.update(5.5, 1, 0);
+    trail.update(5.5, 1, 0, ORIGIN, ORIGIN);
     // The body itself, then days 5, 4, 3, 2, 1 and 0.
     expect(trail.count).toBe(7);
   });
@@ -100,7 +112,14 @@ describe('links and dates', () => {
   it('reads typed dates and refuses impossible ones', () => {
     expect(formatUtc(parseUtc('1969-07-20 20:17')!)).toBe('1969-07-20 20:17:00');
     expect(parseUtc('2027-8-2')).toBe(parseUtc('2027-08-02 00:00'));
-    for (const bad of ['', 'tomorrow', '2027-02-30', '2027-13-01', '2027-01-01 25:00']) {
+    for (const bad of [
+      '',
+      'tomorrow',
+      '2027-02-30',
+      '2027-13-01',
+      '0050-01-01',
+      '2027-01-01 25:00',
+    ]) {
       expect(parseUtc(bad), bad).toBeNull();
     }
   });

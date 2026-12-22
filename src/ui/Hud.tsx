@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { focusBody, showOverview } from '@/app/actions.ts';
 import { formatView } from '@/app/shareLink.ts';
 import { useSimulation } from '@/app/SimulationContext.ts';
@@ -26,6 +26,7 @@ export function Hud() {
     () => new Set(window.matchMedia(WIDE_SCREEN).matches ? (['go', 'info'] as const) : []),
   );
   const [hidden, setHidden] = useState(false);
+  const tabs = useRef<Partial<Record<PanelId, HTMLButtonElement | null>>>({});
   const [message, setMessage] = useState('');
 
   const say = useCallback((text: string) => {
@@ -73,6 +74,12 @@ export function Hud() {
       if (id === 'view') next.delete('go');
       return next.add(id);
     });
+
+  /** Closing removes the focused button, so hand the focus back to the tab that opened it. */
+  const closePanel = (id: PanelId) => {
+    togglePanel(id);
+    tabs.current[id]?.focus();
+  };
 
   const changeSpeed = (step: number) => {
     const { clock } = simulation;
@@ -129,6 +136,9 @@ export function Hud() {
           {PANELS.map(({ id, label }) => (
             <button
               key={id}
+              ref={(element) => {
+                tabs.current[id] = element;
+              }}
               type="button"
               className="button"
               aria-expanded={open.has(id)}
@@ -140,16 +150,16 @@ export function Hud() {
         </nav>
       </header>
 
-      {open.has('go') && <Navigator onClose={() => togglePanel('go')} />}
+      {open.has('go') && <Navigator onClose={() => closePanel('go')} />}
       {open.has('view') && (
         <ViewOptions
-          onClose={() => togglePanel('view')}
+          onClose={() => closePanel('view')}
           onCopyFrame={copyFrame}
           onCopyLink={copyLink}
           onHide={() => setHidden(true)}
         />
       )}
-      {open.has('info') && <Inspector onClose={() => togglePanel('info')} />}
+      {open.has('info') && <Inspector onClose={() => closePanel('info')} />}
 
       <TimeBar />
       <p className="toast" role="status">

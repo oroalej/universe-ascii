@@ -1,14 +1,14 @@
 import { BodyViews } from '@/app/BodyViews.ts';
 import { type CameraPose, CameraRig, sunlitYaw } from '@/app/CameraRig.ts';
 import { SimulationClock } from '@/app/SimulationClock.ts';
-import { bodyById } from '@/core/bodies/index.ts';
+import { bodies, bodyById } from '@/core/bodies/index.ts';
 import type { BodyDefinition } from '@/core/bodies/types.ts';
 import { AU_KM } from '@/core/constants.ts';
 import { EphemerisStore } from '@/core/ephemeris/EphemerisStore.ts';
 import type { EphemerisManifest } from '@/core/ephemeris/manifest.ts';
 import { SolarSystem, SystemSnapshot } from '@/core/ephemeris/SolarSystem.ts';
 import { identity } from '@/core/math/mat3.ts';
-import { copy, dot, sub, type Vec3 } from '@/core/math/vec3.ts';
+import { addScaled, copy, distance, dot, sub, type Vec3 } from '@/core/math/vec3.ts';
 import { bodyToIcrf } from '@/core/orientation/index.ts';
 import { dataUrl, fetchBinary, fetchJson } from '@/app/data.ts';
 
@@ -19,6 +19,15 @@ const RINGED_PITCH = 0.48;
 /** Text readouts refresh this often; the scene itself runs at full frame rate. */
 const NOTIFY_SECONDS = 0.2;
 export const OVERVIEW = { yaw: -1.9, pitch: 0.62, distance: 6.2 * AU_KM };
+
+/** The camera stays this many radii away from the centre of every body it passes. */
+const CLEARANCE = 1.08;
+const MINUTE = 1 / 1440;
+
+export type PoseRequest = Partial<CameraPose> | (() => Partial<CameraPose>);
+
+const prefersReducedMotion = (): boolean =>
+  globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
 /** The mutable, per-frame half of the app. React state only holds settings and selections. */
 export class Simulation {
@@ -38,24 +47,24 @@ export class Simulation {
   private readonly listeners = new Set<() => void>();
   private version = 0;
   private sinceNotify = 0;
+  /** A trip to a body whose position is not known yet, or not known for this date. */
+  private waiting: { id: string; pose: PoseRequest; instant: boolean } | null = null;
 
   private constructor(store: EphemerisStore) {
     this.store = store;
     this.system = new SolarSystem(store);
     this.snapshot = new SystemSnapshot(this.system);
-    this.clock = new SimulationClock(store.start, store.end);
+    // The data starts at midnight TDB, which is still the last minute of 1799 in UTC.
+    this.clock = new SimulationClock(store.start + 2 * MINUTE, store.end);
   }
 
-  /** Loads what the first frame needs. Asteroid and comet orbits follow in the background. */
+  /** Loads what the first frame needs. `tick` fetches asteroid and comet orbits after that. */
   static async create(startTdb: number | null): Promise<Simulation> {
     const manifest = await fetchJson<EphemerisManifest>(dataUrl('ephemeris/manifest.json'));
     const store = new EphemerisStore(manifest, (file) => fetchBinary(dataUrl(`ephemeris/${file}`)));
     const simulation = new Simulation(store);
     if (startTdb !== null) simulation.clock.set(startTdb);
     await store.loadPlanets(simulation.clock.tdb);
-    store.loadSmallBodies().catch((error: unknown) => {
-      console.warn('Asteroid and comet orbits did not load', error);
-    });
     simulation.refresh();
     return simulation;
   }
@@ -74,8 +83,14 @@ export class Simulation {
     this.store.prefetch(this.clock.tdb);
     // Have the next chunk ready about 20 real seconds before the clock gets there.
     this.store.prefetch(this.clock.tdb + (this.clock.rate * 20) / 86_400);
+    this.store.prefetchSmallBodies();
     this.refresh();
+    if (this.waiting && this.knows(this.waiting.id)) {
+      const { id, pose, instant } = this.waiting;
+      this.startFlight(id, pose, instant);
+    }
     this.rig.update(realSeconds, this.locate);
+    this.avoidBodies();
     this.sinceNotify += realSeconds;
     if (this.sinceNotify >= NOTIFY_SECONDS) this.notify();
   }
@@ -87,8 +102,38 @@ export class Simulation {
     this.views.updatePositions(this.snapshot);
   }
 
-  /** Flies to a body. Anything not given in `pose` gets a sunlit, full-frame default. */
-  flyTo(id: string, pose: Partial<CameraPose> = {}): void {
+  /** True when the body has a position at the date on the clock. */
+  private knows(id: string): boolean {
+    return this.snapshot.tdb === this.clock.tdb && this.views.get(id)?.available === true;
+  }
+
+  /** Flights cut straight across, so step around any planet that is in the way. */
+  private avoidBodies(): void {
+    const { position } = this.rig;
+    for (const { id, radius } of bodies) {
+      const view = this.views.get(id);
+      if (!view?.available) continue;
+      const gap = distance(position, view.position);
+      const closest = radius.equatorial * CLEARANCE;
+      if (gap >= closest || gap === 0) continue;
+      addScaled(position, view.position, sub([0, 0, 0], position, view.position), closest / gap);
+    }
+  }
+
+  /**
+   * Flies to a body. Anything not given in `pose` gets a sunlit, full-frame default. If the body
+   * has no position yet, the trip starts when it does; a newer trip replaces it. Pass a function
+   * when the pose depends on where bodies are at that moment.
+   */
+  flyTo(id: string, pose: PoseRequest = {}, instant = prefersReducedMotion()): void {
+    if (!bodyById(id)) return;
+    this.refresh();
+    if (this.knows(id)) this.startFlight(id, pose, instant);
+    else this.waiting = { id, pose, instant };
+  }
+
+  private startFlight(id: string, pose: PoseRequest, instant: boolean): void {
+    this.waiting = null;
     const body = bodyById(id);
     if (!body) return;
     const view = this.views.get(id);
@@ -101,8 +146,9 @@ export class Simulation {
       distance: this.fitDistance(extent * (id === 'sun' ? 6 : 4.2)),
       yaw: sunlit,
       pitch: rings?.texture ? RINGED_PITCH * this.litRingSide(body) : DEFAULT_PITCH,
-      ...pose,
+      ...(typeof pose === 'function' ? pose() : pose),
     });
+    if (instant) this.rig.settle();
   }
 
   /** The field of view is vertical, so a tall, narrow screen has to step back to fit the same width. */

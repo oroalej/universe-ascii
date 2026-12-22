@@ -1,5 +1,6 @@
 import type { CameraPose } from '@/app/CameraRig.ts';
 import type { Moment } from '@/app/moments.ts';
+import type { SharedView } from '@/app/shareLink.ts';
 import { OVERVIEW, type Simulation } from '@/app/Simulation.ts';
 import { bodyById } from '@/core/bodies/index.ts';
 import { AU_KM } from '@/core/constants.ts';
@@ -33,28 +34,28 @@ export function showOverview(simulation: Simulation, id: OverviewId): void {
   simulation.notify();
 }
 
-export async function visitMoment(simulation: Simulation, moment: Moment): Promise<void> {
-  const { clock, store } = simulation;
-  // Positions at the new date are needed to aim the camera.
-  await store.loadPlanets(moment.tdb);
+/** Sets the clock at once; the camera follows as soon as positions for the new date are loaded. */
+export function visitMoment(simulation: Simulation, moment: Moment): void {
+  const { clock, views } = simulation;
   clock.set(moment.tdb);
   clock.setRate(moment.rate);
   clock.playing = true;
-  simulation.tick(0);
 
-  const pose: Partial<CameraPose> = {};
-  if (moment.distance) pose.distance = simulation.fitDistance(moment.distance);
-  const focus = simulation.views.get(moment.focus);
-  const from = moment.seenFrom ? simulation.views.get(moment.seenFrom) : undefined;
-  if (focus && from) {
-    const [x, y, z] = sub([0, 0, 0], from.position, focus.position);
-    pose.yaw = Math.atan2(y, x);
-    pose.pitch = Math.atan2(z, Math.hypot(x, y));
-  } else if (moment.focus === 'sun') {
-    pose.yaw = OVERVIEW.yaw;
-    pose.pitch = moment.pitch ?? OVERVIEW.pitch;
-  }
-  simulation.flyTo(moment.focus, pose);
+  simulation.flyTo(moment.focus, () => {
+    const pose: Partial<CameraPose> = {};
+    if (moment.distance) pose.distance = simulation.fitDistance(moment.distance);
+    const focus = views.get(moment.focus);
+    const from = moment.seenFrom ? views.get(moment.seenFrom) : undefined;
+    if (focus && from) {
+      const [x, y, z] = sub([0, 0, 0], from.position, focus.position);
+      pose.yaw = Math.atan2(y, x);
+      pose.pitch = Math.atan2(z, Math.hypot(x, y));
+    } else if (moment.focus === 'sun') {
+      pose.yaw = OVERVIEW.yaw;
+      pose.pitch = moment.pitch ?? OVERVIEW.pitch;
+    }
+    return pose;
+  });
   useSettings.getState().setFocus(moment.focus);
   useSettings.getState().setMotion(moment.motion ?? null);
   simulation.notify();
@@ -73,5 +74,30 @@ export function showMotion(simulation: Simulation, id: MotionFrameId | null): vo
   });
   useSettings.getState().setFocus('sun');
   simulation.clock.setRate(30 * 86_400);
+  simulation.notify();
+}
+
+/** Shows a view from a link, or the opening view when the link names no body. */
+export function applyView(simulation: Simulation, view: SharedView): void {
+  const settings = useSettings.getState();
+  settings.setMotion(view.motion);
+  if (view.focus) {
+    const pose: Partial<CameraPose> = {};
+    if (view.distance !== null) pose.distance = view.distance;
+    if (view.yaw !== null) pose.yaw = view.yaw;
+    if (view.pitch !== null) pose.pitch = view.pitch;
+    simulation.flyTo(view.focus, pose, true);
+    settings.setFocus(view.focus);
+    simulation.clock.setRate(1);
+  } else {
+    simulation.flyTo(
+      'sun',
+      () => ({ ...OVERVIEW, distance: simulation.fitDistance(OVERVIEW.distance) }),
+      true,
+    );
+    settings.setFocus('sun');
+    // At real speed the overview would look frozen.
+    simulation.clock.setRate(86_400);
+  }
   simulation.notify();
 }

@@ -7,8 +7,14 @@ import { createGlyphAtlas } from '@/render/ascii/glyphAtlas.ts';
 import { FRAME } from '@/scene/priorities.ts';
 import { useSettings } from '@/state/settings.ts';
 
+interface AsciiRendererProps {
+  onReady: () => void;
+  /** Called with null once the problem is over. */
+  onError: (error: unknown) => void;
+}
+
 /** Takes over R3F's render call and draws the scene as characters. */
-export function AsciiRenderer({ onReady }: { onReady: () => void }) {
+export function AsciiRenderer({ onReady, onError }: AsciiRendererProps) {
   const simulation = useSimulation();
   const renderer = useThree((state) => state.gl);
   const pixelRatio = useThree((state) => state.viewport.dpr);
@@ -22,11 +28,26 @@ export function AsciiRenderer({ onReady }: { onReady: () => void }) {
       .then((atlas) => {
         if (!cancelled) pipeline.setAtlas(atlas);
       })
-      .catch((error: unknown) => console.error('Could not build the character atlas', error));
+      .catch((error: unknown) => {
+        if (!cancelled) onError(error);
+      });
     return () => {
       cancelled = true;
     };
-  }, [fontPx, pixelRatio, pipeline]);
+  }, [fontPx, onError, pixelRatio, pipeline]);
+
+  useEffect(() => {
+    // The browser may take the graphics card away, for example after sleep. It often comes back.
+    const canvas = renderer.domElement;
+    const onLost = () => onError(new Error('The browser stopped the graphics. Reload to resume.'));
+    const onRestored = () => onError(null);
+    canvas.addEventListener('webglcontextlost', onLost);
+    canvas.addEventListener('webglcontextrestored', onRestored);
+    return () => {
+      canvas.removeEventListener('webglcontextlost', onLost);
+      canvas.removeEventListener('webglcontextrestored', onRestored);
+    };
+  }, [onError, renderer]);
 
   useEffect(() => {
     simulation.captureText = () => pipeline.toText(renderer);

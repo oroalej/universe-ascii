@@ -1,0 +1,177 @@
+import { readFile } from 'node:fs/promises';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { focusBody, visitMoment } from '@/app/actions.ts';
+import { moments } from '@/app/moments.ts';
+import { currentOrbit, orbitalPeriodDays } from '@/app/orbits.ts';
+import { Simulation } from '@/app/Simulation.ts';
+import { bodyById } from '@/core/bodies/index.ts';
+import { AU_KM } from '@/core/constants.ts';
+import { distance } from '@/core/math/vec3.ts';
+import { calendarToTdb, formatUtc } from '@/core/time/index.ts';
+
+const FRAME = 1 / 60;
+/** Files that fail to load, and the number of requests for each file. */
+const broken = new Set<string>();
+const requests = new Map<string, number>();
+
+beforeEach(() => {
+  broken.clear();
+  requests.clear();
+  vi.stubGlobal('fetch', async (url: string) => {
+    const file = url.slice(url.indexOf('data/') + 5);
+    requests.set(file, (requests.get(file) ?? 0) + 1);
+    if (broken.has(file)) throw new TypeError('Failed to fetch');
+    return new Response(new Uint8Array(await readFile(`public/data/${file}`)));
+  });
+  vi.spyOn(console, 'warn').mockImplementation(() => {});
+});
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+async function start(tdb: number): Promise<Simulation> {
+  const simulation = await Simulation.create(tdb);
+  simulation.clock.playing = false;
+  simulation.tick(FRAME);
+  return simulation;
+}
+const run = (simulation: Simulation, seconds: number) => {
+  for (let t = 0; t < seconds; t += FRAME) simulation.tick(FRAME);
+};
+const separation = (simulation: Simulation, id: string) =>
+  distance(simulation.rig.position, simulation.views.get(id)!.position);
+const loaded = (simulation: Simulation, id: string) =>
+  vi.waitFor(() => {
+    simulation.tick(FRAME);
+    expect(simulation.store.isWaitingFor(id)).toBe(false);
+  });
+
+describe('camera flights', () => {
+  it('continue smoothly when another trip interrupts them', async () => {
+    const simulation = await start(calendarToTdb(2026, 1, 1));
+    for (const next of ['neptune', 'mars', 'mars']) {
+      const before = [...simulation.rig.position] as [number, number, number];
+      simulation.flyTo(next);
+      simulation.tick(1e-6);
+      expect(distance(before, simulation.rig.position) / AU_KM).toBeLessThan(0.01);
+      run(simulation, 0.7);
+    }
+    run(simulation, 3);
+    expect(separation(simulation, 'mars')).toBeCloseTo(simulation.rig.distance, 0);
+  });
+
+  it('never pass through a planet', async () => {
+    const simulation = await start(calendarToTdb(2026, 1, 1));
+    for (const [moon, planet] of [
+      ['phobos', 'mars'],
+      ['mimas', 'saturn'],
+      ['io', 'jupiter'],
+    ]) {
+      const radius = bodyById(planet)!.radius.equatorial;
+      for (let i = 0; i < 8; i++) {
+        simulation.clock.set(calendarToTdb(2026, 1, 1) + i * 3.37);
+        simulation.flyTo(moon, {}, true);
+        simulation.tick(FRAME);
+        simulation.flyTo(planet);
+        for (let t = 0; t < 2.4; t += FRAME) {
+          simulation.tick(FRAME);
+          expect(separation(simulation, planet)).toBeGreaterThan(radius);
+        }
+      }
+    }
+  });
+
+  it('wait for a body without a position, then set off', async () => {
+    const simulation = await start(calendarToTdb(1900, 1, 1));
+    await loaded(simulation, 'apophis');
+    const { distance: before } = simulation.rig;
+    focusBody(simulation, 'apophis');
+    run(simulation, 3);
+    expect(simulation.rig.focusId).toBe('sun');
+    expect(simulation.rig.distance).toBeCloseTo(before, 0);
+
+    simulation.clock.set(calendarToTdb(2020, 1, 1));
+    await vi.waitFor(() => {
+      simulation.tick(FRAME);
+      expect(simulation.rig.focusId).toBe('apophis');
+    });
+  });
+});
+
+describe('dates and loading', () => {
+  it('ends at the last moment someone asked for', async () => {
+    const simulation = await start(calendarToTdb(2026, 1, 1));
+    visitMoment(
+      simulation,
+      moments.find((m) => m.id === 'halley-1986')!,
+    );
+    visitMoment(
+      simulation,
+      moments.find((m) => m.id === 'eclipse-2027')!,
+    );
+    simulation.clock.playing = false;
+    await vi.waitFor(() => {
+      simulation.store.prefetch(calendarToTdb(1985, 11, 20));
+      expect(simulation.store.hasPlanets(calendarToTdb(1985, 11, 20))).toBe(true);
+      expect(simulation.store.hasPlanets(simulation.clock.tdb)).toBe(true);
+    });
+    run(simulation, 3);
+    expect(formatUtc(simulation.clock.tdb)).toMatch(/^2027-08-02/);
+    expect(simulation.rig.focusId).toBe('earth');
+  });
+
+  it('asks again for an orbit that failed to load', async () => {
+    broken.add('ephemeris/halley.bin');
+    const simulation = await start(calendarToTdb(2026, 1, 1));
+    await vi.waitFor(() => expect(console.warn).toHaveBeenCalled());
+    run(simulation, 1);
+    expect(requests.get('ephemeris/halley.bin')).toBe(1);
+
+    broken.clear();
+    vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 10_000);
+    await loaded(simulation, 'halley');
+    expect(requests.get('ephemeris/halley.bin')).toBe(2);
+    expect(simulation.snapshot.get('halley')).toBeDefined();
+  });
+
+  it('never shows a date before 1800', async () => {
+    const simulation = await start(calendarToTdb(1700, 1, 1));
+    expect(formatUtc(simulation.clock.tdb)).toMatch(/^1800-01-01/);
+  });
+});
+
+describe('orbital periods', () => {
+  const periodOf = (simulation: Simulation, id: string) => {
+    const body = bodyById(id)!;
+    return orbitalPeriodDays(body, currentOrbit(simulation, body)!);
+  };
+
+  it('match the published sidereal periods of moons', async () => {
+    const simulation = await start(calendarToTdb(2026, 1, 1));
+    // Days, JPL planetary satellite mean elements.
+    for (const [id, days] of [
+      ['moon', 27.3217],
+      ['mimas', 0.9424],
+      ['callisto', 16.689],
+      ['triton', 5.8769],
+    ] as const) {
+      expect(periodOf(simulation, id) / days, id).toBeCloseTo(1, 4);
+    }
+  });
+
+  it('do not swing with the wobble of the Sun', async () => {
+    const simulation = await start(calendarToTdb(2006, 1, 1));
+    await loaded(simulation, 'sedna');
+    const spread = (id: string) => {
+      const periods = [0, 3, 6, 9, 12].map((years) => {
+        simulation.clock.set(calendarToTdb(2006 + years, 1, 1));
+        simulation.tick(FRAME);
+        return periodOf(simulation, id);
+      });
+      return Math.max(...periods) / Math.min(...periods) - 1;
+    };
+    expect(spread('sedna')).toBeLessThan(0.01);
+    expect(spread('neptune')).toBeLessThan(0.002);
+  });
+});

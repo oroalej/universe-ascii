@@ -519,6 +519,12 @@ summary {
 }
 
 @media (pointer: coarse) {
+  /* iOS zooms the page when a smaller field gets the focus. */
+  input[type='search'],
+  .date-form input {
+    font-size: 16px;
+  }
+
   .button,
   .body-link,
   .check {

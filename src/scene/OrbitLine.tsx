@@ -9,15 +9,11 @@ import {
   Vector3,
 } from 'three';
 import type { BodyView } from '@/app/BodyViews.ts';
-import type { Simulation } from '@/app/Simulation.ts';
+import { currentOrbit } from '@/app/orbits.ts';
 import { useSimulation } from '@/app/SimulationContext.ts';
-import { gmOf, systemGm } from '@/core/bodies/index.ts';
-import type { BodyDefinition } from '@/core/bodies/types.ts';
-import { createState, type StateVector } from '@/core/ephemeris/types.ts';
 import { ICRF_TO_ECLIPTIC } from '@/core/math/frames.ts';
 import { apply } from '@/core/math/mat3.ts';
-import { sub, type Vec3 } from '@/core/math/vec3.ts';
-import { osculatingOrbit, type OsculatingOrbit } from '@/core/physics/orbit.ts';
+import type { Vec3 } from '@/core/math/vec3.ts';
 import { orbitFragment, orbitVertex } from '@/render/shaders/lines.ts';
 import { useSettings } from '@/state/settings.ts';
 
@@ -36,38 +32,6 @@ const orbitGeometry = (() => {
   geometry.setAttribute('position', new Float32BufferAttribute(offsets.length * 3, 3));
   return geometry;
 })();
-
-/** GM that governs the relative motion of a body and the thing it orbits. */
-function orbitGm(body: BodyDefinition): number {
-  if (body.kind === 'moon' && body.parent) return gmOf(body.parent) + gmOf(body.id);
-  return gmOf('sun') + systemGm(body.id);
-}
-
-/**
- * The ellipse the body follows at this instant, from its actual position and velocity.
- * Planets use their system's centre of mass, which does not wobble with every orbit of a moon.
- */
-export function currentOrbit(simulation: Simulation, body: BodyDefinition): OsculatingOrbit | null {
-  if (!body.parent) return null;
-  const { tdb } = simulation.snapshot;
-  const center = simulation.snapshot.get(body.parent);
-  const own = createState();
-  const found =
-    body.kind === 'moon'
-      ? copyState(simulation.snapshot.get(body.id), own)
-      : simulation.system.barycenterStateAt(body.id, tdb, own);
-  if (!center || !found) return null;
-  sub(own.position, own.position, center.position);
-  sub(own.velocity, own.velocity, center.velocity);
-  return osculatingOrbit(own, orbitGm(body));
-}
-
-function copyState(from: StateVector | undefined, to: StateVector): boolean {
-  if (!from) return false;
-  to.position = [...from.position];
-  to.velocity = [...from.velocity];
-  return true;
-}
 
 const scratch: Vec3 = [0, 0, 0];
 const setEcliptic = (out: Vector3, icrf: Readonly<Vec3>) =>

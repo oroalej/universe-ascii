@@ -9,8 +9,14 @@ export function parseUtc(text: string): number | null {
   const [year, month, day, hour, minute, second] = match.slice(1).map((part) => Number(part ?? 0));
   const ms = Date.UTC(year, month - 1, day, hour, minute, second);
   const check = new Date(ms);
-  // Date.UTC rolls 31 February over into March; treat that as a typing error instead.
-  if (check.getUTCMonth() !== month - 1 || check.getUTCDate() !== day || hour > 23 || minute > 59) {
+  // Date.UTC rolls 31 February over into March and reads year 50 as 1950. Refuse both.
+  if (
+    check.getUTCFullYear() !== year ||
+    check.getUTCMonth() !== month - 1 ||
+    check.getUTCDate() !== day ||
+    hour > 23 ||
+    minute > 59
+  ) {
     return null;
   }
   return utcMsToTdb(ms);

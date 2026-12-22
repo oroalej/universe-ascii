@@ -70,12 +70,27 @@ export class EphemerisStore {
   /** Fire-and-forget: makes sure the chunk at `tdb` is loaded or on its way. */
   prefetch(tdb: number): void {
     const chunk = this.chunkAt(tdb);
-    if (!chunk || this.loaded.has(chunk.file) || this.pending.has(chunk.file)) return;
-    if (Date.now() < (this.retryAfter.get(chunk.file) ?? 0)) return;
-    this.load(chunk).catch((error: unknown) => {
+    if (chunk) this.request(chunk);
+  }
+
+  /** Same as `prefetch`, for the asteroids, comets and dwarf planets. */
+  prefetchSmallBodies(): void {
+    for (const pack of this.manifest.smallBodies) this.request(pack);
+  }
+
+  /** True while the orbit of a small body still has to arrive. */
+  isWaitingFor(id: string): boolean {
+    const pack = this.smallBodies.get(id);
+    return pack !== undefined && !this.loaded.has(pack.file);
+  }
+
+  private request(pack: Pack): void {
+    if (this.loaded.has(pack.file) || this.pending.has(pack.file)) return;
+    if (Date.now() < (this.retryAfter.get(pack.file) ?? 0)) return;
+    this.load(pack).catch((error: unknown) => {
       // Called every frame, so a failing network must not turn into a request storm.
-      this.retryAfter.set(chunk.file, Date.now() + RETRY_DELAY_MS);
-      console.warn(`Could not load ${chunk.file}, will retry`, error);
+      this.retryAfter.set(pack.file, Date.now() + RETRY_DELAY_MS);
+      console.warn(`Could not load ${pack.file}, will retry`, error);
     });
   }
 

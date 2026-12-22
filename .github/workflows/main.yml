@@ -1,6 +1,6 @@
-name: Deploy to GitHub Pages
+name: Main
 
-# Runs once Pages is switched on: Settings > Pages > Source: GitHub Actions.
+# Checks every push to main. The deploy runs once Pages is switched on: Settings > Pages > Source: GitHub Actions.
 on:
   push:
     branches: [main]
@@ -15,7 +15,11 @@ concurrency:
   group: pages
 
 jobs:
+  check:
+    uses: ./.github/workflows/ci.yml
+
   deploy:
+    needs: check
     if: github.event.repository.has_pages
     runs-on: ubuntu-latest
     environment:

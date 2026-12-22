@@ -88,8 +88,6 @@ export function MotionTrails() {
         transparent: true,
         depthWrite: false,
         uniforms: {
-          uOrigin: { value: new Vector3() },
-          uDrift: { value: new Vector3() },
           uSpan: { value: 1 },
           uColor: { value: new Vector3(...color) },
           uStrength: { value: id === 'sun' ? 0.75 : 0.6 },
@@ -134,13 +132,11 @@ export function MotionTrails() {
 
     for (const trail of trails) {
       const reach = Math.min(span, (PERIOD_DAYS[trail.id] * POINTS) / SAMPLES_PER_ORBIT);
-      trail.buffer.update(tdb, reach / (POINTS - 2), store.revision);
+      trail.buffer.update(tdb, reach / (POINTS - 2), store.revision, rig.position, drift);
       trail.geometry.setDrawRange(0, trail.buffer.count);
       trail.position.needsUpdate = true;
       trail.age.needsUpdate = true;
       const { uniforms } = trail.material;
-      uniforms.uOrigin.value.set(-rig.position[0], -rig.position[1], -rig.position[2]);
-      uniforms.uDrift.value.set(...drift);
       uniforms.uSpan.value = reach;
     }
   });

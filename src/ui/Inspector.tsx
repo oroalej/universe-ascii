@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { currentOrbit, orbitalPeriodDays } from '@/app/orbits.ts';
 import type { Simulation } from '@/app/Simulation.ts';
 import { bodyById } from '@/core/bodies/index.ts';
 import type { BodyDefinition } from '@/core/bodies/types.ts';
@@ -16,7 +17,6 @@ import {
 } from '@/core/physics/properties.ts';
 import { axialTilt, rotationPeriodDays } from '@/core/physics/spin.ts';
 import { formatUtc } from '@/core/time/index.ts';
-import { currentOrbit } from '@/scene/OrbitLine.tsx';
 import { useSettings } from '@/state/settings.ts';
 import { Panel } from '@/ui/Panel.tsx';
 import * as format from '@/ui/format.ts';
@@ -90,6 +90,7 @@ function liveFacts(
     body.id !== 'earth' && ['From Earth', format.distance(fromEarth)],
     body.id !== 'earth' && ['Light takes', `${format.lightTime(fromEarth)} to Earth`],
     parent !== undefined &&
+      parent.id !== 'earth' &&
       body.kind === 'moon' &&
       center !== undefined && [
         `From ${parent.name}`,
@@ -112,14 +113,16 @@ function orbitFacts(simulation: Simulation, body: BodyDefinition): Fact[] {
   if (!orbit) return [];
   const normal = apply([0, 0, 0], ICRF_TO_ECLIPTIC, orbit.normal);
   const { rotation } = body;
+  const tilt = rotation && axialTilt(rotation, simulation.snapshot.tdb, orbit.normal);
   return [
-    ['Period', format.duration(orbit.periodDays)],
+    ['Period', format.duration(orbitalPeriodDays(body, orbit))],
     ['Semi-major axis', format.distance(orbit.semiMajorAxis)],
     ['Eccentricity', orbit.eccentricity.toFixed(5)],
     ['Tilt to ecliptic', format.degrees(Math.acos(normal[2]) / DEG)],
-    rotation !== null && [
+    tilt !== null && [
       'Axial tilt',
-      format.degrees(axialTilt(rotation, simulation.snapshot.tdb, orbit.normal)),
+      // Past 90 degrees the body turns against the direction of its orbit.
+      `${format.degrees(tilt)}${tilt > 90 ? ', spins backwards' : ''}`,
     ],
   ];
 }
@@ -132,10 +135,7 @@ function physicalFacts(body: BodyDefinition): Fact[] {
     gm !== null && ['Density', `${format.number(meanDensity(gm, radius))} g/cm³`],
     gm !== null && ['Gravity', `${format.number(surfaceGravity(gm, radius.mean))} m/s²`],
     gm !== null && ['Escape speed', format.speed(escapeVelocity(gm, radius.mean))],
-    rotation !== null && [
-      'Rotation',
-      `${format.duration(rotationPeriodDays(rotation))}${rotationPeriodDays(rotation) < 0 ? ', backwards' : ''}`,
-    ],
+    rotation !== null && ['Rotation', format.duration(Math.abs(rotationPeriodDays(rotation)))],
     temperatureK !== null && ['Temperature', `${temperatureK} K`],
     albedo !== null && ['Geometric albedo', String(albedo)],
   ];
@@ -155,13 +155,17 @@ function Accuracy({ simulation, body }: { simulation: Simulation; body: BodyDefi
         {source.fromYear} and {source.toYear}.
       </p>
       {missing ? (
-        <p className="warning">There is no reliable position for this date, so it is not shown.</p>
+        <p className="warning">
+          {simulation.store.isWaitingFor(body.id)
+            ? 'Its orbit is still loading.'
+            : 'There is no reliable position for this date, so it is not shown.'}
+        </p>
       ) : (
         outside && (
           <p className="warning">This date is outside that range, so the error is larger.</p>
         )
       )}
-      {enlargement > 1.05 && (
+      {!missing && enlargement > 1.05 && (
         <p>
           Drawn {format.number(enlargement)} times its real size so you can see it. Zoom in for true
           scale.

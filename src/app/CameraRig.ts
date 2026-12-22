@@ -1,9 +1,17 @@
-import { type Vec3, addScaled, distance, lerp, sub } from '@/core/math/vec3.ts';
+import { type Vec3, add, addScaled, copy, distance, lerp, sub } from '@/core/math/vec3.ts';
 
 export interface CameraPose {
   yaw: number;
   pitch: number;
   distance: number;
+}
+
+interface Flight {
+  /** The start is kept relative to a body, so that it travels along with it. */
+  fromId: string;
+  fromOffset: Vec3;
+  fromDistance: number;
+  elapsed: number;
 }
 
 export type LocateBody = (id: string, out: Vec3) => boolean;
@@ -21,8 +29,9 @@ const smootherstep = (t: number): number => t * t * t * (t * (t * 6 - 15) + 10);
  * axes (km, z towards the ecliptic north pole); distance is handled on a log scale.
  */
 export class CameraRig {
-  /** Camera position relative to the solar system barycentre. */
+  /** Camera position relative to the solar system barycentre, km. */
   readonly position: Vec3 = [0, 0, 0];
+  /** The point the camera circles: the focused body, or a point on the way to it. */
   readonly focusPosition: Vec3 = [0, 0, 0];
   focusId: string;
   yaw: number;
@@ -33,7 +42,9 @@ export class CameraRig {
   private targetYaw: number;
   private targetPitch: number;
   private targetDistance: number;
-  private flight: { fromId: string; fromDistance: number; elapsed: number } | null = null;
+  private flight: Flight | null = null;
+  /** Last known position of the focused body. */
+  private readonly destination: Vec3 = [0, 0, 0];
   private readonly from: Vec3 = [0, 0, 0];
 
   constructor(focusId: string, pose: CameraPose) {
@@ -58,7 +69,13 @@ export class CameraRig {
 
   /** Moves to another body, or to another pose around the same one. */
   flyTo(id: string, minDistance: number, pose: Partial<CameraPose>): void {
-    this.flight = { fromId: this.focusId, fromDistance: this.distance, elapsed: 0 };
+    this.flight = {
+      fromId: this.focusId,
+      // Zero, unless this interrupts another flight.
+      fromOffset: sub([0, 0, 0], this.focusPosition, this.destination),
+      fromDistance: this.distance,
+      elapsed: 0,
+    };
     this.focusId = id;
     this.minDistance = minDistance;
     this.targetDistance = this.clampDistance(pose.distance ?? this.targetDistance);
@@ -80,7 +97,8 @@ export class CameraRig {
 
   update(seconds: number, locate: LocateBody): void {
     // If the focus has no position for this date, stay at its last known place.
-    locate(this.focusId, this.focusPosition);
+    locate(this.focusId, this.destination);
+    copy(this.focusPosition, this.destination);
     const ease = 1 - Math.exp(-DAMPING * seconds);
 
     if (this.flight) {
@@ -113,11 +131,12 @@ export class CameraRig {
     const from = Math.log(flight.fromDistance);
     const to = Math.log(this.targetDistance);
     let lift = 0;
-    if (flight.fromId !== this.focusId && locate(flight.fromId, this.from)) {
+    if (locate(flight.fromId, this.from)) {
+      add(this.from, this.from, flight.fromOffset);
       // Pull back far enough on the way to see both ends of the trip.
-      const separation = distance(this.from, this.focusPosition);
+      const separation = distance(this.from, this.destination);
       if (separation > 0) lift = Math.max(0, Math.log(separation) - Math.max(from, to));
-      lerp(this.focusPosition, this.from, this.focusPosition, s);
+      lerp(this.focusPosition, this.from, this.destination, s);
     }
     this.distance = Math.exp(from + (to - from) * s + lift * Math.sin(Math.PI * s));
   }

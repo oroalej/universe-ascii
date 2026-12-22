@@ -4,7 +4,7 @@ export function Splash({ error }: { error: string | null }) {
       <p className="splash-title">Universe ASCII</p>
       {error ? (
         <>
-          <p>The solar system could not be loaded.</p>
+          <p>The solar system cannot be shown.</p>
           <p className="muted">{error}</p>
           <button type="button" className="button" onClick={() => window.location.reload()}>
             Try again

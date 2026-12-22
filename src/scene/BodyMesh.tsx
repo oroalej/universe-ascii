@@ -153,7 +153,10 @@ export function BodyMesh({ id }: { id: string }) {
     uniforms.uRadii.value.set(a, a, c);
     uniforms.uShadowScale.value = 1 / view.enlargement;
     uniforms.uPresence.value = view.presence;
-    if (view.pixels < DETAIL_PIXELS) return;
+    if (view.pixels < DETAIL_PIXELS) {
+      for (const slot of uniforms.uOccluders.value) slot.set(0, 0, 0, 0);
+      return;
+    }
 
     updateOccluders(simulation, view, sun.position, uniforms.uOccluders.value);
     const map = appearance.texture ? surfaceMap(appearance.texture) : null;

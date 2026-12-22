@@ -18,7 +18,12 @@ const FAR = 1e13;
 const orbiting = bodies.filter((body) => body.id !== 'sun');
 const comets = bodies.filter((body) => body.kind === 'comet');
 
-export function Universe({ onReady }: { onReady: () => void }) {
+interface UniverseProps {
+  onReady: () => void;
+  onError: (error: unknown) => void;
+}
+
+export function Universe({ onReady, onError }: UniverseProps) {
   return (
     <Canvas
       flat
@@ -42,7 +47,7 @@ export function Universe({ onReady }: { onReady: () => void }) {
       <AsteroidCloud />
       <MotionTrails />
       <LabelProjector />
-      <AsciiRenderer onReady={onReady} />
+      <AsciiRenderer onReady={onReady} onError={onError} />
     </Canvas>
   );
 }

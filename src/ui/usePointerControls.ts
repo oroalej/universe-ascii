@@ -24,14 +24,15 @@ export function usePointerControls(target: RefObject<HTMLElement | null>): void 
     };
 
     const onDown = (event: PointerEvent) => {
-      // Names are buttons and handle their own clicks.
-      if (event.target instanceof HTMLButtonElement || event.button !== 0) return;
+      if (event.button !== 0) return;
       if (pointers.size === 0) {
         travelled = 0;
         pinched = false;
       }
       pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
-      element.setPointerCapture(event.pointerId);
+      // A name is a button. It keeps its own click until the press turns into a drag or a pinch.
+      if (event.target instanceof HTMLButtonElement && pointers.size === 1) return;
+      for (const id of pointers.keys()) element.setPointerCapture(id);
     };
 
     const onMove = (event: PointerEvent) => {
@@ -49,12 +50,14 @@ export function usePointerControls(target: RefObject<HTMLElement | null>): void 
       }
       pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
       travelled += Math.hypot(dx, dy);
+      if (travelled >= CLICK_SLOP_PX) element.setPointerCapture(event.pointerId);
       simulation.rig.rotate(-dx * RADIANS_PER_PIXEL, dy * RADIANS_PER_PIXEL);
     };
 
     const onUp = (event: PointerEvent) => {
       if (!pointers.delete(event.pointerId) || pointers.size > 0) return;
-      if (event.type === 'pointerup' && !pinched && travelled < CLICK_SLOP_PX) {
+      const onName = event.target instanceof HTMLButtonElement;
+      if (event.type === 'pointerup' && !onName && !pinched && travelled < CLICK_SLOP_PX) {
         const bounds = element.getBoundingClientRect();
         const id = pick(simulation, event.clientX - bounds.left, event.clientY - bounds.top);
         if (id) focusBody(simulation, id);

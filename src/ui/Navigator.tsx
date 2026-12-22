@@ -109,7 +109,7 @@ export function Navigator({ onClose }: { onClose: () => void }) {
                   <button
                     type="button"
                     className="moment"
-                    onClick={() => void visitMoment(simulation, moment)}
+                    onClick={() => visitMoment(simulation, moment)}
                   >
                     <span>{moment.title}</span>
                     <span className="muted">{moment.detail}</span>

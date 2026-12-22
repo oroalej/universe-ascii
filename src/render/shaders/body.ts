@@ -106,7 +106,7 @@ void main() {
   vec3 toSun = normalize(uSunPosition);
   vec3 toCamera = normalize(vToCamera);
   float sunHeight = dot(normal, toSun);
-  float facing = max(dot(normal, toCamera), 0.0);
+  float facing = clamp(dot(normal, toCamera), 0.0, 1.0);
   float light = smoothstep(-0.02, 0.06, sunHeight) * pow(max(sunHeight, 0.0), 0.8);
 
   // Eclipse geometry uses true sizes even when the body is drawn enlarged.

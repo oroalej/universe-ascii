@@ -38,18 +38,16 @@ void main() {
 }
 `;
 
-/** Path through space: past positions carried back along the Sun's own motion. */
+/** Path through space. The positions arrive relative to the camera. */
 export const trailVertex = /* glsl */ `
 #include <common>
 #include <logdepthbuf_pars_vertex>
 attribute float aAge;
-uniform vec3 uOrigin;
-uniform vec3 uDrift;
 uniform float uSpan;
 varying float vAge;
 void main() {
   vAge = aAge / uSpan;
-  gl_Position = projectionMatrix * viewMatrix * vec4(uOrigin + position - uDrift * aAge, 1.0);
+  gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0);
   #include <logdepthbuf_vertex>
 }
 `;

@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
-import { parseView, type SharedView } from '@/app/shareLink.ts';
+import { useCallback, useEffect, useState } from 'react';
+import { applyView } from '@/app/actions.ts';
+import { parseView } from '@/app/shareLink.ts';
 import { Simulation } from '@/app/Simulation.ts';
 import { SimulationContext } from '@/app/SimulationContext.ts';
-import { useSettings } from '@/state/settings.ts';
+import { ErrorBoundary } from '@/ui/ErrorBoundary.tsx';
 import { Hud } from '@/ui/Hud.tsx';
 import { Splash } from '@/ui/Splash.tsx';
 import { Stage } from '@/ui/Stage.tsx';
@@ -11,28 +12,16 @@ function supportsWebGL2(): boolean {
   return document.createElement('canvas').getContext('webgl2') !== null;
 }
 
-function applyView(simulation: Simulation, view: SharedView): void {
-  const settings = useSettings.getState();
-  if (view.motion) settings.setMotion(view.motion);
-  if (view.focus) {
-    simulation.flyTo(view.focus, {
-      ...(view.distance !== null && { distance: view.distance }),
-      ...(view.yaw !== null && { yaw: view.yaw }),
-      ...(view.pitch !== null && { pitch: view.pitch }),
-    });
-    simulation.rig.settle();
-    settings.setFocus(view.focus);
-    simulation.clock.rate = 1;
-  } else {
-    // At real speed the overview would look frozen.
-    simulation.clock.rate = 86_400;
-  }
-}
-
 export function App() {
   const [simulation, setSimulation] = useState<Simulation | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [drawn, setDrawn] = useState(false);
+
+  const onReady = useCallback(() => setDrawn(true), []);
+  const onError = useCallback((reason: unknown) => {
+    if (reason === null) setError(null);
+    else setError(reason instanceof Error ? reason.message : String(reason));
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -43,26 +32,41 @@ export function App() {
     start
       .then((created) => {
         if (cancelled) return;
+        created.aspect = window.innerWidth / window.innerHeight;
         applyView(created, view);
         setSimulation(created);
       })
       .catch((reason: unknown) => {
-        if (!cancelled) setError(reason instanceof Error ? reason.message : String(reason));
+        if (!cancelled) onError(reason);
       });
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [onError]);
+
+  useEffect(() => {
+    if (!simulation) return;
+    // Opening a shared link in a tab that already runs the app only changes the hash.
+    const onHashChange = () => {
+      const view = parseView(window.location.hash);
+      if (view.tdb !== null) simulation.clock.set(view.tdb);
+      applyView(simulation, view);
+    };
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, [simulation]);
 
   return (
     <>
       {simulation && (
         <SimulationContext value={simulation}>
-          <Stage onReady={() => setDrawn(true)} />
-          <Hud />
+          <ErrorBoundary onError={onError}>
+            <Stage onReady={onReady} onError={onError} />
+            <Hud />
+          </ErrorBoundary>
         </SimulationContext>
       )}
-      {!drawn && <Splash error={error} />}
+      {(!drawn || error !== null) && <Splash error={error} />}
     </>
   );
 }
