@@ -91,12 +91,13 @@ export function usePointerControls(target: RefObject<HTMLElement | null>): void 
 
 /** The nearest drawn body or star to a point on the canvas, other than the one already in focus. */
 function pick(simulation: Simulation, x: number, y: number): string | null {
-  const { views, starViews, rig } = simulation;
+  const { views, starViews, sizeViews, rig } = simulation;
   const drawn = [
     ...views.list
       .filter(({ presence, steady }) => presence * steady >= 0.5)
       .map(({ body, screen }) => ({ id: body.id, screen })),
     ...(starViews.current?.bodies ?? []).map(({ place, screen }) => ({ id: place.id, screen })),
+    ...sizeViews.list.map(({ entry, screen }) => ({ id: entry.id, screen })),
     ...starViews.map.map(({ star, screen }) => ({ id: star.id, screen })),
   ];
   let best: { id: string; gap: number } | null = null;

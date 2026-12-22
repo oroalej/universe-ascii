@@ -2,6 +2,7 @@ import { weatherById } from '@/app/weather.ts';
 import { bodyById } from '@/core/bodies/index.ts';
 import { landingById } from '@/core/landings/index.ts';
 import { motionFrames, type MotionFrameId } from '@/core/physics/solarMotion.ts';
+import { sizeEntry } from '@/core/sizes/index.ts';
 import { starPlace } from '@/core/stars/catalogue.ts';
 import { TODAY } from '@/core/stars/sunLife.ts';
 import { formatUtc, utcMsToTdb } from '@/core/time/index.ts';
@@ -9,7 +10,7 @@ import { formatUtc, utcMsToTdb } from '@/core/time/index.ts';
 /** A view that can be written into the page address and read back. */
 export interface SharedView {
   tdb: number | null;
-  /** A body, another star, or a planet of another star. */
+  /** A body, another star, a planet of another star, or something in the line-up of sizes. */
   focus: string | null;
   /** A nebula, a galaxy or another place far outside. */
   place: string | null;
@@ -52,7 +53,7 @@ export function parseView(hash: string): SharedView {
   const distance = finite(params.get('d'));
   return {
     tdb: Number.isNaN(time) ? null : utcMsToTdb(time),
-    focus: focus && (bodyById(focus) || starPlace(focus)) ? focus : null,
+    focus: focus && (bodyById(focus) || starPlace(focus) || sizeEntry(focus)) ? focus : null,
     place: PLACE.exec(params.get('place') ?? '')?.[0] ?? null,
     site: site?.id ?? null,
     weather: site ? null : (storm?.id ?? null),

@@ -11,6 +11,9 @@ import {
   sub,
 } from '@/core/math/vec3.ts';
 
+/** Height of the picture, degrees. */
+export const FIELD_OF_VIEW = 45;
+
 export interface CameraPose {
   yaw: number;
   pitch: number;

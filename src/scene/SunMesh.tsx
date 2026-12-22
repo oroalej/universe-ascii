@@ -6,14 +6,15 @@ import { ICRF_TO_ECLIPTIC } from '@/core/math/frames.ts';
 import { identity, multiply } from '@/core/math/mat3.ts';
 import { bodyToIcrf } from '@/core/orientation/index.ts';
 import { unitSphere } from '@/scene/BodyMesh.tsx';
-import { CORONA_RADII, coronaQuad, createStarMaterials } from '@/scene/starMaterials.ts';
+import {
+  CORONA_RADII,
+  coronaQuad,
+  createStarMaterials,
+  SUN_COLORS,
+} from '@/scene/starMaterials.ts';
 import { surfaceMap } from '@/scene/textures.ts';
 import { useSettings } from '@/state/settings.ts';
 
-const SUN_COLORS = {
-  disc: { cool: [0.95, 0.32, 0.05], hot: [1, 0.86, 0.5] },
-  corona: { cool: [1, 0.36, 0.06], hot: [1, 0.74, 0.34] },
-} as const;
 /** Glow of the corona while eruptions are watched. */
 const DIMMED = 0.3;
 const turn = new Matrix4();
