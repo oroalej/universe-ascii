@@ -3,10 +3,13 @@ import { FIELD_OF_VIEW } from '@/app/Simulation.ts';
 import { bodies } from '@/core/bodies/index.ts';
 import { AsciiRenderer } from '@/scene/AsciiRenderer.tsx';
 import { AsteroidCloud } from '@/scene/AsteroidCloud.tsx';
+import { Auroras } from '@/scene/Auroras.tsx';
 import { BodyMesh } from '@/scene/BodyMesh.tsx';
 import { CometTail } from '@/scene/CometTail.tsx';
 import { GALAXY_VIEW_KM, GalaxyView } from '@/scene/GalaxyView.tsx';
 import { LabelProjector } from '@/scene/LabelProjector.tsx';
+import { MeteorStreams } from '@/scene/MeteorStreams.tsx';
+import { Meteors } from '@/scene/Meteors.tsx';
 import { MotionTrails } from '@/scene/MotionTrails.tsx';
 import { Nearby } from '@/scene/Nearby.tsx';
 import { OrbitLine } from '@/scene/OrbitLine.tsx';
@@ -64,7 +67,10 @@ export function Universe({ onReady, onError }: UniverseProps) {
         {comets.map(({ id }) => (
           <CometTail key={id} id={id} />
         ))}
+        <Auroras />
         <AsteroidCloud />
+        <MeteorStreams />
+        <Meteors />
         <MotionTrails />
         <WindBoundaries />
         <Winds />

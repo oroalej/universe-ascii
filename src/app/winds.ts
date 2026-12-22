@@ -30,13 +30,22 @@ const ramp = (value: number, [from, to]: readonly number[]): number =>
 const window = (value: number, { appears, vanishes }: typeof INNER): number =>
   ramp(value, appears) * (1 - ramp(value, vanishes));
 
+/**
+ * For things that fill the inner solar system. Next to a planet they would only drift through the
+ * picture without any sense of scale.
+ */
+export function innerView({ rig, views }: Simulation): number {
+  const sun = views.get('sun');
+  if (!sun?.available) return 0;
+  return window(rig.distance, INNER) * (1 - ramp(sun.cameraDistance, INNER.vanishes));
+}
+
 export function windView(simulation: Simulation, shown: boolean): WindView {
   const sun = simulation.views.get('sun');
   const earth = simulation.views.get('earth');
   if (!shown || !sun?.available || !earth?.available) return HIDDEN;
   return {
-    // Next to a planet the grains would drift through the picture without any sense of scale.
-    inner: window(simulation.rig.distance, INNER) * (1 - ramp(sun.cameraDistance, INNER.vanishes)),
+    inner: innerView(simulation),
     outer: window(sun.cameraDistance, OUTER),
     heliosphere: window(sun.cameraDistance, HELIOSPHERE),
     shield: window(earth.cameraDistance, SHIELD),

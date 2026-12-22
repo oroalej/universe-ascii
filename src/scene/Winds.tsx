@@ -1,14 +1,5 @@
 import { useFrame } from '@react-three/fiber';
 import { useMemo } from 'react';
-import {
-  AdditiveBlending,
-  BufferAttribute,
-  BufferGeometry,
-  DynamicDrawUsage,
-  Points,
-  ShaderMaterial,
-  Vector3,
-} from 'three';
 import type { Simulation } from '@/app/Simulation.ts';
 import { useSimulation } from '@/app/SimulationContext.ts';
 import { WindClock } from '@/app/WindClock.ts';
@@ -16,7 +7,7 @@ import { solarWindAxes, type WindView, windView } from '@/app/winds.ts';
 import { sun } from '@/core/bodies/catalog/sun.ts';
 import { AU_KM, SECONDS_PER_DAY, TAU } from '@/core/constants.ts';
 import { ICRF_TO_ECLIPTIC } from '@/core/math/frames.ts';
-import { apply, identity, type Mat3, multiply } from '@/core/math/mat3.ts';
+import { identity, type Mat3, multiply } from '@/core/math/mat3.ts';
 import type { Vec3 } from '@/core/math/vec3.ts';
 import { bodyToIcrf } from '@/core/orientation/index.ts';
 import {
@@ -37,26 +28,17 @@ import {
 } from '@/core/physics/magnetosphere.ts';
 import { rotationPeriodDays } from '@/core/physics/spin.ts';
 import { flowAround, type Streamline, traceWind } from '@/core/physics/windFlow.ts';
-import { grainFragment, grainVertex } from '@/render/shaders/winds.ts';
+import {
+  createGrains,
+  type Flow,
+  moveGrains,
+  ONE,
+  MOST_GRAINS,
+  spread,
+  THREE,
+  TWO,
+} from '@/scene/grains.ts';
 import { useSettings } from '@/state/settings.ts';
-
-const MOST_GRAINS = 5200;
-/** Three random numbers for each grain, the same on every visit (mulberry32). */
-const random = (() => {
-  let state = 20_261_222;
-  return Float32Array.from({ length: MOST_GRAINS * 3 }, () => {
-    state = (state + 0x6d2b79f5) | 0;
-    let t = Math.imul(state ^ (state >>> 15), 1 | state);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4_294_967_296;
-  });
-})();
-const [ONE, TWO, THREE] = [0, 1, 2];
-const spread = (index: number, which: number): number => random[index * 3 + which];
-
-/** Position along each axis of the wind in its own unit of length, and brightness. */
-type Grain = [x: number, y: number, z: number, light: number];
-type Flow = (index: number, days: number, out: Grain) => void;
 
 interface Stream {
   part: keyof WindView;
@@ -234,48 +216,11 @@ const createStreams = (): Stream[] => {
   ];
 };
 
-function createPoints({ count, color }: Stream): Points<BufferGeometry, ShaderMaterial> {
-  const geometry = new BufferGeometry();
-  const attribute = (size: number) =>
-    new BufferAttribute(new Float32Array(count * size), size).setUsage(DynamicDrawUsage);
-  geometry.setAttribute('position', attribute(3));
-  geometry.setAttribute('aLight', attribute(1));
-  const material = new ShaderMaterial({
-    vertexShader: grainVertex,
-    fragmentShader: grainFragment,
-    blending: AdditiveBlending,
-    transparent: true,
-    depthWrite: false,
-    uniforms: { uColor: { value: new Vector3(...color) }, uStrength: { value: 0 } },
-  });
-  const points = new Points(geometry, material);
-  points.frustumCulled = false;
-  points.renderOrder = 1;
-  return points;
-}
-
-const grain: Grain = [0, 0, 0, 0];
-
-function move(points: Points, { flow, clock, count, unit }: Stream, m: Mat3, at: Vec3): void {
-  const position = points.geometry.getAttribute('position');
-  const light = points.geometry.getAttribute('aLight');
-  const scaled = m.map((value) => value * unit) as Mat3;
-  const moved: Vec3 = [0, 0, 0];
-  for (let i = 0; i < count; i++) {
-    flow(i, clock.days, grain);
-    const [x, y, z] = apply(moved, scaled, [grain[0], grain[1], grain[2]]);
-    position.setXYZ(i, x + at[0], y + at[1], z + at[2]);
-    light.setX(i, grain[3]);
-  }
-  position.needsUpdate = true;
-  light.needsUpdate = true;
-}
-
 /** The solar wind, and the wind between the stars that it runs into. */
 export function Winds() {
   const simulation = useSimulation();
   const streams = useMemo(
-    () => createStreams().map((stream) => ({ stream, points: createPoints(stream) })),
+    () => createStreams().map((stream) => ({ stream, points: createGrains(stream) })),
     [],
   );
   const clocks = useMemo(() => new Set(streams.map(({ stream }) => stream.clock)), [streams]);
@@ -291,7 +236,7 @@ export function Winds() {
       points.visible = Boolean(axes && center);
       if (!axes || !center) continue;
       points.material.uniforms.uStrength.value = strength * stream.strength;
-      move(points, stream, axes as Mat3, center.local);
+      moveGrains(points, stream, stream.clock.days, axes as Mat3, center.local);
     }
   });
 

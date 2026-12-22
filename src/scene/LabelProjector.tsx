@@ -1,6 +1,7 @@
 import { useFrame, useThree } from '@react-three/fiber';
 import { Vector3 } from 'three';
 import { type BodyView, MARKS_PER_CHARACTER } from '@/app/BodyViews.ts';
+import { streamStrengths } from '@/app/meteors.ts';
 import type { Simulation } from '@/app/Simulation.ts';
 import { useSimulation } from '@/app/SimulationContext.ts';
 import type { PathView } from '@/app/paths.ts';
@@ -9,6 +10,7 @@ import { bodyById, isSatellite } from '@/core/bodies/index.ts';
 import { distance, dot, length, scale, sub, type Vec3 } from '@/core/math/vec3.ts';
 import { cellSize } from '@/render/ascii/glyphAtlas.ts';
 import { galaxyMarks } from '@/scene/galaxyMarks.ts';
+import { locateStreamMarks, streamMarks } from '@/scene/streamMarks.ts';
 import { locateWindMarks, windMarks } from '@/scene/windMarks.ts';
 import { useSettings } from '@/state/settings.ts';
 
@@ -73,18 +75,20 @@ export function LabelProjector() {
     }
 
     const placed: Box[] = [];
-    const place = (id: string, x: number, y: number, required: boolean) => {
+    /** Shows a name, unless another one is in the way. */
+    const place = (id: string, x: number, y: number, required: boolean): boolean => {
       const element = simulation.labels.get(id);
-      if (!element) return;
+      if (!element) return false;
       const left = Math.round(x / cellWidth) * cellWidth;
       const top = Math.round((y - LINE_HEIGHT / 2) / cellHeight) * cellHeight;
       const width = (element.textContent?.length ?? 0) * LETTER_WIDTH + 8;
       const box = { left, top, right: left + width, bottom: top + LINE_HEIGHT };
       const free = required || !placed.some((other) => overlaps(box, other));
       element.hidden = !free;
-      if (!free) return;
+      if (!free) return false;
       placed.push(box);
       element.style.transform = `translate(${left}px, ${top}px)`;
+      return true;
     };
 
     for (const { id, position } of galaxyMarks) {
@@ -97,18 +101,27 @@ export function LabelProjector() {
       simulation,
       toggles.solarWind && toggles.labels && motion === null && !galaxy,
     );
-    const windPlaces = locateWindMarks(simulation, winds);
-    const placeWinds = () =>
-      windMarks.forEach(({ id }, index) => {
+    const streams = streamStrengths(
+      simulation,
+      toggles.meteors && toggles.labels && motion === null && !galaxy,
+    );
+    const marks = [...windMarks, ...streamMarks];
+    const markPlaces = [
+      ...locateWindMarks(simulation, winds).map((position) => (position ? [position] : [])),
+      ...locateStreamMarks(simulation, streams),
+    ];
+    const placeMarks = () =>
+      marks.forEach(({ id }, index) => {
         const element = simulation.labels.get(id);
         if (element) element.hidden = true;
-        const position = windPlaces[index];
-        const at = position && project(...position);
-        if (at) place(id, at.x + 8, at.y, false);
+        markPlaces[index].some((position) => {
+          const at = project(...position);
+          return at && place(id, at.x + 8, at.y, false);
+        });
       });
 
     if (galaxy) {
-      placeWinds();
+      placeMarks();
       for (const { body, screen } of simulation.views.list) {
         const element = simulation.labels.get(body.id);
         if (element) element.hidden = true;
@@ -136,7 +149,7 @@ export function LabelProjector() {
       place(id, view.screen.x + offset, view.screen.y, id === focusId);
     }
 
-    placeWinds();
+    placeMarks();
     placeApex(simulation, project, place);
   });
 

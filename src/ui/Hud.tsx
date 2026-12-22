@@ -114,6 +114,8 @@ export function Hud() {
     a: () => settings().toggle('asteroids'),
     s: () => settings().toggle('satellites'),
     w: () => settings().toggle('solarWind'),
+    u: () => settings().toggle('auroras'),
+    e: () => settings().toggle('meteors'),
     m: () => toggleMotion(simulation),
     h: () => setHidden((value) => !value),
     '1': () => showOverview(simulation, 'inner'),

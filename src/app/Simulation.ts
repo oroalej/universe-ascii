@@ -1,3 +1,4 @@
+import { AuroraModel } from '@/app/AuroraModel.ts';
 import { BodyViews } from '@/app/BodyViews.ts';
 import { type CameraPose, CameraRig, MAX_DISTANCE_KM, sunlitYaw } from '@/app/CameraRig.ts';
 import { attitudeOf } from '@/app/attitude.ts';
@@ -60,6 +61,7 @@ export class Simulation {
   readonly clock: SimulationClock;
   readonly rig = new CameraRig('sun', OVERVIEW);
   readonly views = new BodyViews();
+  readonly aurora = new AuroraModel();
   /** Width over height of the canvas, kept current by the scene. */
   aspect = 1;
   /** DOM nodes of the on-screen names, positioned by the scene every frame. */

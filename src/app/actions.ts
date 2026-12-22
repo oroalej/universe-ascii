@@ -1,4 +1,5 @@
 import type { CameraPose } from '@/app/CameraRig.ts';
+import { earthVelocity, type UpcomingShower } from '@/app/meteors.ts';
 import type { Moment } from '@/app/moments.ts';
 import { currentOrbit } from '@/app/orbits.ts';
 import { describePaths, moonReach, outerMoon } from '@/app/paths.ts';
@@ -10,10 +11,11 @@ import { bodyById, isSatellite } from '@/core/bodies/index.ts';
 import { AU_KM } from '@/core/constants.ts';
 import { direction, GALACTIC_TO_ICRF, ICRF_TO_ECLIPTIC } from '@/core/math/frames.ts';
 import { apply, identity, type Mat3 } from '@/core/math/mat3.ts';
-import { add, sub, type Vec3 } from '@/core/math/vec3.ts';
+import { add, cross, normalize, sub, type Vec3 } from '@/core/math/vec3.ts';
 import { bodyToIcrf } from '@/core/orientation/index.ts';
 import { KPC_KM } from '@/core/physics/galacticOrbit.ts';
 import { HELIOSPHERE_AXES } from '@/core/physics/heliosphere.ts';
+import { arrivalVelocity } from '@/core/physics/meteors.ts';
 import { motionFrames, type MotionFrameId } from '@/core/physics/solarMotion.ts';
 import { useSettings } from '@/state/settings.ts';
 
@@ -31,6 +33,8 @@ const MAGNETOSPHERE_DISTANCE = 700_000;
 /** The solar wind needs a year to get to the edge. */
 const HELIOSPHERE_RATE = 30 * 86_400;
 const PATH_DISTANCE = 11 * AU_KM;
+/** All of the Earth, km. */
+const SHOWER_DISTANCE = 19_000;
 /** The Sun's loops around the centre of mass are up to three solar radii wide. */
 const WOBBLE_DISTANCE = 7e6;
 /** View of a planet's moons, in distances of the outermost large one. */
@@ -230,5 +234,35 @@ export function applyView(simulation: Simulation, view: SharedView): void {
     // At real speed the overview would look frozen.
     simulation.clock.setRate(86_400);
   }
+  simulation.notify();
+}
+
+/** Around the peak of a meteor shower, on the night side but within sight of where it comes from. */
+export function visitShower(simulation: Simulation, { shower, tdb }: UpcomingShower): void {
+  const { clock } = simulation;
+  const settings = useSettings.getState();
+  settings.setToggle('meteors', true);
+  if (settings.motion !== null) settings.setMotion(null);
+  clock.set(tdb);
+  clock.setRate(SATELLITE_RATE);
+  clock.playing = true;
+  simulation.flyTo('earth', () => {
+    const moving = earthVelocity(simulation);
+    if (!moving) return {};
+    const flight = normalize([0, 0, 0], arrivalVelocity(shower, shower.peak, moving));
+    const sun = simulation.snapshot.get('sun')!;
+    const earth = simulation.snapshot.get('earth')!;
+    const night = apply([0, 0, 0], ICRF_TO_ECLIPTIC, sub([0, 0, 0], earth.position, sun.position));
+    normalize(night, night);
+    // Straight from where the meteors come from they would be dots, so look from the side.
+    const aside = normalize([0, 0, 0], cross([0, 0, 0], flight, night));
+    const [x, y, z] = night.map((value, i) => value - 0.25 * flight[i] + 0.95 * aside[i]);
+    return {
+      yaw: Math.atan2(y, x),
+      pitch: Math.atan2(z, Math.hypot(x, y)),
+      distance: simulation.fitDistance(SHOWER_DISTANCE),
+    };
+  });
+  settings.setFocus('earth');
   simulation.notify();
 }

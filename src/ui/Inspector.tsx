@@ -28,6 +28,7 @@ import {
   SatelliteAccuracy,
 } from '@/ui/satelliteFacts.tsx';
 import { ProbeAccuracy, probeLiveFacts, probePathFacts } from '@/ui/probeFacts.tsx';
+import { AuroraSection, MeteorSection } from '@/ui/skyFacts.tsx';
 import { MagneticShieldSection, SolarWindSection } from '@/ui/windFacts.tsx';
 import * as format from '@/ui/format.ts';
 import { useLive } from '@/ui/useLive.ts';
@@ -76,7 +77,13 @@ export function Inspector({ onClose }: { onClose: () => void }) {
           <Facts title="Orbit" facts={orbitFacts(simulation, body)} />
           <Facts title="Physical" facts={physicalFacts(body)} />
           {body.id === 'sun' && <SolarWindSection />}
-          {body.id === 'earth' && <MagneticShieldSection />}
+          {body.id === 'earth' && (
+            <>
+              <AuroraSection simulation={simulation} />
+              <MeteorSection simulation={simulation} />
+              <MagneticShieldSection />
+            </>
+          )}
         </>
       )}
       <Accuracy simulation={simulation} body={body} />

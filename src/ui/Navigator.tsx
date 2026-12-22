@@ -1,9 +1,17 @@
 import { useState } from 'react';
-import { focusBody, type OverviewId, showOverview, visitMoment } from '@/app/actions.ts';
+import {
+  focusBody,
+  type OverviewId,
+  showOverview,
+  visitMoment,
+  visitShower,
+} from '@/app/actions.ts';
+import { upcomingShowers } from '@/app/meteors.ts';
 import { moments } from '@/app/moments.ts';
 import { useSimulation } from '@/app/SimulationContext.ts';
 import { bodies, childrenOf } from '@/core/bodies/index.ts';
 import type { BodyDefinition, SpacecraftRole } from '@/core/bodies/types.ts';
+import { formatUtc, utcMsToTdb } from '@/core/time/index.ts';
 import { useSettings } from '@/state/settings.ts';
 import { Panel } from '@/ui/Panel.tsx';
 
@@ -145,10 +153,44 @@ export function Navigator({ onClose }: { onClose: () => void }) {
               ))}
             </ul>
           </section>
+          <ShowerList />
           {MORE_GROUPS.map(section)}
         </>
       )}
     </Panel>
+  );
+}
+
+const MONTHS = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
+/** "4 Jan 2027, 3:00 UTC" */
+function peakTime(tdb: number): string {
+  const [date, time] = formatUtc(tdb + 1 / 48).split(' ');
+  const [year, month, day] = date.split('-').map(Number);
+  return `${day} ${MONTHS[month - 1]} ${year}, ${Number(time.slice(0, 2))}:00 UTC`;
+}
+
+/** The next peak of every shower from today on, whatever date the clock shows. */
+function ShowerList() {
+  const simulation = useSimulation();
+  const [upcoming] = useState(() => upcomingShowers(utcMsToTdb(Date.now())));
+  return (
+    <section>
+      <h3>Meteor showers</h3>
+      <p className="muted">Next peaks. Press 1 there to see the stream of dust.</p>
+      <ul className="moment-list">
+        {upcoming.map((next) => (
+          <li key={next.shower.id}>
+            <button type="button" className="moment" onClick={() => visitShower(simulation, next)}>
+              <span>{next.shower.name}</span>
+              <span className="muted">
+                {peakTime(next.tdb)}. Up to {next.shower.hourlyRate} per hour, from{' '}
+                {next.shower.parent}.
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 

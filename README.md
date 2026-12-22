@@ -11,6 +11,8 @@ browser. There is no backend: the build is a folder of static files.
 - Any moment from 1800 to 2200, from real time up to years per second, forwards or backwards
 - Real eclipses, ring shadows, lunar phases, day and night, axial tilt and comet tails
 - City lights on Earth's night side
+- Auroras around both magnetic poles, as strong as they were measured on the date, back to 1957
+- 13 meteor showers: the streams of comet dust, the meteors over the Earth, and the date of each next peak
 - The curved paths of everything that moves: planets, moons, asteroids and comets coil around the moving
   Sun, the Sun loops around the centre of mass, and the whole system circles the Galaxy
 - Works on phones, and a link reproduces the exact view
@@ -96,6 +98,30 @@ at the true speed of the wind for the date on the clock, up to a limit where the
 The Earth has a real bow shock. "Earth's magnetic shield" shows it, with the published formulas for an ordinary
 day (`src/core/physics/magnetosphere.ts`).
 
+### Auroras
+
+The ring of auroras follows the Earth's real magnetic field, which moved over the centuries, and the Sun. How far
+it reaches depends on the magnetic activity of the date (`src/core/physics/aurora.ts`).
+
+- **Measured:** the activity (Kp) for every three hours from October 1957 to 20 July 2025. On other dates the app
+  assumes an ordinary level, Kp 2, and says so.
+- **Modelled:** the ring, by a published fit to many years of observations. The strongest storms follow NOAA's table instead.
+- **Invented:** the folds of the curtains. Daylight hides them, as it does in reality.
+
+[tools/aurora](tools/aurora/README.md) builds the data.
+
+### Meteor showers
+
+A comet leaves dust along its orbit, and once a year the Earth runs through it. Near the date of a shower, the
+view of the inner planets (`1` key) shows its stream on the measured mean orbit of the grains
+(`src/core/physics/meteors.ts`). Closer to the Earth you see the meteors: where they hit, their direction, speed
+and heights follow from the same orbit, and there are more of them in stronger showers.
+
+- Each stream is as wide as its shower lasts. The place of a single grain is an example.
+- Rates are those of an ordinary year. Outbursts, such as the Leonids of 1833 and 1966, are not included.
+- From afar the streaks are drawn longer than they are, because real ones would be too small to see.
+- The slope and heights of the Draconids were not found and are estimates.
+
 ### Shapes
 
 Planets are drawn with their real flattening. That is hard to see on the Earth, which is only 0.3% wider at the
@@ -135,5 +161,5 @@ Known limits:
 ## Data and credits
 
 Sources and licences are in [public/credits.html](public/credits.html), which the app links to. The data
-pipelines are described in [tools/ephemeris](tools/ephemeris/README.md), [tools/assets](tools/assets/README.md)
-and [tools/spacecraft](tools/spacecraft/README.md).
+pipelines are described in [tools/ephemeris](tools/ephemeris/README.md), [tools/assets](tools/assets/README.md),
+[tools/spacecraft](tools/spacecraft/README.md) and [tools/aurora](tools/aurora/README.md).

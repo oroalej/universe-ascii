@@ -79,6 +79,22 @@ sources named here; the images keep the terms given in the last column.</p>
 <td>Magnetopause from Shue et al. 1998, JGR 103, 17691. Bow shock from Farris &amp; Russell 1994, JGR 99, 17681, as written out in <a href="https://pyrfu.readthedocs.io/en/devel/_modules/pyrfu/pyrf/magnetosphere.html">pyrfu</a></td>
 </tr>
 <tr>
+<td>Auroras</td>
+<td>Shape of the ring from Starkov 1994, as written out by <a href="https://www.swsc-journal.org/articles/swsc/full_html/2011/01/swsc110021/swsc110021.html">Sigernes et al. 2011</a>, and its reach in storms from the <a href="https://www.spaceweather.gov/content/tips-viewing-aurora">NOAA Space Weather Prediction Center</a>. Colours and heights from the <a href="https://www.nps.gov/articles/-articles-aps-v8-i1-c9.htm">US National Park Service</a></td>
+</tr>
+<tr>
+<td>Magnetic coordinates of the Earth, 1800 to 2025</td>
+<td>AACGM-v2 (Shepherd 2014, JGR 119, 7501) with the fields IGRF-14 and gufm1, computed with the Python package <a href="https://github.com/aburrell/aacgmv2">aacgmv2</a>. Only its results are included</td>
+</tr>
+<tr>
+<td>Magnetic activity (Kp index), October 1957 to July 2025</td>
+<td><a href="https://kp.gfz.de/en/">GFZ Potsdam</a>, Matzka et al. 2021, <a href="https://doi.org/10.1029/2020SW002641">doi 10.1029/2020SW002641</a>, data <a href="https://doi.org/10.5880/Kp.0001">doi 10.5880/Kp.0001</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, repacked into one byte per value. From the file of T.S. Kelso, <a href="https://celestrak.org/SpaceData/">https://celestrak.org/SpaceData/</a>, in the PyPI package <code>spaceweather</code></td>
+</tr>
+<tr>
+<td>Meteor showers</td>
+<td>Peaks and rates from the <a href="https://imo.net/files/meteor-shower/cal2027.pdf">2027 Meteor Shower Calendar</a> of the International Meteor Organization. Orbits of the dust from Jenniskens et al. 2016, Icarus 266, 331, as listed in <a href="https://www.emeteornews.net/2017/04/22/established-meteor-shower-activity-periods-and-orbits">eMeteorNews</a>. Parents from <a href="https://ssd.jpl.nasa.gov/sb/meteor_streams.html">JPL</a>. Rise and fall from Jenniskens 1994, A&amp;A 287, 990. Meteors per area with the formula of Koschack &amp; Rendtel 1990, as given in <a href="https://arxiv.org/abs/2411.00183">arXiv 2411.00183</a>. Heights from eMeteorNews, May 2025</td>
+</tr>
+<tr>
 <td>The Sun&#39;s path around the Galaxy</td>
 <td>Computed from published values: distance to the centre from <a href="https://arxiv.org/abs/1807.09409">GRAVITY Collaboration 2018</a>, height above the plane from <a href="https://arxiv.org/abs/1809.03507">Bennett &amp; Bovy 2019</a>, the Sun&#39;s velocity from Drimmel &amp; Poggio 2018, rotation curve from <a href="https://arxiv.org/abs/1810.09466">Eilers et al. 2019</a>, density of the disc from <a href="https://arxiv.org/abs/1509.05334">McKee et al. 2015</a></td>
 </tr>
@@ -88,7 +104,7 @@ sources named here; the images keep the terms given in the last column.</p>
 </tr>
 <tr>
 <td>Reference values in <code>tests/fixtures</code></td>
-<td><a href="https://ssd.jpl.nasa.gov/horizons/">JPL Horizons</a> and the DE440 kernel</td>
+<td><a href="https://ssd.jpl.nasa.gov/horizons/">JPL Horizons</a> and the DE440 kernel; meteor radiants from Jenniskens et al. 2016</td>
 </tr>
 </tbody></table>
 <p>Per-body sources for sizes, masses, rotation and albedo are listed in the catalogue

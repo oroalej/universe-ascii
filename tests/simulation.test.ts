@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { focusBody, showOverview, visitMoment } from '@/app/actions.ts';
+import { focusBody, showOverview, visitMoment, visitShower } from '@/app/actions.ts';
+import { activeShowers, streamStrengths, upcomingShowers } from '@/app/meteors.ts';
 import { moments } from '@/app/moments.ts';
 import { currentOrbit, orbitalPeriodDays } from '@/app/orbits.ts';
 import { journeyOf, loopOf } from '@/app/ProbePath.ts';
@@ -8,8 +9,9 @@ import { Simulation } from '@/app/Simulation.ts';
 import { windView } from '@/app/winds.ts';
 import { bodyById } from '@/core/bodies/index.ts';
 import { AU_KM } from '@/core/constants.ts';
-import { distance, sub } from '@/core/math/vec3.ts';
+import { distance, dot, sub } from '@/core/math/vec3.ts';
 import { HELIOSPHERE_NOSE } from '@/core/physics/heliosphere.ts';
+import { showers } from '@/core/physics/meteors.ts';
 import { useSettings } from '@/state/settings.ts';
 import { calendarToTdb, formatUtc } from '@/core/time/index.ts';
 
@@ -303,5 +305,38 @@ describe('orbital periods', () => {
     };
     expect(spread('sedna')).toBeLessThan(0.01);
     expect(spread('neptune')).toBeLessThan(0.002);
+  });
+});
+
+describe('meteor showers', () => {
+  const december = calendarToTdb(2026, 12, 14, 12);
+
+  it('show the streams near the Earth from above the inner planets only', async () => {
+    const simulation = await start(december);
+    showOverview(simulation, 'inner');
+    for (let i = 0; i < 400; i++) simulation.tick(FRAME);
+    const strengths = streamStrengths(simulation, true);
+    const strong = showers.filter((_, index) => strengths[index] > 0.5).map(({ id }) => id);
+    expect(strong).toContain('geminids');
+    expect(strong).not.toContain('perseids');
+    expect(streamStrengths(simulation, false).every((value) => value === 0)).toBe(true);
+    focusBody(simulation, 'earth');
+    for (let i = 0; i < 400; i++) simulation.tick(FRAME);
+    expect(streamStrengths(simulation, true).every((value) => value === 0)).toBe(true);
+  });
+
+  it('take you to the night side of the Earth at the peak', async () => {
+    const simulation = await start(december);
+    const next = upcomingShowers(december)[0];
+    visitShower(simulation, next);
+    for (let i = 0; i < 400; i++) simulation.tick(FRAME);
+    await vi.waitFor(() => expect(simulation.rig.focusId).toBe('earth'));
+    expect(activeShowers(simulation.snapshot.tdb).map(({ shower }) => shower.id)).toContain(
+      next.shower.id,
+    );
+    const [earth, sun] = ['earth', 'sun'].map((id) => simulation.views.get(id)!.position);
+    const toCamera = sub([0, 0, 0], simulation.rig.position, earth);
+    const toSun = sub([0, 0, 0], sun, earth);
+    expect(dot(toCamera, toSun)).toBeLessThan(0);
   });
 });

@@ -92,6 +92,13 @@ export const planets: readonly BodyDefinition[] = [
       SOURCE.factSheet,
       'Edge of the magnetic field: Shue et al. 1998, JGR 103, 17691',
       'Bow shock: Farris & Russell 1994, JGR 99, 17681',
+      'Ring of auroras: Starkov 1994, as written out by Sigernes et al. 2011, J. Space Weather Space Clim. 1, A03; reach in storms: NOAA Space Weather Prediction Center',
+      'Colours and heights of auroras: US National Park Service, The Colors of the Aurora',
+      'Magnetic coordinates: AACGM-v2 (Shepherd 2014, JGR 119, 7501), fields IGRF-14 and gufm1',
+      'Magnetic activity Kp: GFZ Potsdam (Matzka et al. 2021, doi 10.1029/2020SW002641), via CelesTrak',
+      'Meteor showers: International Meteor Organization, 2027 Meteor Shower Calendar',
+      'Orbits of the dust: Jenniskens et al. 2016, Icarus 266, 331; parents: JPL, Meteor Streams',
+      'Rise and fall of the rates: Jenniskens 1994, A&A 287, 990; per area: Koschack & Rendtel 1990',
     ],
   },
   {
