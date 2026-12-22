@@ -37,6 +37,7 @@ import { MotionSection } from '@/ui/motionFacts.tsx';
 import { ProbeAccuracy, probeLiveFacts, probePathFacts } from '@/ui/probeFacts.tsx';
 import { GalaxyInspector } from '@/ui/galaxyFacts.tsx';
 import { LandingInspector } from '@/ui/landingFacts.tsx';
+import { LifeInspector } from '@/ui/lifeFacts.tsx';
 import { MagneticSection } from '@/ui/magneticFacts.tsx';
 import { SizeInspector } from '@/ui/sizeFacts.tsx';
 import { StarInspector, StarMapInspector } from '@/ui/starFacts.tsx';
@@ -61,11 +62,13 @@ const KIND_LABEL: Record<Exclude<BodyDefinition['kind'], 'spacecraft'>, string> 
 export function Inspector({ onClose }: { onClose: () => void }) {
   const simulation = useLive();
   const galaxy = useSettings((state) => state.galaxy);
+  const life = useSettings((state) => state.life);
   const star = useSettings((state) => state.star);
   const sizeId = useSettings((state) => state.size);
   if (galaxy) return <GalaxyInspector onClose={onClose} />;
   const size = sizeId && sizeEntry(sizeId);
   if (size) return <SizeInspector entry={size} onClose={onClose} />;
+  if (life) return <LifeInspector onClose={onClose} />;
   const place = star && starPlace(star);
   if (place) return <StarInspector place={place} onClose={onClose} />;
   // Zoomed out from the Sun as far as this, its neighbours are what is in view.

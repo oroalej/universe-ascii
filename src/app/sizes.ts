@@ -52,9 +52,12 @@ export class SizeViews {
     screen: null,
   }));
 
-  /** @param markAngle angle covered by one mark at the centre of the view, radians */
-  update(camera: Readonly<Vec3>, markAngle: number): void {
-    this.active = fromLine(camera) < LINE_REACH_KM[1];
+  /**
+   * @param markAngle angle covered by one mark at the centre of the view, radians
+   * @param hidden while something else fills this part of space, such as the gas of the dying Sun
+   */
+  update(camera: Readonly<Vec3>, markAngle: number, hidden = false): void {
+    this.active = !hidden && fromLine(camera) < LINE_REACH_KM[1];
     if (!this.active) return;
     this.markAngle = markAngle;
     for (const view of this.list) {

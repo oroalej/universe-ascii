@@ -10,12 +10,14 @@ import {
   sunlitYaw,
 } from '@/app/CameraRig.ts';
 import { FarTime } from '@/app/FarTime.ts';
+import type { LifeView } from '@/app/life.ts';
+import { LifeTime } from '@/app/LifeTime.ts';
 import { groundAxes } from '@/app/landings.ts';
 import { attitudeOf } from '@/app/attitude.ts';
 import { orbitalAxes } from '@/app/orbits.ts';
 import type { PathView } from '@/app/paths.ts';
 import { SimulationClock, type TimeControl } from '@/app/SimulationClock.ts';
-import { DRIFT_SPEEDS, GALAXY_SPEEDS, type Speed, SPEEDS } from '@/app/speeds.ts';
+import { DRIFT_SPEEDS, GALAXY_SPEEDS, LIFE_SPEEDS, type Speed, SPEEDS } from '@/app/speeds.ts';
 import {
   closestTo,
   LINE_ZOOM_KM,
@@ -120,6 +122,10 @@ export class Simulation {
   readonly drift = FarTime.nearbyStars(!prefersReducedMotion());
   /** Time in the view of the whole Milky Way. */
   readonly galaxyTime = FarTime.galaxy(!prefersReducedMotion());
+  /** Where the story of the Sun's life has got to. */
+  readonly life = new LifeTime(!prefersReducedMotion());
+  /** What that looks like from the camera. Kept current by the scene, and null outside the story. */
+  lifeView: LifeView | null = null;
   readonly aurora = new AuroraModel();
   readonly eclipses: EclipseModel;
   /** Width over height of the canvas, kept current by the scene. */
@@ -162,10 +168,11 @@ export class Simulation {
   }
 
   /**
-   * What the time bar controls: the clock, the thousands of years on the map of stars, or the
-   * millions of years in which the Galaxy turns.
+   * What the time bar controls: the clock, the thousands of years on the map of stars, the millions of
+   * years in which the Galaxy turns, or the billions that the Sun lives.
    */
   get time(): { control: TimeControl; speeds: readonly Speed[] } {
+    if (this.life.active) return { control: this.life, speeds: LIFE_SPEEDS };
     if (this.drift.active) return { control: this.drift, speeds: DRIFT_SPEEDS };
     if (this.galaxyTime.active) return { control: this.galaxyTime, speeds: GALAXY_SPEEDS };
     return { control: this.clock, speeds: SPEEDS };
@@ -253,6 +260,7 @@ export class Simulation {
 
   /** Flights cut straight across, so step around any planet that is in the way. */
   private avoidBodies(): void {
+    if (this.life.active) return;
     const { position } = this.rig;
     const keepAway = (center: Readonly<Vec3>, closest: number) => {
       const gap = distance(position, center);

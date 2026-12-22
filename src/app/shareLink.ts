@@ -4,6 +4,7 @@ import { landingById } from '@/core/landings/index.ts';
 import { motionFrames, type MotionFrameId } from '@/core/physics/solarMotion.ts';
 import { sizeEntry } from '@/core/sizes/index.ts';
 import { starPlace } from '@/core/stars/catalogue.ts';
+import { TODAY } from '@/core/stars/sunLife.ts';
 import { formatUtc, utcMsToTdb } from '@/core/time/index.ts';
 
 /** A view that can be written into the page address and read back. */
@@ -22,6 +23,8 @@ export interface SharedView {
   /** Whether the way forward is drawn at its real length. */
   trueLength: boolean;
   galaxy: boolean;
+  /** Age of the Sun in the story of its life, years. Null outside it. */
+  age: number | null;
   /** Time on the map of nearby stars, in years from the date. */
   years: number | null;
 }
@@ -50,6 +53,7 @@ export function parseView(hash: string): SharedView {
     motion: motionFrames.find((frame) => frame.id === params.get('motion'))?.id ?? null,
     trueLength: params.get('length') === 'true',
     galaxy: params.get('view') === 'galaxy',
+    age: params.get('view') === 'life' ? (finite(params.get('age')) ?? TODAY) : null,
     years: finite(params.get('years')),
   };
 }
@@ -65,17 +69,20 @@ export function formatView(view: {
   motion: MotionFrameId | null;
   trueLength: boolean;
   galaxy: boolean;
+  age?: number | null;
   years?: number;
 }): string {
   const params = new URLSearchParams({
     t: `${formatUtc(view.tdb).replace(' ', 'T')}Z`,
     ...(view.galaxy
       ? { view: 'galaxy' }
-      : view.site
-        ? { site: view.site }
-        : view.weather
-          ? { storm: view.weather }
-          : { focus: view.focus }),
+      : typeof view.age === 'number'
+        ? { view: 'life', age: view.age.toFixed(0) }
+        : view.site
+          ? { site: view.site }
+          : view.weather
+            ? { storm: view.weather }
+            : { focus: view.focus }),
     d: view.distance.toPrecision(5),
     yaw: view.yaw.toFixed(3),
     pitch: view.pitch.toFixed(3),

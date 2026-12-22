@@ -57,7 +57,7 @@ const VIEW_UNITS = 1e4;
 /** Something this small on the screen, in marks, is left out. */
 const VANISHES = 0.6;
 /** Supergiants have only a few bubbles of hot gas: Chiavassa et al. 2009, López Ariste et al. 2018. */
-const SUPERGIANT = { suns: 60, cells: 2.2 };
+const SUPERGIANT = { suns: 60, grain: 0.24 };
 /** Strength of the light around a star. All of them at full strength would fill the sky. */
 const GLOW = { focus: 0.6, other: 0.2 };
 /** Turns of a planet per second. */
@@ -82,7 +82,7 @@ function createStar(view: SizeView): Piece {
   const isSun = entry.id === LINE_SUN;
   const colors = isSun ? SUN_COLORS : starColors(entry.temperature!);
   const suns = entry.radius / SUN_RADIUS_KM;
-  const materials = createStarMaterials(colors, suns > SUPERGIANT.suns ? SUPERGIANT.cells : 9);
+  const materials = createStarMaterials(colors, suns > SUPERGIANT.suns ? SUPERGIANT.grain : 1);
   // The line sorts itself from back to front, see `order`.
   Object.assign(materials.disc, { transparent: true, depthTest: false, depthWrite: false });
   materials.corona.depthTest = false;

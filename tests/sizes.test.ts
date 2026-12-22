@@ -1,6 +1,13 @@
 import { readFile } from 'node:fs/promises';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { advanceTour, applyView, focusBody, playSizes, visitSize } from '@/app/actions.ts';
+import {
+  advanceTour,
+  applyView,
+  focusBody,
+  playSizes,
+  visitLife,
+  visitSize,
+} from '@/app/actions.ts';
 import { galaxyParts } from '@/app/galaxy.ts';
 import { formatView, parseView } from '@/app/shareLink.ts';
 import { Simulation } from '@/app/Simulation.ts';
@@ -164,6 +171,19 @@ describe('the tour', () => {
     expect(useSettings.getState().size).toBe('size-betelgeuse');
     expect(simulation.rig.distance).toBeCloseTo(5e9, -3);
     expect(simulation.sizeTour.playing).toBe(false);
+  });
+
+  it('gives way to the life of the Sun, and the other way round', () => {
+    playSizes(simulation);
+    run(simulation, 1);
+    visitLife(simulation);
+    run(simulation, 0.1);
+    expect(useSettings.getState()).toMatchObject({ size: null, life: true });
+    expect(simulation.sizeTour.playing).toBe(false);
+    simulation.sizeViews.update(locateSize(entry('size-sun')), 0.002, true);
+    expect(simulation.sizeViews.active).toBe(false);
+    visitSize(simulation, entry('size-sun'));
+    expect(useSettings.getState()).toMatchObject({ size: 'size-sun', life: false });
   });
 
   it('have a scale bar with a round length', () => {

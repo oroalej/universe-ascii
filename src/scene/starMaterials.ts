@@ -21,11 +21,9 @@ export const SUN_COLORS: StarColors = {
   disc: { cool: [0.95, 0.32, 0.05], hot: [1, 0.86, 0.5] },
   corona: { cool: [1, 0.36, 0.06], hot: [1, 0.74, 0.34] },
 };
-/** How finely the surface is grained: about one bubble of hot gas per radius for every unit. */
-const USUAL_CELLS = 9;
 
-/** The glowing surface of a star, and the light around it. */
-export function createStarMaterials(colors: StarColors, cells = USUAL_CELLS) {
+/** The glowing surface of a star, and the light around it. See `uGrain` in the shader. */
+export function createStarMaterials(colors: StarColors, grain = 1) {
   const disc = new ShaderMaterial({
     vertexShader: bodyVertex,
     fragmentShader: sunFragment,
@@ -36,7 +34,8 @@ export function createStarMaterials(colors: StarColors, cells = USUAL_CELLS) {
       uHasMap: { value: false },
       uMapLod: { value: 0 },
       uFlat: { value: 0 },
-      uCells: { value: cells },
+      uGrain: { value: grain },
+      uSmooth: { value: 0 },
       ...tones(colors.disc),
     },
   });

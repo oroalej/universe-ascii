@@ -53,7 +53,7 @@ export function Hud() {
 
   const copyLink = () => {
     const { rig, clock, drift, galaxyTime } = simulation;
-    const { focusId, siteId, weatherId, star, size, motion, trueLength, galaxy } =
+    const { focusId, siteId, weatherId, star, size, motion, trueLength, galaxy, life } =
       useSettings.getState();
     const hash = formatView({
       tdb: clock.tdb,
@@ -66,6 +66,7 @@ export function Hud() {
       motion,
       trueLength,
       galaxy,
+      age: life ? simulation.life.age : null,
       years: [drift, galaxyTime].find(({ active }) => active)?.years ?? 0,
     });
     window.history.replaceState(null, '', hash);

@@ -21,7 +21,7 @@ import { useSettings } from '@/state/settings.ts';
 const HALF_POINTS = 512;
 
 /** Eccentric anomaly offsets from -pi to pi, packed closely around the body for smooth close-ups. */
-const orbitGeometry = (() => {
+export const orbitGeometry = (() => {
   const offsets: number[] = [];
   for (let i = -HALF_POINTS; i <= HALF_POINTS; i++) {
     const u = i / HALF_POINTS;
