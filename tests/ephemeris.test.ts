@@ -81,14 +81,15 @@ describe('SolarSystem', () => {
     expect(distance(pluto.position, barycenter.position)).toBeLessThan(2250);
   });
 
-  it('turns the heart of Pluto away from Charon', () => {
+  it('turns the heart of Pluto away from Charon', async () => {
     // Longitude 0 faces Charon and the heart, Sputnik Planitia, is near 180, at the edges of the map.
     const system = new SolarSystem(store);
     const pluto = createState();
     const charon = createState();
     for (const tdb of [0, 9853]) {
-      system.stateAt('pluto', tdb, pluto);
-      system.stateAt('charon', tdb, charon);
+      await store.loadPlanets(tdb);
+      expect(system.stateAt('pluto', tdb, pluto)).toBe(true);
+      expect(system.stateAt('charon', tdb, charon)).toBe(true);
       const toCharon = sub([0, 0, 0], charon.position, pluto.position);
       const below = subPoint(bodyById('pluto')!.rotation!, tdb, toCharon);
       expect(Math.abs(below.lon), `${tdb}`).toBeLessThan(2);
