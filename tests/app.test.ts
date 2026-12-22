@@ -1,11 +1,11 @@
 import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { moments } from '@/app/moments.ts';
+import { moments, splitMoments } from '@/app/moments.ts';
 import { formatView, parseView } from '@/app/shareLink.ts';
 import { SPEEDS, speedIndex } from '@/app/speeds.ts';
 import { TrailBuffer } from '@/app/TrailBuffer.ts';
 import { bodies, bodyById } from '@/core/bodies/index.ts';
-import { formatUtc } from '@/core/time/index.ts';
+import { calendarToTdb, formatUtc } from '@/core/time/index.ts';
 import {
   CHAR_COUNT,
   packShapes,
@@ -14,6 +14,7 @@ import {
   SUB_X,
   sceneScale,
 } from '@/render/ascii/shapeTable.ts';
+import { timeUntil } from '@/ui/format.ts';
 import { parseUtc } from '@/ui/parseUtc.ts';
 
 describe('character shapes', () => {
@@ -157,6 +158,35 @@ describe('shipped data', () => {
     for (const file of files.filter((name) => name !== undefined)) {
       expect(existsSync(`public/data/textures/${file}`), file).toBe(true);
     }
+  });
+
+  it('keeps upcoming moments apart from past ones', () => {
+    const now = calendarToTdb(2026, 12, 22, 8);
+    const { upcoming, past } = splitMoments(now);
+    expect(upcoming.map(({ id }) => id)).toEqual([
+      'cities-at-night',
+      'station-over-manila',
+      'iss-aurora',
+      'apophis-2029',
+      'lunar-eclipse-2029',
+    ]);
+    expect(past[0].id).toBe('roman-2026');
+    expect(past.at(-1)?.id).toBe('eclipse-1919');
+    expect(upcoming.length + past.length).toBe(moments.length);
+  });
+
+  it('says how far away an event is', () => {
+    expect([-0.1, 0.01, 0.34, 0.99, 1.4, 46.3, 223, 700, 1130].map(timeUntil)).toEqual([
+      'now',
+      'in 1 hour',
+      'in 8 hours',
+      'in 1 day',
+      'in 1 day',
+      'in 46 days',
+      'in 7 months',
+      'in 23 months',
+      'in 3 years',
+    ]);
   });
 
   it('has valid targets for every moment', () => {

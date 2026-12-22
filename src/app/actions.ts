@@ -48,6 +48,10 @@ const PATH_RATE = 180 * 86_400;
 const INNER_RATE = 86_400;
 /** All of the Earth, km. */
 const SHOWER_DISTANCE = 19_000;
+const ECLIPSE_DISTANCE = 20_000;
+/** Time on the clock before the full shadow arrives, and before the middle of a partial eclipse. */
+const ECLIPSE_LEAD_DAYS = 20 / 1440;
+const PARTIAL_LEAD_DAYS = 60 / 1440;
 /** The Sun's loops around the centre of mass are up to three solar radii wide. */
 const WOBBLE_DISTANCE = 7e6;
 /** View of a planet's moons, in distances of the outermost large one. */
@@ -202,8 +206,40 @@ function acrossWind(axes: Readonly<Mat3> | null): Pick<CameraPose, 'yaw' | 'pitc
   return { yaw: Math.atan2(y, x) + Math.PI / 2, pitch: 0.24 };
 }
 
+/** Around the middle of a solar eclipse, seen from where nearly all of its path is in view. */
+export function visitEclipse(simulation: Simulation, tdb: number): void {
+  const { clock, eclipses } = simulation;
+  const settings = useSettings.getState();
+  settings.setMotion(null);
+  clock.set(tdb);
+  clock.setRate(EARTH_RATE);
+  clock.playing = true;
+  simulation.flyTo('earth', () => {
+    const eclipse = eclipses.at(clock.tdb);
+    const shadow = eclipse && eclipses.shadow(eclipse.greatest);
+    if (!eclipse || !shadow) return {};
+    const start = eclipses.pathOf(eclipse)?.start ?? eclipse.greatest - PARTIAL_LEAD_DAYS;
+    // The camera needs a moment to get there.
+    clock.set(start - ECLIPSE_LEAD_DAYS);
+    // The Sun sees all of the path. Lean towards its middle, which may be close to the edge.
+    const toIcrf = bodyToIcrf(bodyById('earth')!.rotation!, eclipse.greatest, identity());
+    const toward = normalize([0, 0, 0], eclipse.place);
+    add(toward, toward, normalize([0, 0, 0], shadow.sun));
+    apply(toward, toIcrf, toward);
+    const [x, y, z] = apply(toward, ICRF_TO_ECLIPTIC, toward);
+    return {
+      yaw: Math.atan2(y, x),
+      pitch: Math.atan2(z, Math.hypot(x, y)),
+      distance: simulation.fitDistance(ECLIPSE_DISTANCE),
+    };
+  });
+  settings.setFocus('earth');
+  simulation.notify();
+}
+
 /** Sets the clock at once; the camera follows as soon as positions for the new date are loaded. */
 export function visitMoment(simulation: Simulation, moment: Moment): void {
+  if (moment.eclipse) return visitEclipse(simulation, moment.tdb);
   const { clock, views } = simulation;
   clock.set(moment.tdb);
   clock.setRate(moment.rate);

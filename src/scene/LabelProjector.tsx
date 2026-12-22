@@ -4,25 +4,30 @@ import { type BodyView, MARKS_PER_CHARACTER } from '@/app/BodyViews.ts';
 import { galaxyParts, HEIGHT_FACTOR } from '@/app/galaxy.ts';
 import { landingMarks } from '@/app/landings.ts';
 import { streamStrengths } from '@/app/meteors.ts';
-import type { Simulation } from '@/app/Simulation.ts';
+import { FIELD_OF_VIEW, type Simulation } from '@/app/Simulation.ts';
 import { useSimulation } from '@/app/SimulationContext.ts';
 import type { PathView } from '@/app/paths.ts';
 import { windView } from '@/app/winds.ts';
 import { bodyById, isSatellite } from '@/core/bodies/index.ts';
+import { DEG } from '@/core/constants.ts';
 import { landingSites, type LandingSite } from '@/core/landings/index.ts';
 import { distance, dot, length, scale, sub, type Vec3 } from '@/core/math/vec3.ts';
 import { cellSize } from '@/render/ascii/glyphAtlas.ts';
 import { galaxyMarks } from '@/scene/galaxyMarks.ts';
+import { locateEclipse } from '@/scene/eclipseMark.ts';
 import { locateStreamMarks, streamMarks } from '@/scene/streamMarks.ts';
 import { locateWindMarks, windMarks } from '@/scene/windMarks.ts';
 import { useSettings } from '@/state/settings.ts';
 
 export const APEX_LABEL = 'solar-apex';
+export const ECLIPSE_LABEL = 'eclipse';
 /** Label text metrics in CSS pixels; keep in step with `.label` in styles.css. */
 const LETTER_WIDTH = 7.3;
 const LINE_HEIGHT = 16;
 /** Camera heights over the plane of the Galaxy that still count as from the side, radians. */
 const SIDE_VIEW = 0.3;
+/** About half the width of the Moon's full shadow, which its name has to clear. */
+const HALF_WIDTH_KM = 130;
 /** Bodies smaller than this, in marks, are dots that hide nothing. */
 const COVERING_PIXELS = 2;
 /** From the middle of a landing mark to its name, CSS pixels. */
@@ -98,6 +103,18 @@ export function LabelProjector() {
       element.style.transform = `translate(${left}px, ${top}px)`;
       return true;
     };
+
+    // Before the names of satellites, which would take its place.
+    const eclipseName = simulation.labels.get(ECLIPSE_LABEL);
+    if (eclipseName) eclipseName.hidden = true;
+    const eclipse = toggles.labels && !galaxy && motion === null && locateEclipse(simulation);
+    const eclipseAt = eclipse && project(...eclipse.at);
+    if (eclipseName && eclipse && eclipseAt) {
+      if (eclipseName.textContent !== eclipse.name) eclipseName.textContent = eclipse.name;
+      const pixelsPerRadian = size.height / (FIELD_OF_VIEW * DEG);
+      const outline = (HALF_WIDTH_KM / length(eclipse.at)) * pixelsPerRadian;
+      place(ECLIPSE_LABEL, eclipseAt.x + outline + 10, eclipseAt.y, true);
+    }
 
     const parts = galaxyParts(simulation);
     if (galaxy) {

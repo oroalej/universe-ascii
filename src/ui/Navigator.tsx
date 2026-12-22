@@ -4,6 +4,7 @@ import {
   followPaths,
   showOverview,
   toggleMotion,
+  visitEclipse,
   visitField,
   visitGalaxy,
   visitLanding,
@@ -11,8 +12,9 @@ import {
   visitShower,
   visitSpiral,
 } from '@/app/actions.ts';
+import { upcomingEclipses } from '@/app/eclipseDates.ts';
 import { upcomingShowers } from '@/app/meteors.ts';
-import { moments } from '@/app/moments.ts';
+import { type Moment, splitMoments } from '@/app/moments.ts';
 import { outerMoon } from '@/app/paths.ts';
 import type { Simulation } from '@/app/Simulation.ts';
 import { useSimulation } from '@/app/SimulationContext.ts';
@@ -21,6 +23,8 @@ import type { BodyDefinition, SpacecraftRole } from '@/core/bodies/types.ts';
 import { landingSites, landingsOn, type LandingSite } from '@/core/landings/index.ts';
 import { formatUtc, utcMsToTdb } from '@/core/time/index.ts';
 import { useSettings } from '@/state/settings.ts';
+import { ECLIPSE_NAMES } from '@/ui/eclipseFacts.tsx';
+import { timeUntil } from '@/ui/format.ts';
 import { landingDay } from '@/ui/landingFacts.tsx';
 import { Panel } from '@/ui/Panel.tsx';
 
@@ -269,22 +273,11 @@ export function Navigator({ onClose }: { onClose: () => void }) {
               {groups.map(section)}
             </Fold>
           ))}
-          <Fold title="Dates worth seeing">
-            <ul className="moment-list">
-              {moments.map((moment) => (
-                <li key={moment.id}>
-                  <button
-                    type="button"
-                    className="moment"
-                    onClick={() => visitMoment(simulation, moment)}
-                  >
-                    <span>{moment.title}</span>
-                    <span className="muted">{moment.detail}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-            <ShowerList />
+          <Fold title="Upcoming events">
+            <UpcomingEvents />
+          </Fold>
+          <Fold title="Past events">
+            <PastEvents />
           </Fold>
         </>
       )}
@@ -310,35 +303,102 @@ function Fold({ title, startsOpen = false, children }: FoldProps) {
 }
 
 const MONTHS = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
+/** "4 Jan 2027" */
+function dayText(tdb: number): string {
+  const [year, month, day] = formatUtc(tdb).slice(0, 10).split('-').map(Number);
+  return `${day} ${MONTHS[month - 1]} ${year}`;
+}
 /** "4 Jan 2027, 3:00 UTC" */
 function peakTime(tdb: number): string {
-  const [date, time] = formatUtc(tdb + 1 / 48).split(' ');
-  const [year, month, day] = date.split('-').map(Number);
-  return `${day} ${MONTHS[month - 1]} ${year}, ${Number(time.slice(0, 2))}:00 UTC`;
+  const rounded = tdb + 1 / 48;
+  return `${dayText(rounded)}, ${Number(formatUtc(rounded).slice(11, 13))}:00 UTC`;
 }
 
-/** The next peak of every shower from today on, whatever date the clock shows. */
-function ShowerList() {
+interface EventProps {
+  title: string;
+  detail: ReactNode;
+  /** How long until it happens, for something that is still to come. */
+  until?: string;
+  go: (simulation: Simulation) => void;
+}
+
+function EventEntry({ title, detail, until, go }: EventProps) {
   const simulation = useSimulation();
-  const [upcoming] = useState(() => upcomingShowers(utcMsToTdb(Date.now())));
   return (
-    <section>
-      <h3>Meteor showers</h3>
-      <p className="muted">Next peaks. “Inner planets” then shows the stream of dust.</p>
-      <ul className="moment-list">
-        {upcoming.map((next) => (
-          <li key={next.shower.id}>
-            <button type="button" className="moment" onClick={() => visitShower(simulation, next)}>
-              <span>{next.shower.name}</span>
-              <span className="muted">
-                {peakTime(next.tdb)}. Up to {next.shower.hourlyRate} per hour, from{' '}
-                {next.shower.parent}.
-              </span>
-            </button>
-          </li>
-        ))}
-      </ul>
-    </section>
+    <li>
+      <button type="button" className="moment" onClick={() => go(simulation)}>
+        <span className="moment-title">
+          {title}
+          {until && <span className="until">{until}</span>}
+        </span>
+        <span className="muted">{detail}</span>
+      </button>
+    </li>
+  );
+}
+
+/** With `now`, each one shows how far away it is. */
+function MomentList({ moments, now }: { moments: readonly Moment[]; now?: number }) {
+  return (
+    <ul className="moment-list">
+      {moments.map((moment) => (
+        <EventEntry
+          key={moment.id}
+          title={moment.title}
+          detail={moment.detail}
+          until={now === undefined ? undefined : timeUntil(moment.tdb - now)}
+          go={(simulation) => visitMoment(simulation, moment)}
+        />
+      ))}
+    </ul>
+  );
+}
+
+function PastEvents() {
+  const [past] = useState(() => splitMoments(utcMsToTdb(Date.now())).past);
+  return <MomentList moments={past} />;
+}
+
+/** What is still to come, counted from today, whatever date the clock shows. */
+function UpcomingEvents() {
+  const [now] = useState(() => utcMsToTdb(Date.now()));
+  const eclipses = upcomingEclipses(now);
+  return (
+    <>
+      <MomentList moments={splitMoments(now).upcoming} now={now} />
+      {eclipses.length > 0 && (
+        <section>
+          <h3>Solar eclipses</h3>
+          <p className="muted">The Moon’s shadow on its way over the Earth.</p>
+          <ul className="moment-list">
+            {eclipses.map(({ id, type, where, tdb }) => (
+              <EventEntry
+                key={id}
+                title={`${dayText(tdb)}, ${ECLIPSE_NAMES[type].toLowerCase()}`}
+                detail={`Over ${where}.`}
+                until={timeUntil(tdb - now)}
+                go={(simulation) => visitEclipse(simulation, tdb)}
+              />
+            ))}
+          </ul>
+        </section>
+      )}
+      <section>
+        <h3>Meteor showers</h3>
+        <p className="muted">Next peaks. “Inner planets” then shows the stream of dust.</p>
+        <ul className="moment-list">
+          {upcomingShowers(now).map((next) => (
+            <EventEntry
+              key={next.shower.id}
+              title={next.shower.name}
+              detail={`${peakTime(next.tdb)}. Up to ${next.shower.hourlyRate} per hour, from ${next.shower.parent}.`}
+              until={timeUntil(next.tdb - now)}
+              go={(simulation) => visitShower(simulation, next)}
+            />
+          ))}
+        </ul>
+      </section>
+    </>
   );
 }
 
