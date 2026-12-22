@@ -16,8 +16,8 @@ import {
 import { useSimulation } from '@/app/SimulationContext.ts';
 import { WindClock } from '@/app/WindClock.ts';
 import {
-  type ShieldedPlanet,
-  shields,
+  shieldedPlanets,
+  shieldNow,
   shieldStrength,
   solarWindAxes,
   windView,
@@ -38,16 +38,22 @@ import {
 } from '@/core/physics/heliosphere.ts';
 import {
   BOW_SHOCK_NOSE,
-  bowShockAt,
-  MAGNETOPAUSE_FLARE,
+  type Magnetopause,
   MAGNETOPAUSE_NOSE,
   magnetopauseAt,
-  shieldAt,
   waveGrowth,
   wavePhase,
+  type Waves,
   wavesUntil,
 } from '@/core/physics/magnetosphere.ts';
-import { barePlanets } from '@/core/physics/planetFields.ts';
+import { isBare } from '@/core/physics/planetFields.ts';
+import {
+  type PlanetShield,
+  planetWaves,
+  shockAt,
+  type ShieldedPlanet,
+  usualShields,
+} from '@/core/physics/planetShields.ts';
 import {
   boundaryFragment,
   magnetopauseVertex,
@@ -140,30 +146,34 @@ function around(edge: SkyFunction, tail: number): BufferGeometry {
 }
 
 /**
- * A grid over the magnetopause down to `tail` on the axis. The shader puts it in place, so it only
- * holds where each point is by angle, and what the waves have done on their way there.
+ * A grid over the edge of a magnetic field down to `tail` on the axis. The shader puts it in place, so
+ * it only holds where each point is by angle, and what the waves have done on their way there.
  */
-function magnetopauseGrid(tail: number): BufferGeometry {
+function magnetopauseGrid(usual: Magnetopause, tail: number, waves?: Waves): BufferGeometry {
+  const size = usual.nose / MAGNETOPAUSE_NOSE;
   const sectors = 128;
   const places: number[] = [];
   const crests: number[] = [];
   const faces: number[] = [];
   let [angle, run] = [1e-4, 0];
-  for (let row = 0; magnetopauseAt(angle) * Math.cos(angle) > tail * 1.6; row++) {
-    const r = magnetopauseAt(angle);
+  for (let row = 0; magnetopauseAt(angle, usual) * Math.cos(angle) > tail * 1.6; row++) {
+    const r = magnetopauseAt(angle, usual);
     // Distance along the edge for each radian: across, and outwards.
-    const pace = r * Math.hypot(1, MAGNETOPAUSE_FLARE * Math.tan(angle / 2));
-    const more = ((wavesUntil(run + 0.01) - wavesUntil(run)) / 0.01) * pace;
+    const pace = r * Math.hypot(1, usual.flare * Math.tan(angle / 2));
+    const crest = waves ? wavesUntil(run, waves) : 0;
+    const aside = 0.001 * size;
+    const more = waves ? ((wavesUntil(run + aside, waves) - crest) / aside) * pace : 0;
+    const grown = waves ? waveGrowth(run, waves) : 0;
     for (let sector = 0; sector < sectors; sector++) {
       places.push(angle, (TAU * sector) / sectors);
-      crests.push(wavesUntil(run), more, waveGrowth(run));
+      crests.push(crest, more, grown);
       if (row === 0) continue;
       const next = (sector + 1) % sectors;
       const [a, b] = [(row - 1) * sectors + sector, (row - 1) * sectors + next];
       faces.push(a, a + sectors, b, b, a + sectors, b + sectors);
     }
     // Enough points for every wave.
-    const step = Math.max(0.5, Math.min(2, run / 40));
+    const step = size * Math.max(0.5, Math.min(2, run / size / 40));
     angle += step / pace;
     run += step;
   }
@@ -225,51 +235,56 @@ const heliosphere = () => {
   return { object: group(shock, heliopause, bowWave), shock, heliopause };
 };
 
-/**
- * Edge of a magnetic field and the shock in front of it, or only the shock. The shapes were measured
- * at the Earth. For other planets they are made as large as was found there.
- */
-const shield = ({ nose, shock }: { nose?: number; shock: number }) => {
+/** Edge of a planet's magnetic field and the shock in front of it, in radii. Some only have a shock. */
+const shield = (id: ShieldedPlanet) => {
+  const { edge: usual, shock } = usualShields[id];
+  const depth = (70 * shock) / BOW_SHOCK_NOSE;
   const bowShock = Array.from({ length: RINGS + 1 }, (_, i) => {
-    const x = BOW_SHOCK_NOSE - 70 * (i / RINGS) ** 2;
-    return new Vector2(Math.max(1e-6, bowShockAt(x)), x);
+    const x = shock - depth * (i / RINGS) ** 2;
+    return new Vector2(Math.max(1e-6, shockAt(id, x)), x);
   });
   const front = boundary(turned(bowShock), {
-    ...{ color: [1, 0.52, 0.3], strength: 0.45, sharpness: 2.6, tail: -55 },
+    ...{ color: [1, 0.52, 0.3], strength: 0.45, sharpness: 2.6, tail: -0.8 * depth },
   });
-  front.scale.setScalar(shock / BOW_SHOCK_NOSE);
-  if (nose === undefined) return { object: group(front), front };
+  if (!usual) return { object: group(front), front };
+  const tail = (-110 * usual.nose) / MAGNETOPAUSE_NOSE;
   const edge = boundary(
-    magnetopauseGrid(-110),
-    { color: [0.35, 0.8, 1], strength: 0.75, sharpness: 2.4, tail: -110 },
+    magnetopauseGrid(usual, tail, planetWaves[id]),
+    { color: [0.35, 0.8, 1], strength: 0.75, sharpness: 2.4, tail },
     {
       vertexShader: magnetopauseVertex,
       uniforms: {
-        uNose: { value: MAGNETOPAUSE_NOSE },
-        uFlare: { value: MAGNETOPAUSE_FLARE },
+        uNose: { value: usual.nose },
+        uFlare: { value: usual.flare },
         uWaves: { value: 0 },
+        uMorning: { value: planetWaves[id]?.morning ?? 0 },
         uPhase: { value: 0 },
       },
     },
   );
-  edge.scale.setScalar(nose / MAGNETOPAUSE_NOSE);
   return { object: group(edge, front), front, edge };
 };
 
-/** The shield of the Earth in the wind of the moment. No other planet has a record of its wind. */
-function moveShield({ front, edge }: ReturnType<typeof shield>, tdb: number, days: number): void {
-  const { nose, flare, size, waves } = shieldAt(tdb);
-  front.scale.setScalar(size);
-  if (!edge) return;
+/** Fits the shapes to the wind of the moment. */
+function moveShield(
+  id: ShieldedPlanet,
+  { front, edge }: ReturnType<typeof shield>,
+  now: PlanetShield,
+  days: number,
+): void {
+  front.scale.setScalar(now.shock / usualShields[id].shock);
+  if (!edge || !now.edge) return;
   const { uniforms } = edge.material;
-  uniforms.uNose.value = nose;
-  uniforms.uFlare.value = flare;
-  uniforms.uWaves.value = waves;
-  uniforms.uPhase.value = wavePhase(days);
+  uniforms.uNose.value = now.edge.nose;
+  uniforms.uFlare.value = now.edge.flare;
+  uniforms.uWaves.value = now.waves;
+  uniforms.uPhase.value = wavePhase(days, planetWaves[id]);
 }
 
-/** Seconds of flight per second at most, so that the waves can be followed by eye. */
-const WAVE_PACE = 60;
+/** Seconds of watching between two waves at least, so that they can be followed by eye. */
+const WAVE_SECONDS = 3.3;
+const waveClock = (waves?: Waves) =>
+  new WindClock((waves?.periodSeconds ?? 0) / WAVE_SECONDS / SECONDS_PER_DAY);
 
 /** @param axes the first column points along the axis of the shapes */
 function place(object: Group, axes: Readonly<Mat3>, scale: number, at: Readonly<Vec3>): void {
@@ -292,14 +307,14 @@ export function WindBoundaries() {
   const edges = useMemo(() => heliosphere(), []);
   const around = useMemo(
     () =>
-      (Object.keys(shields) as ShieldedPlanet[]).map((id) => ({ id, parts: shield(shields[id]) })),
+      shieldedPlanets.map((id) => ({
+        ...{ id, parts: shield(id), clock: waveClock(planetWaves[id]) },
+      })),
     [],
   );
-  const waveClock = useMemo(() => new WindClock(WAVE_PACE / SECONDS_PER_DAY), []);
 
   useFrame((_, delta) => {
     const { tdb } = simulation.snapshot;
-    waveClock.update(simulation, delta);
     const { toggles, motion } = useSettings.getState();
     const shown = toggles.solarWind && motion === null;
     const view = windView(simulation, shown);
@@ -310,14 +325,16 @@ export function WindBoundaries() {
       moveEdge(edges.heliopause, 'heliopause', tdb);
       place(edges.object, HELIOSPHERE_AXES, AU_KM, sun.local);
     }
-    for (const { id, parts } of around) {
+    for (const { id, parts, clock } of around) {
+      clock.update(simulation, delta);
       const { object } = parts;
       const planet = simulation.views.get(id);
-      const strength = shown ? shieldStrength(simulation, id) * (id in barePlanets ? BARE : 1) : 0;
+      const strength = shown ? shieldStrength(simulation, id) * (isBare(id) ? BARE : 1) : 0;
       const axes = strength > 0 ? solarWindAxes(simulation, id) : null;
-      setStrength(object, axes ? strength : 0);
-      if (!axes || !planet) continue;
-      if (id === 'earth') moveShield(parts, tdb, waveClock.days);
+      const now = axes && shieldNow(simulation, id);
+      setStrength(object, now ? strength : 0);
+      if (!axes || !now || !planet) continue;
+      moveShield(id, parts, now, clock.days);
       place(object, axes, planet.body.radius.equatorial, planet.local);
     }
   });

@@ -44,7 +44,8 @@ export const planets: readonly BodyDefinition[] = [
     sources: [
       ...COMMON_SOURCES,
       'Magnetic field: Anderson et al. 2012, JGR 117, E00L12 (MESSENGER)',
-      'Its edge and bow shock: Winslow et al. 2013, JGR 118, 2213 (MESSENGER)',
+      'Its edge and bow shock: Winslow et al. 2013, JGR 118, 2213; Nevsky et al. 2024, Universe 10, 40 (MESSENGER)',
+      'Waves on its edge: Sundberg et al. 2012, JGR 117, A04216 (MESSENGER)',
     ],
   },
   {
@@ -68,6 +69,7 @@ export const planets: readonly BodyDefinition[] = [
     sources: [
       ...COMMON_SOURCES,
       'No magnetic field, bow shock: Zhang et al. 2007, Nature 450, 654 (Venus Express)',
+      'Bow shock in quiet and active years: Russell et al. 1988, JGR 93, 5461 (Pioneer Venus)',
     ],
   },
   {
@@ -180,7 +182,7 @@ export const planets: readonly BodyDefinition[] = [
     sources: [
       ...COMMON_SOURCES,
       'Magnetic field: JRM33, Connerney et al. 2022, JGR 127, e2021JE007055 (Juno)',
-      'Its edge: McComas et al. 2014, JGR 119, 1523',
+      'Its edge: Huddleston et al. 1998, JGR 103, 20075; Joy et al. 2002, in Ebert et al. 2014, Frontiers 1, 4',
     ],
   },
   {
@@ -219,7 +221,8 @@ export const planets: readonly BodyDefinition[] = [
       ...COMMON_SOURCES,
       'Ring edges: NASA NSSDCA Saturnian rings fact sheet',
       'Magnetic field: Cassini 11+, Cao et al. 2020, Icarus 344, 113541',
-      'Its edge: Achilleos et al. 2008, JGR 113, A11209 (Cassini)',
+      'Its edge: Kanani et al. 2010, JGR 115, A06207; Clarke et al. 2006, GRL 33, L23104 (Cassini)',
+      'Waves on its edge: Masters et al. 2012, PSS 65, 109 (Cassini)',
     ],
   },
   {
@@ -246,7 +249,8 @@ export const planets: readonly BodyDefinition[] = [
       ...COMMON_SOURCES,
       'Epsilon ring: NASA NSSDCA Uranian rings fact sheet',
       'Magnetic field: Q3, Connerney et al. 1987, JGR 92, 15329 (Voyager 2)',
-      'Its edge and bow shock: Voyager 2, listed in Treumann & Jaroschek 2008, arXiv 0808.1701',
+      'Its edge: Jasinski et al. 2025, Nature Astronomy 9, 66 (Voyager 2)',
+      'Bow shock: Voyager 2, listed in Treumann & Jaroschek 2008, arXiv 0808.1701',
     ],
   },
   {
@@ -278,7 +282,7 @@ export const planets: readonly BodyDefinition[] = [
     sources: [
       ...COMMON_SOURCES,
       'Magnetic field: O8, Connerney et al. 1991, JGR 96, 19023 (Voyager 2)',
-      'Its edge and bow shock: Voyager 2, listed in Treumann & Jaroschek 2008, arXiv 0808.1701',
+      'Its edge and bow shock: Voyager 2, listed in Treumann & Jaroschek 2008, arXiv 0808.1701; Cairns et al. 1991',
     ],
   },
 ];

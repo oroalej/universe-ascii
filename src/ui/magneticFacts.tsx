@@ -1,14 +1,12 @@
 import type { ReactNode } from 'react';
 import type { Simulation } from '@/app/Simulation.ts';
-import { bodyById } from '@/core/bodies/index.ts';
 import { DAYS_PER_JULIAN_YEAR, DEG } from '@/core/constants.ts';
 import { dipoleOf } from '@/core/physics/magneticField.ts';
 import {
-  barePlanets,
+  type BarePlanet,
   harmonicsOf,
   isMagnetic,
   type MagneticPlanet,
-  magnetospheres,
 } from '@/core/physics/planetFields.ts';
 import { poleSwaps, type SolarRecord, solarState } from '@/core/physics/solarField.ts';
 import { type Fact, Facts } from '@/ui/Facts.tsx';
@@ -23,7 +21,7 @@ const NOTES: Record<MagneticPlanet, ReactNode> = {
   earth:
     'Fitted to satellites and observatories, and before 1900 to the logs of ships. It drifts slowly, and so do the lines when you change the year.',
   jupiter:
-    'Measured from orbit by Juno. No planet has a stronger field. Its edge swells and shrinks with the solar wind, mostly between 63 and 92 radii.',
+    'Measured from orbit by Juno. No planet has a stronger field. Its edge is mostly at 63 or 92 radii, because the pressure inside changes too.',
   saturn:
     'Measured from orbit by Cassini. It lines up with the rotation to within a hundredth of a degree, and nobody knows for sure why. Its edge is mostly at 22 or 27 radii.',
   uranus:
@@ -40,8 +38,6 @@ function planetFacts(id: MagneticPlanet, tdb: number): Fact[] {
   const earth = dipoleOf(harmonicsOf('earth', yearOf(tdb))).strength;
   // The models of all planets but Uranus have the north of the IAU at the top.
   const up = id === 'uranus' ? -pole[2] : pole[2];
-  const { nose } = magnetospheres[id];
-  const radius = bodyById(id)!.radius.equatorial;
   const share = strength / earth;
   return [
     [
@@ -57,27 +53,18 @@ function planetFacts(id: MagneticPlanet, tdb: number): Fact[] {
           : format.degrees(tiltOf(pole)),
     ],
     ['A compass points', up > 0 ? 'North' : 'South'],
-    id !== 'earth' && [
-      'Edge',
-      `${format.rough(nose)} radii, ${format.rough(nose * radius)} km sunward`,
-    ],
   ];
 }
 
 const tiltOf = (pole: readonly number[]): number => Math.acos(Math.abs(pole[2])) / DEG;
 
-function BareSection({ id }: { id: keyof typeof barePlanets }) {
-  const { shock } = barePlanets[id];
-  const radius = bodyById(id)!.radius.equatorial;
+function BareSection({ id }: { id: BarePlanet }) {
   const mars = id === 'mars';
   return (
     <>
       <Facts
         title="Magnetic field"
-        facts={[
-          ['Of its own', mars ? 'Only patches of old ground' : 'None found'],
-          ['Bow shock', `${format.rough((shock - 1) * radius)} km sunward`],
-        ]}
+        facts={[['Of its own', mars ? 'Only patches of old ground' : 'None found']]}
       />
       <p>
         The lines you see belong to the Sun. The solar wind carries them along, and they pile up in

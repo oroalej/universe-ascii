@@ -11,6 +11,7 @@ import {
   visitGalaxy,
   visitLanding,
   visitMoment,
+  visitShield,
   visitShower,
   visitSpiral,
 } from '@/app/actions.ts';
@@ -20,8 +21,10 @@ import { type Moment, splitMoments } from '@/app/moments.ts';
 import { outerMoon } from '@/app/paths.ts';
 import type { Simulation } from '@/app/Simulation.ts';
 import { useSimulation } from '@/app/SimulationContext.ts';
+import { isShielded } from '@/app/winds.ts';
 import { bodies, bodyById, childrenOf } from '@/core/bodies/index.ts';
 import type { BodyDefinition, SpacecraftRole } from '@/core/bodies/types.ts';
+import { isBare } from '@/core/physics/planetFields.ts';
 import { landingSites, landingsOn, type LandingSite } from '@/core/landings/index.ts';
 import {
   allStarPlaces,
@@ -126,10 +129,10 @@ function viewsOf({ id, kind }: BodyDefinition): Shortcut[] {
       { label: 'Its own loops', go: (simulation) => followPaths(simulation, 'wobble') },
     );
   }
-  if (id === 'earth') {
+  if (isShielded(id)) {
     views.push({
-      label: 'Magnetic shield',
-      go: (simulation) => showOverview(simulation, 'magnetosphere'),
+      label: isBare(id) ? 'Bow shock' : 'Magnetic shield',
+      go: (simulation) => visitShield(simulation, id),
     });
   }
   if (outerMoon(id)) {

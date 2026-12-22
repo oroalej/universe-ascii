@@ -3,7 +3,7 @@ import { useMemo } from 'react';
 import type { Simulation } from '@/app/Simulation.ts';
 import { useSimulation } from '@/app/SimulationContext.ts';
 import { WindClock } from '@/app/WindClock.ts';
-import { solarWindAxes, windView } from '@/app/winds.ts';
+import { shieldNow, shieldScale, solarWindAxes, windView } from '@/app/winds.ts';
 import { sun } from '@/core/bodies/catalog/sun.ts';
 import { AU_KM, SECONDS_PER_DAY, TAU } from '@/core/constants.ts';
 import { ICRF_TO_ECLIPTIC } from '@/core/math/frames.ts';
@@ -26,10 +26,11 @@ import {
 import {
   EARTH_RADIUS_KM,
   MAGNETOPAUSE_NOSE,
+  MAGNETOPAUSE_FLARE,
   QUIET_WIND,
-  type Shield,
-  shieldAt,
 } from '@/core/physics/magnetosphere.ts';
+import { isBare, obstacles } from '@/core/physics/planetFields.ts';
+import { type ShieldedPlanet, usualShields } from '@/core/physics/planetShields.ts';
 import { rotationPeriodDays } from '@/core/physics/spin.ts';
 import { flowAround, type Streamline, traceWind } from '@/core/physics/windFlow.ts';
 import {
@@ -54,7 +55,8 @@ interface Stream {
   /** Km per unit of length. */
   unit: number;
   /** Axes that the positions refer to, on ecliptic axes, and the body they start from. */
-  axes: (simulation: Simulation) => Readonly<Mat3> | null;
+  axes: (simulation: Simulation, center: string) => Readonly<Mat3> | null;
+  /** The part around a shield moves to the planet that is in view, and takes its size. */
   center: string;
 }
 
@@ -92,13 +94,14 @@ interface Surroundings {
   date: number;
   shock: SkyFunction;
   heliopauseBend: SkyFunction;
-  shield: Shield;
+  /** Size of the edge around the planet compared with its usual size, and how far it opens. */
+  edge: { size: number; flare: number };
 }
 const around: Surroundings = {
   date: -Infinity,
   shock: usualEdges['termination-shock'],
   heliopauseBend: () => 1,
-  shield: shieldAt(0),
+  edge: { size: 1, flare: MAGNETOPAUSE_FLARE },
 };
 
 /** Days after which the edges have moved by up to a fifth of an au. */
@@ -191,8 +194,11 @@ const interstellar = (): Flow => {
   return along(lines, step, bent(false));
 };
 
-/** Seconds of flight are counted in days, like every other time. */
-const aroundTheEarth = (): Flow => {
+/**
+ * Past a planet, as large as the Earth and its shield. Seconds of flight are counted in days, like every
+ * other time.
+ */
+const aroundAPlanet = (): Flow => {
   const step = 8 / SECONDS_PER_DAY;
   const speed = (QUIET_WIND.speed * SECONDS_PER_DAY) / EARTH_RADIUS_KM;
   const field = flowAround(MAGNETOPAUSE_NOSE, speed);
@@ -200,13 +206,20 @@ const aroundTheEarth = (): Flow => {
     traceWind(field, [45, 42 * Math.sqrt(share)], step, -110, 700),
   );
   return along(lines, step, (_, __, out) => {
-    const { size, flare } = around.shield;
+    const { size, flare } = around.edge;
     const cos = out[0] / Math.hypot(out[0], out[1], out[2]);
     // The magnetopause opens a little wider than the surface that this flow goes around.
     const widening = size * Math.sqrt((1 + cos) / 2) ** (1 - 2 * flare);
     for (let axis = 0; axis < 3; axis++) out[axis] *= widening;
   });
 };
+
+/** Size of what the wind goes around at a planet, compared with the Earth's shield. */
+function hurdle(id: ShieldedPlanet): number {
+  if (!isBare(id)) return shieldScale(id);
+  const { shock } = usualShields[id];
+  return (shieldScale(id) * obstacles[id]) / shock;
+}
 
 /** Axes of the Sun's equator, which the wind's spiral lies close to. */
 const solarAxes = (): Mat3 =>
@@ -241,7 +254,7 @@ const createStreams = (): Stream[] => {
     },
     {
       ...{ part: 'shield', count: 2600, color: [1, 0.72, 0.36], unit: EARTH_RADIUS_KM },
-      ...{ flow: aroundTheEarth(), clock: new WindClock(600 / SECONDS_PER_DAY) },
+      ...{ flow: aroundAPlanet(), clock: new WindClock(600 / SECONDS_PER_DAY) },
       ...{ axes: solarWindAxes, center: 'earth', strength: 1 },
     },
   ];
@@ -255,18 +268,33 @@ export function Winds() {
     [],
   );
   const clocks = useMemo(() => new Set(streams.map(({ stream }) => stream.clock)), [streams]);
+  const passing = useMemo(
+    () => streams.map(({ stream }) => stream).find(({ part }) => part === 'shield')!,
+    [streams],
+  );
 
   useFrame((_, delta) => {
     const { toggles, motion } = useSettings.getState();
     const view = windView(simulation, toggles.solarWind && motion === null);
-    for (const clock of clocks) clock.update(simulation, delta);
     const { tdb } = simulation.snapshot;
     if (view.outer > 0 || view.heliosphere > 0) findEdges(tdb);
-    around.shield = shieldAt(tdb);
+    const { near } = view;
+    const size = near ? hurdle(near) : 1;
+    for (const clock of clocks) clock.update(simulation, delta, clock === passing.clock ? size : 1);
+    if (near) {
+      passing.center = near;
+      passing.unit = size * EARTH_RADIUS_KM;
+      const { edge } = shieldNow(simulation, near) ?? {};
+      const usual = usualShields[near].edge;
+      around.edge =
+        edge && usual
+          ? { size: edge.nose / usual.nose, flare: edge.flare }
+          : { size: 1, flare: MAGNETOPAUSE_FLARE };
+    }
     for (const { stream, points } of streams) {
       const strength = view[stream.part];
       const center = simulation.views.get(stream.center);
-      const axes = strength > 0 ? stream.axes(simulation) : null;
+      const axes = strength > 0 ? stream.axes(simulation, stream.center) : null;
       points.visible = Boolean(axes && center);
       if (!axes || !center) continue;
       points.material.uniforms.uStrength.value = strength * stream.strength;

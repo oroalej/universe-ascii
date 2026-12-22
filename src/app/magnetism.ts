@@ -5,10 +5,11 @@ import { DAYS_PER_JULIAN_YEAR } from '@/core/constants.ts';
 import type { FieldLine } from '@/core/physics/magneticField.ts';
 import { crustLines } from '@/core/physics/marsCrust.ts';
 import {
-  barePlanets,
+  fieldReach,
   harmonicsOf,
+  isBare,
+  isFlipped,
   type MagneticPlanet,
-  magnetospheres,
   modelRadius,
   planetLines,
 } from '@/core/physics/planetFields.ts';
@@ -21,10 +22,7 @@ export interface FieldSource {
   radius: number;
   /** The lines have faded out here, radii. */
   reach: number;
-  /**
-   * The model of Uranus has its z axis where the thumb of a right hand points that curls with the
-   * spin. The IAU calls the other pole north.
-   */
+  /** The north of its model is the south of the IAU. */
   flipped: boolean;
   /** The lines hold for as long as this stays the same. */
   era: (tdb: number) => number;
@@ -41,9 +39,9 @@ const EARTH_ERA_YEARS = 5;
 const planetSource = (id: MagneticPlanet): FieldSource => {
   const radius = bodyById(id)?.radius;
   const polar = radius ? radius.polar / radius.equatorial : 1;
-  const { reach } = magnetospheres[id];
+  const reach = fieldReach[id];
   return {
-    ...{ id, radius: modelRadius(id), reach, flipped: id === 'uranus' },
+    ...{ id, radius: modelRadius(id), reach, flipped: isFlipped(id) },
     era: (tdb) => (id === 'earth' ? Math.round(yearOf(tdb) / EARTH_ERA_YEARS) : 0),
     lines: (tdb) => planetLines(harmonicsOf(id, yearOf(tdb)), reach, polar),
   };
@@ -60,7 +58,7 @@ export const fieldSources: readonly FieldSource[] = [
     era: (tdb) => Math.floor(yearOf(tdb) / GROUPS_LAST),
     lines: (tdb) => solarLines(solarHarmonics(tdb)),
   },
-  ...(Object.keys(magnetospheres) as MagneticPlanet[]).map(planetSource),
+  ...(Object.keys(fieldReach) as MagneticPlanet[]).map(planetSource),
   {
     ...{ id: 'mars', radius: bodyById('mars')!.radius.mean, reach: 1.6, flipped: false },
     era: () => 0,
@@ -70,7 +68,7 @@ export const fieldSources: readonly FieldSource[] = [
 
 /** Size of what there is to see around a body: its own lines, or the Sun's around it. */
 export const fieldExtent = (id: string): { radius: number; reach: number } =>
-  id in barePlanets
+  isBare(id)
     ? { radius: bodyById(id)!.radius.mean, reach: DRAPED_REACH }
     : fieldSources.find((source) => source.id === id)!;
 

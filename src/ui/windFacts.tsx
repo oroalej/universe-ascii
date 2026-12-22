@@ -1,10 +1,6 @@
 import type { Simulation } from '@/app/Simulation.ts';
-import {
-  BOW_SHOCK_NOSE,
-  EARTH_RADIUS_KM,
-  MAGNETOPAUSE_NOSE,
-  shieldAt,
-} from '@/core/physics/magnetosphere.ts';
+import { isShielded, shieldNow } from '@/app/winds.ts';
+import { bodyById } from '@/core/bodies/index.ts';
 import {
   crossings,
   INTERSTELLAR_WIND,
@@ -13,12 +9,9 @@ import {
   SOLAR_WIND,
   TAIL_SEEN_AU,
 } from '@/core/physics/heliosphere.ts';
-import {
-  HOURLY,
-  pressureIsMeasured,
-  windAtEarth,
-  yearlyPressure,
-} from '@/core/physics/solarWind.ts';
+import { isBare } from '@/core/physics/planetFields.ts';
+import { type ShieldedPlanet, usualShields } from '@/core/physics/planetShields.ts';
+import { HOURLY, pressureIsMeasured, yearlyPressure } from '@/core/physics/solarWind.ts';
 import { type Fact, Facts } from '@/ui/Facts.tsx';
 import * as format from '@/ui/format.ts';
 
@@ -82,22 +75,66 @@ export function SolarWindSection({ simulation }: { simulation: Simulation }) {
   );
 }
 
-const sunward = (radii: number): string =>
-  `${format.number(Math.round((radii * EARTH_RADIUS_KM) / 1000) * 1000)} km sunward`;
+/** On the side of the Sun, such as "65,000 km from the centre". */
+const standoff = (id: ShieldedPlanet, radii: number): string => {
+  const km = radii * bodyById(id)!.radius.equatorial;
+  const steps = km > 1e6 ? 1e5 : km > 20_000 ? 1000 : 100;
+  return `${format.number(Math.round(km / steps) * steps)} km from the centre`;
+};
 
-export function MagneticShieldSection({ simulation }: { simulation: Simulation }) {
+/** What moves the shield of each planet apart from the gusts. */
+const RHYTHMS: Record<Exclude<ShieldedPlanet, 'earth'>, string> = {
+  mercury:
+    'Close to the Sun the wind is strongest, and the orbit is so stretched that the shield also shrinks and grows once in 88 days. Waves run down its evening side, one about every 20 seconds. Their height is an estimate, and they are slowed down when time runs fast.',
+  venus:
+    'The upper air stops the wind here, not a magnetic field. Gusts hardly move this shock. It turns with the wind like a windsock, and in the years when the Sun is active it stands up to 12% further out.',
+  mars: 'The upper air stops the wind here, not a magnetic field. Gusts matter little. Sunlight makes the air swell, so the shock stands about 11% further out when Mars is closest to the Sun, and a little further in active years.',
+  jupiter:
+    'This shield is so large that the wind needs about three hours to pass its front, so it only follows slower changes. The real edge often moves by another 25 radii because of what goes on inside. That is not shown.',
+  saturn:
+    'It also beats like a heart: once per turn of 10.75 hours the edge moves out and back by a tenth of its distance. When it does so is an example. Waves run down its sides, one about every four hours.',
+  uranus:
+    'The field is tilted so far that the sides of the shield open and close once per turn of 17 hours. How far comes from a computer model. Voyager 2 came past on a day when the wind had squeezed it to 17 radii.',
+  neptune:
+    'Voyager 2 saw the bow shock move in from 38.5 to 34.5 radii as a magnetic pole turned towards the Sun, so the shield shrinks and grows with each turn of 16 hours. A later computer model finds the opposite, so this is not settled.',
+};
+
+/** The magnetic edge and the bow shock of a planet, in the wind of the moment. */
+export function ShieldSection({ simulation, id }: { simulation: Simulation; id: string }) {
   const { tdb } = simulation.snapshot;
-  const { nose, size } = shieldAt(tdb);
+  const now = isShielded(id) && shieldNow(simulation, id);
+  if (!isShielded(id) || !now) return null;
+  const usual = usualShields[id];
   const facts: readonly Fact[] = [
-    ['Wind pressure', `${windAtEarth(tdb).pressure.toFixed(1)} nPa`],
-    ['Edge', sunward(nose)],
-    ['Bow shock', sunward(BOW_SHOCK_NOSE * size)],
-    ['Edge on a quiet day', sunward(MAGNETOPAUSE_NOSE)],
+    [
+      'Wind pressure',
+      `${id === 'earth' ? '' : 'about '}${Number(now.wind.pressure.toPrecision(2))} nPa`,
+    ],
+    now.edge && ['Edge', standoff(id, now.edge.nose)],
+    ['Bow shock', standoff(id, now.shock)],
+    usual.edge
+      ? [id === 'earth' ? 'Edge on a quiet day' : 'Edge, usually', standoff(id, usual.edge.nose)]
+      : ['Bow shock, usually', standoff(id, usual.shock)],
   ];
   const measured = tdb >= HOURLY.start && tdb <= HOURLY.end;
+  const title = isBare(id) ? 'Bow shock' : 'Magnetic shield';
+  if (id !== 'earth') {
+    return (
+      <>
+        <Facts title={title} facts={facts} />
+        <p>{RHYTHMS[id]}</p>
+        <p>
+          Nobody measures the wind here all the time. It is an estimate from the hours that
+          spacecraft measured at the Earth from 21 October to 16 November 2026: when the same stream
+          gets here, and how far it has thinned out by then. On other dates those hours repeat as an
+          example.
+        </p>
+      </>
+    );
+  }
   return (
     <>
-      <Facts title="Magnetic shield" facts={facts} />
+      <Facts title={title} facts={facts} />
       <p>
         Gusts of the solar wind push both edges in and out, and turn the whole shield like a
         windsock. {measured ? 'These are' : 'The gusts are an example for this date:'} the hours
