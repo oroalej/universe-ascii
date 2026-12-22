@@ -1,4 +1,5 @@
 import { AuroraModel } from '@/app/AuroraModel.ts';
+import { EclipseModel } from '@/app/EclipseModel.ts';
 import { GALACTIC_TO_ECLIPTIC, GALAXY_POSITION } from '@/app/galaxy.ts';
 import { BodyViews } from '@/app/BodyViews.ts';
 import { type CameraPose, CameraRig, MAX_DISTANCE_KM, sunlitYaw } from '@/app/CameraRig.ts';
@@ -71,6 +72,7 @@ export class Simulation {
   readonly rig = new CameraRig('sun', OVERVIEW);
   readonly views = new BodyViews();
   readonly aurora = new AuroraModel();
+  readonly eclipses: EclipseModel;
   /** Width over height of the canvas, kept current by the scene. */
   aspect = 1;
   /** DOM nodes of the on-screen names, positioned by the scene every frame. */
@@ -92,6 +94,7 @@ export class Simulation {
     this.store = store;
     this.system = new SolarSystem(store);
     this.snapshot = new SystemSnapshot(this.system);
+    this.eclipses = new EclipseModel(this.system);
     // The data starts at midnight TDB, which is still the last minute of 1799 in UTC.
     this.clock = new SimulationClock(store.start + 2 * MINUTE, store.end);
   }

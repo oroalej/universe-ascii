@@ -7,6 +7,7 @@ import { Auroras } from '@/scene/Auroras.tsx';
 import { BodyMesh } from '@/scene/BodyMesh.tsx';
 import { CometTail } from '@/scene/CometTail.tsx';
 import { DrapedFields } from '@/scene/DrapedFields.tsx';
+import { EclipseShadow } from '@/scene/EclipseShadow.tsx';
 import { FieldLines } from '@/scene/FieldLines.tsx';
 import { GalaxyView } from '@/scene/GalaxyView.tsx';
 import { LabelProjector } from '@/scene/LabelProjector.tsx';
@@ -72,6 +73,7 @@ export function Universe({ onReady, onError }: UniverseProps) {
         {comets.map(({ id }) => (
           <CometTail key={id} id={id} />
         ))}
+        <EclipseShadow />
         <LandingMarks />
         <Auroras />
         <AsteroidCloud />

@@ -4,6 +4,7 @@ import {
   applyView,
   focusBody,
   showOverview,
+  visitEclipse,
   visitField,
   visitLanding,
   visitMoment,
@@ -13,6 +14,7 @@ import {
 import { fieldExtent, fieldStrength, spiralStrength } from '@/app/magnetism.ts';
 import { landingMarks, sunAltitude } from '@/app/landings.ts';
 import { activeShowers, streamStrengths, upcomingShowers } from '@/app/meteors.ts';
+import { upcomingEclipses } from '@/app/eclipseDates.ts';
 import { moments } from '@/app/moments.ts';
 import { currentOrbit, orbitalPeriodDays } from '@/app/orbits.ts';
 import { journeyOf, loopOf } from '@/app/ProbePath.ts';
@@ -25,6 +27,7 @@ import { landingById, landingSites, landingsOn } from '@/core/landings/index.ts'
 import { distance, dot, sub } from '@/core/math/vec3.ts';
 import { HELIOSPHERE_NOSE } from '@/core/physics/heliosphere.ts';
 import { showers } from '@/core/physics/meteors.ts';
+import { locateEclipse } from '@/scene/eclipseMark.ts';
 import { useSettings } from '@/state/settings.ts';
 import { calendarToTdb, formatUtc } from '@/core/time/index.ts';
 
@@ -367,7 +370,7 @@ describe('dates and loading', () => {
     );
     visitMoment(
       simulation,
-      moments.find((m) => m.id === 'eclipse-2027')!,
+      moments.find((m) => m.id === 'apophis-2029')!,
     );
     simulation.clock.playing = false;
     await vi.waitFor(() => {
@@ -376,7 +379,7 @@ describe('dates and loading', () => {
       expect(simulation.store.hasPlanets(simulation.clock.tdb)).toBe(true);
     });
     run(simulation, 3);
-    expect(formatUtc(simulation.clock.tdb)).toMatch(/^2027-08-02/);
+    expect(formatUtc(simulation.clock.tdb)).toMatch(/^2029-04-13/);
     expect(simulation.rig.focusId).toBe('earth');
   });
 
@@ -465,5 +468,57 @@ describe('meteor showers', () => {
     const toCamera = sub([0, 0, 0], simulation.rig.position, earth);
     const toSun = sub([0, 0, 0], sun, earth);
     expect(dot(toCamera, toSun)).toBeLessThan(0);
+  });
+});
+
+describe('solar eclipses', () => {
+  it('start just before the shadow arrives, with the path in view', async () => {
+    const simulation = await start(calendarToTdb(2026, 12, 22));
+    for (const { id, tdb } of upcomingEclipses(simulation.clock.tdb)) {
+      visitEclipse(simulation, tdb);
+      await vi.waitFor(() => {
+        simulation.tick(FRAME);
+        const lead = (simulation.eclipses.at(simulation.clock.tdb)?.greatest ?? 0) - tdb;
+        expect(Math.abs(lead), id).toBeLessThan(0.001);
+      });
+      simulation.clock.playing = false;
+      const { eclipses, clock, rig, views } = simulation;
+      const path = eclipses.pathOf(eclipses.at(clock.tdb)!)!;
+      expect((path.start - clock.tdb) * 1440, id).toBeGreaterThan(15);
+      expect((path.start - clock.tdb) * 1440, id).toBeLessThan(21);
+      for (let i = 0; i < 400; i++) simulation.tick(FRAME);
+      expect(rig.focusId).toBe('earth');
+
+      // The middle of the shadow is on the near side, except near sunrise and sunset.
+      const { times } = path.center;
+      for (const time of times.filter((_, i) => i % 10 === 5 && i > 10 && i < 110)) {
+        clock.set(time);
+        simulation.tick(FRAME);
+        const earth = views.get('earth')!;
+        const { local, position } = earth;
+        sub(local, position, rig.position);
+        earth.pixels = 100;
+        expect(locateEclipse(simulation), `${id} ${formatUtc(time)}`).not.toBeNull();
+      }
+    }
+  });
+
+  it('go back to 1919', async () => {
+    const simulation = await start(calendarToTdb(2026, 12, 22));
+    visitMoment(
+      simulation,
+      moments.find((moment) => moment.eclipse)!,
+    );
+    await vi.waitFor(() => {
+      simulation.tick(FRAME);
+      expect(simulation.eclipses.at(simulation.clock.tdb)?.type).toBe('total');
+    });
+    expect(formatUtc(simulation.clock.tdb)).toMatch(/^1919-05-29/);
+  });
+
+  it('are left out between new moons', async () => {
+    const simulation = await start(calendarToTdb(2027, 8, 10));
+    expect(simulation.eclipses.at(simulation.clock.tdb)).toBeNull();
+    expect(locateEclipse(simulation)).toBeNull();
   });
 });

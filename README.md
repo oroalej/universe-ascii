@@ -11,6 +11,8 @@ browser. There is no backend: the build is a folder of static files.
   spacecraft measured
 - Any moment from 1800 to 2200, from real time up to years per second, forwards or backwards
 - Real eclipses, ring shadows, lunar phases, day and night, axial tilt and comet tails
+- Every solar eclipse from 1800 to 2200: the Moon's shadow on its way over the Earth, with the path of totality,
+  within about 2 km of NASA's tables for the eclipses of 2026 and 2027
 - City lights on Earth's night side
 - 54 landing sites on the Moon, Mars, Venus, Titan, Eros and comet 67P, from Luna 9 to Athena
 - Magnetic fields of the Sun and all eight planets, from the models that spacecraft measured

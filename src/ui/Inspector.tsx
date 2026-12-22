@@ -33,6 +33,7 @@ import { ProbeAccuracy, probeLiveFacts, probePathFacts } from '@/ui/probeFacts.t
 import { GalaxyInspector } from '@/ui/galaxyFacts.tsx';
 import { LandingInspector } from '@/ui/landingFacts.tsx';
 import { MagneticSection } from '@/ui/magneticFacts.tsx';
+import { EclipseSection } from '@/ui/eclipseFacts.tsx';
 import { AuroraSection, MeteorSection } from '@/ui/skyFacts.tsx';
 import { MagneticShieldSection, SolarWindSection } from '@/ui/windFacts.tsx';
 import * as format from '@/ui/format.ts';
@@ -87,6 +88,7 @@ function BodyInspector({ onClose }: { onClose: () => void }) {
       ) : (
         <>
           <Facts title="At this moment" facts={liveFacts(simulation, body, parent)} />
+          {body.id === 'earth' && <EclipseSection simulation={simulation} />}
           <Facts title="Orbit" facts={orbitFacts(simulation, body)} />
           <Facts title="Physical" facts={physicalFacts(body)} />
           <MagneticSection simulation={simulation} id={body.id} />

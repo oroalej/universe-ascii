@@ -25,6 +25,8 @@ export interface Moment {
   /** Simulated seconds per second. */
   rate: number;
   motion?: MotionFrameId;
+  /** A solar eclipse, seen from where nearly all of its path is in view. `tdb` is its middle. */
+  eclipse?: boolean;
 }
 
 const AU = 149_597_870.7;
@@ -102,16 +104,6 @@ export const moments: readonly Moment[] = [
     rate: 6 * 3600,
   },
   {
-    id: 'eclipse-2027',
-    title: 'Total solar eclipse, 2 Aug 2027',
-    detail: 'The Moon’s shadow crosses Spain, North Africa and Arabia. Greatest near Luxor, Egypt.',
-    tdb: calendarToTdb(2027, 8, 2, 9, 40),
-    focus: 'earth',
-    distance: 24_000,
-    seenFrom: 'sun',
-    rate: 600,
-  },
-  {
     id: 'lunar-eclipse-2029',
     title: 'Total lunar eclipse, 26 Jun 2029',
     detail: 'The Moon passes almost centrally through Earth’s shadow for 102 minutes.',
@@ -160,6 +152,15 @@ export const moments: readonly Moment[] = [
     rate: 86_400,
   },
   {
+    id: 'eclipse-1919',
+    title: 'The eclipse that tested Einstein, May 1919',
+    detail: 'From Brazil and Príncipe, astronomers measured how the Sun bends the light of stars.',
+    tdb: calendarToTdb(1919, 5, 29, 13, 8),
+    focus: 'earth',
+    rate: 600,
+    eclipse: true,
+  },
+  {
     id: 'voyager-1977',
     title: 'The Grand Tour line-up, Aug 1977',
     detail: 'The arrangement of the outer planets that let Voyager 2 visit all four.',
@@ -180,3 +181,12 @@ export const moments: readonly Moment[] = [
     rate: 3600,
   },
 ];
+
+/** Moments still to come, soonest first, and those that are over, latest first. */
+export function splitMoments(now: number): { upcoming: Moment[]; past: Moment[] } {
+  const byDate = [...moments].sort((a, b) => a.tdb - b.tdb);
+  return {
+    upcoming: byDate.filter(({ tdb }) => tdb > now),
+    past: byDate.filter(({ tdb }) => tdb <= now).reverse(),
+  };
+}
