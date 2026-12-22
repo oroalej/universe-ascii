@@ -3,7 +3,8 @@ import { bodyById } from '@/core/bodies/index.ts';
 import { landingById } from '@/core/landings/index.ts';
 import { motionFrames, type MotionFrameId } from '@/core/physics/solarMotion.ts';
 import { starPlace } from '@/core/stars/catalogue.ts';
-import { TODAY } from '@/core/stars/sunLife.ts';
+import { lifeById } from '@/core/stars/lives.ts';
+import type { LifeId } from '@/core/stars/starLife.ts';
 import { formatUtc, utcMsToTdb } from '@/core/time/index.ts';
 
 /** A view that can be written into the page address and read back. */
@@ -22,8 +23,8 @@ export interface SharedView {
   /** Whether the way forward is drawn at its real length. */
   trueLength: boolean;
   galaxy: boolean;
-  /** Age of the Sun in the story of its life, years. Null outside it. */
-  age: number | null;
+  /** The star whose life is told, and its age in years. Null outside such a story. */
+  life: { star: LifeId; age: number } | null;
   /** Time on the map of nearby stars, in years from the date. */
   years: number | null;
 }
@@ -33,6 +34,14 @@ function finite(value: string | null): number | null {
   const number = Number(value);
   return Number.isFinite(number) ? number : null;
 }
+
+function parseLife(params: URLSearchParams): SharedView['life'] {
+  const { id, opening } = lifeById(params.get('star'));
+  return { star: id, age: finite(params.get('age')) ?? opening };
+}
+
+/** An explosion is a matter of days, so its age needs more than whole years. */
+const lifeAge = (age: number): string => String(Number(age.toFixed(6)));
 
 export function parseView(hash: string): SharedView {
   const params = new URLSearchParams(hash.replace(/^#/, ''));
@@ -52,7 +61,7 @@ export function parseView(hash: string): SharedView {
     motion: motionFrames.find((frame) => frame.id === params.get('motion'))?.id ?? null,
     trueLength: params.get('length') === 'true',
     galaxy: params.get('view') === 'galaxy',
-    age: params.get('view') === 'life' ? (finite(params.get('age')) ?? TODAY) : null,
+    life: params.get('view') === 'life' ? parseLife(params) : null,
     years: finite(params.get('years')),
   };
 }
@@ -68,15 +77,15 @@ export function formatView(view: {
   motion: MotionFrameId | null;
   trueLength: boolean;
   galaxy: boolean;
-  age?: number | null;
+  life?: SharedView['life'];
   years?: number;
 }): string {
   const params = new URLSearchParams({
     t: `${formatUtc(view.tdb).replace(' ', 'T')}Z`,
     ...(view.galaxy
       ? { view: 'galaxy' }
-      : typeof view.age === 'number'
-        ? { view: 'life', age: view.age.toFixed(0) }
+      : view.life
+        ? { view: 'life', star: view.life.star, age: lifeAge(view.life.age) }
         : view.site
           ? { site: view.site }
           : view.weather

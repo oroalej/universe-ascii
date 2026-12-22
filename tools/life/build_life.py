@@ -47,8 +47,8 @@ COOLING = [(-2, 0.17), (-3, 0.80), (-4, 3.97 + 0.10), (-4.2, 6.57 + 0.64), (-4.4
 FINAL_MASS = 0.5405
 
 
-def hurley():
-    """Age, type, mass, light and radius of one solar mass, from COSMIC's copy of the Hurley tracks."""
+def hurley(born=1.0, myr=14000.0):
+    """Age, type, mass, light and radius of a star of so many solar masses, from COSMIC's copy of the Hurley tracks."""
     import cosmic
     from cosmic.evolve import Evolve
     from cosmic.sample.initialbinarytable import InitialBinaryTable
@@ -64,7 +64,7 @@ def hurley():
     # The winds of Hurley et al. 2000: Reimers with a factor of 0.5.
     settings.update(windflag=0, neta=0.5, natal_kick_array=[[-100.0] * 4 + [0.0]] * 2)
     star = InitialBinaryTable.InitialBinaries(
-        m1=1.0, m2=0.0, porb=-1.0, ecc=-1.0, tphysf=14000.0, kstar1=1, kstar2=15, metallicity=0.0188
+        m1=born, m2=0.0, porb=-1.0, ecc=-1.0, tphysf=myr, kstar1=1, kstar2=15, metallicity=0.0188
     )
     _, track, _, _ = Evolve.evolve(initialbinarytable=star, BSEDict=settings, dtp=0.0)
     return {name: track[f"{name}_1"].to_numpy() for name in ("kstar", "mass", "lum", "rad")} | {
@@ -208,24 +208,33 @@ def main():
     for light, age in COOLING:
         add(zero + age * GYR, 10**light, size, FINAL_MASS)
 
+    write(
+        OUT,
+        {
+            "today": TODAY,
+            "birth": birth,
+            "steady": 0,
+            "tip": TIP,
+            "helium": TIP + MYR,
+            "secondClimb": done,
+            "pulses": pulsing,
+            "bare": end,
+            "dwarf": zero,
+        },
+        points,
+    )
+
+
+def write(path, moments, points, digits=None):
+    """One line per point. `digits` is how finely ages are kept: whole years unless given."""
     ages = [point[0] for point in points]
     assert all(b > a for a, b in zip(ages, ages[1:])), "ages must rise"
-    data = {
-        "today": TODAY,
-        "birth": birth,
-        "steady": 0,
-        "tip": TIP,
-        "helium": TIP + MYR,
-        "secondClimb": done,
-        "pulses": pulsing,
-        "bare": end,
-        "dwarf": zero,
-        "track": [[round(age), *(float(f"{value:.5g}") for value in rest)] for age, *rest in points],
-    }
-    rows = ",\n".join(f"    {json.dumps(row)}" for row in data.pop("track"))
-    head = "".join(f'  "{name}": {round(value)},\n' for name, value in data.items())
-    OUT.write_text(f'{{\n{head}  "track": [\n{rows}\n  ]\n}}\n')
-    print(f"{len(points)} points, {len(OUT.read_text())} bytes")
+    rows = ",\n".join(
+        f"    {json.dumps([round(age, digits), *(float(f'{value:.5g}') for value in rest)])}" for age, *rest in points
+    )
+    head = "".join(f'  "{name}": {round(value, digits)},\n' for name, value in moments.items())
+    path.write_text(f'{{\n{head}  "track": [\n{rows}\n  ]\n}}\n')
+    print(f"{path.name}: {len(points)} points, {len(path.read_text())} bytes")
 
 
 if __name__ == "__main__":

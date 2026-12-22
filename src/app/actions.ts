@@ -4,7 +4,7 @@ import { fieldExtent } from '@/app/magnetism.ts';
 import { earthVelocity, type UpcomingShower } from '@/app/meteors.ts';
 import type { Moment } from '@/app/moments.ts';
 import { headingOf, nextCloud } from '@/app/eruptions.ts';
-import { CLOSE, shotDistance } from '@/app/life.ts';
+import { CLOSE, LIFE_POSES, shotDistance } from '@/app/life.ts';
 import { currentOrbit } from '@/app/orbits.ts';
 import { type ActiveMoon, enceladusPose, ioPose, tritonPose } from '@/app/plumes.ts';
 import { describePaths, moonReach, outerMoon } from '@/app/paths.ts';
@@ -32,7 +32,9 @@ import { motionFrames, type MotionFrameId } from '@/core/physics/solarMotion.ts'
 import { type StarPlace, starPlace } from '@/core/stars/catalogue.ts';
 import type { Pass } from '@/core/stars/drift.ts';
 import { LIGHT_YEAR_KM } from '@/core/stars/position.ts';
-import { secondsAt, TODAY } from '@/core/stars/sunLife.ts';
+import { lifeById } from '@/core/stars/lives.ts';
+import type { StarLife } from '@/core/stars/starLife.ts';
+import { sunLife } from '@/core/stars/sunLife.ts';
 import { useSettings } from '@/state/settings.ts';
 
 /** Fastest clock that still lets you watch a body turn; overview speeds make it a blur. */
@@ -125,22 +127,28 @@ export function visitGalaxy(simulation: Simulation, id: GalaxyViewId): void {
   simulation.notify();
 }
 
-/** A little above the orbits, so that they open up around the Sun. */
-const LIFE_VIEW = { yaw: OVERVIEW.yaw, pitch: 0.42 };
-
-/** The story of the Sun's life, from an age in years on. */
-export function visitLife(simulation: Simulation, age = TODAY): void {
+/** The story of a star's life, from an age in years on. */
+export function visitLife(
+  simulation: Simulation,
+  story: StarLife = sunLife,
+  age = story.opening,
+): void {
   const settings = useSettings.getState();
   const { life } = simulation;
+  const pose = LIFE_POSES[story.id];
+  if (settings.life && life.story !== story) {
+    simulation.rig.rotate(pose.yaw - simulation.rig.yaw, pose.pitch - simulation.rig.pitch);
+  }
+  life.story = story;
   // Just past the start, so that the stage is the right one.
-  life.seek(secondsAt(age) + 1e-3);
+  life.seek(story.secondsAt(age) + 1e-3);
   life.playing = true;
   life.setRate(1);
   if (!settings.life) {
     settings.setMotion(null);
     slowTo(simulation.clock, INNER_RATE);
-    life.shot = Math.max(CLOSE, shotDistance(life.seconds));
-    simulation.flyTo('sun', { ...LIFE_VIEW, distance: simulation.fitDistance(life.shot) });
+    life.shot = Math.max(CLOSE, shotDistance(life.story, life.seconds));
+    simulation.flyTo('sun', { ...pose, distance: simulation.fitDistance(life.shot) });
     settings.setFocus('sun');
     settings.setLife(true);
     life.active = true;
@@ -567,14 +575,18 @@ export function applyView(simulation: Simulation, view: SharedView): void {
       true,
     );
     simulation.galaxyTime.set(view.years ?? 0);
-  } else if (view.age !== null) {
+  } else if (view.life) {
     const { life, rig } = simulation;
-    life.setAge(view.age);
+    life.story = lifeById(view.life.star);
+    life.setAge(view.life.age);
     life.playing = false;
-    life.shot = shotDistance(life.seconds);
+    life.shot = shotDistance(life.story, life.seconds);
     simulation.flyTo(
       'sun',
-      { yaw: view.yaw ?? LIFE_VIEW.yaw, pitch: view.pitch ?? LIFE_VIEW.pitch },
+      {
+        yaw: view.yaw ?? LIFE_POSES[life.story.id].yaw,
+        pitch: view.pitch ?? LIFE_POSES[life.story.id].pitch,
+      },
       true,
     );
     // A white dwarf is seen from closer than the Sun of today allows.

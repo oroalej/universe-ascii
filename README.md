@@ -110,7 +110,7 @@ The app therefore shortens the way forward, says by how much, and keeps the orbi
   Khalil et al. (2025) fitted to the stars that Gaia measured, with the pull of the bar and the spiral arms
   (`src/core/physics/galacticOrbit.ts`). It is a calculation, not a record.
 
-### Life of the Sun
+### Lives of stars
 
 Pick the Sun in the Go to panel, and then "Life story" below its name, or type "red giant" or "white dwarf". The story
 plays in about two minutes. The time bar has a second slider for any point in it, and the Info panel a button for each stage.
@@ -125,6 +125,13 @@ plays in about two minutes. The time bar has a second slider for any point in it
 - **Disputed:** how large the giant gets, 170 to 256 Suns, and with it whether the Earth survives. Here it does not.
 - **Not known:** where a planet is on its orbit billions of years ahead, so only the orbits are drawn.
 - **Sketched:** the pattern on the surface, the last pulses, and the shape of the shell of gas.
+
+The buttons at the top of the Info panel tell the lives of three other stars. Mass decides how a star ends:
+
+- **Red dwarf, a tenth of the Sun:** burns for six trillion years and never becomes a giant.
+- **15 Suns:** a red supergiant that explodes after 14 million years and leaves a neutron star. The explosion follows the
+  measured supernova SN 1999em.
+- **40 Suns:** loses its outer layers and falls into a black hole. The real sky behind it is bent by the usual formula.
 
 [tools/life](tools/life/README.md) builds the numbers and says where each comes from.
 

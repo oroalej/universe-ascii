@@ -65,7 +65,7 @@ export function Hud() {
       motion,
       trueLength,
       galaxy,
-      age: life ? simulation.life.age : null,
+      life: life ? { star: simulation.life.story.id, age: simulation.life.age } : null,
       years: [drift, galaxyTime].find(({ active }) => active)?.years ?? 0,
     });
     window.history.replaceState(null, '', hash);

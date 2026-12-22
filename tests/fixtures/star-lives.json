@@ -1,0 +1,88 @@
+{
+  "laughlin1997": {
+    "source": "Laughlin, Bodenheimer & Adams 1997, ApJ 482, 420, section 3: a star of 0.1 solar masses",
+    "burnsForMoreThan": 6000000000000.0,
+    "greatestLight": 0.01,
+    "end": {
+      "light": 5.164e-06,
+      "temperature": 1651,
+      "afterCore": 540000000000.0
+    }
+  },
+  "massive": {
+    "source": "Lengths in years and masses without spin. Ekström et al. 2012, A&A 537, A146, table 2; Hirschi, Meynet & Maeder 2004, A&A 425, 649, table 1",
+    "15": {
+      "hydrogen": [
+        11015000.0,
+        11300000.0
+      ],
+      "helium": [
+        1315000.0,
+        1340000.0
+      ],
+      "final": [
+        13.249,
+        13.232
+      ]
+    },
+    "40": {
+      "hydrogen": [
+        4439000.0,
+        4560000.0
+      ],
+      "helium": [
+        478000.0,
+        483000.0
+      ],
+      "final": [
+        12.821,
+        13.967
+      ]
+    }
+  },
+  "woosleyJanka2005": {
+    "source": "Woosley & Janka 2005, Nature Physics 1, 147, table 1: light of a star of 15 solar masses while it burns hydrogen and just before the collapse",
+    "hydrogen": 28000,
+    "collapse": 75000
+  },
+  "sn1999em": {
+    "source": "Dessart & Hillier 2006, A&A 447, 691, table 2, plus 5.3 days since the explosion (Leonard et al. 2002): speed in km/s and warmth in K of the surface that is seen",
+    "rows": [
+      {
+        "day": 12.3,
+        "speed": 8750,
+        "temperature": 9200
+      },
+      {
+        "day": 16.3,
+        "speed": 7960,
+        "temperature": 8040
+      },
+      {
+        "day": 21.3,
+        "speed": 6350,
+        "temperature": 6800
+      },
+      {
+        "day": 26.3,
+        "speed": 5530,
+        "temperature": 6260
+      }
+    ]
+  },
+  "crab": {
+    "source": "PSR B0531+21, 33.4 ms; warmth of neutron stars seen from afar, eV: catalogue of Potekhin et al. 2020, https://ioffe.ru/astro/NSG/thermal/cooldat22.html",
+    "upTo": {
+      "years": 950,
+      "eV": 180
+    },
+    "b0656": {
+      "years": 111000,
+      "eV": 68
+    }
+  },
+  "hole": {
+    "source": "Schwarzschild radius of one solar mass, km: 2 G M / c^2 with the IAU 2015 nominal G M",
+    "perSun": 2.95325
+  }
+}

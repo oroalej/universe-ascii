@@ -34,6 +34,8 @@ uniform vec3 uCenter;
 uniform float uStrength;
 /** 0 = lit from inside, 1 = glows by itself. */
 uniform float uGlow;
+/** 1 for the wreckage of a supernova, which is torn into threads. */
+uniform float uWreck;
 varying vec3 vRay;
 ${noiseGlsl}
 const int STEPS = 28;
@@ -63,8 +65,54 @@ void main() {
     // Oxygen glows green further in, hydrogen red further out.
     vec3 glowing = mix(vec3(0.16, 0.85, 0.66), vec3(0.95, 0.24, 0.27), smoothstep(0.66, 0.84, edge));
     vec3 dusty = vec3(0.6, 0.34, 0.18) * 0.55;
-    sum += mix(dusty, glowing, uGlow) * (gas + haze) * size;
+    vec3 seen = mix(dusty, glowing, uGlow) * (gas + haze);
+    if (uWreck > 0.5) {
+      // Threads: where noise crosses its middle value. They reach further in than the rim.
+      vec3 bent = p * 5.5 + 2.2 * valueNoise(p * 2.3);
+      float web = 1.0 - smoothstep(0.0, 0.07, abs(valueNoise(bent + 11.0) - 0.5));
+      float knots = 0.35 + 1.3 * valueNoise(p * 9.0);
+      float bulk = smoothstep(0.3, 0.72, edge) * (1.0 - smoothstep(0.86, 0.95, edge));
+      vec3 hues = mix(vec3(0.25, 0.9, 0.62), vec3(1.0, 0.36, 0.13), smoothstep(0.38, 0.62, valueNoise(p * 2.0 + 5.0)));
+      vec3 inner = vec3(0.24, 0.42, 1.0) * 0.3 * (1.0 - smoothstep(0.1, 0.75, edge));
+      seen = hues * web * knots * bulk * 2.1 + inner + hues * 0.1 * bulk;
+    }
+    sum += seen * size;
   }
   gl_FragColor = vec4(sum * uStrength, 1.0);
+}
+`;
+
+/** A cone of radio waves, which nobody could really see from the side. */
+export const beamVertex = /* glsl */ `
+#include <common>
+#include <logdepthbuf_pars_vertex>
+varying float vAlong;
+varying vec3 vNormalWorld;
+varying vec3 vRelative;
+void main() {
+  vAlong = position.y;
+  vec4 world = modelMatrix * vec4(position, 1.0);
+  vNormalWorld = mat3(modelMatrix) * normal;
+  vRelative = world.xyz;
+  gl_Position = projectionMatrix * viewMatrix * world;
+  #include <logdepthbuf_vertex>
+}
+`;
+
+export const beamFragment = /* glsl */ `
+precision highp float;
+#include <common>
+#include <logdepthbuf_pars_fragment>
+uniform float uLength;
+uniform float uStrength;
+varying float vAlong;
+varying vec3 vNormalWorld;
+varying vec3 vRelative;
+void main() {
+  // Soft at the edges of the cone, and fading outwards.
+  float facing = pow(abs(dot(normalize(vNormalWorld), normalize(vRelative))), 1.7);
+  float fade = pow(1.0 - vAlong / uLength, 1.4);
+  gl_FragColor = vec4(vec3(0.45, 0.62, 1.0) * facing * fade * 0.75 * uStrength, 1.0);
+  #include <logdepthbuf_fragment>
 }
 `;

@@ -567,6 +567,12 @@ summary {
   max-height: calc(100dvh - 56px - 122px);
 }
 
+.life-stars {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
 .life-chart {
   display: block;
   width: 100%;
