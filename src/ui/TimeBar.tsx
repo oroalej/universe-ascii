@@ -2,13 +2,21 @@ import { type FormEvent, useState } from 'react';
 import { speedIndex } from '@/app/speeds.ts';
 import { DAYS_PER_JULIAN_YEAR } from '@/core/constants.ts';
 import { formatUtc } from '@/core/time/index.ts';
+import {
+  stageAt,
+  stages,
+  stageStarts,
+  STORY_SECONDS,
+  TODAY,
+  yearsPerSecond,
+} from '@/core/stars/sunLife.ts';
 import * as format from '@/ui/format.ts';
 import { parseUtc } from '@/ui/parseUtc.ts';
 import { useLive } from '@/ui/useLive.ts';
 
 export function TimeBar() {
   const simulation = useLive();
-  const { clock, drift, galaxyTime } = simulation;
+  const { clock, drift, galaxyTime, life } = simulation;
   const { control, speeds } = simulation.time;
   const [draft, setDraft] = useState<string | null>(null);
   const [invalid, setInvalid] = useState(false);
@@ -33,17 +41,25 @@ export function TimeBar() {
   };
 
   const far = drift.active || galaxyTime.active;
-  const status = far
-    ? speed
-    : clock.atLimit
-      ? 'Data ends here (1800 to 2200)'
-      : simulation.store.hasPlanets(clock.tdb)
-        ? speed
-        : 'Loading this date…';
+  const status = life.active
+    ? `${backwards ? 'Back ' : ''}${format.longTime(yearsPerSecond(life.seconds) * life.rate)} / s`
+    : far
+      ? speed
+      : clock.atLimit
+        ? 'Data ends here (1800 to 2200)'
+        : simulation.store.hasPlanets(clock.tdb)
+          ? speed
+          : 'Loading this date…';
 
   return (
-    <section className="time-bar" aria-label="Time">
-      {drift.active ? (
+    <section className={life.active ? 'time-bar time-bar-life' : 'time-bar'} aria-label="Time">
+      {life.active && <LifeScrubber />}
+      {life.active ? (
+        <p className="date">
+          {format.capitalised(format.longTimeAway(life.age - TODAY))}{' '}
+          <span className="muted">{stageAt(life.age).name}</span>
+        </p>
+      ) : drift.active ? (
         <p className="date">
           {format.farYear(2000 + clock.tdb / DAYS_PER_JULIAN_YEAR + drift.years)}{' '}
           <span className="muted">{format.yearsAway(drift.years)}</span>
@@ -127,5 +143,33 @@ export function TimeBar() {
         <output>{status}</output>
       </label>
     </section>
+  );
+}
+
+/** Any point in the story of the Sun, with a mark where each stage begins. */
+function LifeScrubber() {
+  const simulation = useLive();
+  const { life } = simulation;
+  return (
+    <div className="scrubber">
+      <input
+        type="range"
+        min={0}
+        max={STORY_SECONDS}
+        step={0.05}
+        value={life.seconds}
+        aria-label="Place in the life of the Sun"
+        aria-valuetext={`${stageAt(life.age).name}, ${format.longTimeAway(life.age - TODAY)}`}
+        onChange={(event) => {
+          life.seek(Number(event.target.value));
+          simulation.notify();
+        }}
+      />
+      <div className="scrubber-marks" aria-hidden="true">
+        {stages.slice(1).map(({ id }, i) => (
+          <span key={id} style={{ left: `${(stageStarts[i + 1] / STORY_SECONDS) * 100}%` }} />
+        ))}
+      </div>
+    </div>
   );
 }

@@ -490,6 +490,60 @@ summary {
   white-space: nowrap;
 }
 
+/* The story of the Sun has a second row, above the usual one. */
+.time-bar-life {
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 16px;
+  bottom: max(6px, env(safe-area-inset-bottom));
+  width: 960px;
+  padding: 6px 14px 8px;
+}
+
+.time-bar-life .date {
+  width: 36ch;
+  text-align: right;
+}
+
+.scrubber {
+  position: relative;
+  flex: 0 0 100%;
+}
+
+.scrubber input {
+  display: block;
+  width: 100%;
+  margin: 0;
+  accent-color: var(--sun);
+}
+
+/* As far from the ends as the middle of the knob is. */
+.scrubber-marks {
+  position: absolute;
+  inset: 0 8px;
+  pointer-events: none;
+}
+
+.scrubber-marks span {
+  position: absolute;
+  top: 1px;
+  width: 1px;
+  height: 14px;
+  background: var(--ink);
+  opacity: 0.55;
+}
+
+.life-chart {
+  display: block;
+  width: 100%;
+  cursor: pointer;
+}
+
+.life-chart text {
+  fill: var(--muted);
+  font-size: 11px;
+}
+
 .toast {
   position: fixed;
   top: 60px;
@@ -569,6 +623,13 @@ summary {
   .masthead h1 {
     position: absolute;
     clip-path: inset(50%);
+  }
+}
+
+@media (max-width: 999px) {
+  .time-bar-life .date {
+    width: 100%;
+    text-align: center;
   }
 }
 

@@ -81,6 +81,13 @@ export class CameraRig {
     this.targetDistance = this.clampDistance(this.targetDistance * factor);
   }
 
+  /** Moves in or out together with something that shrinks or grows, on top of what the user does. */
+  carry(factor: number, minDistance: number): void {
+    this.minDistance = minDistance;
+    if (!this.flight) this.distance = Math.max(minDistance, this.distance * factor);
+    this.targetDistance = this.clampDistance(this.targetDistance * factor);
+  }
+
   /** Changes what yaw and pitch refer to, and keeps looking in the same direction. */
   setAxes(axes: Mat3): void {
     const [x, y, z] = applyTranspose([0, 0, 0], axes, this.backward);

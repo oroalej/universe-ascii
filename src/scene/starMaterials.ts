@@ -28,6 +28,8 @@ export function createStarMaterials(colors: StarColors) {
       uHasMap: { value: false },
       uMapLod: { value: 0 },
       uFlat: { value: 0 },
+      uGrain: { value: 1 },
+      uSmooth: { value: 0 },
       ...tones(colors.disc),
     },
   });
