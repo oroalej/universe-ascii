@@ -1,0 +1,43 @@
+import { memo } from 'react';
+import { focusBody } from '@/app/actions.ts';
+import { useSimulation } from '@/app/SimulationContext.ts';
+import { bodies } from '@/core/bodies/index.ts';
+import { galaxyMarks } from '@/scene/galaxyMarks.ts';
+import { APEX_LABEL } from '@/scene/LabelProjector.tsx';
+import { streamMarks } from '@/scene/streamMarks.ts';
+import { windMarks } from '@/scene/windMarks.ts';
+
+/** Names of bodies. The scene moves these nodes directly, so React renders them only once. */
+export const Labels = memo(function Labels() {
+  const simulation = useSimulation();
+  const register = (id: string) => (element: HTMLElement | null) => {
+    if (element) simulation.labels.set(id, element);
+    else simulation.labels.delete(id);
+  };
+  return (
+    <div className="labels">
+      {bodies.map((body) => (
+        <button
+          key={body.id}
+          ref={register(body.id)}
+          type="button"
+          hidden
+          // The body list offers the same action to keyboard users, in a stable order.
+          tabIndex={-1}
+          className={`label label-${body.kind}`}
+          onClick={() => focusBody(simulation, body.id)}
+        >
+          {body.name}
+        </button>
+      ))}
+      <span ref={register(APEX_LABEL)} hidden className="label label-apex">
+        The Sun is heading here
+      </span>
+      {[...galaxyMarks, ...windMarks, ...streamMarks].map(({ id, label }) => (
+        <span key={id} ref={register(id)} hidden className="label label-apex">
+          {label}
+        </span>
+      ))}
+    </div>
+  );
+});

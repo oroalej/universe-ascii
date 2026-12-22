@@ -1,0 +1,46 @@
+/** Value noise and fractal noise on the unit sphere, for surfaces without a map. */
+export const noiseGlsl = /* glsl */ `
+float hash3(vec3 p) {
+  p = fract(p * vec3(0.1031, 0.1030, 0.0973));
+  p += dot(p, p.yxz + 33.33);
+  return fract((p.x + p.y) * p.z);
+}
+float valueNoise(vec3 p) {
+  vec3 i = floor(p);
+  vec3 f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(
+    mix(mix(hash3(i), hash3(i + vec3(1, 0, 0)), f.x),
+        mix(hash3(i + vec3(0, 1, 0)), hash3(i + vec3(1, 1, 0)), f.x), f.y),
+    mix(mix(hash3(i + vec3(0, 0, 1)), hash3(i + vec3(1, 0, 1)), f.x),
+        mix(hash3(i + vec3(0, 1, 1)), hash3(i + vec3(1, 1, 1)), f.x), f.y), f.z);
+}
+float fractalNoise(vec3 p) {
+  float sum = 0.0;
+  float weight = 0.5;
+  for (int i = 0; i < 4; i++) {
+    sum += weight * valueNoise(p);
+    p = p * 2.03 + 17.1;
+    weight *= 0.5;
+  }
+  return sum;
+}
+`;
+
+/** Fraction of the Sun's disc left visible past a spherical occluder. */
+export const shadowGlsl = /* glsl */ `
+float sunVisible(vec3 point, vec3 sunPosition, float sunRadius, vec4 occluder) {
+  vec3 toSun = sunPosition - point;
+  vec3 toOccluder = occluder.xyz - point;
+  float sunDistance = length(toSun);
+  float occluderDistance = length(toOccluder);
+  if (occluder.w <= 0.0 || occluderDistance >= sunDistance || occluderDistance <= occluder.w) return 1.0;
+  float sunAngle = sunRadius / sunDistance;
+  float occluderAngle = occluder.w / occluderDistance;
+  // The chord between unit vectors keeps its precision for tiny angles, unlike acos(dot()).
+  float separation = length(toSun / sunDistance - toOccluder / occluderDistance);
+  float largest = min(1.0, (occluderAngle * occluderAngle) / (sunAngle * sunAngle));
+  float overlap = 1.0 - smoothstep(abs(sunAngle - occluderAngle), sunAngle + occluderAngle, separation);
+  return 1.0 - largest * overlap;
+}
+`;

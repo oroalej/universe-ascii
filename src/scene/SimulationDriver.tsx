@@ -1,0 +1,50 @@
+import { useFrame, useThree } from '@react-three/fiber';
+import { type PerspectiveCamera, Vector3 } from 'three';
+import { MARKS_PER_CHARACTER } from '@/app/BodyViews.ts';
+import { describePaths } from '@/app/paths.ts';
+import { FIELD_OF_VIEW } from '@/app/Simulation.ts';
+import { useSimulation } from '@/app/SimulationContext.ts';
+import { DEG } from '@/core/constants.ts';
+import { cellSize } from '@/render/ascii/glyphAtlas.ts';
+import { SUB_Y, sceneScale } from '@/render/ascii/shapeTable.ts';
+import { FRAME } from '@/scene/priorities.ts';
+import { useSettings } from '@/state/settings.ts';
+
+const ORIGIN = new Vector3();
+const target = new Vector3();
+/** A background tab resumes with a huge delta; cap it so the clock does not leap. */
+const MAX_STEP_SECONDS = 0.1;
+
+/** Advances the simulation and points the camera, before anything else reads them. */
+export function SimulationDriver() {
+  const simulation = useSimulation();
+  const camera = useThree((state) => state.camera) as PerspectiveCamera;
+  const size = useThree((state) => state.size);
+  const pixelRatio = useThree((state) => state.viewport.dpr);
+
+  useFrame((_, delta) => {
+    const { fontPx, toggles, motion, trueLength, galaxy, focusId } = useSettings.getState();
+    simulation.aspect = size.width / size.height;
+    simulation.tick(Math.min(delta, MAX_STEP_SECONDS));
+
+    // The camera never moves: the world is placed around it, which keeps 32-bit floats accurate.
+    const [x, y, z] = simulation.rig.backward;
+    camera.position.copy(ORIGIN);
+    camera.up.set(...simulation.rig.up);
+    camera.lookAt(target.set(-x, -y, -z));
+    camera.updateMatrixWorld();
+
+    const cell = cellSize(fontPx, pixelRatio);
+    simulation.views.samplesPerMark = (SUB_Y * sceneScale(cell.width)) / MARKS_PER_CHARACTER;
+    const markHeight = cell.height / pixelRatio / MARKS_PER_CHARACTER;
+    const markAngle = (2 * Math.tan((FIELD_OF_VIEW * DEG) / 2) * markHeight) / size.height;
+    simulation.views.updateCamera(simulation.rig.position, markAngle, {
+      satellites: toggles.satellites,
+      focusId,
+      clockRate: simulation.clock.playing ? simulation.clock.rate : 0,
+    });
+    simulation.paths = galaxy ? null : describePaths(simulation, motion, trueLength);
+  }, FRAME.simulate);
+
+  return null;
+}

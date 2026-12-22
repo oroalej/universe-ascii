@@ -1,0 +1,6 @@
+numpy
+jplephem==2.24
+naif-de440==2020.12.21.1
+jpl-small-bodies-de441-n16==2021.3.31.1
+rebound==4.6.0
+assist==1.2.3

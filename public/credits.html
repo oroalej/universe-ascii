@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Credits · universe-ascii</title>
+    <style>
+      :root { color-scheme: dark; }
+      body { margin: 0 auto; max-width: 60rem; padding: 2rem 1rem; background: #05070c; color: #c9d1dc; font: 0.95rem/1.6 system-ui, sans-serif; }
+      a { color: #ffc46b; }
+      table { width: 100%; border-collapse: collapse; }
+      th, td { padding: 0.5rem 0.75rem 0.5rem 0; border-bottom: 1px solid #1f2733; text-align: left; vertical-align: top; }
+      pre { white-space: pre-wrap; font-size: 0.8rem; }
+    </style>
+  </head>
+  <body>
+    <p><a href="./">Back to the solar system</a></p>
+    <h1>Data and image credits</h1>
+<p>The app ships copies of the data below. Positions and physical values are facts published by the
+sources named here; the images keep the terms given in the last column.</p>
+<h2>Positions</h2>
+<table>
+<thead>
+<tr>
+<th>What</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Sun, Moon, planets</td>
+<td>JPL DE440 (Park et al. 2021, AJ 161, 105), from the PyPI package <code>naif-de440</code></td>
+</tr>
+<tr>
+<td>Ceres, Pallas, Vesta, Hygiea, Psyche</td>
+<td>JPL DE441 small-body kernel <code>sb441-n16</code>, from the PyPI package <code>jpl-small-bodies-de441-n16</code></td>
+</tr>
+<tr>
+<td>Other dwarf planets, asteroids, comets</td>
+<td>Elements from the <a href="https://ssd.jpl.nasa.gov/tools/sbdb_lookup.html">JPL Small-Body Database</a>, integrated with <a href="https://github.com/matthewholman/assist">ASSIST</a> (Holman et al. 2023)</td>
+</tr>
+<tr>
+<td>Asteroid cloud (7,074 orbits)</td>
+<td>JPL Small-Body Database, through the export in KStars</td>
+</tr>
+<tr>
+<td>Phobos, Deimos</td>
+<td>MarsSat (Lainey et al. 2007), code by Johannes Gajdosik, MIT</td>
+</tr>
+<tr>
+<td>Io, Europa, Ganymede, Callisto</td>
+<td>L1.2 (Lainey et al.), tables from <a href="https://github.com/cosinekitty/astronomy">astronomy-engine</a> by Don Cross, MIT</td>
+</tr>
+<tr>
+<td>Mimas to Iapetus</td>
+<td>TASS 1.7 (Vienne &amp; Duriez 1995), code by Johannes Gajdosik, MIT. Mimas&#39;s longitude is refitted to JPL Horizons</td>
+</tr>
+<tr>
+<td>Miranda to Oberon</td>
+<td>GUST86 (Laskar &amp; Jacobson 1987), code by Johannes Gajdosik, MIT</td>
+</tr>
+<tr>
+<td>Triton, Nereid, Proteus, Charon, Nix, Hydra</td>
+<td>Precessing ellipses fitted to JPL Horizons</td>
+</tr>
+<tr>
+<td>Space stations and satellites</td>
+<td>States from <a href="https://ssd.jpl.nasa.gov/horizons/">JPL Horizons</a>, fitted with SGP4 (Vallado et al. 2006, AIAA 2006-6753) as implemented in <a href="https://github.com/shashwatak/satellite-js">satellite.js</a>, MIT. Launch dates, masses and sizes from the sources listed under Info in the app</td>
+</tr>
+<tr>
+<td>Telescopes and probes further out</td>
+<td>States from <a href="https://ssd.jpl.nasa.gov/horizons/">JPL Horizons</a>, joined with the integrator <a href="https://github.com/matthewholman/assist">ASSIST</a> (Holman et al. 2023)</td>
+</tr>
+<tr>
+<td>Heliosphere and solar wind</td>
+<td>Crossings by the two Voyagers from <a href="https://en.wikipedia.org/wiki/Heliosphere">Wikipedia</a>. Direction, speed and temperature of the gas outside from <a href="https://arxiv.org/abs/1510.04835">Bzowski et al. 2015</a>. Shape from distances sounded by NASA&#39;s IBEX satellite: <a href="https://doi.org/10.3847/1538-4357/ab441a">McComas et al. 2019</a>, <a href="https://doi.org/10.3847/1538-4365/abf658">Reisenfeld et al. 2021</a> and <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC9744672/">Zirnstein et al. 2022</a>. Flow after Parker 1961, ApJ 134, 20. The missing bow shock: <a href="https://www.swri.org/press-release/new-ibex-data-show-the-heliosphere-long-theorized-bow-shock-does-not-exist">Southwest Research Institute 2012</a></td>
+</tr>
+<tr>
+<td>The Earth&#39;s magnetic shield</td>
+<td>Magnetopause from Shue et al. 1998, JGR 103, 17691. Bow shock from Farris &amp; Russell 1994, JGR 99, 17681, as written out in <a href="https://pyrfu.readthedocs.io/en/devel/_modules/pyrfu/pyrf/magnetosphere.html">pyrfu</a></td>
+</tr>
+<tr>
+<td>Magnetic fields of the planets</td>
+<td>Mercury: Anderson et al. 2012, JGR 117, E00L12. Earth: IGRF-14 and gufm1, from the data file of <a href="https://github.com/aburrell/aacgmv2">aacgmv2</a> (MIT). Jupiter: JRM33, Connerney et al. 2022, JGR 127, e2021JE007055. Saturn: <a href="https://arxiv.org/abs/1911.06952">Cao et al. 2020</a>. Uranus: Connerney et al. 1987, JGR 92, 15329. Neptune: Connerney et al. 1991, JGR 96, 19023</td>
+</tr>
+<tr>
+<td>Edges of those fields, and bow shocks</td>
+<td>Mercury: <a href="https://scholars.unh.edu/cmerg/104">Winslow et al. 2013</a>. Venus: Zhang et al. 2007, Nature 450, 654. Mars: Vignes et al. 2000, GRL 27, 49. Jupiter: McComas et al. 2014, JGR 119, 1523. Saturn: Achilleos et al. 2008, JGR 113, A11209. Uranus and Neptune: <a href="https://arxiv.org/abs/0808.1701">Treumann &amp; Jaroschek 2008</a>. Magnetised ground of Mars: Connerney et al. 2001, GRL 28, 4015, and NASA/JPL PIA02819</td>
+</tr>
+<tr>
+<td>Magnetic field of the Sun</td>
+<td>Swaps of the poles: <a href="https://arxiv.org/abs/1909.00055">Pishkalo 2019</a> and <a href="https://arxiv.org/abs/2606.15259">Li et al. 2026</a>. Strength at the poles and tilt of the sheet: Wilcox Solar Observatory, as listed in <a href="https://arxiv.org/abs/2512.17359">Wang et al. 2025</a> and <a href="https://arxiv.org/abs/1708.05656">El-Borie et al. 2017</a>. Sunspot cycles: SILSO, Royal Observatory of Belgium, as listed in <a href="https://en.wikipedia.org/wiki/List_of_solar_cycles">Wikipedia</a>. Shape: Svalgaard et al. 1978, Hoeksema et al. 1983, and Parker 1958</td>
+</tr>
+<tr>
+<td>Auroras</td>
+<td>Shape of the ring from Starkov 1994, as written out by <a href="https://www.swsc-journal.org/articles/swsc/full_html/2011/01/swsc110021/swsc110021.html">Sigernes et al. 2011</a>, and its reach in storms from the <a href="https://www.spaceweather.gov/content/tips-viewing-aurora">NOAA Space Weather Prediction Center</a>. Colours and heights from the <a href="https://www.nps.gov/articles/-articles-aps-v8-i1-c9.htm">US National Park Service</a></td>
+</tr>
+<tr>
+<td>Magnetic coordinates of the Earth, 1800 to 2025</td>
+<td>AACGM-v2 (Shepherd 2014, JGR 119, 7501) with the fields IGRF-14 and gufm1, computed with the Python package <a href="https://github.com/aburrell/aacgmv2">aacgmv2</a>. Only its results are included</td>
+</tr>
+<tr>
+<td>Magnetic activity (Kp index), October 1957 to July 2025</td>
+<td><a href="https://kp.gfz.de/en/">GFZ Potsdam</a>, Matzka et al. 2021, <a href="https://doi.org/10.1029/2020SW002641">doi 10.1029/2020SW002641</a>, data <a href="https://doi.org/10.5880/Kp.0001">doi 10.5880/Kp.0001</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, repacked into one byte per value. From the file of T.S. Kelso, <a href="https://celestrak.org/SpaceData/">https://celestrak.org/SpaceData/</a>, in the PyPI package <code>spaceweather</code></td>
+</tr>
+<tr>
+<td>Meteor showers</td>
+<td>Peaks and rates from the <a href="https://imo.net/files/meteor-shower/cal2027.pdf">2027 Meteor Shower Calendar</a> of the International Meteor Organization. Orbits of the dust from Jenniskens et al. 2016, Icarus 266, 331, as listed in <a href="https://www.emeteornews.net/2017/04/22/established-meteor-shower-activity-periods-and-orbits">eMeteorNews</a>. Parents from <a href="https://ssd.jpl.nasa.gov/sb/meteor_streams.html">JPL</a>. Rise and fall from Jenniskens 1994, A&amp;A 287, 990. Meteors per area with the formula of Koschack &amp; Rendtel 1990, as given in <a href="https://arxiv.org/abs/2411.00183">arXiv 2411.00183</a>. Heights from eMeteorNews, May 2025</td>
+</tr>
+<tr>
+<td>The Sun&#39;s path around the Galaxy</td>
+<td>Computed. Gravity with the bar and the spiral arms from <a href="https://arxiv.org/abs/2411.12800">Khalil et al. 2025</a>, distance to the centre and the Sun&#39;s velocity as listed there (GRAVITY Collaboration 2021, Reid &amp; Brunthaler 2020), height above the plane from <a href="https://arxiv.org/abs/1809.03507">Bennett &amp; Bovy 2019</a>, shape of the arms&#39; pull from Cox &amp; Gomez 2002, ApJS 142, 261</td>
+</tr>
+<tr>
+<td>Spiral arms and star-forming regions of the Milky Way</td>
+<td>Regions from table 1 and arms from table 2 of <a href="https://arxiv.org/abs/1910.03357">Reid et al. 2019</a>, ApJ 885, 131. The far side is continued through the region measured by Sanna et al. 2017, Science 358, 227. Share of older stars in the arms after Churchwell et al. 2009, PASP 121, 213</td>
+</tr>
+<tr>
+<td>Globular star clusters</td>
+<td>List by H. Frommert and C. Kronberg, <a href="https://spider.seds.org/spider/MWGC/mwgc.html">SEDS</a>, after Harris 1996, AJ 112, 1487, <a href="https://arxiv.org/abs/1012.3224">2010 edition</a></td>
+</tr>
+<tr>
+<td>Bar, disc, dust and warp of the Milky Way</td>
+<td>Bar and bulge from <a href="https://arxiv.org/abs/2204.13114">Sormani et al. 2022</a>, discs from Bland-Hawthorn &amp; Gerhard 2016, ARA&amp;A 54, 529, dust from <a href="https://arxiv.org/abs/1803.10540">Li et al. 2018</a>, warp from Cepheids, <a href="https://arxiv.org/abs/2507.06494">arXiv 2507.06494</a>. Single stars and small clouds are examples</td>
+</tr>
+<tr>
+<td>Sagittarius A* and the stars around it</td>
+<td>Mass, distance and four orbits from <a href="https://arxiv.org/abs/2112.07478">GRAVITY Collaboration 2022</a>, A&amp;A 657, L12. Other orbits from Gillessen et al. 2017, ApJ 837, 30, as listed in <a href="https://en.wikipedia.org/wiki/Sagittarius_A*_cluster">Wikipedia</a>. Size of the ring and limits on the tilt from the Event Horizon Telescope Collaboration 2022, ApJL 930, L12. The picture is computed, not a photo</td>
+</tr>
+<tr>
+<td>Reference values in <code>tests/fixtures</code></td>
+<td><a href="https://ssd.jpl.nasa.gov/horizons/">JPL Horizons</a> and the DE440 kernel; meteor radiants from Jenniskens et al. 2016</td>
+</tr>
+</tbody></table>
+<p>Per-body sources for sizes, masses, rotation and albedo are listed in the catalogue
+(<code>src/core/bodies/catalog</code>) and shown in the app under Info, Sources.</p>
+<h2>Sky</h2>
+<table>
+<thead>
+<tr>
+<th>What</th>
+<th>Source</th>
+<th>Terms</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>5,044 stars and constellation lines</td>
+<td><a href="https://github.com/ofrohn/d3-celestial">d3-celestial</a> by Olaf Frohn (XHIP catalogue)</td>
+<td>BSD-3-Clause</td>
+</tr>
+<tr>
+<td>Milky Way panorama</td>
+<td>Axel Mellinger, University of Potsdam</td>
+<td>Modification and redistribution permitted with credit</td>
+</tr>
+</tbody></table>
+<h2>Surface maps</h2>
+<p>All maps were resized; the app adjusts their contrast and brightness. The sharper maps that exist for
+some moons were left out where their gaps had been filled in by an image model.</p>
+<table>
+<thead>
+<tr>
+<th>Maps</th>
+<th>Source</th>
+<th>Terms</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Earth by day (Blue Marble)</td>
+<td>NASA Earth Observatory / Visible Earth, via <a href="https://github.com/vasturiano/three-globe">three-globe</a></td>
+<td>Public domain</td>
+</tr>
+<tr>
+<td>Earth&#39;s city lights (Black Marble 2016)</td>
+<td>NASA Earth Observatory, from Suomi NPP VIIRS data (Miguel Román, NASA Goddard Space Flight Center), <a href="https://visibleearth.nasa.gov/images/144898/earth-at-night-black-marble-2016-color-maps">Visible Earth 144898</a>, via the npm package <code>@johnmorrisdotca/chikyu-earth</code>. The moonlit ground was taken out and a glow added</td>
+<td>Public domain</td>
+</tr>
+<tr>
+<td>Mercury, Venus (radar map in false colour), Moon, Mars, Jupiter, Saturn, Neptune, and the Sun (snapshot in false colour)</td>
+<td><a href="https://www.solarsystemscope.com/textures/">Solar System Scope</a> (INOVE), based on NASA data, via the Ubuntu package <code>qt3d5-examples</code></td>
+<td><a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>; resized and recompressed, colours adjusted</td>
+</tr>
+<tr>
+<td>Relief of Mercury, Earth, Moon and Mars, and Earth&#39;s clouds and water mask</td>
+<td><a href="https://www.solarsystemscope.com/textures/">Solar System Scope</a> (INOVE), based on NASA data, via the Ubuntu package <code>qt3d5-examples</code></td>
+<td><a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>; resized and recompressed, colours adjusted</td>
+</tr>
+<tr>
+<td>Saturn&#39;s rings</td>
+<td>NASA/JPL/Space Science Institute, Cassini image PIA07874, via the npm package <code>@johnmorrisdotca/wakusei-planets</code></td>
+<td>Public domain</td>
+</tr>
+<tr>
+<td>Mimas, Enceladus, Tethys, Dione, Rhea, Iapetus</td>
+<td>NASA/JPL-Caltech/SSI/Lunar and Planetary Institute, Cassini maps PIA12780, PIA18435, PIA18439, PIA18434, PIA18438 and PIA18436, via the npm package <code>@johnmorrisdotca/wakusei-planets</code></td>
+<td>Public domain</td>
+</tr>
+<tr>
+<td>Triton</td>
+<td>NASA/JPL-Caltech/Lunar and Planetary Institute (Paul Schenk), Voyager 2, via the npm package <code>@johnmorrisdotca/wakusei-planets</code>. The north was never photographed and is a plain tone</td>
+<td>Public domain</td>
+</tr>
+<tr>
+<td>Vesta</td>
+<td>NASA/JPL-Caltech/UCLA/MPS/DLR/IDA (Dawn), via the npm package <code>@johnmorrisdotca/wakusei-planets</code></td>
+<td>Public domain</td>
+</tr>
+<tr>
+<td>Phobos</td>
+<td>USGS Viking mosaic by Philip Stooke, with DLR control, via the npm package <code>@johnmorrisdotca/wakusei-planets</code></td>
+<td>Public domain</td>
+</tr>
+<tr>
+<td>Ganymede</td>
+<td>USGS, via Stellarium</td>
+<td>Public domain</td>
+</tr>
+<tr>
+<td>Io, Europa, Callisto</td>
+<td>John van Vliet, from PDS data, modified for Stellarium</td>
+<td>CC BY-SA</td>
+</tr>
+<tr>
+<td>Uranus, Titan, Pluto, Charon, Ceres, Deimos and the moons of Uranus</td>
+<td>Stellarium&#39;s texture set, which credits maps it does not list one by one to JPL&#39;s collection by David Seal</td>
+<td><a href="https://www.jpl.nasa.gov/jpl-image-use-policy">JPL image use policy</a></td>
+</tr>
+</tbody></table>
+<h2>Software notices</h2>
+<p>Bundled packages and their licences are listed in <a href="licenses.txt">licenses.txt</a>. The font is
+<a href="https://www.jetbrains.com/lp/mono/">JetBrains Mono</a>, SIL Open Font License 1.1.</p>
+<h3>Satellite theories: MarsSat, TASS 1.7, GUST86</h3>
+<pre>Copyright (c) 2005, 2006 Johannes Gajdosik
+
+Permission is hereby granted, free of charge, to any person obtaining a
+copy of this software and associated documentation files (the "Software"),
+to deal in the Software without restriction, including without limitation
+the rights to use, copy, modify, merge, publish, distribute, sublicense,
+and/or sell copies of the Software, and to permit persons to whom the
+Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included
+in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre>
+<h3>Satellite theory L1.2, from astronomy-engine</h3>
+<pre>Copyright (c) 2019-2023 Don Cross
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre>
+<h3>d3-celestial</h3>
+<pre>Copyright (c) 2015, Olaf Frohn
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this list of conditions and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright notice, this list of conditions and the following disclaimer in the documentation and/or other materials provided with the distribution.
+
+3. Neither the name of the copyright holder nor the names of its contributors may be used to endorse or promote products derived from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.</pre>
+
+  </body>
+</html>

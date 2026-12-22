@@ -1,0 +1,218 @@
+import { useFrame, useThree } from '@react-three/fiber';
+import { Vector3 } from 'three';
+import { type BodyView, MARKS_PER_CHARACTER } from '@/app/BodyViews.ts';
+import { galaxyParts, HEIGHT_FACTOR } from '@/app/galaxy.ts';
+import { streamStrengths } from '@/app/meteors.ts';
+import type { Simulation } from '@/app/Simulation.ts';
+import { useSimulation } from '@/app/SimulationContext.ts';
+import type { PathView } from '@/app/paths.ts';
+import { windView } from '@/app/winds.ts';
+import { bodyById, isSatellite } from '@/core/bodies/index.ts';
+import { distance, dot, length, scale, sub, type Vec3 } from '@/core/math/vec3.ts';
+import { cellSize } from '@/render/ascii/glyphAtlas.ts';
+import { galaxyMarks } from '@/scene/galaxyMarks.ts';
+import { locateStreamMarks, streamMarks } from '@/scene/streamMarks.ts';
+import { locateWindMarks, windMarks } from '@/scene/windMarks.ts';
+import { useSettings } from '@/state/settings.ts';
+
+export const APEX_LABEL = 'solar-apex';
+/** Label text metrics in CSS pixels; keep in step with `.label` in styles.css. */
+const LETTER_WIDTH = 7.3;
+const LINE_HEIGHT = 16;
+/** Camera heights over the plane of the Galaxy that still count as from the side, radians. */
+const SIDE_VIEW = 0.3;
+/** Bodies smaller than this, in marks, are dots that hide nothing. */
+const COVERING_PIXELS = 2;
+
+interface Box {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}
+
+const point = new Vector3();
+const point3: Vec3 = [0, 0, 0];
+
+function priority(view: BodyView, focusId: string): number {
+  const { id, kind, parent, spacecraft } = view.body;
+  if (id === focusId) return 0;
+  if (kind === 'star') return 1;
+  if (kind === 'planet') return 2;
+  if (spacecraft)
+    return { station: 2.5, probe: 2.6, telescope: 3.5 }[spacecraft.role as string] ?? 7;
+  if (kind === 'moon') return parent === focusId ? 3 : 4;
+  return kind === 'dwarf-planet' ? 5 : 6;
+}
+
+const overlaps = (a: Box, b: Box) =>
+  a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+
+/** Places the HTML names next to their bodies, on the character grid, without overlaps. */
+export function LabelProjector() {
+  const simulation = useSimulation();
+  const size = useThree((state) => state.size);
+  const pixelRatio = useThree((state) => state.viewport.dpr);
+
+  useFrame(({ camera }) => {
+    const { toggles, focusId, fontPx, galaxy, spiral, motion, trueLength } = useSettings.getState();
+    const { rig } = simulation;
+    const cell = cellSize(fontPx, pixelRatio);
+    const cellWidth = cell.width / pixelRatio;
+    const cellHeight = cell.height / pixelRatio;
+    const markPx = cellHeight / MARKS_PER_CHARACTER;
+
+    const project = (x: number, y: number, z: number) => {
+      point.set(x, y, z).applyMatrix4(camera.matrixWorldInverse);
+      if (point.z >= 0) return null;
+      const scale =
+        size.height / 2 / Math.tan(((camera as { fov?: number }).fov ?? 45) * (Math.PI / 360));
+      const sx = size.width / 2 + (point.x / -point.z) * scale;
+      const sy = size.height / 2 - (point.y / -point.z) * scale;
+      const inside = sx > -20 && sy > -20 && sx < size.width + 20 && sy < size.height + 20;
+      return inside ? { x: sx, y: sy } : null;
+    };
+
+    for (const view of simulation.views.list) {
+      view.screen = view.available ? project(...view.local) : null;
+    }
+
+    const placed: Box[] = [];
+    /** Shows a name, unless another one is in the way. */
+    const place = (id: string, x: number, y: number, required: boolean): boolean => {
+      const element = simulation.labels.get(id);
+      if (!element) return false;
+      const left = Math.round(x / cellWidth) * cellWidth;
+      const top = Math.round((y - LINE_HEIGHT / 2) / cellHeight) * cellHeight;
+      const width = (element.textContent?.length ?? 0) * LETTER_WIDTH + 8;
+      const box = { left, top, right: left + width, bottom: top + LINE_HEIGHT };
+      const free = required || !placed.some((other) => overlaps(box, other));
+      element.hidden = !free;
+      if (!free) return false;
+      placed.push(box);
+      element.style.transform = `translate(${left}px, ${top}px)`;
+      return true;
+    };
+
+    const parts = galaxyParts(simulation);
+    if (galaxy) {
+      for (const { body, screen } of simulation.views.list) {
+        const element = simulation.labels.get(body.id);
+        if (element) element.hidden = true;
+        if (body.id !== 'sun' || !screen || parts.disc < 0.5) continue;
+        place('sun', screen.x + 16, screen.y, true);
+      }
+    }
+    const seenFrom = Math.abs(rig.pitch) > SIDE_VIEW ? 'above' : 'side';
+    for (const { id, part, only = seenFrom, position } of galaxyMarks) {
+      const element = simulation.labels.get(id);
+      if (element) element.hidden = true;
+      if (!galaxy || !toggles.labels || parts[part] < 0.6 || only !== seenFrom) continue;
+      const absolute = position(simulation.snapshot.tdb, trueLength ? 1 : HEIGHT_FACTOR);
+      const at = project(...sub(point3, absolute, rig.position));
+      if (!at) continue;
+      // Long names slide back in from the edge of a narrow screen.
+      const room = size.width - (element?.textContent?.length ?? 0) * LETTER_WIDTH - 12;
+      const offset = id.startsWith('galaxy-center') ? 26 : 10;
+      place(id, at.x < size.width ? Math.min(at.x + offset, Math.max(4, room)) : at.x, at.y, false);
+    }
+    const winds = windView(
+      simulation,
+      toggles.solarWind && toggles.labels && motion === null && !galaxy,
+    );
+    const streams = streamStrengths(
+      simulation,
+      toggles.skyLights && toggles.labels && motion === null && !spiral && !galaxy,
+    );
+    const marks = [...windMarks, ...streamMarks];
+    const markPlaces = [
+      ...locateWindMarks(simulation, winds).map((position) => (position ? [position] : [])),
+      ...locateStreamMarks(simulation, streams),
+    ];
+    const placeMarks = () =>
+      marks.forEach(({ id }, index) => {
+        const element = simulation.labels.get(id);
+        if (element) element.hidden = true;
+        markPlaces[index].some((position) => {
+          const at = project(...position);
+          return at && place(id, at.x + 8, at.y, false);
+        });
+      });
+
+    if (galaxy) {
+      placeMarks();
+      placeApex(simulation, project, place);
+      return;
+    }
+
+    const ordered = [...simulation.views.list].sort(
+      (a, b) => priority(a, focusId) - priority(b, focusId),
+    );
+    for (const view of ordered) {
+      const { id } = view.body;
+      const visible =
+        toggles.labels &&
+        view.presence * view.steady > 0.5 &&
+        isRelevant(view, focusId, simulation.rig.distance);
+      if (!visible || !view.screen || isCovered(simulation, view)) {
+        const element = simulation.labels.get(id);
+        if (element) element.hidden = true;
+        continue;
+      }
+      const offset = Math.min(view.pixels * markPx, size.width / 3) + 8;
+      place(id, view.screen.x + offset, view.screen.y, id === focusId);
+    }
+
+    placeMarks();
+    placeApex(simulation, project, place);
+  });
+
+  return null;
+}
+
+/** Close to a planet, names of far-off asteroids and other planets' moons would only be clutter. */
+function isRelevant(view: BodyView, focusId: string, zoom: number): boolean {
+  const { id, kind, parent } = view.body;
+  if (id === focusId || kind === 'star' || kind === 'planet') return true;
+  if (kind === 'moon' && parent === focusId) return true;
+  // Telescopes and probes are far apart, and matter only where one of them is close.
+  const farOut = kind === 'spacecraft' && !isSatellite(view.body);
+  return view.cameraDistance < zoom * (farOut ? 6 : 40);
+}
+
+/** True when another body lies across the line of sight. */
+function isCovered(simulation: Simulation, view: BodyView): boolean {
+  const { local, cameraDistance } = view;
+  return simulation.views.list.some((other) => {
+    if (other === view || other.presence === 0 || other.pixels < COVERING_PIXELS) return false;
+    const along = dot(other.local, local) / cameraDistance ** 2;
+    if (along <= 0 || along >= 1) return false;
+    return distance(other.local, scale([0, 0, 0], local, along)) < other.drawRadius;
+  });
+}
+
+function placeApex(
+  simulation: Simulation,
+  project: (x: number, y: number, z: number) => { x: number; y: number } | null,
+  place: (id: string, x: number, y: number, required: boolean) => void,
+): void {
+  const element = simulation.labels.get(APEX_LABEL);
+  const { paths } = simulation;
+  if (!element) return;
+  element.hidden = true;
+  if (!paths) return;
+  const lead = typeof paths.subject === 'object' ? paths.subject.system : 'sun';
+  const text =
+    lead === 'sun' ? 'The Sun is heading here' : `${bodyById(lead)?.name} is heading here`;
+  if (element.textContent !== text) element.textContent = text;
+  const screen = project(...apexPoint(simulation, paths));
+  if (screen) place(APEX_LABEL, screen.x + 8, screen.y, false);
+}
+
+/** A point ahead of the Sun, or of the planet in view, along its motion, relative to the camera. */
+export function apexPoint(simulation: Simulation, { subject, velocity }: PathView): Vec3 {
+  const lead = simulation.views.get(typeof subject === 'object' ? subject.system : 'sun');
+  const reach = (simulation.rig.distance * 0.32) / length(velocity);
+  const [x, y, z] = lead?.local ?? [0, 0, 0];
+  return [x + velocity[0] * reach, y + velocity[1] * reach, z + velocity[2] * reach];
+}

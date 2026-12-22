@@ -1,0 +1,167 @@
+import { noiseGlsl, shadowGlsl } from '@/render/shaders/common.ts';
+
+export const MAX_OCCLUDERS = 4;
+
+/** Axes: the sphere's own geometry is the body-fixed frame, z = north pole, x = prime meridian. */
+export const bodyVertex = /* glsl */ `
+#include <common>
+#include <logdepthbuf_pars_vertex>
+uniform vec3 uRadii;
+varying vec3 vSurface;
+varying vec3 vNormalWorld;
+varying vec3 vRelative;
+varying vec3 vToCamera;
+
+void main() {
+  vSurface = position;
+  vec4 world = modelMatrix * vec4(position, 1.0);
+  mat3 rotation = mat3(modelMatrix);
+  // On a unit sphere scaled by radii the normal is position / radii. The model matrix holds
+  // rotation * radii, so dividing by radii twice cancels its scale and leaves one division.
+  vNormalWorld = normalize(rotation * (position / (uRadii * uRadii)));
+  vRelative = rotation * position;
+  vToCamera = -world.xyz;
+  gl_Position = projectionMatrix * viewMatrix * world;
+  #include <logdepthbuf_vertex>
+}
+`;
+
+export const bodyFragment = /* glsl */ `
+precision highp float;
+#include <common>
+#include <logdepthbuf_pars_fragment>
+uniform sampler2D uMap;
+uniform sampler2D uNightMap;
+uniform sampler2D uReliefMap;
+uniform sampler2D uCloudMap;
+uniform sampler2D uRingMap;
+uniform bool uHasMap;
+uniform bool uHasNightMap;
+uniform float uCityLights;
+uniform bool uHasReliefMap;
+uniform bool uHasCloudMap;
+uniform float uCloudCover;
+uniform bool uHasRingMap;
+uniform float uMapLod;
+uniform float uMapGain;
+uniform float uMapMean;
+uniform float uMapContrast;
+uniform vec3 uMapTint;
+uniform float uMapChroma;
+uniform int uPattern;
+uniform vec3 uColor;
+uniform vec3 uSunPosition;
+uniform vec3 uSunBody;
+uniform float uSunRadius;
+uniform vec4 uOccluders[${MAX_OCCLUDERS}];
+uniform vec3 uUmbraColor;
+uniform float uShadowScale;
+uniform vec2 uRingRadii;
+uniform vec3 uRadii;
+uniform vec3 uAtmosphere;
+uniform float uAtmosphereStrength;
+uniform float uPresence;
+varying vec3 vSurface;
+varying vec3 vNormalWorld;
+varying vec3 vRelative;
+varying vec3 vToCamera;
+${noiseGlsl}
+${shadowGlsl}
+
+vec3 patternColor(vec3 p) {
+  if (uPattern == 1) { // cratered
+    float n = fractalNoise(p * 4.0) * 0.7 + fractalNoise(p * 13.0) * 0.5;
+    return uColor * (0.45 + 0.9 * n);
+  }
+  if (uPattern == 2) { // banded
+    float n = valueNoise(vec3(0.0, 0.0, p.z * 9.0)) + 0.25 * fractalNoise(p * vec3(3.0, 3.0, 14.0));
+    return uColor * (0.65 + 0.5 * n);
+  }
+  return uColor * (0.85 + 0.25 * fractalNoise(p * 3.0));
+}
+
+float ringShadow(vec3 p) {
+  // Follow the ray towards the Sun to the ring plane, in body-fixed axes.
+  float steps = -p.z / uSunBody.z;
+  if (steps <= 0.0) return 1.0;
+  float radius = length(p.xy + uSunBody.xy * steps);
+  float across = (radius - uRingRadii.x) / (uRingRadii.y - uRingRadii.x);
+  if (across < 0.0 || across > 1.0) return 1.0;
+  return 1.0 - 0.85 * texture2D(uRingMap, vec2(across, 0.5)).a;
+}
+
+/** How much more or less a slope faces the Sun than level ground. */
+float relief(vec3 p, vec2 uv) {
+  vec2 slope = textureLod(uReliefMap, uv, uMapLod).rg * 2.0 - 1.0;
+  vec3 east = normalize(vec3(-p.y, p.x, 1e-6));
+  vec3 north = cross(p, east);
+  // The maps exaggerate heights. Half of that is still plenty along the terminator.
+  return 0.55 * (slope.x * dot(east, uSunBody) + slope.y * dot(north, uSunBody));
+}
+
+void main() {
+  vec3 p = normalize(vSurface);
+  vec2 uv = vec2(atan(p.y, p.x) / 6.28318530718 + 0.5, 0.5 + asin(clamp(p.z, -1.0, 1.0)) / 3.14159265359);
+  vec3 surface;
+  if (uHasMap) {
+    vec3 map = textureLod(uMap, uv, uMapLod).rgb;
+    // Keep the overall colour of the body and spread the differences around it.
+    float grey = dot(map, vec3(0.3333));
+    vec3 shade = uMapTint * grey;
+    map = max(vec3(grey) + shade * min(uMapChroma, 1.0) + (map - grey - shade) * uMapChroma, 0.0);
+    // Dark areas such as deep ocean keep some of their light, or the stretch would turn them black.
+    vec3 stretched = map + (dot(map, vec3(0.3333)) - uMapMean) * (uMapContrast - 1.0);
+    surface = max(stretched, map * 0.6) * uMapGain;
+  } else {
+    surface = patternColor(p);
+  }
+
+  vec3 normal = normalize(vNormalWorld);
+  vec3 toSun = normalize(uSunPosition);
+  vec3 toCamera = normalize(vToCamera);
+  float sunHeight = dot(normal, toSun);
+  float facing = clamp(dot(normal, toCamera), 0.0, 1.0);
+  float lit = uHasReliefMap ? sunHeight + relief(p, uv) : sunHeight;
+  float glint = 0.0;
+  float cloud = 0.0;
+  if (uHasCloudMap) {
+    vec2 weather = textureLod(uCloudMap, uv, uMapLod).rg;
+    cloud = smoothstep(0.12, 0.85, weather.r) * 0.85 * uCloudCover;
+    // Sunlight mirrored by the sea, as photographed from orbit.
+    float mirror = max(dot(reflect(-toSun, normal), toCamera), 0.0);
+    glint = weather.g * (1.0 - cloud) * pow(mirror, 40.0) * 0.8;
+    surface = mix(surface, vec3(0.9, 0.93, 0.98), cloud);
+  }
+  float light = smoothstep(-0.02, 0.06, sunHeight) * pow(max(lit, 0.0), 0.8);
+
+  // Eclipse geometry uses true sizes even when the body is drawn enlarged.
+  vec3 truePoint = vRelative * uShadowScale;
+  vec3 tint = vec3(1.0);
+  for (int i = 0; i < ${MAX_OCCLUDERS}; i++) {
+    float visible = sunVisible(truePoint, uSunPosition, uSunRadius, uOccluders[i]);
+    tint *= mix(uUmbraColor, vec3(1.0), visible);
+  }
+  if (uHasRingMap) light *= ringShadow(p * uRadii);
+
+  // A trace of light keeps the night side readable against space.
+  vec3 color = surface * (light * tint * 1.08 + 0.022);
+  color += vec3(1.0, 0.9, 0.7) * glint * light * tint;
+  if (uHasNightMap) {
+    float night = 1.0 - smoothstep(-0.12, 0.05, sunHeight);
+    // Blue as in moonlight, just enough to tell land from sea.
+    color += surface * vec3(0.045, 0.07, 0.13) * night;
+    // Street lamps are orange, and the middle of a large city burns out to a warm white.
+    vec2 city = textureLod(uNightMap, uv, max(uMapLod - 0.7, 0.0)).rg;
+    vec3 lamps = mix(vec3(1.0, 0.6, 0.24), vec3(1.0, 0.93, 0.76), smoothstep(0.15, 0.6, city.r));
+    vec3 glow = lamps * city.r * 2.3 + vec3(1.0, 0.5, 0.16) * city.g * 0.55;
+    // Clouds hide part of it and spread the rest. Towards the edge the light crosses more air.
+    color += glow * night * uCityLights * (1.0 - 0.5 * cloud) * (0.45 + 0.55 * smoothstep(0.0, 0.5, facing));
+    color += uAtmosphere * pow(1.0 - facing, 5.0) * uAtmosphereStrength * 0.12 * night;
+  }
+  float limb = pow(1.0 - facing, 3.0);
+  color += uAtmosphere * limb * uAtmosphereStrength * smoothstep(-0.25, 0.35, sunHeight) * tint;
+
+  gl_FragColor = vec4(color * uPresence, 1.0);
+  #include <logdepthbuf_fragment>
+}
+`;

@@ -1,0 +1,30 @@
+const MINUTE = 60;
+const HOUR = 3600;
+const DAY = 86_400;
+
+/** Clock speeds offered by the slider, in simulated seconds per second. */
+export const SPEEDS: readonly { rate: number; label: string }[] = [
+  { rate: 1, label: 'real time' },
+  { rate: 10, label: '10 seconds / s' },
+  { rate: MINUTE, label: '1 minute / s' },
+  { rate: 10 * MINUTE, label: '10 minutes / s' },
+  { rate: 30 * MINUTE, label: '30 minutes / s' },
+  { rate: HOUR, label: '1 hour / s' },
+  { rate: 6 * HOUR, label: '6 hours / s' },
+  { rate: DAY, label: '1 day / s' },
+  { rate: 5 * DAY, label: '5 days / s' },
+  { rate: 30 * DAY, label: '30 days / s' },
+  { rate: 180 * DAY, label: '180 days / s' },
+  { rate: 365.25 * DAY, label: '1 year / s' },
+];
+
+/** Index of the offered speed closest to `rate`, ignoring direction. */
+export function speedIndex(rate: number): number {
+  const target = Math.log(Math.abs(rate) || 1);
+  let best = 0;
+  SPEEDS.forEach((speed, i) => {
+    const gap = Math.abs(Math.log(speed.rate) - target);
+    if (gap < Math.abs(Math.log(SPEEDS[best].rate) - target)) best = i;
+  });
+  return best;
+}

@@ -1,0 +1,565 @@
+:root {
+  color-scheme: dark;
+  --space: #04050a;
+  --panel: rgb(7 9 16 / 0.93);
+  --rule: #2a2d3a;
+  --ink: #e4ddcb;
+  --muted: #9a96a0;
+  --sun: #ffb454;
+  --warn: #ff8f6b;
+  --gap: 12px;
+  --edge: max(12px, env(safe-area-inset-left));
+  font-family: 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  background: var(--space);
+  color: var(--ink);
+}
+
+h1,
+h2,
+h3,
+p,
+ul,
+dl,
+dd,
+fieldset {
+  margin: 0;
+  padding: 0;
+}
+
+h1 {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--sun);
+}
+
+h2 {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+h3,
+legend {
+  padding: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--sun);
+}
+
+ul {
+  list-style: none;
+}
+
+fieldset {
+  border: 0;
+  min-width: 0;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  text-align: left;
+}
+
+:focus-visible {
+  outline: 2px solid var(--sun);
+  outline-offset: 2px;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.warning {
+  color: var(--warn);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* Scene */
+
+.stage {
+  position: fixed;
+  inset: 0;
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+}
+
+.stage:active {
+  cursor: grabbing;
+}
+
+.stage canvas {
+  display: block;
+}
+
+.labels {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* LETTER_WIDTH and LINE_HEIGHT in LabelProjector.tsx follow these metrics. */
+.label {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 0 4px;
+  font-size: 12px;
+  line-height: 16px;
+  white-space: nowrap;
+  color: var(--ink);
+  background: rgb(4 5 10 / 0.6);
+  pointer-events: auto;
+}
+
+.label:hover {
+  color: var(--space);
+  background: var(--sun);
+}
+
+.label-moon,
+.label-dwarf-planet,
+.label-asteroid,
+.label-comet,
+.label-apex {
+  color: var(--muted);
+}
+
+.label-apex {
+  pointer-events: none;
+}
+
+/* Controls */
+
+.button {
+  padding: 4px 9px;
+  border: 1px solid var(--rule);
+  background: var(--panel);
+  white-space: nowrap;
+}
+
+.button:hover {
+  border-color: var(--sun);
+}
+
+.button[aria-pressed='true'],
+.button[aria-expanded='true'] {
+  border-color: var(--sun);
+  color: var(--sun);
+}
+
+.button-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.masthead {
+  position: fixed;
+  top: max(12px, env(safe-area-inset-top));
+  left: var(--edge);
+  right: var(--edge);
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  pointer-events: none;
+}
+
+.masthead > * {
+  pointer-events: auto;
+}
+
+.panel-tabs {
+  display: flex;
+  gap: 6px;
+}
+
+.panel-tabs button:last-child {
+  margin-left: 0;
+}
+
+.panel {
+  position: fixed;
+  top: 56px;
+  bottom: 92px;
+  width: 300px;
+  display: flex;
+  flex-direction: column;
+  height: fit-content;
+  max-height: calc(100dvh - 56px - 92px);
+  border: 1px solid var(--rule);
+  background: var(--panel);
+}
+
+.panel-left {
+  left: var(--edge);
+}
+
+.panel-right {
+  right: var(--edge);
+}
+
+.panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 8px 8px 14px;
+  border-bottom: 1px solid var(--rule);
+}
+
+.panel-body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 14px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--rule) transparent;
+}
+
+.panel-body section,
+.panel-body fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+input[type='search'],
+.date-form input {
+  width: 100%;
+  padding: 6px 9px;
+  border: 1px solid var(--rule);
+  background: var(--space);
+}
+
+input::placeholder {
+  color: var(--muted);
+}
+
+.body-link,
+.moment {
+  width: 100%;
+  padding: 3px 6px;
+  margin: 0 -6px;
+}
+
+.body-link:hover,
+.moment:hover {
+  background: rgb(255 180 84 / 0.12);
+}
+
+.body-link[aria-current] {
+  color: var(--sun);
+}
+
+.swatch {
+  display: inline-block;
+  width: 2ch;
+}
+
+.moons {
+  margin-left: 2ch;
+}
+
+.moment {
+  display: flex;
+  flex-direction: column;
+}
+
+.check {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 2px 0;
+  cursor: pointer;
+}
+
+.check .muted {
+  margin-left: auto;
+}
+
+.check input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.mark::before {
+  content: '[ ]';
+  color: var(--muted);
+}
+
+.check input:checked + .mark::before {
+  content: '[x]';
+  color: var(--sun);
+}
+
+.check input:focus-visible + .mark {
+  outline: 2px solid var(--sun);
+  outline-offset: 2px;
+}
+
+.check:hover {
+  color: var(--sun);
+}
+
+.note {
+  color: var(--muted);
+}
+
+.facts > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.facts dt {
+  color: var(--muted);
+}
+
+.facts dd {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.note a {
+  color: inherit;
+}
+
+.sources {
+  padding-top: 6px;
+  color: var(--muted);
+}
+
+.sources li + li {
+  margin-top: 4px;
+}
+
+summary {
+  cursor: pointer;
+}
+
+.views {
+  padding: 4px 0 8px 2ch;
+}
+
+.fold > summary {
+  font-weight: 600;
+  color: var(--sun);
+}
+
+.fold-body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-top: 10px;
+}
+
+.time-bar {
+  position: fixed;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  max-width: calc(100vw - 24px);
+  padding: 10px 14px;
+  border: 1px solid var(--rule);
+  background: var(--panel);
+}
+
+.date {
+  font-size: 17px;
+  font-weight: 600;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.date:hover {
+  color: var(--sun);
+}
+
+.date .muted {
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.date-form {
+  position: relative;
+  display: flex;
+  gap: 6px;
+  width: 25ch;
+}
+
+.date-error {
+  position: absolute;
+  bottom: calc(100% + 16px);
+  left: 0;
+  padding: 4px 9px;
+  border: 1px solid var(--warn);
+  background: var(--space);
+  color: var(--warn);
+  white-space: nowrap;
+}
+
+.play {
+  width: 7ch;
+  text-align: center;
+}
+
+.time-bar .button-row {
+  flex-wrap: nowrap;
+}
+
+.speed {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.speed input {
+  width: 150px;
+  accent-color: var(--sun);
+}
+
+.speed output {
+  width: 20ch;
+  white-space: nowrap;
+}
+
+.toast {
+  position: fixed;
+  top: 60px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 6px 12px;
+  background: var(--sun);
+  color: var(--space);
+}
+
+.toast:empty {
+  display: none;
+}
+
+.show-controls {
+  position: fixed;
+  top: 12px;
+  right: 12px;
+  opacity: 0.35;
+}
+
+.show-controls:hover,
+.show-controls:focus-visible {
+  opacity: 1;
+}
+
+.splash {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 24px;
+  text-align: center;
+  background: var(--space);
+}
+
+.splash-title {
+  font-size: 22px;
+  font-weight: 600;
+  color: var(--sun);
+}
+
+@media (max-width: 999px) {
+  .time-bar {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px 12px;
+    width: calc(100vw - 24px);
+    padding: 10px;
+  }
+
+  .panel,
+  .panel-left,
+  .panel-right {
+    left: 12px;
+    right: 12px;
+    top: auto;
+    bottom: 176px;
+    width: auto;
+    max-height: min(46dvh, calc(100dvh - 240px));
+  }
+
+  .masthead {
+    justify-content: space-between;
+  }
+}
+
+/* The buttons leave no room for the name. */
+@media (max-width: 339px) {
+  .masthead {
+    justify-content: center;
+  }
+
+  .masthead h1 {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+}
+
+@media (pointer: coarse) {
+  /* iOS zooms the page when a smaller field gets the focus. */
+  input[type='search'],
+  .date-form input {
+    font-size: 16px;
+  }
+
+  .button,
+  .body-link,
+  .check {
+    min-height: 36px;
+  }
+
+  .check {
+    align-items: center;
+  }
+}

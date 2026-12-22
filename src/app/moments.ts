@@ -1,0 +1,182 @@
+import type { SurfacePoint } from '@/core/orientation/index.ts';
+import type { MotionFrameId } from '@/core/physics/solarMotion.ts';
+import { calendarToTdb } from '@/core/time/index.ts';
+
+/** A date worth visiting, with the view that shows it best. */
+export interface Moment {
+  id: string;
+  title: string;
+  detail: string;
+  /** TDB days since J2000. */
+  tdb: number;
+  focus: string;
+  /** Camera distance, km. Omit for the body's default close-up. */
+  distance?: number;
+  /** Look at the focus from the direction of this body. */
+  seenFrom?: string;
+  /** Look down on this place, in degrees; longitude east of Greenwich. */
+  above?: SurfacePoint;
+  /**
+   * Camera angles in radians: from the ecliptic, or for a satellite from its line of flight, with
+   * the ground below.
+   */
+  yaw?: number;
+  pitch?: number;
+  /** Simulated seconds per second. */
+  rate: number;
+  motion?: MotionFrameId;
+}
+
+const AU = 149_597_870.7;
+
+export const moments: readonly Moment[] = [
+  {
+    id: 'cities-at-night',
+    title: 'Cities at night, 22 Dec 2026',
+    detail: 'East Asia around midnight, while the space station crosses the Philippines.',
+    tdb: calendarToTdb(2026, 12, 22, 16, 3),
+    focus: 'earth',
+    distance: 21_000,
+    above: { lat: 16, lon: 114 },
+    rate: 60,
+  },
+  {
+    id: 'station-over-manila',
+    title: 'Ride the space station, 22 Dec 2026',
+    detail: 'Over Borneo and the Philippines in the dark, just after midnight in Manila.',
+    tdb: calendarToTdb(2026, 12, 22, 16, 8),
+    focus: 'iss',
+    yaw: -1.9,
+    pitch: 0.5,
+    rate: 10,
+  },
+  {
+    id: 'iss-aurora',
+    title: 'Northern lights from the space station',
+    detail: 'Over Ontario before sunrise on 26 December 2026, looking north across Hudson Bay.',
+    tdb: calendarToTdb(2026, 12, 26, 10, 15),
+    focus: 'iss',
+    yaw: -1.6,
+    pitch: 0.36,
+    rate: 10,
+  },
+  {
+    id: 'storm-2024',
+    title: 'The great aurora, 11 May 2024',
+    detail: 'The strongest solar storm in 20 years lights up the sky as far south as Florida.',
+    tdb: calendarToTdb(2024, 5, 11, 4, 30),
+    focus: 'earth',
+    distance: 19_000,
+    above: { lat: 48, lon: -95 },
+    rate: 60,
+  },
+  {
+    id: 'roman-2026',
+    title: 'A new telescope flies out, Aug 2026',
+    detail: 'Roman leaves the Earth and joins James Webb and Euclid, far beyond the Moon.',
+    tdb: calendarToTdb(2026, 8, 27),
+    focus: 'earth',
+    distance: 4.4e6,
+    pitch: 0.75,
+    rate: 5 * 86_400,
+  },
+  {
+    id: 'voyager-1-2012',
+    title: 'Voyager 1 leaves the solar wind, Aug 2012',
+    detail: 'The first thing made by people to get out between the stars.',
+    tdb: calendarToTdb(2012, 6, 1),
+    focus: 'voyager-1',
+    distance: 230 * AU,
+    yaw: 5.6,
+    pitch: 0.3,
+    rate: 5 * 86_400,
+  },
+  {
+    id: 'parker-2024',
+    title: 'Closest flight past the Sun, Dec 2024',
+    detail: 'Parker Solar Probe passes 6.1 million km above the surface at 191 km/s.',
+    tdb: calendarToTdb(2024, 12, 22, 12),
+    focus: 'sun',
+    distance: 4.2e7,
+    pitch: 0.7,
+    rate: 6 * 3600,
+  },
+  {
+    id: 'eclipse-2027',
+    title: 'Total solar eclipse, 2 Aug 2027',
+    detail: 'The Moon’s shadow crosses Spain, North Africa and Arabia. Greatest near Luxor, Egypt.',
+    tdb: calendarToTdb(2027, 8, 2, 9, 40),
+    focus: 'earth',
+    distance: 24_000,
+    seenFrom: 'sun',
+    rate: 600,
+  },
+  {
+    id: 'lunar-eclipse-2029',
+    title: 'Total lunar eclipse, 26 Jun 2029',
+    detail: 'The Moon passes almost centrally through Earth’s shadow for 102 minutes.',
+    tdb: calendarToTdb(2029, 6, 26, 1, 0),
+    focus: 'moon',
+    distance: 8_000,
+    seenFrom: 'earth',
+    rate: 600,
+  },
+  {
+    id: 'apophis-2029',
+    title: 'Apophis passes Earth, 13 Apr 2029',
+    detail: 'A 340 m asteroid comes closer than the ring of geostationary satellites.',
+    tdb: calendarToTdb(2029, 4, 13, 15, 0),
+    focus: 'earth',
+    distance: 190_000,
+    rate: 1800,
+  },
+  {
+    id: 'storm-1989',
+    title: 'The storm that cut off Quebec, Mar 1989',
+    detail: 'At 7:44 UTC on the 13th, currents in the ground shut down the power of six million.',
+    tdb: calendarToTdb(1989, 3, 13, 7, 40),
+    focus: 'earth',
+    distance: 19_000,
+    above: { lat: 58, lon: -72 },
+    rate: 60,
+  },
+  {
+    id: 'halley-1986',
+    title: 'Halley’s Comet at perihelion, Feb 1986',
+    detail: 'The last visit. It returns in July 2061.',
+    tdb: calendarToTdb(1985, 11, 20),
+    focus: 'sun',
+    distance: 3.6 * AU,
+    rate: 5 * 86_400,
+  },
+  {
+    id: 'conjunction-2020',
+    title: 'Jupiter and Saturn align, 21 Dec 2020',
+    detail: 'From Earth they appeared a tenth of a degree apart, the closest since 1623.',
+    tdb: calendarToTdb(2020, 12, 21, 18, 0),
+    focus: 'sun',
+    distance: 27 * AU,
+    pitch: 1.2,
+    rate: 86_400,
+  },
+  {
+    id: 'voyager-1977',
+    title: 'The Grand Tour line-up, Aug 1977',
+    detail: 'The arrangement of the outer planets that let Voyager 2 visit all four.',
+    tdb: calendarToTdb(1977, 8, 20),
+    focus: 'sun',
+    distance: 85 * AU,
+    pitch: 1.2,
+    rate: 30 * 86_400,
+  },
+  {
+    id: 'saturn-edge-2025',
+    title: 'Saturn’s rings edge-on, Mar 2025',
+    detail: 'Seen from Earth the rings all but vanish, as they do about every 15 years.',
+    tdb: calendarToTdb(2025, 3, 23, 16, 0),
+    focus: 'saturn',
+    seenFrom: 'earth',
+    distance: 420_000,
+    rate: 3600,
+  },
+];

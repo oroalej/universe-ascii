@@ -1,0 +1,1871 @@
+{
+ "version": 1,
+ "planets": {
+  "source": "JPL DE440",
+  "maxErrorKm": 0.5,
+  "chunks": [
+   {
+    "file": "de440-1800.bin",
+    "start": -73048.5,
+    "end": -63917.5,
+    "tracks": [
+     {
+      "id": "sun",
+      "center": "ssb",
+      "offset": 0,
+      "segments": 72,
+      "terms": 14
+     },
+     {
+      "id": "mercury",
+      "center": "ssb",
+      "offset": 3097,
+      "segments": 286,
+      "terms": 20
+     },
+     {
+      "id": "venus",
+      "center": "ssb",
+      "offset": 20544,
+      "segments": 72,
+      "terms": 15
+     },
+     {
+      "id": "earth-moon-barycenter",
+      "center": "ssb",
+      "offset": 23857,
+      "segments": 72,
+      "terms": 14
+     },
+     {
+      "id": "mars-barycenter",
+      "center": "ssb",
+      "offset": 26954,
+      "segments": 36,
+      "terms": 16
+     },
+     {
+      "id": "jupiter-barycenter",
+      "center": "ssb",
+      "offset": 28719,
+      "segments": 18,
+      "terms": 12
+     },
+     {
+      "id": "saturn-barycenter",
+      "center": "ssb",
+      "offset": 29386,
+      "segments": 18,
+      "terms": 10
+     },
+     {
+      "id": "uranus-barycenter",
+      "center": "ssb",
+      "offset": 29945,
+      "segments": 18,
+      "terms": 8
+     },
+     {
+      "id": "neptune-barycenter",
+      "center": "ssb",
+      "offset": 30396,
+      "segments": 18,
+      "terms": 8
+     },
+     {
+      "id": "pluto-barycenter",
+      "center": "ssb",
+      "offset": 30847,
+      "segments": 18,
+      "terms": 8
+     },
+     {
+      "id": "moon",
+      "center": "earth",
+      "offset": 31298,
+      "segments": 571,
+      "terms": 15
+     }
+    ]
+   },
+   {
+    "file": "de440-1825.bin",
+    "start": -63917.5,
+    "end": -54786.5,
+    "tracks": [
+     {
+      "id": "sun",
+      "center": "ssb",
+      "offset": 0,
+      "segments": 72,
+      "terms": 14
+     },
+     {
+      "id": "mercury",
+      "center": "ssb",
+      "offset": 3097,
+      "segments": 286,
+      "terms": 20
+     },
+     {
+      "id": "venus",
+      "center": "ssb",
+      "offset": 20544,
+      "segments": 72,
+      "terms": 15
+     },
+     {
+      "id": "earth-moon-barycenter",
+      "center": "ssb",
+      "offset": 23857,
+      "segments": 72,
+      "terms": 14
+     },
+     {
+      "id": "mars-barycenter",
+      "center": "ssb",
+      "offset": 26954,
+      "segments": 36,
+      "terms": 16
+     },
+     {
+      "id": "jupiter-barycenter",
+      "center": "ssb",
+      "offset": 28719,
+      "segments": 18,
+      "terms": 12
+     },
+     {
+      "id": "saturn-barycenter",
+      "center": "ssb",
+      "offset": 29386,
+      "segments": 18,
+      "terms": 10
+     },
+     {
+      "id": "uranus-barycenter",
+      "center": "ssb",
+      "offset": 29945,
+      "segments": 18,
+      "terms": 8
+     },
+     {
+      "id": "neptune-barycenter",
+      "center": "ssb",
+      "offset": 30396,
+      "segments": 18,
+      "terms": 8
+     },
+     {
+      "id": "pluto-barycenter",
+      "center": "ssb",
+      "offset": 30847,
+      "segments": 18,
+      "terms": 8
+     },
+     {
+      "id": "moon",
+      "center": "earth",
+      "offset": 31298,
+      "segments": 571,
+      "terms": 15
+     }
+    ]
+   },
+   {
+    "file": "de440-1850.bin",
+    "start": -54786.5,
+    "end": -45655.5,
+    "tracks": [
+     {
+      "id": "sun",
+      "center": "ssb",
+      "offset": 0,
+      "segments": 72,
+      "terms": 14
+     },
+     {
+      "id": "mercury",
+      "center": "ssb",
+      "offset": 3097,
+      "segments": 286,
+      "terms": 20
+     },
+     {
+      "id": "venus",
+      "center": "ssb",
+      "offset": 20544,
+      "segments": 72,
+      "terms": 15
+     },
+     {
+      "id": "earth-moon-barycenter",
+      "center": "ssb",
+      "offset": 23857,
+      "segments": 72,
+      "terms": 14
+     },
+     {
+      "id": "mars-barycenter",
+      "center": "ssb",
+      "offset": 26954,
+      "segments": 36,
+      "terms": 16
+     },
+     {
+      "id": "jupiter-barycenter",
+      "center": "ssb",
+      "offset": 28719,
+      "segments": 18,
+      "terms": 12
+     },
+     {
+      "id": "saturn-barycenter",
+      "center": "ssb",
+      "offset": 29386,
+      "segments": 18,
+      "terms": 10
+     },
+     {
+      "id": "uranus-barycenter",
+      "center": "ssb",
+      "offset": 29945,
+      "segments": 18,
+      "terms": 8
+     },
+     {
+      "id": "neptune-barycenter",
+      "center": "ssb",
+      "offset": 30396,
+      "segments": 18,
+      "terms": 8
+     },
+     {
+      "id": "pluto-barycenter",
+      "center": "ssb",
+      "offset": 30847,
+      "segments": 18,
+      "terms": 8
+     },
+     {
+      "id": "moon",
+      "center": "earth",
+      "offset": 31298,
+      "segments": 571,
+      "terms": 15
+     }
+    ]
+   },
+   {
+    "file": "de440-1875.bin",
+    "start": -45655.5,
+    "end": -36524.5,
+    "tracks": [
+     {
+      "id": "sun",
+      "center": "ssb",
+      "offset": 0,
+      "segments": 72,
+      "terms": 14
+     },
+     {
+      "id": "mercury",
+      "center": "ssb",
+      "offset": 3097,
+      "segments": 286,
+      "terms": 20
+     },
+     {
+      "id": "venus",
+      "center": "ssb",
+      "offset": 20544,
+      "segments": 72,
+      "terms": 15
+     },
+     {
+      "id": "earth-moon-barycenter",
+      "center": "ssb",
+      "offset": 23857,
+      "segments": 72,
+      "terms": 14
+     },
+     {
+      "id": "mars-barycenter",
+      "center": "ssb",
+      "offset": 26954,
+      "segments": 36,
+      "terms": 16
+     },
+     {
+      "id": "jupiter-barycenter",
+      "center": "ssb",
+      "offset": 28719,
+      "segments": 18,
+      "terms": 12
+     },
+     {
+      "id": "saturn-barycenter",
+      "center": "ssb",
+      "offset": 29386,
+      "segments": 18,
+      "terms": 10
+     },
+     {
+      "id": "uranus-barycenter",
+      "center": "ssb",
+      "offset": 29945,
+      "segments": 18,
+      "terms": 8
+     },
+     {
+      "id": "neptune-barycenter",
+      "center": "ssb",
+      "offset": 30396,
+      "segments": 18,
+      "terms": 8
+     },
+     {
+      "id": "pluto-barycenter",
+      "center": "ssb",
+      "offset": 30847,
+      "segments": 18,
+      "terms": 8
+     },
+     {
+      "id": "moon",
+      "center": "earth",
+      "offset": 31298,
+      "segments": 571,
+      "terms": 15
+     }
+    ]
+   },
+   {
+    "file": "de440-1900.bin",
+    "start": -36524.5,
+    "end": -27393.5,
+    "tracks": [
+     {
+      "id": "sun",
+      "center": "ssb",
+      "offset": 0,
+      "segments": 72,
+      "terms": 14
+     },
+     {
+      "id": "mercury",
+      "center": "ssb",
+      "offset": 3097,
+      "segments": 286,
+      "terms": 20
+     },
+     {
+      "id": "venus",
+      "center": "ssb",
+      "offset": 20544,
+      "segments": 72,
+      "terms": 15
+     },
+     {
+      "id": "earth-moon-barycenter",
+      "center": "ssb",
+      "offset": 23857,
+      "segments": 72,
+      "terms": 14
+     },
+     {
+      "id": "mars-barycenter",
+      "center": "ssb",
+      "offset": 26954,
+      "segments": 36,
+      "terms": 16
+     },
+     {
+      "id": "jupiter-barycenter",
+      "center": "ssb",
+      "offset": 28719,
+      "segments": 18,
+      "terms": 12
+     },
+     {
+      "id": "saturn-barycenter",
+      "center": "ssb",
+      "offset": 29386,
+      "segments": 18,
+      "terms": 10
+     },
+     {
+      "id": "uranus-barycenter",
+      "center": "ssb",
+      "offset": 29945,
+      "segments": 18,
+      "terms": 8
+     },
+     {
+      "id": "neptune-barycenter",
+      "center": "ssb",
+      "offset": 30396,
+      "segments": 18,
+      "terms": 8
+     },
+     {
+      "id": "pluto-barycenter",
+      "center": "ssb",
+      "offset": 30847,
+      "segments": 18,
+      "terms": 8
+     },
+     {
+      "id": "moon",
+      "center": "earth",
+      "offset": 31298,
+      "segments": 571,
+      "terms": 15
+     }
+    ]
+   },
+   {
+    "file": "de440-1925.bin",
+    "start": -27393.5,
+    "end": -18262.5,
+    "tracks": [
+     {
+      "id": "sun",
+      "center": "ssb",
+      "offset": 0,
+      "segments": 72,
+      "terms": 14
+     },
+     {
+      "id": "mercury",
+      "center": "ssb",
+      "offset": 3097,
+      "segments": 286,
+      "terms": 20
+     },
+     {
+      "id": "venus",
+      "center": "ssb",
+      "offset": 20544,
+      "segments": 72,
+      "terms": 15
+     },
+     {
+      "id": "earth-moon-barycenter",
+      "center": "ssb",
+      "offset": 23857,
+      "segments": 72,
+      "terms": 14
+     },
+     {
+      "id": "mars-barycenter",
+      "center": "ssb",
+      "offset": 26954,
+      "segments": 36,
+      "terms": 16
+     },
+     {
+      "id": "jupiter-barycenter",
+      "center": "ssb",
+      "offset": 28719,
+      "segments": 18,
+      "terms": 12
+     },
+     {
+      "id": "saturn-barycenter",
+      "center": "ssb",
+      "offset": 29386,
+      "segments": 18,
+      "terms": 10
+     },
+     {
+      "id": "uranus-barycenter",
+      "center": "ssb",
+      "offset": 29945,
+      "segments": 18,
+      "terms": 8
+     },
+     {
+      "id": "neptune-barycenter",
+      "center": "ssb",
+      "offset": 30396,
+      "segments": 18,
+      "terms": 8
+     },
+     {
+      "id": "pluto-barycenter",
+      "center": "ssb",
+      "offset": 30847,
+      "segments": 18,
+      "terms": 8
+     },
+     {
+      "id": "moon",
+      "center": "earth",
+      "offset": 31298,
+      "segments": 571,
+      "terms": 15
+     }
+    ]
+   },
+   {
+    "file": "de440-1950.bin",
+    "start": -18262.5,
+    "end": -9131.5,
+    "tracks": [
+     {
+      "id": "sun",
+      "center": "ssb",
+      "offset": 0,
+      "segments": 72,
+      "terms": 14
+     },
+     {
+      "id": "mercury",
+      "center": "ssb",
+      "offset": 3097,
+      "segments": 286,
+      "terms": 20
+     },
+     {
+      "id": "venus",
+      "center": "ssb",
+      "offset": 20544,
+      "segments": 72,
+      "terms": 15
+     },
+     {
+      "id": "earth-moon-barycenter",
+      "center": "ssb",
+      "offset": 23857,
+      "segments": 72,
+      "terms": 14
+     },
+     {
+      "id": "mars-barycenter",
+      "center": "ssb",
+      "offset": 26954,
+      "segments": 36,
+      "terms": 16
+     },
+     {
+      "id": "jupiter-barycenter",
+      "center": "ssb",
+      "offset": 28719,
+      "segments": 18,
+      "terms": 12
+     },
+     {
+      "id": "saturn-barycenter",
+      "center": "ssb",
+      "offset": 29386,
+      "segments": 18,
+      "terms": 10
+     },
+     {
+      "id": "uranus-barycenter",
+      "center": "ssb",
+      "offset": 29945,
+      "segments": 18,
+      "terms": 8
+     },
+     {
+      "id": "neptune-barycenter",
+      "center": "ssb",
+      "offset": 30396,
+      "segments": 18,
+      "terms": 8
+     },
+     {
+      "id": "pluto-barycenter",
+      "center": "ssb",
+      "offset": 30847,
+      "segments": 18,
+      "terms": 8
+     },
+     {
+      "id": "moon",
+      "center": "earth",
+      "offset": 31298,
+      "segments": 571,
+      "terms": 15
+     }
+    ]
+   },
+   {
+    "file": "de440-1975.bin",
+    "start": -9131.5,
+    "end": -0.5,
+    "tracks": [
+     {
+      "id": "sun",
+      "center": "ssb",
+      "offset": 0,
+      "segments": 72,
+      "terms": 14
+     },
+     {
+      "id": "mercury",
+      "center": "ssb",
+      "offset": 3097,
+      "segments": 286,
+      "terms": 20
+     },
+     {
+      "id": "venus",
+      "center": "ssb",
+      "offset": 20544,
+      "segments": 72,
+      "terms": 15
+     },
+     {
+      "id": "earth-moon-barycenter",
+      "center": "ssb",
+      "offset": 23857,
+      "segments": 72,
+      "terms": 14
+     },
+     {
+      "id": "mars-barycenter",
+      "center": "ssb",
+      "offset": 26954,
+      "segments": 36,
+      "terms": 16
+     },
+     {
+      "id": "jupiter-barycenter",
+      "center": "ssb",
+      "offset": 28719,
+      "segments": 18,
+      "terms": 12
+     },
+     {
+      "id": "saturn-barycenter",
+      "center": "ssb",
+      "offset": 29386,
+      "segments": 18,
+      "terms": 10
+     },
+     {
+      "id": "uranus-barycenter",
+      "center": "ssb",
+      "offset": 29945,
+      "segments": 18,
+      "terms": 8
+     },
+     {
+      "id": "neptune-barycenter",
+      "center": "ssb",
+      "offset": 30396,
+      "segments": 18,
+      "terms": 8
+     },
+     {
+      "id": "pluto-barycenter",
+      "center": "ssb",
+      "offset": 30847,
+      "segments": 18,
+      "terms": 8
+     },
+     {
+      "id": "moon",
+      "center": "earth",
+      "offset": 31298,
+      "segments": 571,
+      "terms": 15
+     }
+    ]
+   },
+   {
+    "file": "de440-2000.bin",
+    "start": -0.5,
+    "end": 9131.5,
+    "tracks": [
+     {
+      "id": "sun",
+      "center": "ssb",
+      "offset": 0,
+      "segments": 72,
+      "terms": 14
+     },
+     {
+      "id": "mercury",
+      "center": "ssb",
+      "offset": 3097,
+      "segments": 286,
+      "terms": 20
+     },
+     {
+      "id": "venus",
+      "center": "ssb",
+      "offset": 20544,
+      "segments": 72,
+      "terms": 15
+     },
+     {
+      "id": "earth-moon-barycenter",
+      "center": "ssb",
+      "offset": 23857,
+      "segments": 72,
+      "terms": 14
+     },
+     {
+      "id": "mars-barycenter",
+      "center": "ssb",
+      "offset": 26954,
+      "segments": 36,
+      "terms": 16
+     },
+     {
+      "id": "jupiter-barycenter",
+      "center": "ssb",
+      "offset": 28719,
+      "segments": 18,
+      "terms": 12
+     },
+     {
+      "id": "saturn-barycenter",
+      "center": "ssb",
+      "offset": 29386,
+      "segments": 18,
+      "terms": 10
+     },
+     {
+      "id": "uranus-barycenter",
+      "center": "ssb",
+      "offset": 29945,
+      "segments": 18,
+      "terms": 8
+     },
+     {
+      "id": "neptune-barycenter",
+      "center": "ssb",
+      "offset": 30396,
+      "segments": 18,
+      "terms": 8
+     },
+     {
+      "id": "pluto-barycenter",
+      "center": "ssb",
+      "offset": 30847,
+      "segments": 18,
+      "terms": 8
+     },
+     {
+      "id": "moon",
+      "center": "earth",
+      "offset": 31298,
+      "segments": 571,
+      "terms": 15
+     }
+    ]
+   },
+   {
+    "file": "de440-2025.bin",
+    "start": 9131.5,
+    "end": 18262.5,
+    "tracks": [
+     {
+      "id": "sun",
+      "center": "ssb",
+      "offset": 0,
+      "segments": 72,
+      "terms": 14
+     },
+     {
+      "id": "mercury",
+      "center": "ssb",
+      "offset": 3097,
+      "segments": 286,
+      "terms": 20
+     },
+     {
+      "id": "venus",
+      "center": "ssb",
+      "offset": 20544,
+      "segments": 72,
+      "terms": 15
+     },
+     {
+      "id": "earth-moon-barycenter",
+      "center": "ssb",
+      "offset": 23857,
+      "segments": 72,
+      "terms": 14
+     },
+     {
+      "id": "mars-barycenter",
+      "center": "ssb",
+      "offset": 26954,
+      "segments": 36,
+      "terms": 16
+     },
+     {
+      "id": "jupiter-barycenter",
+      "center": "ssb",
+      "offset": 28719,
+      "segments": 18,
+      "terms": 12
+     },
+     {
+      "id": "saturn-barycenter",
+      "center": "ssb",
+      "offset": 29386,
+      "segments": 18,
+      "terms": 10
+     },
+     {
+      "id": "uranus-barycenter",
+      "center": "ssb",
+      "offset": 29945,
+      "segments": 18,
+      "terms": 8
+     },
+     {
+      "id": "neptune-barycenter",
+      "center": "ssb",
+      "offset": 30396,
+      "segments": 18,
+      "terms": 8
+     },
+     {
+      "id": "pluto-barycenter",
+      "center": "ssb",
+      "offset": 30847,
+      "segments": 18,
+      "terms": 8
+     },
+     {
+      "id": "moon",
+      "center": "earth",
+      "offset": 31298,
+      "segments": 571,
+      "terms": 15
+     }
+    ]
+   },
+   {
+    "file": "de440-2050.bin",
+    "start": 18262.5,
+    "end": 27393.5,
+    "tracks": [
+     {
+      "id": "sun",
+      "center": "ssb",
+      "offset": 0,
+      "segments": 72,
+      "terms": 14
+     },
+     {
+      "id": "mercury",
+      "center": "ssb",
+      "offset": 3097,
+      "segments": 286,
+      "terms": 20
+     },
+     {
+      "id": "venus",
+      "center": "ssb",
+      "offset": 20544,
+      "segments": 72,
+      "terms": 15
+     },
+     {
+      "id": "earth-moon-barycenter",
+      "center": "ssb",
+      "offset": 23857,
+      "segments": 72,
+      "terms": 14
+     },
+     {
+      "id": "mars-barycenter",
+      "center": "ssb",
+      "offset": 26954,
+      "segments": 36,
+      "terms": 16
+     },
+     {
+      "id": "jupiter-barycenter",
+      "center": "ssb",
+      "offset": 28719,
+      "segments": 18,
+      "terms": 12
+     },
+     {
+      "id": "saturn-barycenter",
+      "center": "ssb",
+      "offset": 29386,
+      "segments": 18,
+      "terms": 10
+     },
+     {
+      "id": "uranus-barycenter",
+      "center": "ssb",
+      "offset": 29945,
+      "segments": 18,
+      "terms": 8
+     },
+     {
+      "id": "neptune-barycenter",
+      "center": "ssb",
+      "offset": 30396,
+      "segments": 18,
+      "terms": 8
+     },
+     {
+      "id": "pluto-barycenter",
+      "center": "ssb",
+      "offset": 30847,
+      "segments": 18,
+      "terms": 8
+     },
+     {
+      "id": "moon",
+      "center": "earth",
+      "offset": 31298,
+      "segments": 571,
+      "terms": 15
+     }
+    ]
+   },
+   {
+    "file": "de440-2075.bin",
+    "start": 27393.5,
+    "end": 36524.5,
+    "tracks": [
+     {
+      "id": "sun",
+      "center": "ssb",
+      "offset": 0,
+      "segments": 72,
+      "terms": 14
+     },
+     {
+      "id": "mercury",
+      "center": "ssb",
+      "offset": 3097,
+      "segments": 286,
+      "terms": 20
+     },
+     {
+      "id": "venus",
+      "center": "ssb",
+      "offset": 20544,
+      "segments": 72,
+      "terms": 15
+     },
+     {
+      "id": "earth-moon-barycenter",
+      "center": "ssb",
+      "offset": 23857,
+      "segments": 72,
+      "terms": 14
+     },
+     {
+      "id": "mars-barycenter",
+      "center": "ssb",
+      "offset": 26954,
+      "segments": 36,
+      "terms": 16
+     },
+     {
+      "id": "jupiter-barycenter",
+      "center": "ssb",
+      "offset": 28719,
+      "segments": 18,
+      "terms": 12
+     },
+     {
+      "id": "saturn-barycenter",
+      "center": "ssb",
+      "offset": 29386,
+      "segments": 18,
+      "terms": 10
+     },
+     {
+      "id": "uranus-barycenter",
+      "center": "ssb",
+      "offset": 29945,
+      "segments": 18,
+      "terms": 8
+     },
+     {
+      "id": "neptune-barycenter",
+      "center": "ssb",
+      "offset": 30396,
+      "segments": 18,
+      "terms": 8
+     },
+     {
+      "id": "pluto-barycenter",
+      "center": "ssb",
+      "offset": 30847,
+      "segments": 18,
+      "terms": 8
+     },
+     {
+      "id": "moon",
+      "center": "earth",
+      "offset": 31298,
+      "segments": 571,
+      "terms": 15
+     }
+    ]
+   },
+   {
+    "file": "de440-2100.bin",
+    "start": 36524.5,
+    "end": 45655.5,
+    "tracks": [
+     {
+      "id": "sun",
+      "center": "ssb",
+      "offset": 0,
+      "segments": 72,
+      "terms": 14
+     },
+     {
+      "id": "mercury",
+      "center": "ssb",
+      "offset": 3097,
+      "segments": 286,
+      "terms": 20
+     },
+     {
+      "id": "venus",
+      "center": "ssb",
+      "offset": 20544,
+      "segments": 72,
+      "terms": 15
+     },
+     {
+      "id": "earth-moon-barycenter",
+      "center": "ssb",
+      "offset": 23857,
+      "segments": 72,
+      "terms": 14
+     },
+     {
+      "id": "mars-barycenter",
+      "center": "ssb",
+      "offset": 26954,
+      "segments": 36,
+      "terms": 16
+     },
+     {
+      "id": "jupiter-barycenter",
+      "center": "ssb",
+      "offset": 28719,
+      "segments": 18,
+      "terms": 12
+     },
+     {
+      "id": "saturn-barycenter",
+      "center": "ssb",
+      "offset": 29386,
+      "segments": 18,
+      "terms": 10
+     },
+     {
+      "id": "uranus-barycenter",
+      "center": "ssb",
+      "offset": 29945,
+      "segments": 18,
+      "terms": 8
+     },
+     {
+      "id": "neptune-barycenter",
+      "center": "ssb",
+      "offset": 30396,
+      "segments": 18,
+      "terms": 8
+     },
+     {
+      "id": "pluto-barycenter",
+      "center": "ssb",
+      "offset": 30847,
+      "segments": 18,
+      "terms": 8
+     },
+     {
+      "id": "moon",
+      "center": "earth",
+      "offset": 31298,
+      "segments": 571,
+      "terms": 15
+     }
+    ]
+   },
+   {
+    "file": "de440-2125.bin",
+    "start": 45655.5,
+    "end": 54786.5,
+    "tracks": [
+     {
+      "id": "sun",
+      "center": "ssb",
+      "offset": 0,
+      "segments": 72,
+      "terms": 14
+     },
+     {
+      "id": "mercury",
+      "center": "ssb",
+      "offset": 3097,
+      "segments": 286,
+      "terms": 20
+     },
+     {
+      "id": "venus",
+      "center": "ssb",
+      "offset": 20544,
+      "segments": 72,
+      "terms": 15
+     },
+     {
+      "id": "earth-moon-barycenter",
+      "center": "ssb",
+      "offset": 23857,
+      "segments": 72,
+      "terms": 14
+     },
+     {
+      "id": "mars-barycenter",
+      "center": "ssb",
+      "offset": 26954,
+      "segments": 36,
+      "terms": 16
+     },
+     {
+      "id": "jupiter-barycenter",
+      "center": "ssb",
+      "offset": 28719,
+      "segments": 18,
+      "terms": 12
+     },
+     {
+      "id": "saturn-barycenter",
+      "center": "ssb",
+      "offset": 29386,
+      "segments": 18,
+      "terms": 10
+     },
+     {
+      "id": "uranus-barycenter",
+      "center": "ssb",
+      "offset": 29945,
+      "segments": 18,
+      "terms": 8
+     },
+     {
+      "id": "neptune-barycenter",
+      "center": "ssb",
+      "offset": 30396,
+      "segments": 18,
+      "terms": 8
+     },
+     {
+      "id": "pluto-barycenter",
+      "center": "ssb",
+      "offset": 30847,
+      "segments": 18,
+      "terms": 8
+     },
+     {
+      "id": "moon",
+      "center": "earth",
+      "offset": 31298,
+      "segments": 571,
+      "terms": 15
+     }
+    ]
+   },
+   {
+    "file": "de440-2150.bin",
+    "start": 54786.5,
+    "end": 63917.5,
+    "tracks": [
+     {
+      "id": "sun",
+      "center": "ssb",
+      "offset": 0,
+      "segments": 72,
+      "terms": 14
+     },
+     {
+      "id": "mercury",
+      "center": "ssb",
+      "offset": 3097,
+      "segments": 286,
+      "terms": 20
+     },
+     {
+      "id": "venus",
+      "center": "ssb",
+      "offset": 20544,
+      "segments": 72,
+      "terms": 15
+     },
+     {
+      "id": "earth-moon-barycenter",
+      "center": "ssb",
+      "offset": 23857,
+      "segments": 72,
+      "terms": 14
+     },
+     {
+      "id": "mars-barycenter",
+      "center": "ssb",
+      "offset": 26954,
+      "segments": 36,
+      "terms": 16
+     },
+     {
+      "id": "jupiter-barycenter",
+      "center": "ssb",
+      "offset": 28719,
+      "segments": 18,
+      "terms": 12
+     },
+     {
+      "id": "saturn-barycenter",
+      "center": "ssb",
+      "offset": 29386,
+      "segments": 18,
+      "terms": 10
+     },
+     {
+      "id": "uranus-barycenter",
+      "center": "ssb",
+      "offset": 29945,
+      "segments": 18,
+      "terms": 8
+     },
+     {
+      "id": "neptune-barycenter",
+      "center": "ssb",
+      "offset": 30396,
+      "segments": 18,
+      "terms": 8
+     },
+     {
+      "id": "pluto-barycenter",
+      "center": "ssb",
+      "offset": 30847,
+      "segments": 18,
+      "terms": 8
+     },
+     {
+      "id": "moon",
+      "center": "earth",
+      "offset": 31298,
+      "segments": 571,
+      "terms": 15
+     }
+    ]
+   },
+   {
+    "file": "de440-2175.bin",
+    "start": 63917.5,
+    "end": 73048.5,
+    "tracks": [
+     {
+      "id": "sun",
+      "center": "ssb",
+      "offset": 0,
+      "segments": 72,
+      "terms": 14
+     },
+     {
+      "id": "mercury",
+      "center": "ssb",
+      "offset": 3097,
+      "segments": 286,
+      "terms": 20
+     },
+     {
+      "id": "venus",
+      "center": "ssb",
+      "offset": 20544,
+      "segments": 72,
+      "terms": 15
+     },
+     {
+      "id": "earth-moon-barycenter",
+      "center": "ssb",
+      "offset": 23857,
+      "segments": 72,
+      "terms": 14
+     },
+     {
+      "id": "mars-barycenter",
+      "center": "ssb",
+      "offset": 26954,
+      "segments": 36,
+      "terms": 16
+     },
+     {
+      "id": "jupiter-barycenter",
+      "center": "ssb",
+      "offset": 28719,
+      "segments": 18,
+      "terms": 12
+     },
+     {
+      "id": "saturn-barycenter",
+      "center": "ssb",
+      "offset": 29386,
+      "segments": 18,
+      "terms": 10
+     },
+     {
+      "id": "uranus-barycenter",
+      "center": "ssb",
+      "offset": 29945,
+      "segments": 18,
+      "terms": 8
+     },
+     {
+      "id": "neptune-barycenter",
+      "center": "ssb",
+      "offset": 30396,
+      "segments": 18,
+      "terms": 8
+     },
+     {
+      "id": "pluto-barycenter",
+      "center": "ssb",
+      "offset": 30847,
+      "segments": 18,
+      "terms": 8
+     },
+     {
+      "id": "moon",
+      "center": "earth",
+      "offset": 31298,
+      "segments": 571,
+      "terms": 15
+     }
+    ]
+   }
+  ]
+ },
+ "smallBodies": [
+  {
+   "file": "ceres.bin",
+   "start": -73048.5,
+   "end": 73048.5,
+   "tracks": [
+    {
+     "id": "ceres",
+     "center": "ssb",
+     "offset": 0,
+     "segments": 288,
+     "terms": 14
+    }
+   ],
+   "source": "JPL DE441 small-body kernel (sb441-n16)",
+   "fromYear": 1800,
+   "toYear": 2200
+  },
+  {
+   "file": "pallas.bin",
+   "start": -73048.5,
+   "end": 73048.5,
+   "tracks": [
+    {
+     "id": "pallas",
+     "center": "ssb",
+     "offset": 0,
+     "segments": 407,
+     "terms": 14
+    }
+   ],
+   "source": "JPL DE441 small-body kernel (sb441-n16)",
+   "fromYear": 1800,
+   "toYear": 2200
+  },
+  {
+   "file": "vesta.bin",
+   "start": -73048.5,
+   "end": 73048.5,
+   "tracks": [
+    {
+     "id": "vesta",
+     "center": "ssb",
+     "offset": 0,
+     "segments": 395,
+     "terms": 14
+    }
+   ],
+   "source": "JPL DE441 small-body kernel (sb441-n16)",
+   "fromYear": 1800,
+   "toYear": 2200
+  },
+  {
+   "file": "hygiea.bin",
+   "start": -73048.5,
+   "end": 73048.5,
+   "tracks": [
+    {
+     "id": "hygiea",
+     "center": "ssb",
+     "offset": 0,
+     "segments": 289,
+     "terms": 14
+    }
+   ],
+   "source": "JPL DE441 small-body kernel (sb441-n16)",
+   "fromYear": 1800,
+   "toYear": 2200
+  },
+  {
+   "file": "psyche.bin",
+   "start": -73048.5,
+   "end": 73048.5,
+   "tracks": [
+    {
+     "id": "psyche",
+     "center": "ssb",
+     "offset": 0,
+     "segments": 290,
+     "terms": 14
+    }
+   ],
+   "source": "JPL DE441 small-body kernel (sb441-n16)",
+   "fromYear": 1800,
+   "toYear": 2200
+  },
+  {
+   "file": "eris.bin",
+   "start": -73048.5,
+   "end": 73048.5,
+   "tracks": [
+    {
+     "id": "eris",
+     "center": "ssb",
+     "offset": 0,
+     "segments": 72,
+     "terms": 14
+    }
+   ],
+   "source": "JPL SBDB orbit JPL 103, integrated with ASSIST",
+   "fromYear": 1800,
+   "toYear": 2200
+  },
+  {
+   "file": "haumea.bin",
+   "start": -73048.5,
+   "end": 73048.5,
+   "tracks": [
+    {
+     "id": "haumea",
+     "center": "ssb",
+     "offset": 0,
+     "segments": 72,
+     "terms": 14
+    }
+   ],
+   "source": "JPL SBDB orbit JPL 132, integrated with ASSIST",
+   "fromYear": 1800,
+   "toYear": 2200
+  },
+  {
+   "file": "makemake.bin",
+   "start": -73048.5,
+   "end": 73048.5,
+   "tracks": [
+    {
+     "id": "makemake",
+     "center": "ssb",
+     "offset": 0,
+     "segments": 72,
+     "terms": 14
+    }
+   ],
+   "source": "JPL SBDB orbit JPL 130, integrated with ASSIST",
+   "fromYear": 1800,
+   "toYear": 2200
+  },
+  {
+   "file": "quaoar.bin",
+   "start": -73048.5,
+   "end": 73048.5,
+   "tracks": [
+    {
+     "id": "quaoar",
+     "center": "ssb",
+     "offset": 0,
+     "segments": 72,
+     "terms": 14
+    }
+   ],
+   "source": "JPL SBDB orbit JPL 52, integrated with ASSIST",
+   "fromYear": 1800,
+   "toYear": 2200
+  },
+  {
+   "file": "sedna.bin",
+   "start": -73048.5,
+   "end": 73048.5,
+   "tracks": [
+    {
+     "id": "sedna",
+     "center": "ssb",
+     "offset": 0,
+     "segments": 72,
+     "terms": 14
+    }
+   ],
+   "source": "JPL SBDB orbit JPL 51, integrated with ASSIST",
+   "fromYear": 1800,
+   "toYear": 2200
+  },
+  {
+   "file": "gonggong.bin",
+   "start": -73048.5,
+   "end": 73048.5,
+   "tracks": [
+    {
+     "id": "gonggong",
+     "center": "ssb",
+     "offset": 0,
+     "segments": 72,
+     "terms": 14
+    }
+   ],
+   "source": "JPL SBDB orbit JPL 25, integrated with ASSIST",
+   "fromYear": 1800,
+   "toYear": 2200
+  },
+  {
+   "file": "eros.bin",
+   "start": -73048.5,
+   "end": 73048.5,
+   "tracks": [
+    {
+     "id": "eros",
+     "center": "ssb",
+     "offset": 0,
+     "segments": 933,
+     "terms": 14
+    }
+   ],
+   "source": "JPL SBDB orbit 659, integrated with ASSIST",
+   "fromYear": 1800,
+   "toYear": 2200
+  },
+  {
+   "file": "apophis.bin",
+   "start": -18262.5,
+   "end": 21914.5,
+   "tracks": [
+    {
+     "id": "apophis",
+     "center": "ssb",
+     "offset": 0,
+     "segments": 475,
+     "terms": 14
+    }
+   ],
+   "source": "JPL SBDB orbit JPL 220, integrated with ASSIST",
+   "fromYear": 1950,
+   "toYear": 2060
+  },
+  {
+   "file": "halley.bin",
+   "start": -73048.5,
+   "end": 73048.5,
+   "tracks": [
+    {
+     "id": "halley",
+     "center": "ssb",
+     "offset": 0,
+     "segments": 127,
+     "terms": 14
+    }
+   ],
+   "source": "JPL SBDB orbit JPL 75, integrated with ASSIST",
+   "fromYear": 1800,
+   "toYear": 2200
+  },
+  {
+   "file": "encke.bin",
+   "start": -7305.5,
+   "end": 21914.5,
+   "tracks": [
+    {
+     "id": "encke",
+     "center": "ssb",
+     "offset": 0,
+     "segments": 259,
+     "terms": 14
+    }
+   ],
+   "source": "JPL SBDB orbit K273/24, integrated with ASSIST",
+   "fromYear": 1980,
+   "toYear": 2060
+  },
+  {
+   "file": "churyumov-gerasimenko.bin",
+   "start": -7305.5,
+   "end": 21914.5,
+   "tracks": [
+    {
+     "id": "churyumov-gerasimenko",
+     "center": "ssb",
+     "offset": 0,
+     "segments": 100,
+     "terms": 14
+    }
+   ],
+   "source": "JPL SBDB orbit K284/1, integrated with ASSIST",
+   "fromYear": 1980,
+   "toYear": 2060
+  },
+  {
+   "file": "hale-bopp.bin",
+   "start": -73048.5,
+   "end": 73048.5,
+   "tracks": [
+    {
+     "id": "hale-bopp",
+     "center": "ssb",
+     "offset": 0,
+     "segments": 82,
+     "terms": 14
+    }
+   ],
+   "source": "JPL SBDB orbit JPL 226, integrated with ASSIST",
+   "fromYear": 1800,
+   "toYear": 2200
+  }
+ ],
+ "spacecraft": [
+  {
+   "file": "euclid.bin",
+   "start": 8582.5,
+   "end": 10222.5,
+   "tracks": [
+    {
+     "id": "euclid",
+     "center": "ssb",
+     "offset": 0,
+     "segments": 53,
+     "terms": 14
+    }
+   ],
+   "source": "JPL Horizons, 42 states, joined with ASSIST"
+  },
+  {
+   "file": "gaia.bin",
+   "start": 5102.5,
+   "end": 11255.5,
+   "tracks": [
+    {
+     "id": "gaia",
+     "center": "ssb",
+     "offset": 0,
+     "segments": 186,
+     "terms": 14
+    }
+   ],
+   "source": "JPL Horizons, 108 states, joined with ASSIST"
+  },
+  {
+   "file": "herschel.bin",
+   "start": 4929.5,
+   "end": 10929.5,
+   "tracks": [
+    {
+     "id": "herschel",
+     "center": "ssb",
+     "offset": 0,
+     "segments": 34,
+     "terms": 14
+    }
+   ],
+   "source": "JPL Horizons, 16 states, joined with ASSIST"
+  },
+  {
+   "file": "jwst.bin",
+   "start": 8029.75,
+   "end": 10003.5,
+   "tracks": [
+    {
+     "id": "jwst",
+     "center": "ssb",
+     "offset": 0,
+     "segments": 70,
+     "terms": 14
+    }
+   ],
+   "source": "JPL Horizons, 65 states, joined with ASSIST"
+  },
+  {
+   "file": "kepler.bin",
+   "start": 3355.5,
+   "end": 11225.5,
+   "tracks": [
+    {
+     "id": "kepler",
+     "center": "ssb",
+     "offset": 0,
+     "segments": 56,
+     "terms": 14
+    }
+   ],
+   "source": "JPL Horizons, 27 states, joined with ASSIST"
+  },
+  {
+   "file": "new-horizons.bin",
+   "start": 2211.5,
+   "end": 11174.5,
+   "tracks": [
+    {
+     "id": "new-horizons",
+     "center": "ssb",
+     "offset": 0,
+     "segments": 37,
+     "terms": 14
+    }
+   ],
+   "source": "JPL Horizons, 29 states, joined with ASSIST"
+  },
+  {
+   "file": "parker.bin",
+   "start": 9100.5,
+   "end": 10210.5,
+   "tracks": [
+    {
+     "id": "parker",
+     "center": "ssb",
+     "offset": 0,
+     "segments": 132,
+     "terms": 14
+    }
+   ],
+   "source": "JPL Horizons, 38 states, joined with ASSIST"
+  },
+  {
+   "file": "planck.bin",
+   "start": 5082.5,
+   "end": 11082.5,
+   "tracks": [
+    {
+     "id": "planck",
+     "center": "ssb",
+     "offset": 0,
+     "segments": 42,
+     "terms": 14
+    }
+   ],
+   "source": "JPL Horizons, 16 states, joined with ASSIST"
+  },
+  {
+   "file": "roman.bin",
+   "start": 9738.5,
+   "end": 10538.5,
+   "tracks": [
+    {
+     "id": "roman",
+     "center": "ssb",
+     "offset": 0,
+     "segments": 30,
+     "terms": 14
+    }
+   ],
+   "source": "JPL Horizons, 26 states, joined with ASSIST"
+  },
+  {
+   "file": "soho.bin",
+   "start": 8766.5,
+   "end": 9886.5,
+   "tracks": [
+    {
+     "id": "soho",
+     "center": "ssb",
+     "offset": 0,
+     "segments": 32,
+     "terms": 14
+    }
+   ],
+   "source": "JPL Horizons, 29 states, joined with ASSIST"
+  },
+  {
+   "file": "solar-orbiter.bin",
+   "start": 9190.5,
+   "end": 10240.5,
+   "tracks": [
+    {
+     "id": "solar-orbiter",
+     "center": "ssb",
+     "offset": 0,
+     "segments": 58,
+     "terms": 14
+    }
+   ],
+   "source": "JPL Horizons, 33 states, joined with ASSIST"
+  },
+  {
+   "file": "spitzer.bin",
+   "start": 1336.5,
+   "end": 11056.5,
+   "tracks": [
+    {
+     "id": "spitzer",
+     "center": "ssb",
+     "offset": 0,
+     "segments": 58,
+     "terms": 14
+    }
+   ],
+   "source": "JPL Horizons, 28 states, joined with ASSIST"
+  },
+  {
+   "file": "tess.bin",
+   "start": 9496.5,
+   "end": 9876.5,
+   "tracks": [
+    {
+     "id": "tess",
+     "center": "ssb",
+     "offset": 0,
+     "segments": 110,
+     "terms": 14
+    }
+   ],
+   "source": "JPL Horizons, 20 states, joined with ASSIST"
+  },
+  {
+   "file": "voyager-1.bin",
+   "start": -8150.5,
+   "end": 11211.5,
+   "tracks": [
+    {
+     "id": "voyager-1",
+     "center": "ssb",
+     "offset": 0,
+     "segments": 56,
+     "terms": 14
+    }
+   ],
+   "source": "JPL Horizons, 52 states, joined with ASSIST"
+  },
+  {
+   "file": "voyager-2.bin",
+   "start": -8166.5,
+   "end": 10898.5,
+   "tracks": [
+    {
+     "id": "voyager-2",
+     "center": "ssb",
+     "offset": 0,
+     "segments": 109,
+     "terms": 14
+    }
+   ],
+   "source": "JPL Horizons, 86 states, joined with ASSIST"
+  }
+ ]
+}

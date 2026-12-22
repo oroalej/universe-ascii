@@ -1,0 +1,252 @@
+{
+  "iss": {
+    "epoch": "2026-12-20T23:58:50.816Z",
+    "meanMotion": 15.499345933,
+    "eccentricity": 0.000689485,
+    "inclination": 51.6321097,
+    "ascendingNode": 95.4837419,
+    "argumentOfPerigee": 150.7450457,
+    "meanAnomaly": 227.7327892,
+    "bstar": 0.0000612
+  },
+  "tiangong": {
+    "epoch": "2026-12-20T23:58:50.816Z",
+    "meanMotion": 15.593603201,
+    "eccentricity": 0.000532506,
+    "inclination": 41.4698838,
+    "ascendingNode": 266.6854473,
+    "argumentOfPerigee": 91.1166072,
+    "meanAnomaly": 314.9046211,
+    "bstar": 0.000109737
+  },
+  "hubble": {
+    "epoch": "2026-12-20T23:58:50.816Z",
+    "meanMotion": 15.326657974,
+    "eccentricity": 0.000233388,
+    "inclination": 28.472195,
+    "ascendingNode": 241.9332581,
+    "argumentOfPerigee": 62.8509111,
+    "meanAnomaly": 249.555862,
+    "bstar": 0.000067092
+  },
+  "nustar": {
+    "epoch": "2026-12-20T23:58:50.816Z",
+    "meanMotion": 15.103725437,
+    "eccentricity": 0.000742036,
+    "inclination": 6.0264845,
+    "ascendingNode": 71.1165439,
+    "argumentOfPerigee": 6.0192339,
+    "meanAnomaly": 12.6329085,
+    "bstar": 0.000070479
+  },
+  "spherex": {
+    "epoch": "2026-12-20T23:58:50.816Z",
+    "meanMotion": 14.743662711,
+    "eccentricity": 0.000943699,
+    "inclination": 97.956204,
+    "ascendingNode": 176.4632708,
+    "argumentOfPerigee": 318.8994807,
+    "meanAnomaly": 172.3669174,
+    "bstar": 0.000057452
+  },
+  "chandra": {
+    "epoch": "2026-12-20T23:58:50.816Z",
+    "meanMotion": 0.377918001,
+    "eccentricity": 0.75561175,
+    "inclination": 58.725012,
+    "ascendingNode": 111.8672322,
+    "argumentOfPerigee": 308.2904502,
+    "meanAnomaly": 69.6443758,
+    "bstar": 0
+  },
+  "sdo": {
+    "epoch": "2026-12-20T23:58:50.816Z",
+    "meanMotion": 1.002691917,
+    "eccentricity": 0.000092973,
+    "inclination": 35.0434906,
+    "ascendingNode": 83.5218952,
+    "argumentOfPerigee": 92.7372354,
+    "meanAnomaly": 171.0162276,
+    "bstar": 0
+  },
+  "integral": {
+    "epoch": "2026-12-20T23:58:50.816Z",
+    "meanMotion": 0.375793468,
+    "eccentricity": 0.879062399,
+    "inclination": 87.9250571,
+    "ascendingNode": 338.1500437,
+    "argumentOfPerigee": 254.84283,
+    "meanAnomaly": 263.7766406,
+    "bstar": 0
+  },
+  "terra": {
+    "epoch": "2026-12-20T23:58:50.816Z",
+    "meanMotion": 14.627346157,
+    "eccentricity": 0.000532429,
+    "inclination": 97.9214373,
+    "ascendingNode": 36.9268826,
+    "argumentOfPerigee": 148.1129475,
+    "meanAnomaly": 162.8609315,
+    "bstar": 0.000035612
+  },
+  "aqua": {
+    "epoch": "2026-12-20T23:58:50.816Z",
+    "meanMotion": 14.62234469,
+    "eccentricity": 0.000140058,
+    "inclination": 98.4531923,
+    "ascendingNode": 328.2830996,
+    "argumentOfPerigee": 94.3906027,
+    "meanAnomaly": 298.2863426,
+    "bstar": 0.000055776
+  },
+  "aura": {
+    "epoch": "2026-12-20T23:58:50.816Z",
+    "meanMotion": 14.61563334,
+    "eccentricity": 0.000155747,
+    "inclination": 98.3685904,
+    "ascendingNode": 313.2795916,
+    "argumentOfPerigee": 80.070465,
+    "meanAnomaly": 92.973328,
+    "bstar": 0.000055982
+  },
+  "jason-3": {
+    "epoch": "2026-12-20T23:58:50.816Z",
+    "meanMotion": 12.876285216,
+    "eccentricity": 0.000800587,
+    "inclination": 66.0409505,
+    "ascendingNode": 93.0776777,
+    "argumentOfPerigee": 269.1140301,
+    "meanAnomaly": 299.4793736,
+    "bstar": 0.000242964
+  },
+  "nisar": {
+    "epoch": "2026-12-20T23:58:50.816Z",
+    "meanMotion": 14.425019216,
+    "eccentricity": 0.000123695,
+    "inclination": 98.4057899,
+    "ascendingNode": 179.9811489,
+    "argumentOfPerigee": 91.7784576,
+    "meanAnomaly": 97.7295732,
+    "bstar": 0.000038893
+  },
+  "lageos-1": {
+    "epoch": "2026-12-20T23:58:50.816Z",
+    "meanMotion": 6.386649593,
+    "eccentricity": 0.00444521,
+    "inclination": 109.8385891,
+    "ascendingNode": 243.3046761,
+    "argumentOfPerigee": 262.3220844,
+    "meanAnomaly": 352.7995394,
+    "bstar": 0
+  },
+  "goes-16": {
+    "epoch": "2026-12-20T23:58:50.816Z",
+    "meanMotion": 1.002703723,
+    "eccentricity": 0.000296064,
+    "inclination": 0.7922133,
+    "ascendingNode": 83.443237,
+    "argumentOfPerigee": 189.6262522,
+    "meanAnomaly": 71.5610113,
+    "bstar": 0
+  },
+  "goes-18": {
+    "epoch": "2026-12-20T23:58:50.816Z",
+    "meanMotion": 1.002727768,
+    "eccentricity": 0.000059201,
+    "inclination": 0.0859243,
+    "ascendingNode": 94.6155035,
+    "argumentOfPerigee": 201.4142092,
+    "meanAnomaly": 16.2901482,
+    "bstar": 0
+  },
+  "goes-19": {
+    "epoch": "2026-12-20T23:58:50.816Z",
+    "meanMotion": 1.00271753,
+    "eccentricity": 0.000112565,
+    "inclination": 0.0149017,
+    "ascendingNode": 71.284772,
+    "argumentOfPerigee": 236.4903094,
+    "meanAnomaly": 66.3379402,
+    "bstar": 0
+  },
+  "himawari-9": {
+    "epoch": "2026-12-20T23:58:50.816Z",
+    "meanMotion": 1.002719122,
+    "eccentricity": 0.000210229,
+    "inclination": 0.0185323,
+    "ascendingNode": 5.0181507,
+    "argumentOfPerigee": 308.190062,
+    "meanAnomaly": 276.83646,
+    "bstar": 0
+  },
+  "navstar-48": {
+    "epoch": "2026-12-20T23:58:50.816Z",
+    "meanMotion": 2.005594635,
+    "eccentricity": 0.011291513,
+    "inclination": 54.8202026,
+    "ascendingNode": 207.7487884,
+    "argumentOfPerigee": 305.7594472,
+    "meanAnomaly": 222.8408286,
+    "bstar": 0
+  },
+  "navstar-67": {
+    "epoch": "2026-12-20T23:58:50.816Z",
+    "meanMotion": 2.005580453,
+    "eccentricity": 0.018933703,
+    "inclination": 53.6212562,
+    "ascendingNode": 135.9354414,
+    "argumentOfPerigee": 69.1650235,
+    "meanAnomaly": 86.4633475,
+    "bstar": 0
+  },
+  "navstar-68": {
+    "epoch": "2026-12-20T23:58:50.816Z",
+    "meanMotion": 2.005627651,
+    "eccentricity": 0.014750452,
+    "inclination": 54.3695913,
+    "ascendingNode": 261.3492481,
+    "argumentOfPerigee": 51.8522051,
+    "meanAnomaly": 200.342483,
+    "bstar": 0
+  },
+  "beidou-m3": {
+    "epoch": "2026-12-20T23:58:50.816Z",
+    "meanMotion": 1.862301237,
+    "eccentricity": 0.002312557,
+    "inclination": 55.5924579,
+    "ascendingNode": 298.5573266,
+    "argumentOfPerigee": 281.7322966,
+    "meanAnomaly": 44.0819143,
+    "bstar": 0
+  },
+  "directv-15": {
+    "epoch": "2026-12-20T23:58:50.816Z",
+    "meanMotion": 1.002705552,
+    "eccentricity": 0.000062301,
+    "inclination": 0.0226539,
+    "ascendingNode": 64.3611364,
+    "argumentOfPerigee": 134.9136418,
+    "meanAnomaly": 147.1548017,
+    "bstar": 0
+  },
+  "xmm-newton": {
+    "epoch": "2026-12-20T23:58:50.816Z",
+    "meanMotion": 0.501257823,
+    "eccentricity": 0.463888104,
+    "inclination": 63.5063102,
+    "ascendingNode": 280.5826164,
+    "argumentOfPerigee": 61.5255177,
+    "meanAnomaly": 28.0875659,
+    "bstar": 0
+  },
+  "meteosat-11": {
+    "epoch": "2026-12-20T23:58:50.816Z",
+    "meanMotion": 1.002684489,
+    "eccentricity": 0.000148816,
+    "inclination": 3.3204542,
+    "ascendingNode": 66.9487286,
+    "argumentOfPerigee": 25.647775,
+    "meanAnomaly": 6.0761617,
+    "bstar": 0
+  }
+}

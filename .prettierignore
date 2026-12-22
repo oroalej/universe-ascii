@@ -1,0 +1,5 @@
+dist
+public
+tests/fixtures
+src/core/ephemeris/satellites/data
+package-lock.json

@@ -1,0 +1,326 @@
+import type { CameraPose } from '@/app/CameraRig.ts';
+import { fieldExtent } from '@/app/magnetism.ts';
+import { earthVelocity, type UpcomingShower } from '@/app/meteors.ts';
+import type { Moment } from '@/app/moments.ts';
+import { currentOrbit } from '@/app/orbits.ts';
+import { describePaths, moonReach, outerMoon } from '@/app/paths.ts';
+import type { SharedView } from '@/app/shareLink.ts';
+import { OVERVIEW, type Simulation } from '@/app/Simulation.ts';
+import { SPEEDS, speedIndex } from '@/app/speeds.ts';
+import { solarWindAxes } from '@/app/winds.ts';
+import { bodyById, isSatellite } from '@/core/bodies/index.ts';
+import { AU_KM } from '@/core/constants.ts';
+import { GRAVITATIONAL_RADIUS_KM } from '@/core/galaxy/sagittariusA.ts';
+import { direction, ICRF_TO_ECLIPTIC } from '@/core/math/frames.ts';
+import { apply, identity, type Mat3 } from '@/core/math/mat3.ts';
+import { add, cross, normalize, sub, type Vec3 } from '@/core/math/vec3.ts';
+import { bodyToIcrf } from '@/core/orientation/index.ts';
+import { KPC_KM } from '@/core/physics/galacticOrbit.ts';
+import { HELIOSPHERE_AXES } from '@/core/physics/heliosphere.ts';
+import { arrivalVelocity } from '@/core/physics/meteors.ts';
+import { motionFrames, type MotionFrameId } from '@/core/physics/solarMotion.ts';
+import { useSettings } from '@/state/settings.ts';
+
+/** Fastest clock that still lets you watch a body turn; overview speeds make it a blur. */
+const CLOSE_UP_RATE = 1800;
+/** Slow enough for satellites to glide over the Earth, and for the Earth to pass below one. */
+const EARTH_RATE = 600;
+const SATELLITE_RATE = 60;
+const OVERVIEW_DISTANCE = {
+  inner: OVERVIEW.distance,
+  outer: 88 * AU_KM,
+  heliosphere: 520 * AU_KM,
+};
+const MAGNETOSPHERE_DISTANCE = 700_000;
+/** The solar wind needs a year to get to the edge. */
+const HELIOSPHERE_RATE = 30 * 86_400;
+/** Fast enough to see a field turn with its planet, or the Sun. */
+const FIELD_RATE = 3600;
+const SOLAR_FIELD_RATE = 86_400;
+const SPIRAL_DISTANCE = 7 * AU_KM;
+const PATH_DISTANCE = 11 * AU_KM;
+/** All of the Earth, km. */
+const SHOWER_DISTANCE = 19_000;
+/** The Sun's loops around the centre of mass are up to three solar radii wide. */
+const WOBBLE_DISTANCE = 7e6;
+/** View of a planet's moons, in distances of the outermost large one. */
+const MOON_PATH_VIEW = 4.8;
+/**
+ * Views of the Galaxy, with the direction from its centre on galactic axes: the Sun is at a yaw of
+ * half a turn. Distances in km.
+ */
+const GALAXY_VIEWS = {
+  above: { yaw: Math.PI + 0.35, pitch: 1.05, distance: 33 * KPC_KM },
+  side: { yaw: Math.PI + 0.9, pitch: 0.035, distance: 27 * KPC_KM },
+  stars: { yaw: Math.PI + 0.25, pitch: 0.2, distance: 5200 * AU_KM },
+  hole: { yaw: Math.PI, pitch: 0, distance: 48 * GRAVITATIONAL_RADIUS_KM },
+} satisfies Record<string, CameraPose>;
+export type GalaxyViewId = keyof typeof GALAXY_VIEWS;
+/** The shortest orbit there takes 12 years; the gas next to the black hole needs half an hour. */
+const GALAXY_RATES: Partial<Record<GalaxyViewId, number>> = { stars: 365.25 * 86_400, hole: 600 };
+
+/** Shows the Milky Way, the stars at its centre, or the black hole. */
+export function visitGalaxy(simulation: Simulation, id: GalaxyViewId): void {
+  const settings = useSettings.getState();
+  const { clock } = simulation;
+  settings.setMotion(null);
+  settings.setFocus('sun');
+  settings.setGalaxy(true);
+  clock.playing = true;
+  const rate = GALAXY_RATES[id];
+  if (rate) clock.setRate(rate);
+  const { distance, ...pose } = GALAXY_VIEWS[id];
+  simulation.flyToGalaxy({ ...pose, distance: simulation.fitDistance(distance) });
+  simulation.notify();
+}
+
+/** A close-up of a body, standing still. */
+export function focusBody(simulation: Simulation, id: string): void {
+  if (!bodyById(id)) return;
+  const { clock } = simulation;
+  const limit = isSatellite(bodyById(id))
+    ? SATELLITE_RATE
+    : id === 'earth'
+      ? EARTH_RATE
+      : CLOSE_UP_RATE;
+  if (id !== 'sun' && Math.abs(clock.rate) > limit) clock.setRate(Math.sign(clock.rate) * limit);
+  simulation.flyTo(id);
+  const settings = useSettings.getState();
+  settings.setMotion(null);
+  settings.setFocus(id);
+  simulation.notify();
+}
+
+export type OverviewId = 'inner' | 'outer' | 'heliosphere' | 'magnetosphere';
+
+export function showOverview(simulation: Simulation, id: OverviewId): void {
+  const settings = useSettings.getState();
+  settings.setMotion(null);
+  if (id === 'heliosphere' || id === 'magnetosphere') {
+    settings.setToggle('solarWind', true);
+    simulation.clock.setRate(id === 'heliosphere' ? HELIOSPHERE_RATE : EARTH_RATE);
+  }
+  if (id === 'magnetosphere') {
+    simulation.flyTo('earth', () => ({
+      ...acrossWind(solarWindAxes(simulation)),
+      distance: simulation.fitOverview(MAGNETOSPHERE_DISTANCE),
+    }));
+    settings.setFocus('earth');
+  } else {
+    const pose = id === 'heliosphere' ? acrossWind(HELIOSPHERE_AXES) : OVERVIEW;
+    const distance = simulation.fitOverview(OVERVIEW_DISTANCE[id]);
+    simulation.flyTo('sun', { ...pose, distance });
+    settings.setFocus('sun');
+  }
+  simulation.notify();
+}
+
+/** The whole magnetic field of the Sun or a planet, with the Sun on the left. */
+export function visitField(simulation: Simulation, id: string): void {
+  const settings = useSettings.getState();
+  settings.setToggle('magnetism', true);
+  settings.setMotion(null);
+  const { clock } = simulation;
+  clock.setRate(id === 'sun' ? SOLAR_FIELD_RATE : FIELD_RATE);
+  clock.playing = true;
+  const { radius, reach } = fieldExtent(id);
+  simulation.flyTo(id, () => ({
+    ...acrossWind(id === 'sun' ? null : solarWindAxes(simulation, id)),
+    ...FIELD_POSE[id],
+    distance: simulation.fitDistance(radius * Math.max(6, (id === 'sun' ? 2.1 : 2.9) * reach)),
+  }));
+  settings.setFocus(id);
+  simulation.notify();
+}
+
+/** The Sun's field between the planets, from above. */
+export function visitSpiral(simulation: Simulation): void {
+  const settings = useSettings.getState();
+  settings.setMotion(null);
+  simulation.clock.setRate(SOLAR_FIELD_RATE);
+  simulation.clock.playing = true;
+  const distance = simulation.fitOverview(SPIRAL_DISTANCE);
+  simulation.flyTo('sun', { ...OVERVIEW, pitch: 1.05, distance });
+  settings.setFocus('sun');
+  settings.setSpiral(true);
+  simulation.notify();
+}
+
+/**
+ * The Sun's field drapes around Venus and Mars in the plane in which they move, so it is seen best
+ * from above or below. The magnetised ground of Mars is in the south.
+ */
+const FIELD_POSE: Record<string, Partial<CameraPose>> = {
+  venus: { pitch: 1.1 },
+  mars: { pitch: -0.85 },
+};
+
+/** From the side of a wind that then blows from left to right. */
+function acrossWind(axes: Readonly<Mat3> | null): Pick<CameraPose, 'yaw' | 'pitch'> {
+  const [x, y] = axes ? [axes[0], axes[3]] : [1, 0];
+  return { yaw: Math.atan2(y, x) + Math.PI / 2, pitch: 0.24 };
+}
+
+/** Sets the clock at once; the camera follows as soon as positions for the new date are loaded. */
+export function visitMoment(simulation: Simulation, moment: Moment): void {
+  const { clock, views } = simulation;
+  clock.set(moment.tdb);
+  clock.setRate(moment.rate);
+  clock.playing = true;
+
+  simulation.flyTo(moment.focus, () => {
+    const pose: Partial<CameraPose> = {};
+    if (moment.yaw !== undefined) pose.yaw = moment.yaw;
+    if (moment.pitch !== undefined) pose.pitch = moment.pitch;
+    if (moment.distance) pose.distance = simulation.fitDistance(moment.distance);
+    const focus = views.get(moment.focus);
+    const from = moment.seenFrom ? views.get(moment.seenFrom) : undefined;
+    if (focus && moment.above && focus.body.rotation) {
+      const toIcrf = bodyToIcrf(focus.body.rotation, moment.tdb, identity());
+      const icrf = apply([0, 0, 0], toIcrf, direction(moment.above.lon, moment.above.lat));
+      const [x, y, z] = apply([0, 0, 0], ICRF_TO_ECLIPTIC, icrf);
+      pose.yaw = Math.atan2(y, x);
+      pose.pitch = Math.asin(z);
+    } else if (focus && from) {
+      const [x, y, z] = sub([0, 0, 0], from.position, focus.position);
+      pose.yaw = Math.atan2(y, x);
+      pose.pitch = Math.atan2(z, Math.hypot(x, y));
+    } else if (moment.focus === 'sun') {
+      pose.yaw ??= OVERVIEW.yaw;
+      pose.pitch ??= OVERVIEW.pitch;
+    }
+    return pose;
+  });
+  useSettings.getState().setFocus(moment.focus);
+  useSettings.getState().setMotion(moment.motion ?? null);
+  simulation.notify();
+}
+
+/** What to follow while everything moves: the planets, one planet's moons, or the Sun. */
+export type PathTarget = 'planets' | 'wobble' | { system: string };
+
+/** Shows the paths of everything in one part of the solar system. */
+export function followPaths(simulation: Simulation, target: PathTarget): void {
+  const settings = useSettings.getState();
+  const { clock } = simulation;
+  clock.playing = true;
+  settings.setMotion(settings.motion ?? 'galaxy');
+  if (typeof target === 'object') {
+    const { system } = target;
+    // Far-off positions may still be loading, so the pose is worked out on departure.
+    simulation.flyTo(system, () => ({
+      ...sideView(simulation, system),
+      distance: simulation.fitDistance(moonReach(simulation, system) * MOON_PATH_VIEW),
+    }));
+    settings.setFocus(system);
+    const moon = outerMoon(system);
+    const orbit = moon && currentOrbit(simulation, moon);
+    // The outermost large moon takes about ten seconds per orbit.
+    clock.setRate(SPEEDS[speedIndex(((orbit?.periodDays ?? 10) * 86_400) / 10)].rate);
+  } else {
+    const wobble = target === 'wobble';
+    simulation.flyTo('sun', () => ({
+      ...sideView(simulation, null),
+      distance: simulation.fitDistance(wobble ? WOBBLE_DISTANCE : PATH_DISTANCE),
+    }));
+    settings.setFocus('sun');
+    clock.setRate((wobble ? 365.25 : 30) * 86_400);
+  }
+  simulation.notify();
+}
+
+/** Looks across the direction of travel, so that the trails stretch out to the side. */
+function sideView(
+  simulation: Simulation,
+  system: string | null,
+): Pick<CameraPose, 'yaw' | 'pitch'> {
+  const { motion } = useSettings.getState();
+  const frame = motionFrames.find((candidate) => candidate.id === motion);
+  const velocity: Vec3 = [...(frame?.velocity ?? [1, 0, 0])];
+  const own = system && simulation.snapshot.get(system);
+  if (own) add(velocity, velocity, own.velocity);
+  const [x, y] = apply([0, 0, 0], ICRF_TO_ECLIPTIC, velocity);
+  return { yaw: Math.atan2(y, x) + Math.PI / 2, pitch: 0.2 };
+}
+
+/** Changes what the motion is measured against, and turns the camera to match. */
+export function setMotionFrame(simulation: Simulation, id: MotionFrameId): void {
+  useSettings.getState().setMotion(id);
+  followPaths(simulation, describePaths(simulation, id, false)?.subject ?? 'planets');
+}
+
+/** Switches between the paths of the planets and still orbits around a still Sun. */
+export function toggleMotion(simulation: Simulation): void {
+  const { motion, setMotion } = useSettings.getState();
+  if (motion === null) return followPaths(simulation, 'planets');
+  setMotion(null);
+  simulation.notify();
+}
+
+/** Shows a view from a link, or the opening view when the link names no body. */
+export function applyView(simulation: Simulation, view: SharedView): void {
+  const settings = useSettings.getState();
+  settings.setMotion(view.motion);
+  settings.setTrueLength(view.trueLength);
+  if (view.galaxy) {
+    settings.setFocus('sun');
+    settings.setGalaxy(true);
+    const { above } = GALAXY_VIEWS;
+    simulation.flyToGalaxy(
+      {
+        yaw: view.yaw ?? above.yaw,
+        pitch: view.pitch ?? above.pitch,
+        distance: view.distance ?? simulation.fitDistance(above.distance),
+      },
+      true,
+    );
+  } else if (view.focus) {
+    const pose: Partial<CameraPose> = {};
+    if (view.distance !== null) pose.distance = view.distance;
+    if (view.yaw !== null) pose.yaw = view.yaw;
+    if (view.pitch !== null) pose.pitch = view.pitch;
+    simulation.flyTo(view.focus, pose, true);
+    settings.setFocus(view.focus);
+    simulation.clock.setRate(1);
+  } else {
+    simulation.flyTo(
+      'sun',
+      () => ({ ...OVERVIEW, distance: simulation.fitOverview(OVERVIEW.distance) }),
+      true,
+    );
+    settings.setFocus('sun');
+    // At real speed the overview would look frozen.
+    simulation.clock.setRate(86_400);
+  }
+  simulation.notify();
+}
+
+/** Around the peak of a meteor shower, on the night side but within sight of where it comes from. */
+export function visitShower(simulation: Simulation, { shower, tdb }: UpcomingShower): void {
+  const { clock } = simulation;
+  const settings = useSettings.getState();
+  settings.setToggle('skyLights', true);
+  settings.setMotion(null);
+  clock.set(tdb);
+  clock.setRate(SATELLITE_RATE);
+  clock.playing = true;
+  simulation.flyTo('earth', () => {
+    const moving = earthVelocity(simulation);
+    if (!moving) return {};
+    const flight = normalize([0, 0, 0], arrivalVelocity(shower, shower.peak, moving));
+    const sun = simulation.snapshot.get('sun')!;
+    const earth = simulation.snapshot.get('earth')!;
+    const night = apply([0, 0, 0], ICRF_TO_ECLIPTIC, sub([0, 0, 0], earth.position, sun.position));
+    normalize(night, night);
+    // Straight from where the meteors come from they would be dots, so look from the side.
+    const aside = normalize([0, 0, 0], cross([0, 0, 0], flight, night));
+    const [x, y, z] = night.map((value, i) => value - 0.25 * flight[i] + 0.95 * aside[i]);
+    return {
+      yaw: Math.atan2(y, x),
+      pitch: Math.atan2(z, Math.hypot(x, y)),
+      distance: simulation.fitDistance(SHOWER_DISTANCE),
+    };
+  });
+  settings.setFocus('earth');
+  simulation.notify();
+}

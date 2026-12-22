@@ -1,0 +1,61 @@
+import { AU_KM, SPEED_OF_LIGHT_KMS } from '@/core/constants.ts';
+
+const plain = (value: number, digits: number) =>
+  value.toLocaleString('en-US', { maximumFractionDigits: digits, minimumFractionDigits: digits });
+
+/** Keeps about four significant figures without switching notation. */
+export function number(value: number): string {
+  const size = Math.abs(value);
+  if (size >= 1000) return plain(value, 0);
+  if (size >= 100) return plain(value, 1);
+  if (size >= 1) return plain(value, 2);
+  return value === 0 ? '0' : value.toPrecision(3);
+}
+
+export function distance(km: number): string {
+  if (km >= 0.05 * AU_KM) return `${plain(km / AU_KM, 4)} au`;
+  return `${number(km)} km`;
+}
+
+export function lightTime(km: number): string {
+  const seconds = km / SPEED_OF_LIGHT_KMS;
+  if (seconds < 100) return `${number(seconds)} s`;
+  if (seconds < 6000) return `${plain(seconds / 60, 1)} min`;
+  return `${plain(seconds / 3600, 2)} h`;
+}
+
+export function duration(days: number): string {
+  const size = Math.abs(days);
+  if (size < 2) return `${plain(size * 24, 2)} h`;
+  if (size < 1000) return `${plain(size, 2)} days`;
+  return `${plain(size / 365.25, 2)} years`;
+}
+
+/** Two significant figures, for values that only give an idea. */
+export function rough(value: number): string {
+  if (value < 10) return plain(value, 1);
+  const unit = 10 ** (Math.floor(Math.log10(value)) - 1);
+  return plain(Math.round(value / unit) * unit, 0);
+}
+
+export function roughDuration(days: number): string {
+  if (days < 2) return `${rough(days * 24)} hours`;
+  if (days < 700) return `${rough(days)} days`;
+  return `${rough(days / 365.25)} years`;
+}
+
+/** 5.972e24 -> "5.972 × 10^24", with a real superscript. */
+export function scientific(value: number): string {
+  const [mantissa, exponent] = value.toExponential(3).split('e');
+  const digits = [...String(Number(exponent))].map((d) => '⁰¹²³⁴⁵⁶⁷⁸⁹'[Number(d)] ?? '⁻').join('');
+  return `${mantissa} × 10${digits}`;
+}
+
+export const speed = (kmS: number): string => `${number(kmS)} km/s`;
+export const degrees = (value: number): string => `${plain(value, 2)}°`;
+
+export function errorSize(km: number): string {
+  if (km < 1) return 'under 1 km';
+  if (km < 1000) return `about ${Math.ceil(km)} km`;
+  return `about ${plain(Math.ceil(km / 100) * 100, 0)} km`;
+}

@@ -1,3 +1,215 @@
 # universe-ascii
 
-An accurate, frontend-only universe rendered in ASCII, starting with the solar system.
+The solar system in ASCII, computed from public astronomical data and drawn in real time in the
+browser. There is no backend: the build is a folder of static files.
+
+- 51 bodies: the Sun, 8 planets, dwarf planets, 24 moons, asteroids and comets, plus 7,074 real asteroid orbits
+- 18 space telescopes, from Hubble and James Webb to Roman, launched in August 2026
+- The Voyagers, New Horizons and Parker Solar Probe on their real paths since launch
+- The International Space Station, Tiangong and 16 other satellites on their real orbits
+- The solar wind, the edges of the heliosphere, and the bow shock in front of the Earth's magnetic field
+- Any moment from 1800 to 2200, from real time up to years per second, forwards or backwards
+- Real eclipses, ring shadows, lunar phases, day and night, axial tilt and comet tails
+- City lights on Earth's night side
+- Magnetic fields of the Sun and all eight planets, from the models that spacecraft measured
+- Auroras around both magnetic poles, as strong as they were measured on the date, back to 1957
+- 13 meteor showers: the streams of comet dust, the meteors over the Earth, and the date of each next peak
+- The curved paths of everything that moves: planets, moons, asteroids and comets coil around the moving
+  Sun, the Sun loops around the centre of mass, and the whole system goes around the Galaxy
+- The Milky Way from outside, built from measured star-forming regions and star clusters, with the black hole at its
+  centre and the stars that orbit it
+- Works on phones, and a link reproduces the exact view
+
+## Run it
+
+Needs Node 22.12 or newer.
+
+```sh
+npm install
+npm run dev      # development server
+npm test         # physics and data checks
+npm run build    # static site in dist/
+```
+
+To publish on GitHub Pages, open Settings, Pages and set the source to "GitHub Actions". Every push to
+`main` then deploys. Any other static host works too, because the build uses relative URLs.
+
+## Stack
+
+| Part         | Choice                              | Why                                                    |
+| ------------ | ----------------------------------- | ------------------------------------------------------ |
+| UI           | React 19, TypeScript, Zustand       | Components, strict types, a small settings store       |
+| 3D           | three.js through @react-three/fiber | WebGL with a React scene graph                         |
+| ASCII        | Own shader pipeline                 | Picks each glyph by its shape, not only its brightness |
+| Build, tests | Vite, Vitest, ESLint, Prettier      |                                                        |
+
+## How it works
+
+```
+src/core     Physics and data. Plain TypeScript, no React or three.js (ESLint enforces this).
+src/app      Simulation: clock, camera, trails, moments, share links.
+src/render   ASCII pipeline and shaders.
+src/scene    React Three Fiber components.
+src/ui       Panels, labels, time bar, input.
+src/state    View settings.
+tools        Offline scripts that build public/data.
+```
+
+1. `EphemerisStore` loads the 25-year chunk of JPL data for the current date and evaluates its Chebyshev polynomials.
+2. `SolarSystem` adds the moons and turns the result into positions in kilometres (ICRF axes).
+3. `Simulation` subtracts the camera position in double precision, so the view stays stable at any scale.
+4. The scene renders with 3x5 samples per character cell. A shader compares the light pattern in
+   each cell with the ink of all 95 printable characters, and draws the closest one with a glow.
+   Each pixel of a character takes the colour of the scene behind it, so one character can hold several
+   colours. "Stronger colours" in the View panel spreads faint colour differences, as NASA's
+   enhanced-colour pictures do. Switch it off for calmer colours.
+
+To add a body, add an entry to `src/core/bodies/catalog` and a source for its position: a row in
+`tools/ephemeris/small_bodies.json`, or a satellite model in `src/core/ephemeris/satellites`. For spacecraft
+see [tools/spacecraft](tools/spacecraft/README.md).
+
+### Paths through space
+
+"Paths in space" in the Go to panel (or the `M` key) follows the planets on their way, and "Moon paths" under a planet
+follows its moons. The Sun covers 252 km/s through the Galaxy and
+Earth only 30 km/s around the Sun, so at real length the coils are stretched until they look straight.
+The app therefore shortens the way forward, says by how much, and keeps the orbits themselves to scale.
+"Real length" in the Info panel turns that off. Two of these views rest on more than an ephemeris:
+
+- **The Sun's own loops** (under the Sun in the list) show its path around the centre of mass of the solar system, straight from DE440.
+- **The Sun around the Galaxy** integrates its path back 450 million years, about two laps, through the gravity that
+  Khalil et al. (2025) fitted to the stars that Gaia measured, with the pull of the bar and the spiral arms
+  (`src/core/physics/galacticOrbit.ts`). It is a calculation, not a record.
+
+### Milky Way
+
+"Milky Way" in the Go to panel shows the Galaxy from above and from the side, the stars around its black hole, and the
+black hole itself. You can also zoom all the way in from one to the other.
+
+- **Measured, each at its own place:** 198 regions where stars form (Reid et al. 2019), 157 globular star clusters
+  (Harris 2010), and 39 stars that orbit Sagittarius A\* (GRAVITY 2022, Gillessen et al. 2017). Those move with the
+  clock.
+- **Fitted to measurements:** the spiral arms, the bar and its peanut-shaped bulge, the thickness of the disc, the dust,
+  and the bend at the edge of the disc (`src/core/galaxy/structure.ts`). The shader adds up starlight and dust along
+  every line of sight, so the view from the side has real depth (`src/render/shaders/galaxy.ts`).
+- **The Sun's path is no circle.** It swings between 26,000 and 31,700 light-years from the centre and bobs up and down
+  by up to 400. The view draws the height 10 times larger, unless you tick "Real height" in the Info panel. Between
+  published models the far point moves by about 5%.
+- **The black hole:** light is traced through the bent space around a mass of 4.3 million Suns that does not spin
+  (`src/render/shaders/blackHole.ts`). Its shadow comes out 53 millionths of an arcsecond wide; the Event Horizon
+  Telescope measured a ring of 51.8 ± 2.3.
+- **Not known:** most of the far side is hidden by dust. The arms go on there by their shape, through the one region
+  that was measured. The tilt and the clumps of the gas around the black hole are assumed. All other single stars and
+  small clouds are examples, and the brightness is stretched so that faint arms and the bright middle show together.
+
+[tools/galaxy](tools/galaxy/README.md) builds the table of gravity and explains the lists.
+
+### Solar wind and heliosphere
+
+"Heliosphere" in the Go to panel (or the `4` key) backs out to where the solar wind ends. The grains move
+at the true speed of the wind for the date on the clock, up to a limit where they would only flicker.
+
+- **Measured:** where the two Voyagers crossed the termination shock and the heliopause, and the direction and
+  speed of the gas that the Sun flies through. The probes' own paths, from JPL, reach those edges on the right days.
+- **Sounded from afar:** the IBEX satellite measured the distance to both edges in other directions. The Sun sits
+  well off the centre of the termination shock, 74 au from its near side and 161 au from the far side (McComas et
+  al. 2019). The heliopause is closest just south of the front, and nearer in the south than in the north
+  (Reisenfeld et al. 2021, Zirnstein et al. 2022).
+- **Fitted:** the shape in between. A smooth surface bends the simplest flow of one wind around another (Parker 1961) until it passes through all of those distances (`src/core/physics/heliosphere.ts`). The ripples have the
+  size that IBEX found, but where each one sits is an example.
+- **Unknown:** the tail beyond about 350 au, where IBEX loses sight of it. The edge fades out there.
+- **Debated:** the bow shock of the Sun. It was expected about 230 au out until the IBEX satellite found in 2012
+  that the Sun moves too slowly for one. The app draws a dim bow wave there and says so.
+
+The Earth has a real bow shock. "Magnetic shield" below the Earth in the list shows it, with the published formulas for an ordinary
+day (`src/core/physics/magnetosphere.ts`).
+
+### Magnetic fields
+
+Pick the Sun or a planet in the Go to panel, and then "Magnetic field" below its name (`F` switches the fields off). Lines
+leave a body where they are orange and return where they are blue, and the lights on them run the way a compass
+needle points. They turn with the body.
+
+- **Measured:** Mercury (MESSENGER), Earth (IGRF-14, back to 1800), Jupiter (Juno), Saturn (Cassini), Uranus and
+  Neptune (Voyager 2). The lines are traced through the published models (`src/core/physics/planetFields.ts`), as far
+  out as the planet's own field rules. The edge and the bow shock stand where spacecraft usually crossed them.
+- **Not certain:** which side the fields of Uranus and Neptune are turned to today. Voyager 2 measured them once, and
+  the length of a day was not known well enough to keep count since.
+- **No global field:** Venus and Mars. The Sun's field drapes around them, in a simple model of the flow, and how the
+  lines close behind the planet is a sketch. In the south of Mars, small loops stand on old magnetic ground: the
+  region is measured, each loop is an example.
+- **The Sun:** its poles swap about every 11 years. Their dates and strength are measured from 1981 to 2024. Before
+  that the count of sunspots gives the direction, and after that an average cycle is assumed. Up to 2.5 solar radii
+  the lines are a potential field, and the wind pulls them straight from there (`src/core/physics/solarField.ts`). The
+  number and latitude of the sunspot groups follow the cycle, their places are made up.
+- **Between the planets:** the spiral that the Sun's rotation winds, for a wind of 400 km/s (Parker 1958). Pick
+  "Field spiral" below the Sun to see it. The streams of the meteor showers are hidden meanwhile.
+
+[tools/magnetism](tools/magnetism/README.md) builds the coefficients.
+
+### Auroras
+
+The ring of auroras follows the Earth's real magnetic field, which moved over the centuries, and the Sun. How far
+it reaches depends on the magnetic activity of the date (`src/core/physics/aurora.ts`).
+
+- **Measured:** the activity (Kp) for every three hours from October 1957 to 20 July 2025. On other dates the app
+  assumes an ordinary level, Kp 2, and says so.
+- **Modelled:** the ring, by a published fit to many years of observations. The strongest storms follow NOAA's table instead.
+- **Invented:** the folds of the curtains. Daylight hides them, as it does in reality.
+
+[tools/aurora](tools/aurora/README.md) builds the data.
+
+### Meteor showers
+
+A comet leaves dust along its orbit, and once a year the Earth runs through it. Near the date of a shower, the
+view of the inner planets (`1` key) shows its stream on the measured mean orbit of the grains
+(`src/core/physics/meteors.ts`). Closer to the Earth you see the meteors: where they hit, their direction, speed
+and heights follow from the same orbit, and there are more of them in stronger showers.
+
+- Each stream is as wide as its shower lasts. The place of a single grain is an example.
+- Rates are those of an ordinary year. Outbursts, such as the Leonids of 1833 and 1966, are not included.
+- From afar the streaks are drawn longer than they are, because real ones would be too small to see.
+- The slope and heights of the Draconids were not found and are estimates.
+
+### Shapes
+
+Planets are drawn with their real flattening. That is hard to see on the Earth, which is only 0.3% wider at the
+equator, and plain on Saturn, at 10%. Asteroids and small moons use three measured axes. Bodies are never
+lumpier than that: comet 67P, which has two lobes, is still a ball here.
+
+## Accuracy
+
+Differences from JPL's own values, measured when the data was built. The tests keep a sample of them fixed.
+
+| Body                                 | Source                       | Largest difference                                 |
+| ------------------------------------ | ---------------------------- | -------------------------------------------------- |
+| Sun, Moon, planets                   | JPL DE440, refitted          | 0.32 km from DE440                                 |
+| Moons other than ours                | Published theories and fits  | 0.4% of the orbit radius, checked 1950 to 2050     |
+| Main-belt and trans-Neptunian bodies | DE441 and n-body integration | under 300 km                                       |
+| Halley, Hale-Bopp, Apophis, Eros     | N-body integration           | 51 km                                              |
+| Encke                                | N-body integration           | about 1,600 km                                     |
+| 67P/Churyumov-Gerasimenko            | N-body integration           | 25 km in 2015, up to 270,000 km near 1984 and 2050 |
+| Telescopes beyond the Earth's orbits | Horizons states, integrated  | 7 km (SOHO) to 830 km (Herschel), except below     |
+| Kepler, Spitzer                      | Horizons states, integrated  | 3,400 km and 25,900 km                             |
+| Voyager 1, 2                         | Horizons states, integrated  | 23,000 km in 1983, 2,400 km                        |
+| Other probes                         | Horizons states, integrated  | under 740 km                                       |
+| Space stations, satellites           | SGP4, fitted to Horizons     | 1.2 km (Chandra 33 km) on 21 and 22 Dec 2026       |
+
+Known limits:
+
+- Apophis is only shown for 1950 to 2060, Encke and 67P for 1980 to 2060. Their orbits are not predictable enough outside that.
+- Moons outside 1950 to 2050 are extrapolated and unchecked.
+- Orbits of satellites age quickly, because of air drag and engine burns. A week away from the measurement the six we checked were 1 to 162 km off. Months away, only the height and tilt of the orbit mean anything. They are shown from launch until 2031, and the Info panel says how old the measurement is.
+- Paths of telescopes and probes run from a day or so after launch to 2027 or later. After December 2026 they are JPL's forecast. SOHO's and TESS's forecasts end in January 2027, Solar Orbiter is shown from March 2025, Parker from December 2024, SOHO from 2024, TESS from 2026, and Herschel and Planck from the year they were switched off.
+- Only spacecraft that JPL Horizons tracks are included. It has no data for Fermi, IXPE, XRISM, Einstein Probe, CHEOPS and Hinode, among others.
+- Spacecraft are drawn as simple models. The stations, Hubble, James Webb, the Voyagers and Parker have their main parts in place; the others are generic shapes of the right size.
+- The city lights are one map of 2016. They are the same for every date after 1882, and absent before.
+- Asteroids in the background cloud follow fixed ellipses, without planetary pulls.
+- Brightness is compressed so that Neptune is visible next to the Sun. Bodies too small to see are drawn larger, and the Info panel says by how much; close up, every size is true.
+
+## Data and credits
+
+Sources and licences are in [public/credits.html](public/credits.html), which the app links to. The data
+pipelines are described in [tools/ephemeris](tools/ephemeris/README.md), [tools/assets](tools/assets/README.md),
+[tools/spacecraft](tools/spacecraft/README.md), [tools/aurora](tools/aurora/README.md) and
+[tools/magnetism](tools/magnetism/README.md).

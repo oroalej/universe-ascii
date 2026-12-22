@@ -1,0 +1,377 @@
+import { readFile } from 'node:fs/promises';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  focusBody,
+  showOverview,
+  visitField,
+  visitMoment,
+  visitShower,
+  visitSpiral,
+} from '@/app/actions.ts';
+import { fieldExtent, fieldStrength, spiralStrength } from '@/app/magnetism.ts';
+import { activeShowers, streamStrengths, upcomingShowers } from '@/app/meteors.ts';
+import { moments } from '@/app/moments.ts';
+import { currentOrbit, orbitalPeriodDays } from '@/app/orbits.ts';
+import { journeyOf, loopOf } from '@/app/ProbePath.ts';
+import { Simulation } from '@/app/Simulation.ts';
+import { type ShieldedPlanet, shields, shieldStrength, windView } from '@/app/winds.ts';
+import { bodyById } from '@/core/bodies/index.ts';
+import { AU_KM } from '@/core/constants.ts';
+import { distance, dot, sub } from '@/core/math/vec3.ts';
+import { HELIOSPHERE_NOSE } from '@/core/physics/heliosphere.ts';
+import { showers } from '@/core/physics/meteors.ts';
+import { useSettings } from '@/state/settings.ts';
+import { calendarToTdb, formatUtc } from '@/core/time/index.ts';
+
+const FRAME = 1 / 60;
+/** Files that fail to load, and the number of requests for each file. */
+const broken = new Set<string>();
+const requests = new Map<string, number>();
+
+beforeEach(() => {
+  broken.clear();
+  requests.clear();
+  vi.stubGlobal('fetch', async (url: string) => {
+    const file = url.slice(url.indexOf('data/') + 5);
+    requests.set(file, (requests.get(file) ?? 0) + 1);
+    if (broken.has(file)) throw new TypeError('Failed to fetch');
+    return new Response(new Uint8Array(await readFile(`public/data/${file}`)));
+  });
+  vi.spyOn(console, 'warn').mockImplementation(() => {});
+});
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+async function start(tdb: number): Promise<Simulation> {
+  const simulation = await Simulation.create(tdb);
+  simulation.clock.playing = false;
+  simulation.tick(FRAME);
+  return simulation;
+}
+const run = (simulation: Simulation, seconds: number) => {
+  for (let t = 0; t < seconds; t += FRAME) simulation.tick(FRAME);
+};
+const separation = (simulation: Simulation, id: string) =>
+  distance(simulation.rig.position, simulation.views.get(id)!.position);
+const loaded = (simulation: Simulation, id: string) =>
+  vi.waitFor(() => {
+    simulation.tick(FRAME);
+    expect(simulation.store.isWaitingFor(id)).toBe(false);
+  });
+
+describe('camera flights', () => {
+  it('continue smoothly when another trip interrupts them', async () => {
+    const simulation = await start(calendarToTdb(2026, 1, 1));
+    for (const next of ['neptune', 'mars', 'mars']) {
+      const before = [...simulation.rig.position] as [number, number, number];
+      simulation.flyTo(next);
+      simulation.tick(1e-6);
+      expect(distance(before, simulation.rig.position) / AU_KM).toBeLessThan(0.01);
+      run(simulation, 0.7);
+    }
+    run(simulation, 3);
+    expect(separation(simulation, 'mars')).toBeCloseTo(simulation.rig.distance, 0);
+  });
+
+  it('never pass through a planet', async () => {
+    const simulation = await start(calendarToTdb(2026, 1, 1));
+    for (const [moon, planet] of [
+      ['phobos', 'mars'],
+      ['mimas', 'saturn'],
+      ['io', 'jupiter'],
+    ]) {
+      const radius = bodyById(planet)!.radius.equatorial;
+      for (let i = 0; i < 8; i++) {
+        simulation.clock.set(calendarToTdb(2026, 1, 1) + i * 3.37);
+        simulation.flyTo(moon, {}, true);
+        simulation.tick(FRAME);
+        simulation.flyTo(planet);
+        for (let t = 0; t < 2.4; t += FRAME) {
+          simulation.tick(FRAME);
+          expect(separation(simulation, planet)).toBeGreaterThan(radius);
+        }
+      }
+    }
+  });
+
+  it('ride along with a satellite, with the ground below', async () => {
+    const simulation = await start(calendarToTdb(2026, 12, 22));
+    simulation.flyTo('iss', {}, true);
+    const above = () => {
+      const { up, position } = simulation.rig;
+      const earth = simulation.views.get('earth')!.position;
+      const height = distance(position, earth);
+      return position.reduce((sum, value, i) => sum + ((value - earth[i]) / height) * up[i], 0);
+    };
+    // A quarter of an orbit at a time.
+    for (let i = 0; i < 4; i++) {
+      simulation.clock.set(simulation.clock.tdb + 23 / 1440);
+      run(simulation, 1);
+      expect(above()).toBeGreaterThan(0.999);
+      expect(separation(simulation, 'iss')).toBeLessThan(1);
+    }
+    // Back at a planet, north is up again.
+    simulation.flyTo('mars', {}, true);
+    simulation.tick(FRAME);
+    expect(simulation.rig.up[2]).toBeCloseTo(1, 6);
+  });
+
+  it('wait at the Earth for a satellite that is not there on the date', async () => {
+    const simulation = await start(calendarToTdb(2026, 12, 22));
+    simulation.flyTo('iss', {}, true);
+    simulation.clock.set(calendarToTdb(1998, 1, 1));
+    // The positions of the planets for that year have to load first.
+    await vi.waitFor(() => {
+      simulation.tick(FRAME);
+      expect(simulation.rig.focusId).toBe('earth');
+    });
+    simulation.clock.set(calendarToTdb(2001, 1, 1));
+    await vi.waitFor(() => {
+      simulation.tick(FRAME);
+      expect(simulation.rig.focusId).toBe('iss');
+    });
+  });
+
+  it('travel with a probe, and wait at the Sun until it is launched', async () => {
+    const simulation = await start(calendarToTdb(2026, 12, 22));
+    await loaded(simulation, 'voyager-1');
+    simulation.flyTo('voyager-1', {}, true);
+    simulation.clock.playing = true;
+    simulation.clock.setRate(86_400);
+    run(simulation, 2);
+    expect(separation(simulation, 'voyager-1')).toBeLessThan(0.1);
+    expect(simulation.rig.up[2]).toBeCloseTo(1, 6);
+
+    simulation.clock.playing = false;
+    simulation.clock.set(calendarToTdb(1977, 1, 1));
+    await vi.waitFor(() => {
+      simulation.tick(FRAME);
+      expect(simulation.rig.focusId).toBe('sun');
+    });
+    simulation.clock.set(calendarToTdb(1978, 1, 1));
+    await vi.waitFor(() => {
+      simulation.tick(FRAME);
+      expect(simulation.rig.focusId).toBe('voyager-1');
+    });
+  });
+
+  it('never dip into the Earth on the way to a satellite', async () => {
+    const simulation = await start(calendarToTdb(2026, 12, 22));
+    for (const id of ['earth', 'iss', 'goes-19', 'hubble', 'tiangong', 'lageos-1', 'moon', 'iss']) {
+      const { radius } = bodyById('earth')!;
+      simulation.flyTo(id);
+      for (let t = 0; t < 3; t += FRAME) {
+        simulation.tick(FRAME);
+        expect(separation(simulation, 'earth'), id).toBeGreaterThan(radius.equatorial);
+      }
+    }
+  });
+
+  it('wait for a body without a position, then set off', async () => {
+    const simulation = await start(calendarToTdb(1900, 1, 1));
+    await loaded(simulation, 'apophis');
+    const { distance: before } = simulation.rig;
+    focusBody(simulation, 'apophis');
+    run(simulation, 3);
+    expect(simulation.rig.focusId).toBe('sun');
+    expect(simulation.rig.distance).toBeCloseTo(before, 0);
+
+    simulation.clock.set(calendarToTdb(2020, 1, 1));
+    await vi.waitFor(() => {
+      simulation.tick(FRAME);
+      expect(simulation.rig.focusId).toBe('apophis');
+    });
+  });
+});
+
+describe('views of the solar wind', () => {
+  afterEach(() => useSettings.setState(useSettings.getInitialState()));
+  /** What the scene does every frame before it draws. */
+  const look = ({ views, rig }: Simulation) =>
+    views.updateCamera(rig.position, 1e-3, {
+      ...{ satellites: true, focusId: rig.focusId, clockRate: 0 },
+    });
+
+  it('show the whole heliosphere from its side, whatever was switched off', async () => {
+    const simulation = await start(calendarToTdb(2026, 12, 22));
+    useSettings.getState().setToggle('solarWind', false);
+    showOverview(simulation, 'heliosphere');
+    run(simulation, 4);
+    look(simulation);
+    expect(useSettings.getState().toggles.solarWind).toBe(true);
+    expect(windView(simulation, true)).toMatchObject({ inner: 0, heliosphere: 1, shield: 0 });
+    const [x, y, z] = simulation.rig.backward;
+    const across = x * HELIOSPHERE_NOSE[0] + y * HELIOSPHERE_NOSE[1] + z * HELIOSPHERE_NOSE[2];
+    expect(Math.abs(across)).toBeLessThan(0.1);
+  });
+
+  it('show the shield of the Earth without the wind between the planets', async () => {
+    const simulation = await start(calendarToTdb(2026, 12, 22));
+    showOverview(simulation, 'magnetosphere');
+    run(simulation, 4);
+    look(simulation);
+    expect(simulation.rig.focusId).toBe('earth');
+    expect(windView(simulation, true)).toMatchObject({ inner: 0, outer: 0, shield: 1 });
+    expect(windView(simulation, false).shield).toBe(0);
+  });
+
+  it('show the whole field of the Sun and of every planet', async () => {
+    const simulation = await start(calendarToTdb(2026, 12, 22));
+    for (const id of ['sun', ...Object.keys(shields)]) {
+      useSettings.getState().setToggle('magnetism', false);
+      visitField(simulation, id);
+      run(simulation, 4);
+      look(simulation);
+      expect(simulation.rig.focusId).toBe(id);
+      expect(useSettings.getState().toggles.magnetism).toBe(true);
+      expect(fieldStrength(simulation, { id, ...fieldExtent(id) }), id).toBeGreaterThan(0.9);
+    }
+  });
+
+  it('show the spiral of the Sun only when asked for, and one planet’s edge at a time', async () => {
+    const simulation = await start(calendarToTdb(2026, 12, 22));
+    expect(useSettings.getState().spiral).toBe(false);
+    visitSpiral(simulation);
+    run(simulation, 4);
+    look(simulation);
+    expect(useSettings.getState().spiral).toBe(true);
+    expect(spiralStrength(simulation)).toBeGreaterThan(0.9);
+    const ids = Object.keys(shields) as ShieldedPlanet[];
+    expect(ids.filter((id) => shieldStrength(simulation, id) > 0)).toEqual([]);
+    focusBody(simulation, 'mars');
+    expect(useSettings.getState().spiral).toBe(false);
+  });
+
+  it('draw paths that pass exactly through their probe', async () => {
+    const simulation = await start(calendarToTdb(2026, 12, 22));
+    for (const [id, pathOf] of [
+      ['voyager-2', journeyOf],
+      ['jwst', loopOf],
+    ] as const) {
+      await loaded(simulation, id);
+      const path = pathOf(simulation, id)!;
+      path.update();
+      const now = path.ages.indexOf(0);
+      const { local } = simulation.views.get(id)!;
+      sub(local, simulation.views.get(id)!.position, simulation.rig.position);
+      for (let axis = 0; axis < 3; axis++) {
+        expect(path.positions[now * 3 + axis] / local[axis]).toBeCloseTo(1, 6);
+      }
+      // Its neighbours on the line are close by, in the past and ahead.
+      expect(path.ages[now - 1]).toBeGreaterThan(0);
+      expect(path.ages[now + 1]).toBeLessThan(0);
+    }
+  });
+});
+
+describe('dates and loading', () => {
+  it('ends at the last moment someone asked for', async () => {
+    const simulation = await start(calendarToTdb(2026, 1, 1));
+    visitMoment(
+      simulation,
+      moments.find((m) => m.id === 'halley-1986')!,
+    );
+    visitMoment(
+      simulation,
+      moments.find((m) => m.id === 'eclipse-2027')!,
+    );
+    simulation.clock.playing = false;
+    await vi.waitFor(() => {
+      simulation.store.prefetch(calendarToTdb(1985, 11, 20));
+      expect(simulation.store.hasPlanets(calendarToTdb(1985, 11, 20))).toBe(true);
+      expect(simulation.store.hasPlanets(simulation.clock.tdb)).toBe(true);
+    });
+    run(simulation, 3);
+    expect(formatUtc(simulation.clock.tdb)).toMatch(/^2027-08-02/);
+    expect(simulation.rig.focusId).toBe('earth');
+  });
+
+  it('asks again for an orbit that failed to load', async () => {
+    broken.add('ephemeris/halley.bin');
+    const simulation = await start(calendarToTdb(2026, 1, 1));
+    await vi.waitFor(() => expect(console.warn).toHaveBeenCalled());
+    run(simulation, 1);
+    expect(requests.get('ephemeris/halley.bin')).toBe(1);
+
+    broken.clear();
+    vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 10_000);
+    await loaded(simulation, 'halley');
+    expect(requests.get('ephemeris/halley.bin')).toBe(2);
+    expect(simulation.snapshot.get('halley')).toBeDefined();
+  });
+
+  it('never shows a date before 1800', async () => {
+    const simulation = await start(calendarToTdb(1700, 1, 1));
+    expect(formatUtc(simulation.clock.tdb)).toMatch(/^1800-01-01/);
+  });
+});
+
+describe('orbital periods', () => {
+  const periodOf = (simulation: Simulation, id: string) => {
+    const body = bodyById(id)!;
+    return orbitalPeriodDays(body, currentOrbit(simulation, body)!);
+  };
+
+  it('match the published sidereal periods of moons', async () => {
+    const simulation = await start(calendarToTdb(2026, 1, 1));
+    // Days, JPL planetary satellite mean elements.
+    for (const [id, days] of [
+      ['moon', 27.3217],
+      ['mimas', 0.9424],
+      ['callisto', 16.689],
+      ['triton', 5.8769],
+    ] as const) {
+      expect(periodOf(simulation, id) / days, id).toBeCloseTo(1, 4);
+    }
+  });
+
+  it('do not swing with the wobble of the Sun', async () => {
+    const simulation = await start(calendarToTdb(2006, 1, 1));
+    await loaded(simulation, 'sedna');
+    const spread = (id: string) => {
+      const periods = [0, 3, 6, 9, 12].map((years) => {
+        simulation.clock.set(calendarToTdb(2006 + years, 1, 1));
+        simulation.tick(FRAME);
+        return periodOf(simulation, id);
+      });
+      return Math.max(...periods) / Math.min(...periods) - 1;
+    };
+    expect(spread('sedna')).toBeLessThan(0.01);
+    expect(spread('neptune')).toBeLessThan(0.002);
+  });
+});
+
+describe('meteor showers', () => {
+  const december = calendarToTdb(2026, 12, 14, 12);
+
+  it('show the streams near the Earth from above the inner planets only', async () => {
+    const simulation = await start(december);
+    showOverview(simulation, 'inner');
+    for (let i = 0; i < 400; i++) simulation.tick(FRAME);
+    const strengths = streamStrengths(simulation, true);
+    const strong = showers.filter((_, index) => strengths[index] > 0.5).map(({ id }) => id);
+    expect(strong).toContain('geminids');
+    expect(strong).not.toContain('perseids');
+    expect(streamStrengths(simulation, false).every((value) => value === 0)).toBe(true);
+    focusBody(simulation, 'earth');
+    for (let i = 0; i < 400; i++) simulation.tick(FRAME);
+    expect(streamStrengths(simulation, true).every((value) => value === 0)).toBe(true);
+  });
+
+  it('take you to the night side of the Earth at the peak', async () => {
+    const simulation = await start(december);
+    const next = upcomingShowers(december)[0];
+    visitShower(simulation, next);
+    for (let i = 0; i < 400; i++) simulation.tick(FRAME);
+    await vi.waitFor(() => expect(simulation.rig.focusId).toBe('earth'));
+    expect(activeShowers(simulation.snapshot.tdb).map(({ shower }) => shower.id)).toContain(
+      next.shower.id,
+    );
+    const [earth, sun] = ['earth', 'sun'].map((id) => simulation.views.get(id)!.position);
+    const toCamera = sub([0, 0, 0], simulation.rig.position, earth);
+    const toSun = sub([0, 0, 0], sun, earth);
+    expect(dot(toCamera, toSun)).toBeLessThan(0);
+  });
+});

@@ -1,0 +1,41 @@
+import type { BodyDefinition } from '@/core/bodies/types.ts';
+import { fixedPole, SOURCE, sphere } from '@/core/bodies/catalog/helpers.ts';
+import { GM_SUN } from '@/core/constants.ts';
+
+export const sun: BodyDefinition = {
+  id: 'sun',
+  naifId: 10,
+  name: 'Sun',
+  kind: 'star',
+  parent: null,
+  gm: GM_SUN,
+  radius: sphere(695_700),
+  // Carrington rotation; the gas itself turns faster at the equator than near the poles.
+  rotation: fixedPole(286.13, 63.87, 84.176, 14.1844),
+  albedo: null,
+  temperatureK: 5772,
+  summary:
+    'A middle-aged yellow dwarf star that holds about 99.86 percent of the mass of the solar system.',
+  appearance: {
+    color: [1, 0.86, 0.55],
+    texture: 'sun.webp',
+    note: 'The surface is one snapshot in false colour, not the active regions on this date.',
+  },
+  sources: [
+    SOURCE.gm,
+    'Radius, effective temperature: IAU 2015 Resolution B3 nominal values',
+    SOURCE.rotation,
+    'Edges of the heliosphere: crossings by Voyager 1 and 2, Wikipedia, Heliosphere',
+    'Shape of the termination shock: McComas et al. 2019, ApJ 884, 145 (Voyager and IBEX)',
+    'Distances in other directions: Reisenfeld et al. 2021, ApJS 254, 40 (IBEX)',
+    'The same, and ripples: Zirnstein et al. 2022, Nature Astronomy 6, 1398 (IBEX)',
+    'Its direction and the gas outside: Bzowski et al. 2015, ApJS 220, 28 (IBEX)',
+    'No bow shock: McComas et al. 2012, Science 336, 1291 (IBEX)',
+    'Flow of both winds: potential flow model, Parker 1961, ApJ 134, 20',
+    'Swaps of the magnetic poles: Pishkalo 2019, Solar Physics, arXiv 1909.00055, and Li et al. 2026, arXiv 2606.15259',
+    'Strength at the poles: Wilcox Solar Observatory, listed in Wang et al. 2025, arXiv 2512.17359',
+    'Tilt of the dividing sheet: Wilcox Solar Observatory, listed in arXiv 1708.05656',
+    'Sunspot cycles: SILSO, Royal Observatory of Belgium',
+    'Spiral of the field: Parker 1958, ApJ 128, 664',
+  ],
+};

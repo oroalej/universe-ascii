@@ -1,0 +1,14 @@
+/** Static files under public/data. Relative URLs keep the app working under any sub-path. */
+export const dataUrl = (path: string): string => `${import.meta.env.BASE_URL}data/${path}`;
+
+async function request(url: string): Promise<Response> {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`${url}: HTTP ${response.status}`);
+  return response;
+}
+
+export const fetchJson = async <T>(url: string): Promise<T> =>
+  (await (await request(url)).json()) as T;
+
+export const fetchBinary = async (url: string): Promise<ArrayBuffer> =>
+  (await request(url)).arrayBuffer();

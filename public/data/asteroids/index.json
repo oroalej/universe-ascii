@@ -1,0 +1,37 @@
+{
+ "source": "JPL Small-Body Database via KStars",
+ "epochJd": 2459800.5,
+ "stride": 8,
+ "groups": [
+  {
+   "name": "main belt",
+   "offset": 0,
+   "count": 2274
+  },
+  {
+   "name": "jupiter trojans",
+   "offset": 2274,
+   "count": 497
+  },
+  {
+   "name": "trans-neptunian",
+   "offset": 2771,
+   "count": 4083
+  },
+  {
+   "name": "centaurs",
+   "offset": 6854,
+   "count": 213
+  },
+  {
+   "name": "near earth",
+   "offset": 7067,
+   "count": 1
+  },
+  {
+   "name": "mars crossers",
+   "offset": 7068,
+   "count": 6
+  }
+ ]
+}
