@@ -23,7 +23,7 @@ import { activeShowers, streamStrengths, upcomingShowers } from '@/app/meteors.t
 import { upcomingEclipses } from '@/app/eclipseDates.ts';
 import { moments } from '@/app/moments.ts';
 import { galaxyParts } from '@/app/galaxy.ts';
-import { MERGER_PLACE, MERGER_VIEWS, mergerView } from '@/app/merger.ts';
+import { guideMerger, MERGER_PLACE, MERGER_VIEWS, mergerView } from '@/app/merger.ts';
 import { currentOrbit, orbitalPeriodDays } from '@/app/orbits.ts';
 import { activeMoons, enceladusAnomaly, plumeStrength, tritonSunLatitude } from '@/app/plumes.ts';
 import { journeyOf, loopOf } from '@/app/ProbePath.ts';
@@ -34,7 +34,7 @@ import { shieldedPlanets, shieldNow, shieldStrength, windView } from '@/app/wind
 import { bodyById } from '@/core/bodies/index.ts';
 import { AU_KM } from '@/core/constants.ts';
 import { landingById, landingSites, landingsOn } from '@/core/landings/index.ts';
-import { LENGTH_KM } from '@/core/gravity/firstWave.ts';
+import { lapRate, LENGTH_KM, TIME_SECONDS } from '@/core/gravity/firstWave.ts';
 import { distance, dot, length, sub } from '@/core/math/vec3.ts';
 import { HELIOSPHERE_NOSE } from '@/core/physics/heliosphere.ts';
 import { showers } from '@/core/physics/meteors.ts';
@@ -725,6 +725,65 @@ describe('the colliding black holes', () => {
     expect(names(-0.002)).toEqual(['merger-touching']);
     expect(names(0.01)).toEqual(['merger-final']);
     expect(locateMergerMarks(simulation, false)).toEqual([]);
+  });
+
+  it('slow down towards the crash, and start over', async () => {
+    const { mergerTime } = await start(calendarToTdb(2026, 12, 22));
+    mergerTime.now();
+    mergerTime.active = true;
+    const first = mergerTime.seconds;
+    const pace = (seconds: number) => {
+      mergerTime.set(seconds);
+      return mergerTime.pace;
+    };
+    // No lap is over in less than half a second.
+    for (let seconds = first; seconds < 0; seconds += 0.001) {
+      const laps = (lapRate(seconds / TIME_SECONDS) / TIME_SECONDS) * pace(seconds);
+      expect(laps).toBeGreaterThan(0.2);
+      expect(laps).toBeLessThan(2);
+    }
+    expect(pace(0)).toBeCloseTo(1 / 200, 6);
+    mergerTime.setRate(1);
+    expect(pace(0)).toBe(1);
+    mergerTime.now();
+    mergerTime.setRate(1 / 20);
+    let realSeconds = 0;
+    do {
+      mergerTime.advance(FRAME);
+      realSeconds += FRAME;
+    } while (mergerTime.seconds !== first && realSeconds < 60);
+    expect(realSeconds).toBeGreaterThan(15);
+    expect(realSeconds).toBeLessThan(30);
+  });
+
+  it('move the camera along with the waves, until someone takes over', async () => {
+    const simulation = await start(calendarToTdb(2026, 12, 22));
+    const { rig, mergerTime } = simulation;
+    visitMerger(simulation, 'holes');
+    const follow = (seconds: number) => {
+      mergerTime.set(seconds);
+      for (let i = 0; i < 90; i++) {
+        guideMerger(simulation, FRAME);
+        simulation.tick(FRAME);
+      }
+      return rig.distance;
+    };
+    while (rig.flying) simulation.tick(FRAME);
+    const close = follow(0);
+    expect(mergerView(simulation)!.sheet).toBe(0);
+    expect(follow(0.05)).toBeGreaterThan(4 * close);
+    expect(mergerView(simulation)!.sheet).toBe(1);
+    expect(follow(0.2)).toBeLessThan(2 * close);
+    rig.zoom(1.1);
+    const own = follow(0);
+    expect(follow(0.05)).toBeCloseTo(own, 0);
+    // The view of the waves, and a link to an exact view, stay where they are.
+    visitMerger(simulation, 'waves');
+    expect(rig.guided).toBe(false);
+    applyView(simulation, parseView('#view=black-holes&d=9000'));
+    expect(rig.guided).toBe(false);
+    applyView(simulation, parseView('#view=black-holes'));
+    expect(rig.guided).toBe(true);
   });
 
   it('are kept by a link, and left behind by a trip to a body', async () => {

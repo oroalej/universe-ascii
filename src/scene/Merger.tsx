@@ -14,12 +14,13 @@ import {
 } from 'three';
 import { MERGER_AXES, mergerView } from '@/app/merger.ts';
 import { useSimulation } from '@/app/SimulationContext.ts';
-import { FIRST, holesAt, LENGTH_KM, modelRows } from '@/core/gravity/firstWave.ts';
+import { FIRST, holesAt, LENGTH_KM, modelRows, pairAt } from '@/core/gravity/firstWave.ts';
 import { ECLIPTIC_TO_ICRF } from '@/core/math/frames.ts';
 import { applyTranspose, multiply, transpose } from '@/core/math/mat3.ts';
 import { holeVertex } from '@/render/shaders/blackHole.ts';
 import { mergerFragment } from '@/render/shaders/merger.ts';
 import { surfaceMap } from '@/scene/textures.ts';
+import { useSettings } from '@/state/settings.ts';
 
 function createPicture() {
   const rows = modelRows();
@@ -42,7 +43,10 @@ function createPicture() {
         uSky: { value: null },
         uSkyThere: { value: 0 },
         uStrength: { value: 1 },
-        uWaves: { value: 1 },
+        uSheet: { value: 0 },
+        uGas: { value: 1 },
+        uApart: { value: 1 },
+        uAngle: { value: 0 },
       },
       blending: NoBlending,
       depthTest: false,
@@ -64,12 +68,16 @@ export function Merger() {
     picture.visible = view !== null;
     if (!view) return;
     const { uniforms } = picture.material;
-    const { time } = simulation.mergerTime;
+    const { time, curtain } = simulation.mergerTime;
     const [x, y, z] = applyTranspose([0, 0, 0], MERGER_AXES, view.offset);
     uniforms.uEye.value.set(x, y, z).divideScalar(LENGTH_KM);
     uniforms.uTime.value = time;
-    uniforms.uStrength.value = view.strength;
-    uniforms.uWaves.value = view.waves;
+    uniforms.uStrength.value = view.strength * curtain;
+    uniforms.uSheet.value = view.sheet;
+    uniforms.uGas.value = useSettings.getState().gas ? 1 : 0;
+    const pair = pairAt(time);
+    uniforms.uApart.value = pair.distance;
+    uniforms.uAngle.value = pair.angle;
     const holes = holesAt(time);
     holes.forEach(({ place }, i) => uniforms.uHoles.value[i].set(...place));
     uniforms.uMasses.value.set(holes[0].mass, holes[1].mass);

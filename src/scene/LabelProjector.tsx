@@ -255,10 +255,17 @@ export function LabelProjector() {
 
     const placeHoles = () => {
       const pixelsPerRadian = size.height / 2 / Math.tan((FIELD_OF_VIEW * DEG) / 2);
-      for (const { id, at: position, radius } of locateMergerMarks(simulation, toggles.labels)) {
-        const at = project(...position);
-        const outline = (radius / length(position)) * pixelsPerRadian;
-        if (at) place(id, at.x + outline + 10, at.y, false);
+      const holes = locateMergerMarks(simulation, toggles.labels).map((mark) => ({
+        ...mark,
+        screen: project(...mark.at),
+      }));
+      for (const { id, at, radius, screen } of holes) {
+        if (!screen) continue;
+        const clear = (radius / length(at)) * pixelsPerRadian + 10;
+        // Of two, each has its name on its own side.
+        const left = holes.some((other) => (other.screen?.x ?? 0) > screen.x);
+        const letters = simulation.labels.get(id)?.textContent?.length ?? 0;
+        place(id, screen.x + (left ? -clear - letters * LETTER_WIDTH : clear), screen.y, false);
       }
     };
 

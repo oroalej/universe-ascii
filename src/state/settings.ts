@@ -23,6 +23,8 @@ export interface Settings {
   galaxy: boolean;
   /** Shows two black holes that collide, far outside the Milky Way. */
   merger: boolean;
+  /** Draws the gas that may have been around them. */
+  gas: boolean;
   /** Shows how the Sun's field winds up between the planets. It hides the streams of meteors. */
   spiral: boolean;
   /**
@@ -45,6 +47,7 @@ export interface Settings {
   setTrueLength: (value: boolean) => void;
   setGalaxy: (value: boolean) => void;
   setMerger: (value: boolean) => void;
+  setGas: (value: boolean) => void;
   setSpiral: (value: boolean) => void;
   setEruptions: (value: boolean) => void;
   setWeather: (id: string | null) => void;
@@ -84,6 +87,7 @@ export const useSettings = create<Settings>()((set) => ({
   trueLength: false,
   galaxy: false,
   merger: false,
+  gas: true,
   spiral: false,
   eruptions: false,
   fontPx: CHARACTER_SIZES[1].px,
@@ -97,6 +101,7 @@ export const useSettings = create<Settings>()((set) => ({
   setTrueLength: (trueLength) => set({ trueLength }),
   setGalaxy: (galaxy) => set({ galaxy }),
   setMerger: (merger) => set({ merger }),
+  setGas: (gas) => set({ gas }),
   setSpiral: (spiral) => set({ spiral }),
   setEruptions: (eruptions) => set({ eruptions }),
   setWeather: (weatherId) => set({ weatherId }),

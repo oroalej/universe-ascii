@@ -1,13 +1,26 @@
 import type { TimeControl } from '@/app/SimulationClock.ts';
-import { FIRST, FIRST_WAVE, TIME_SECONDS } from '@/core/gravity/firstWave.ts';
+import { FIRST_WAVE, TIME_SECONDS } from '@/core/gravity/firstWave.ts';
 import { SECONDS_PER_DAY } from '@/core/constants.ts';
+import { readTable } from '@/core/math/table.ts';
 
-/** Seconds on arrival. The start is as early as the model goes. */
-const START = FIRST * TIME_SECONDS;
-/** Long enough for the last wave to leave the picture. */
+/** Seconds on arrival: the last few laps, until the last wave has left the picture. */
+const START = -0.35;
 const END = 0.2;
-/** Slow enough to follow the last laps by eye. */
-const USUAL_RATE = 1 / 50;
+const USUAL_RATE = 1 / 20;
+/**
+ * Laps get ten times shorter towards the crash. Time slows down with them, so that the eye can follow,
+ * and picks up again for the waves on their way out. Seconds, and the share of the usual rate.
+ */
+const PACE = [
+  [START, 1],
+  [-0.1, 0.55],
+  [-0.02, 0.2],
+  [0, 0.1],
+  [0.012, 0.14],
+  [0.05, 0.4],
+  [0.1, 1],
+  [END, 1],
+];
 
 /**
  * Time while two black holes fall together, in seconds before and after the crash as it reached the
@@ -26,9 +39,19 @@ export class MergerTime implements TimeControl {
 
   advance(realSeconds: number): void {
     if (!this.active || !this.playing) return;
-    this.seconds += this.rate * realSeconds;
+    this.seconds += this.pace * realSeconds;
     if (this.seconds > END) this.seconds = START;
     if (this.seconds < START) this.seconds = END;
+  }
+
+  /** Seconds per second right now. Real time stays real time. */
+  get pace(): number {
+    return Math.abs(this.rate) === 1 ? this.rate : this.rate * readTable(PACE, this.seconds)[0];
+  }
+
+  /** Dims the picture at the very end, before it starts over. 1 is full light. */
+  get curtain(): number {
+    return Math.min(1, 0.1 + (END - this.seconds) / 0.02);
   }
 
   /** In units of the model in core/gravity/firstWave.ts. */

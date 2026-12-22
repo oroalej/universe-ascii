@@ -60,6 +60,8 @@ export class CameraRig {
   distance: number;
   minDistance = 1;
   maxDistance = MAX_DISTANCE_KM;
+  /** Whether a view may move the camera by itself. Ends as soon as someone turns or zooms it. */
+  guided = false;
 
   /** Columns are the axes that yaw and pitch refer to: the ecliptic, or an orbit to ride along. */
   private axes: Mat3 = identity();
@@ -88,12 +90,21 @@ export class CameraRig {
     return this.flight !== null;
   }
 
+  /** Moves the camera for a view that tells a story. */
+  guide(turn: number, pitch: number, distance: number): void {
+    this.targetYaw += turn;
+    this.targetPitch = pitch;
+    this.targetDistance = this.clampDistance(distance);
+  }
+
   rotate(deltaYaw: number, deltaPitch: number): void {
+    this.guided = false;
     this.targetYaw += deltaYaw;
     this.targetPitch = Math.min(MAX_PITCH, Math.max(-MAX_PITCH, this.targetPitch + deltaPitch));
   }
 
   zoom(factor: number): void {
+    this.guided = false;
     this.targetDistance = this.clampDistance(this.targetDistance * factor);
   }
 
@@ -127,6 +138,7 @@ export class CameraRig {
       far,
     };
     this.focusId = id;
+    this.guided = false;
     // Not known before the next update.
     this.toDestination.fill(Infinity);
     this.minDistance = minDistance;

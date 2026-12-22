@@ -14,7 +14,8 @@ export function TimeBar() {
   const [invalid, setInvalid] = useState(false);
   const index = speedIndex(control.rate, speeds);
   const backwards = control.rate < 0;
-  const speed = `${backwards ? 'Back ' : ''}${speeds[index].label}`;
+  const label = mergerTime.active ? format.slowness(mergerTime.pace) : speeds[index].label;
+  const speed = `${backwards ? 'Back ' : ''}${label}`;
 
   const change = (update: () => void) => {
     update();

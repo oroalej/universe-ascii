@@ -440,13 +440,17 @@ export class Simulation {
     if (instant) this.rig.settle();
   }
 
-  /** Flies to the black holes of the first gravitational wave. Yaw and pitch refer to their orbit. */
-  flyToMerger(pose: CameraPose, instant = prefersReducedMotion()): void {
+  /**
+   * Flies to the black holes of the first gravitational wave. Yaw and pitch refer to their orbit. With
+   * `guided`, the camera then follows the story by itself.
+   */
+  flyToMerger(pose: CameraPose, guided: boolean, instant = prefersReducedMotion()): void {
     this.waiting = null;
     this.anchor = null;
     this.rig.setAxes(MERGER_AXES);
     this.rig.maxDistance = MERGER_ZOOM.max;
     this.rig.flyTo(MERGER_PLACE, MERGER_ZOOM.min, pose, this.pace(MERGER_PLACE, pose.distance));
+    this.rig.guided = guided && !prefersReducedMotion();
     if (instant) this.rig.settle();
   }
 

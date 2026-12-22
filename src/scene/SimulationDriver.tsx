@@ -2,6 +2,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { type PerspectiveCamera, Vector3 } from 'three';
 import { MARKS_PER_CHARACTER } from '@/app/BodyViews.ts';
 import { galaxyParts } from '@/app/galaxy.ts';
+import { guideMerger } from '@/app/merger.ts';
 import { describePaths } from '@/app/paths.ts';
 import { FIELD_OF_VIEW } from '@/app/Simulation.ts';
 import { useSimulation } from '@/app/SimulationContext.ts';
@@ -51,6 +52,7 @@ export function SimulationDriver() {
     mergerTime.active = merger;
     // The collision waits for the camera.
     if (!rig.flying) mergerTime.advance(Math.min(delta, MAX_STEP_SECONDS));
+    if (merger) guideMerger(simulation, Math.min(delta, MAX_STEP_SECONDS));
     drift.active = !galaxy && !merger && star === null && galaxyParts(simulation).neighbours > 0.5;
     drift.advance(Math.min(delta, MAX_STEP_SECONDS));
     galaxyTime.active = galaxy && galaxyParts(simulation).disc > 0.5;

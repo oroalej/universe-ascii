@@ -16,6 +16,7 @@ import {
   TRAVEL_GYR,
   waveHertz,
 } from '@/core/gravity/firstWave.ts';
+import { useSettings } from '@/state/settings.ts';
 import { type Fact, Facts } from '@/ui/Facts.tsx';
 import * as format from '@/ui/format.ts';
 import { Panel } from '@/ui/Panel.tsx';
@@ -27,6 +28,10 @@ const SOURCES = [
   'Masses, spin, energy, distance and place on the sky: GWTC-1, Phys. Rev. X 9, 031040',
   'Way of the holes and shape of the wave: SEOBNRv4, Bohé et al. 2017, Phys. Rev. D 95, 044028, computed with LALSuite',
   'Tilt of the orbit: Abbott et al. 2016, Phys. Rev. Lett. 116, 241102',
+  'Gas around this pair: Khan et al. 2018, Phys. Rev. D 97, 044036',
+  'Glow of such gas, and its two colours: NASA Goddard, Schnittman and Powell 2021, svs.gsfc.nasa.gov/13831',
+  'Space as a sheet: LIGO and SXS 2016, “Warped Space and Time Around Colliding Black Holes”',
+  'Search for light: Connaughton et al. 2016, ApJL 826, L6; Savchenko et al. 2016, ApJL 820, L36',
   'How such a pair would look: Bohn et al. 2015, Class. Quantum Grav. 32, 065002',
   'Comparison with the light of the universe: LIGO press release, 11 February 2016',
   'Travel time: Planck 2018 cosmology, A&A 641, A6',
@@ -59,15 +64,23 @@ export function MergerInspector({ onClose }: { onClose: () => void }) {
       <section>
         <h3>What you see</h3>
         <p>
-          Black holes give off no light. They show as dark discs, because they swallow the light of
-          the stars behind them and bend what passes by. The thin dark arc beside each disc is the
+          <strong>Close by:</strong> black holes give off no light. They show as dark discs, because
+          they swallow the light behind them and bend what passes by. Gas that falls towards them
+          glows, orange around the heavier hole and blue around the lighter one. The side that comes
+          towards you is brighter. The arcs around each disc are the far side of the gas and the
           other hole, seen around the corner.
         </p>
+        <GasSwitch />
         <p>
-          The colours are the waves: space is stretched where it is{' '}
-          <span className="wave-stretch">orange</span> and squeezed where it is{' '}
-          <span className="wave-squeeze">blue</span>, along the line to the middle. They rush
-          outwards at the speed of light.
+          <strong>From further out:</strong> space itself, drawn as a flat sheet. The funnel is
+          where time runs slowly, and it almost stops at the edge of a hole. The ripples are the
+          waves: space is stretched where it is <span className="wave-stretch">pink</span> and
+          squeezed where it is <span className="wave-squeeze">blue</span>, along the line to the
+          middle. They rush outwards at the speed of light.
+        </p>
+        <p className="muted">
+          Time slows down towards the crash, or the last laps would be over in a blink. The camera
+          moves by itself until you turn or zoom it.
         </p>
       </section>
       <Facts
@@ -101,8 +114,15 @@ export function MergerInspector({ onClose }: { onClose: () => void }) {
           the right pace.
         </p>
         <p>
-          Not to scale: the height and brightness of the waves. They really fade faster on their way
-          out.
+          Assumed: the gas. Nobody knows if there was any, and no light from the crash was
+          confirmed. Its ring, streams and jets follow a computer simulation of this very pair, but
+          the lumps are examples and the colours are chosen. Without gas there is nothing to see but
+          bent starlight.
+        </p>
+        <p>
+          Not to scale: the height of the waves and the depth of the funnel. The waves really fade
+          faster on their way out. A flat sheet also leaves out one of the three directions of
+          space.
         </p>
         <p>
           Not known: in which galaxy it happened, and how the orbit was tilted. The stars and the
@@ -118,6 +138,17 @@ export function MergerInspector({ onClose }: { onClose: () => void }) {
         </details>
       </section>
     </Panel>
+  );
+}
+
+function GasSwitch() {
+  const { gas, setGas } = useSettings();
+  return (
+    <label className="check">
+      <input type="checkbox" checked={gas} onChange={(event) => setGas(event.target.checked)} />
+      <span className="mark" aria-hidden="true" />
+      Glowing gas
+    </label>
   );
 }
 

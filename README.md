@@ -169,7 +169,8 @@ black hole itself. You can also zoom all the way in from one to the other.
 ### The first gravitational wave
 
 "First gravitational wave" in the Go to panel replays GW150914: two black holes of 36 and 31 Suns that became one, and
-the waves that reached the Earth on 14 September 2015. It runs 50 times slower than it was, and starts over at the end.
+the waves that reached the Earth on 14 September 2015. It runs 20 times slower than it was, and up to 200 times slower at the crash, so that the eye
+can follow. The camera pulls back with the waves, and it all starts over at the end.
 
 - **Way and wave** come from SEOBNRv4 (Bohé et al. 2017), a model fitted to supercomputer solutions of Einstein's
   equations, for the masses in the catalogue GWTC-1 (`src/core/gravity/firstWave.ts`). The energy of its waves comes out
@@ -178,8 +179,12 @@ the waves that reached the Earth on 14 September 2015. It runs 50 times slower t
 - **Light** is followed through the pull of both holes (`src/render/shaders/merger.ts`). Each bends it exactly as a hole
   that does not spin would alone, and the two effects are added, which is an approximation. The picture stands still while the
   light crosses it. Bohn et al. 2015 show the full solution.
-- **Waves:** orange is stretched and blue is squeezed, along the line to the middle. Their pattern and speed are to scale,
-  their height and brightness are not.
+- **Gas** is an assumption: nobody knows if this pair had any, and no light was confirmed. Its ring at 20 G M / c², the
+  hollow with two streams, and the jets follow the simulations that Khan et al. 2018 made of this pair. The two colours
+  follow NASA's picture of such a pair (Schnittman and Powell 2021). A switch in the Info panel takes it away.
+- **Space as a sheet**, from further out, after the film by LIGO and SXS: funnels where time runs slowly, and ripples for
+  the waves. Pink is stretched and blue is squeezed, along the line to the middle. The pattern and speed of the waves are
+  to scale, their height and the depth of the funnels are not.
 - **Not known:** in which galaxy it was, and how the orbit was tilted. The sky behind the holes is a stand-in.
 - **The sound** is the calculated wave at its real pitch, and once more 400 hertz higher for small speakers.
 

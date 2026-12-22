@@ -132,7 +132,7 @@ export function visitMerger(simulation: Simulation, id: MergerViewId): void {
   settings.setFocus('sun');
   settings.setMerger(true);
   const { distance, ...pose } = MERGER_VIEWS[id];
-  simulation.flyToMerger({ ...pose, distance: simulation.fitDistance(distance) });
+  simulation.flyToMerger({ ...pose, distance: simulation.fitDistance(distance) }, id === 'holes');
   simulation.notify();
 }
 
@@ -566,6 +566,7 @@ export function applyView(simulation: Simulation, view: SharedView): void {
         pitch: view.pitch ?? holes.pitch,
         distance: view.distance ?? simulation.fitDistance(holes.distance),
       },
+      view.distance === null,
       true,
     );
     if (view.seconds !== null) simulation.mergerTime.set(view.seconds);
