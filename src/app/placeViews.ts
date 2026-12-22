@@ -1,0 +1,204 @@
+import {
+  focusBody,
+  followPaths,
+  showNebulaMap,
+  showOverview,
+  showSizes,
+  showStarMap,
+  visitCosmicView,
+  visitEruptions,
+  visitField,
+  visitGalaxy,
+  visitLanding,
+  visitLife,
+  visitMerger,
+  visitPlumes,
+  visitShield,
+  visitSpiral,
+  visitTails,
+  visitWeather,
+} from '@/app/actions.ts';
+import { outerMoon } from '@/app/paths.ts';
+import { isActiveMoon } from '@/app/plumes.ts';
+import type { Simulation } from '@/app/Simulation.ts';
+import { weatherOf } from '@/app/weather.ts';
+import { CLOSE_UP, type StepId } from '@/app/whereabouts.ts';
+import { isShielded } from '@/app/winds.ts';
+import type { BodyDefinition } from '@/core/bodies/types.ts';
+import { landingsOn } from '@/core/landings/index.ts';
+import { isComet } from '@/core/physics/cometTails.ts';
+import { isBare } from '@/core/physics/planetFields.ts';
+
+/** One way to look at a place. The card of the place has a button for each. */
+export interface PlaceView {
+  /** The card also opens the chapter with this id. */
+  id: string;
+  label: string;
+  go: (simulation: Simulation) => void;
+}
+
+export const SOLAR_SYSTEM_VIEWS: readonly PlaceView[] = [
+  { id: 'paths', label: 'Paths in space', go: (simulation) => followPaths(simulation, 'planets') },
+  { id: 'inner', label: 'Inner planets', go: (simulation) => showOverview(simulation, 'inner') },
+  { id: 'outer', label: 'Outer planets', go: (simulation) => showOverview(simulation, 'outer') },
+  {
+    id: 'heliosphere',
+    label: 'Heliosphere',
+    go: (simulation) => showOverview(simulation, 'heliosphere'),
+  },
+];
+
+export const MILKY_WAY_VIEWS: readonly PlaceView[] = [
+  { id: 'above', label: 'From above', go: (simulation) => visitGalaxy(simulation, 'above') },
+  { id: 'side', label: 'From the side', go: (simulation) => visitGalaxy(simulation, 'side') },
+  { id: 'stars', label: 'Central stars', go: (simulation) => visitGalaxy(simulation, 'stars') },
+  { id: 'hole', label: 'Black hole', go: (simulation) => visitGalaxy(simulation, 'hole') },
+  { id: 'nebulae', label: 'Nebulae', go: showNebulaMap },
+];
+
+export const GALAXY_VIEWS: readonly PlaceView[] = [
+  {
+    id: 'local-group',
+    label: 'Local Group',
+    go: (simulation) => visitCosmicView(simulation, 'local-group'),
+  },
+  {
+    id: 'galaxies',
+    label: 'Nearby galaxies',
+    go: (simulation) => visitCosmicView(simulation, 'galaxies'),
+  },
+];
+
+export const UNIVERSE_VIEWS: readonly PlaceView[] = [
+  {
+    id: 'superclusters',
+    label: 'Superclusters',
+    go: (simulation) => visitCosmicView(simulation, 'superclusters'),
+  },
+  {
+    id: 'universe',
+    label: 'Observable universe',
+    go: (simulation) => visitCosmicView(simulation, 'universe'),
+  },
+];
+
+export const MERGER_VIEWS: readonly PlaceView[] = [
+  { id: 'holes', label: 'The holes', go: (simulation) => visitMerger(simulation, 'holes') },
+  { id: 'waves', label: 'Their waves', go: (simulation) => visitMerger(simulation, 'waves') },
+];
+
+export interface Story {
+  id: 'life' | 'sizes' | 'merger';
+  title: string;
+  detail: string;
+  /** Other words to find it by, in small letters. */
+  words: string;
+  go: (simulation: Simulation) => void;
+}
+/** Views that tell something from start to end, most with a bar of their own at the bottom. */
+export const STORIES: readonly Story[] = [
+  {
+    id: 'life',
+    title: 'Life of a star',
+    detail: 'A red dwarf, the Sun, 15 Suns or 40 Suns, from birth to end',
+    words: 'life story of the sun birth death supernova red giant white dwarf',
+    go: (simulation) => visitLife(simulation),
+  },
+  {
+    id: 'sizes',
+    title: 'Biggest stars and black holes',
+    detail: 'From the Sun to TON 618, side by side',
+    words: 'largest sizes size comparison compare with the sun',
+    go: showSizes,
+  },
+  {
+    id: 'merger',
+    title: 'Two black holes collide',
+    detail: 'The first gravitational wave, 14 September 2015',
+    words: 'first gravitational wave gw150914 merger ligo',
+    go: (simulation) => visitMerger(simulation, 'holes'),
+  },
+];
+
+export interface Step {
+  id: StepId;
+  label: string;
+  /** Flies to a view of all of it. */
+  go: (simulation: Simulation) => void;
+}
+export const STEPS: readonly Step[] = [
+  { id: 'solar', label: 'Solar system', go: SOLAR_SYSTEM_VIEWS[0].go },
+  { id: 'stars', label: 'Stars', go: (simulation) => showStarMap(simulation) },
+  { id: 'milky-way', label: 'Milky Way', go: MILKY_WAY_VIEWS[0].go },
+  { id: 'galaxies', label: 'Galaxies', go: GALAXY_VIEWS[0].go },
+  { id: 'universe', label: 'Universe', go: UNIVERSE_VIEWS[1].go },
+];
+
+/** From this many landings on, a card lists them in a chapter. Below, buttons do. */
+export const MANY_LANDINGS = 3;
+/** Its storms are over, so a card lists them by date. */
+export const STORMY = 'mars';
+
+/** The ways to look at a body: none if there is only its close-up. */
+export function viewsOf({ id, kind }: BodyDefinition): PlaceView[] {
+  const views: PlaceView[] = [];
+  if (id === 'sun') views.push({ id: 'eruptions', label: 'Plasma bursts', go: visitEruptions });
+  if (id !== STORMY) {
+    for (const storm of weatherOf(id)) {
+      views.push({
+        ...{ id: storm.id, label: storm.name },
+        go: (simulation) => visitWeather(simulation, storm),
+      });
+    }
+  }
+  if (isComet(id)) {
+    views.push({ id: 'tails', label: 'Tails', go: (simulation) => visitTails(simulation, id) });
+  }
+  if (isActiveMoon(id)) {
+    views.push({
+      ...{ id: 'plumes', label: id === 'io' ? 'Volcanoes' : 'Geysers' },
+      go: (simulation) => visitPlumes(simulation, id),
+    });
+  }
+  if (kind === 'star' || kind === 'planet') {
+    views.push({
+      ...{ id: 'field', label: 'Magnetic field' },
+      go: (simulation) => visitField(simulation, id),
+    });
+  }
+  if (id === 'sun') {
+    views.push(
+      { id: 'spiral', label: 'Field spiral', go: visitSpiral },
+      {
+        ...{ id: 'wobble', label: 'Its own loops' },
+        go: (simulation) => followPaths(simulation, 'wobble'),
+      },
+    );
+  }
+  if (isShielded(id)) {
+    views.push({
+      ...{ id: 'shield', label: isBare(id) ? 'Bow shock' : 'Magnetic shield' },
+      go: (simulation) => visitShield(simulation, id),
+    });
+  }
+  if (outerMoon(id)) {
+    views.push({
+      ...{ id: 'paths', label: id === 'earth' ? 'Moon path' : 'Moon paths' },
+      go: (simulation) => followPaths(simulation, { system: id }),
+    });
+  }
+  const landings = landingsOn(id);
+  if (landings.length < MANY_LANDINGS) {
+    for (const site of landings) {
+      views.push({
+        ...{ id: site.id, label: `${site.name} landing` },
+        go: (simulation) => visitLanding(simulation, site),
+      });
+    }
+  }
+  if (views.length === 0) return views;
+  return [
+    { id: CLOSE_UP, label: 'Close-up', go: (simulation) => focusBody(simulation, id) },
+    ...views,
+  ];
+}

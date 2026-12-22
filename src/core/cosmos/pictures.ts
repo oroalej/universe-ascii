@@ -16,7 +16,7 @@ export interface SkyPicture {
   outside: number;
   /** How close the camera stops, as a share of the usual distance. */
   closer: number;
-  /** What the light in it is, for the Info panel. */
+  /** What the light in it is, for the card. */
   shows: string;
   /** To be shown word for word. */
   credit: string;

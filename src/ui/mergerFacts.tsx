@@ -16,10 +16,11 @@ import {
   TRAVEL_GYR,
   waveHertz,
 } from '@/core/gravity/firstWave.ts';
+import { MERGER_VIEWS } from '@/app/placeViews.ts';
 import { useSettings } from '@/state/settings.ts';
-import { type Fact, Facts } from '@/ui/Facts.tsx';
+import { Card, Chapter } from '@/ui/Card.tsx';
+import { type Fact, FactList, Facts, Sources } from '@/ui/Facts.tsx';
 import * as format from '@/ui/format.ts';
-import { Panel } from '@/ui/Panel.tsx';
 import { useLive } from '@/ui/useLive.ts';
 import { playWave } from '@/ui/waveSound.ts';
 
@@ -47,22 +48,24 @@ const km = (value: number): string => `${format.rough(value)} km`;
 const QUIET = 1e-4;
 
 /** Two black holes that collide: what happens now, what was measured, and what is not known. */
-export function MergerInspector({ onClose }: { onClose: () => void }) {
+export function MergerInspector() {
   const { mergerTime } = useLive();
   const { seconds } = mergerTime;
   return (
-    <Panel title="The first gravitational wave" side="right" onClose={onClose}>
-      <p className="muted">GW150914, 14 September 2015</p>
+    <Card
+      title="The first gravitational wave"
+      kind="GW150914, 14 September 2015"
+      views={MERGER_VIEWS}
+    >
       <p>
         Two black holes circle each other faster and faster until they are one. The crash shakes
         space itself. After {format.number(TRAVEL_GYR).slice(0, 3)} billion years that shaking
         reached the Earth, and two LIGO detectors in the United States felt it. It was the first
         time ever, and earned the 2017 Nobel Prize in Physics.
       </p>
+      <FactList facts={liveFacts(mergerTime.time)} />
       <Signal seconds={seconds} />
-      <Facts title="At this moment" facts={liveFacts(mergerTime.time)} />
-      <section>
-        <h3>What you see</h3>
+      <Chapter title="What you see">
         <p>
           <strong>Close by:</strong> black holes give off no light. They show as dark discs, because
           they swallow the light behind them and bend what passes by. Gas that falls towards them
@@ -82,26 +85,26 @@ export function MergerInspector({ onClose }: { onClose: () => void }) {
           Time slows down towards the crash, or the last laps would be over in a blink. The camera
           moves by itself until you turn or zoom it.
         </p>
-      </section>
-      <Facts
-        title="The collision"
-        facts={[
-          ['Before', `${heavier} and ${lighter} Suns`],
-          ['After', `${FIRST_WAVE.finalMass} Suns`],
-          ['Turned into waves', `${FIRST_WAVE.radiated} Suns`],
-          ['Width before', `${km(widthOf(heavier))} and ${km(widthOf(lighter))}`],
-          ['Width after', km(finalWidth)],
-          ['Distance', `about ${format.number(TRAVEL_GYR).slice(0, 3)} billion light-years`],
-        ]}
-      />
-      <p>
-        For a moment the waves carried {format.scientific(FIRST_WAVE.peakPower)} watts, about 50
-        times the light of everything we can see in the universe. Here on Earth they changed each 4
-        km arm of the detectors by 1/{Math.round(1 / ARM_CHANGE / 10) * 10} of the width of a
-        proton.
-      </p>
-      <section>
-        <h3>What is real here</h3>
+      </Chapter>
+      <Chapter title="The collision">
+        <Facts
+          facts={[
+            ['Before', `${heavier} and ${lighter} Suns`],
+            ['After', `${FIRST_WAVE.finalMass} Suns`],
+            ['Turned into waves', `${FIRST_WAVE.radiated} Suns`],
+            ['Width before', `${km(widthOf(heavier))} and ${km(widthOf(lighter))}`],
+            ['Width after', km(finalWidth)],
+            ['Distance', `about ${format.number(TRAVEL_GYR).slice(0, 3)} billion light-years`],
+          ]}
+        />
+        <p>
+          For a moment the waves carried {format.scientific(FIRST_WAVE.peakPower)} watts, about 50
+          times the light of everything we can see in the universe. Here on Earth they changed each
+          4 km arm of the detectors by 1/{Math.round(1 / ARM_CHANGE / 10) * 10} of the width of a
+          proton.
+        </p>
+      </Chapter>
+      <Chapter title="What is real here">
         <p>
           Measured: the masses, to about 10%, the final spin and the wave. The way of the holes
           comes from a model fitted to supercomputer solutions of Einstein’s equations. Added up,
@@ -128,16 +131,9 @@ export function MergerInspector({ onClose }: { onClose: () => void }) {
           Not known: in which galaxy it happened, and how the orbit was tilted. The stars and the
           Milky Way behind it are our own sky and examples, so that there is light to bend.
         </p>
-        <details>
-          <summary>Sources</summary>
-          <ul className="sources">
-            {SOURCES.map((text) => (
-              <li key={text}>{text}</li>
-            ))}
-          </ul>
-        </details>
-      </section>
-    </Panel>
+        <Sources sources={SOURCES} />
+      </Chapter>
+    </Card>
   );
 }
 
@@ -179,8 +175,7 @@ function Signal({ seconds }: { seconds: number }) {
   const [silent, setSilent] = useState(false);
   const at = chartX(seconds);
   return (
-    <section>
-      <h3>The signal</h3>
+    <Chapter title="The signal">
       <svg
         className="wave-chart"
         viewBox={`0 0 ${CHART.width} ${CHART.height}`}
@@ -213,6 +208,6 @@ function Signal({ seconds }: { seconds: number }) {
           ? 'This browser did not play the sound.'
           : 'First at its real pitch, a low thump that needs good speakers, then higher.'}
       </p>
-    </section>
+    </Chapter>
   );
 }

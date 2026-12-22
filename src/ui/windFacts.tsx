@@ -12,6 +12,7 @@ import {
 import { isBare } from '@/core/physics/planetFields.ts';
 import { type ShieldedPlanet, usualShields } from '@/core/physics/planetShields.ts';
 import { HOURLY, pressureIsMeasured, yearlyPressure } from '@/core/physics/solarWind.ts';
+import { Chapter } from '@/ui/Card.tsx';
 import { type Fact, Facts } from '@/ui/Facts.tsx';
 import * as format from '@/ui/format.ts';
 
@@ -46,8 +47,8 @@ export function SolarWindSection({ simulation }: { simulation: Simulation }) {
     ['Outer edge now', comparedWith(sizeOf('heliopause', tdb))],
   ];
   return (
-    <>
-      <Facts title="Solar wind and heliosphere" facts={facts} />
+    <Chapter id="heliosphere" title="Solar wind and heliosphere">
+      <Facts facts={facts} />
       <p>
         The edges swell and shrink with the Sun’s 11 years, one to two years after the wind changes.
         They follow{' '}
@@ -71,7 +72,7 @@ export function SolarWindSection({ simulation }: { simulation: Simulation }) {
         A bow shock was long expected about 230 au out. In 2012 the IBEX satellite found that the
         Sun is too slow for one, so a gentler bow wave is drawn there instead.
       </p>
-    </>
+    </Chapter>
   );
 }
 
@@ -120,8 +121,8 @@ export function ShieldSection({ simulation, id }: { simulation: Simulation; id: 
   const title = isBare(id) ? 'Bow shock' : 'Magnetic shield';
   if (id !== 'earth') {
     return (
-      <>
-        <Facts title={title} facts={facts} />
+      <Chapter id="shield" title={title}>
+        <Facts facts={facts} />
         <p>{RHYTHMS[id]}</p>
         <p>
           Nobody measures the wind here all the time. It is an estimate from the hours that
@@ -129,12 +130,12 @@ export function ShieldSection({ simulation, id }: { simulation: Simulation; id: 
           gets here, and how far it has thinned out by then. On other dates those hours repeat as an
           example.
         </p>
-      </>
+      </Chapter>
     );
   }
   return (
-    <>
-      <Facts title={title} facts={facts} />
+    <Chapter id="shield" title={title}>
+      <Facts facts={facts} />
       <p>
         Gusts of the solar wind push both edges in and out, and turn the whole shield like a
         windsock. {measured ? 'These are' : 'The gusts are an example for this date:'} the hours
@@ -146,6 +147,6 @@ export function ShieldSection({ simulation, id }: { simulation: Simulation; id: 
         is measured, but where each one sits is an example, and they are slowed down when time runs
         fast.
       </p>
-    </>
+    </Chapter>
   );
 }

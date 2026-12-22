@@ -63,8 +63,9 @@ const SCALES: readonly (readonly [upTo: number, scale: CosmicScale])[] = [
   [2200 * MPC_KM, 'superclusters'],
   [Infinity, 'universe'],
 ];
-export const scaleOf = ({ rig }: Simulation): CosmicScale =>
-  SCALES.find(([upTo]) => rig.distance < upTo)![1];
+export const scaleAt = (distance: number): CosmicScale =>
+  SCALES.find(([upTo]) => distance < upTo)![1];
+export const scaleOf = ({ rig }: Simulation): CosmicScale => scaleAt(rig.distance);
 
 /** How much larger galaxies are drawn between which distances: at true size they would be specks. */
 const MAGNIFIED = { by: 2.2, between: [0.35 * MPC_KM, 1.2 * MPC_KM] };

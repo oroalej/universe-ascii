@@ -69,7 +69,7 @@ those in `globulars.psv`. Clusters with less than 0.15 milliarcseconds are left 
 
 It reads the place, scale and turn on the sky from the tags in each file (Astronomy Visualization Metadata), takes the
 stars out, turns north up, fades the edges, and writes `public/data/cosmos/pictures` and `src/core/cosmos/pictures.json`.
-Bright stars with spikes are listed in the script by hand. Every credit has to be shown word for word, as in the Info panel.
+Bright stars with spikes are listed in the script by hand. Every credit has to be shown word for word, as on the card.
 
 Left out, because they show a small part only and did not blend with the rest: Orion, Horsehead, Helix and the Whirlpool
 Galaxy. The picture of M83 has no place on the sky in its file.

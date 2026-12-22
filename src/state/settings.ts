@@ -13,6 +13,18 @@ export type ToggleId =
   | 'clouds'
   | 'strongColors';
 
+/**
+ * A way to look at a place that the camera went to, and that nothing else here tells. Null is the
+ * close-up, or wherever somebody moved the camera.
+ */
+export const LOOKS = [
+  ...(['inner', 'outer', 'heliosphere'] as const),
+  ...(['field', 'shield', 'spiral', 'eruptions', 'plumes', 'tails', 'eclipse', 'shower'] as const),
+  ...(['above', 'side', 'stars', 'hole', 'nebulae'] as const),
+  ...(['holes', 'waves'] as const),
+] as const;
+export type LookId = (typeof LOOKS)[number];
+
 export interface Settings {
   toggles: Record<ToggleId, boolean>;
   /** Null shows the solar system at rest; otherwise trails follow the Sun's motion in this frame. */
@@ -47,6 +59,7 @@ export interface Settings {
   siteId: string | null;
   /** A storm that the camera turns with, see app/weather.ts. */
   weatherId: string | null;
+  look: LookId | null;
   toggle: (id: ToggleId) => void;
   setToggle: (id: ToggleId, value: boolean) => void;
   setMotion: (motion: MotionFrameId | null) => void;
@@ -58,10 +71,11 @@ export interface Settings {
   setSpiral: (value: boolean) => void;
   setEruptions: (value: boolean) => void;
   setWeather: (id: string | null) => void;
+  setLook: (look: LookId | null) => void;
   setFontPx: (fontPx: number) => void;
   /**
    * Every trip to a body also leaves the other stars, the line-up of sizes, the Galaxy, the colliding
-   * black holes, the Sun's life, the spiral, the eruptions and the storms.
+   * black holes, the Sun's life, the spiral, the eruptions, the storms and the way it was looked at.
    */
   setFocus: (id: string, siteId?: string) => void;
   setStar: (id: string) => void;
@@ -87,6 +101,7 @@ const AWAY = {
   cosmos: null,
   siteId: null,
   weatherId: null,
+  look: null,
   galaxy: false,
   merger: false,
   life: false,
@@ -123,6 +138,7 @@ export const useSettings = create<Settings>()((set) => ({
   cosmos: null,
   siteId: null,
   weatherId: null,
+  look: null,
   toggle: (id) => set((s) => ({ toggles: { ...s.toggles, [id]: !s.toggles[id] } })),
   setToggle: (id, value) => set((s) => ({ toggles: { ...s.toggles, [id]: value } })),
   setMotion: (motion) => set({ motion }),
@@ -134,12 +150,14 @@ export const useSettings = create<Settings>()((set) => ({
   setSpiral: (spiral) => set({ spiral }),
   setEruptions: (eruptions) => set({ eruptions }),
   setWeather: (weatherId) => set({ weatherId }),
+  setLook: (look) => set({ look }),
   setFontPx: (fontPx) => set({ fontPx }),
   setFocus: (focusId, siteId) =>
     set({
       focusId,
       siteId: siteId ?? null,
       weatherId: null,
+      look: null,
       star: null,
       size: null,
       cosmos: null,

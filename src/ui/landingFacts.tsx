@@ -1,10 +1,16 @@
+import type { ReactNode } from 'react';
+import { visitLanding } from '@/app/actions.ts';
 import { sunAltitude } from '@/app/landings.ts';
+import { viewsOf } from '@/app/placeViews.ts';
 import type { Simulation } from '@/app/Simulation.ts';
+import { useSimulation } from '@/app/SimulationContext.ts';
 import { bodyById } from '@/core/bodies/index.ts';
 import { hasTimeOfDay, type LandingSite, touchdownTdb } from '@/core/landings/index.ts';
-import { type Fact, Facts } from '@/ui/Facts.tsx';
+import { useSettings } from '@/state/settings.ts';
+import { Card, Chapter, KeyFacts } from '@/ui/Card.tsx';
+import { type Fact, Sources } from '@/ui/Facts.tsx';
 import * as format from '@/ui/format.ts';
-import { Panel } from '@/ui/Panel.tsx';
+import { MomentList } from '@/ui/MomentList.tsx';
 import { coordinate, day } from '@/ui/satelliteFacts.tsx';
 
 export const landingDay = ({ landed }: LandingSite): string => day(Date.parse(landed));
@@ -54,33 +60,39 @@ function sunText(altitude: number): string {
 export function LandingInspector({
   simulation,
   site,
-  onClose,
+  children,
 }: {
   simulation: Simulation;
   site: LandingSite;
-  onClose: () => void;
+  /** The other landings on the same body. */
+  children: ReactNode;
 }) {
   const body = bodyById(site.body);
   const altitude = sunAltitude(simulation, site);
   const elapsed = simulation.snapshot.tdb - touchdownTdb(site);
   return (
-    <Panel title={site.name} side="right" onClose={onClose}>
-      <p className="muted">
-        Landing on {site.body === 'moon' ? 'the Moon' : body?.name}
-        {site.also && ` (${site.also})`}
-      </p>
+    <Card
+      title={site.name}
+      kind={
+        <>
+          Landing on {site.body === 'moon' ? 'the Moon' : body?.name}
+          {site.also && ` (${site.also})`}
+        </>
+      }
+      views={body && viewsOf(body)}
+      chapter="landings"
+    >
       <p>{site.summary}</p>
-      <Facts title="Touchdown" facts={touchdownFacts(site)} />
-      <Facts
-        title="At this moment"
+      <KeyFacts
         facts={[
+          ...touchdownFacts(site),
           altitude !== null && ['Sun', sunText(altitude)],
           elapsed >= 1 && ['On the ground for', format.duration(elapsed)],
+          ...missionFacts(site),
         ]}
       />
-      <Facts title="Mission" facts={missionFacts(site)} />
-      <section>
-        <h3>Accuracy</h3>
+      {children}
+      <Chapter title="Accuracy and sources">
         {elapsed < 0 && <p className="warning">On this date it had not landed yet.</p>}
         <p>
           {site.errorKm === null
@@ -89,15 +101,27 @@ export function LandingInspector({
           The mark is far larger than what stands there.
         </p>
         {site.note && <p>{site.note}</p>}
-        <details>
-          <summary>Sources</summary>
-          <ul className="sources">
-            {site.sources.map((text) => (
-              <li key={text}>{text}</li>
-            ))}
-          </ul>
-        </details>
-      </section>
-    </Panel>
+        <Sources sources={site.sources} />
+      </Chapter>
+    </Card>
+  );
+}
+
+/** Every landing on a body, by date. */
+export function LandingList({ sites }: { sites: readonly LandingSite[] }) {
+  const simulation = useSimulation();
+  const siteId = useSettings((state) => state.siteId);
+  return (
+    <Chapter id="landings" title={`${sites.length} landing sites`}>
+      <MomentList
+        moments={sites.map((site) => ({
+          id: site.id,
+          title: site.name,
+          detail: `${landingDay(site)}, ${site.place}`,
+          current: site.id === siteId,
+          go: () => visitLanding(simulation, site),
+        }))}
+      />
+    </Chapter>
   );
 }

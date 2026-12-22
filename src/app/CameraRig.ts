@@ -93,6 +93,11 @@ export class CameraRig {
     return this.flight !== null;
   }
 
+  /** How far from its focus the camera ends up, km: during a flight it is still elsewhere. */
+  get aim(): number {
+    return this.targetDistance;
+  }
+
   /** Moves the camera for a view that tells a story. */
   guide(turn: number, pitch: number, distance: number): void {
     this.targetYaw += turn;

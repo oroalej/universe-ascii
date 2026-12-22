@@ -1,38 +1,40 @@
+import { layersInView } from '@/app/layers.ts';
 import { CHARACTER_SIZES, type ToggleId, useSettings } from '@/state/settings.ts';
-import { Panel } from '@/ui/Panel.tsx';
+import { Menu } from '@/ui/Menu.tsx';
+import { useLive } from '@/ui/useLive.ts';
 
-const TOGGLES: readonly { id: ToggleId; label: string }[] = [
-  { id: 'orbits', label: 'Orbits' },
-  { id: 'labels', label: 'Names' },
-  { id: 'asteroids', label: 'Asteroids' },
-  { id: 'satellites', label: 'Spacecraft, landing sites' },
-  { id: 'solarWind', label: 'Solar wind, plasma bursts' },
-  { id: 'magnetism', label: 'Magnetic fields' },
-  { id: 'skyLights', label: 'Auroras, meteors, volcanoes' },
-  { id: 'clouds', label: 'Clouds on Earth' },
-  { id: 'constellations', label: 'Constellations' },
-  { id: 'strongColors', label: 'Stronger colours' },
-];
+const LAYER_NAMES: Record<ToggleId, string> = {
+  orbits: 'Orbits',
+  labels: 'Names',
+  asteroids: 'Asteroids',
+  satellites: 'Spacecraft, landing sites',
+  solarWind: 'Solar wind, plasma bursts',
+  magnetism: 'Magnetic fields',
+  skyLights: 'Auroras, meteors, volcanoes',
+  clouds: 'Clouds on Earth',
+  constellations: 'Constellations',
+  strongColors: 'Stronger colours',
+};
 
-interface ViewOptionsProps {
-  onClose: () => void;
-  onCopyFrame: () => void;
-  onCopyLink: () => void;
-  onHide: () => void;
-}
+/** How the scene is drawn. Only the switches that change something in it are there. */
+export const DisplayMenu = ({ onHide }: { onHide: () => void }) => (
+  <Menu label="Display">
+    <Display onHide={onHide} />
+  </Menu>
+);
 
-export function ViewOptions({ onClose, onCopyFrame, onCopyLink, onHide }: ViewOptionsProps) {
+function Display({ onHide }: { onHide: () => void }) {
+  const simulation = useLive();
   const { toggles, toggle, fontPx, setFontPx } = useSettings();
-
   return (
-    <Panel title="View" side="left" onClose={onClose}>
+    <>
       <fieldset>
-        <legend>Show</legend>
-        {TOGGLES.map(({ id, label }) => (
+        <legend>Shown here</legend>
+        {layersInView(simulation).map((id) => (
           <label key={id} className="check">
             <input type="checkbox" checked={toggles[id]} onChange={() => toggle(id)} />
             <span className="mark" aria-hidden="true" />
-            {label}
+            {LAYER_NAMES[id]}
           </label>
         ))}
       </fieldset>
@@ -55,12 +57,6 @@ export function ViewOptions({ onClose, onCopyFrame, onCopyLink, onHide }: ViewOp
       </fieldset>
 
       <div className="button-row">
-        <button type="button" className="button" onClick={onCopyFrame}>
-          Copy as text
-        </button>
-        <button type="button" className="button" onClick={onCopyLink}>
-          Copy link
-        </button>
         <button type="button" className="button" onClick={onHide}>
           Hide menus
         </button>
@@ -69,6 +65,7 @@ export function ViewOptions({ onClose, onCopyFrame, onCopyLink, onHide }: ViewOp
       <details>
         <summary>Keyboard shortcuts</summary>
         <dl className="facts">
+          <Shortcut keys="/" action="Find anything" />
           <Shortcut keys="Space" action="Play or pause" />
           <Shortcut keys=", ." action="Slower, faster" />
           <Shortcut keys="R" action="Reverse time" />
@@ -88,7 +85,7 @@ export function ViewOptions({ onClose, onCopyFrame, onCopyLink, onHide }: ViewOp
       <p className="note">
         <a href={`${import.meta.env.BASE_URL}credits.html`}>Data, images and licences</a>
       </p>
-    </Panel>
+    </>
   );
 }
 

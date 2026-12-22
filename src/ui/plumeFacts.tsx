@@ -11,6 +11,7 @@ import { launchSpeed, pullOf } from '@/core/plumes/ballistics.ts';
 import { geysers } from '@/core/plumes/enceladus.ts';
 import { activePlumes, hotSpots, isPlumeRecord } from '@/core/plumes/io.ts';
 import { CLOUD_KM, COLUMN_KM, tritonState } from '@/core/plumes/triton.ts';
+import { Chapter } from '@/ui/Card.tsx';
 import { Facts } from '@/ui/Facts.tsx';
 import * as format from '@/ui/format.ts';
 
@@ -27,9 +28,8 @@ function Volcanoes({ tdb }: { tdb: number }) {
   const [tallest] = active;
   const recorded = isPlumeRecord(tdb);
   return (
-    <>
+    <Chapter id="plumes" title="Volcanoes">
       <Facts
-        title="Volcanoes"
         facts={[
           ['Plumes', `${active.length} active${recorded ? '' : ', as an example'}`],
           tallest && ['Tallest', `${tallest.plume.name}, ${format.rough(tallest.height)} km high`],
@@ -43,7 +43,7 @@ function Volcanoes({ tdb }: { tdb: number }) {
       <p>
         {recorded
           ? 'These are plumes that a spacecraft saw on this date.'
-          : 'Nobody watches Io all the time. Each plume here is real, and its place, height and width were measured, but whether it is active on this date is an example. Voyager 1 in March 1979 and New Horizons in March 2007 saw the real ones: see “Past events”.'}
+          : 'Nobody watches Io all the time. Each plume here is real, and its place, height and width were measured, but whether it is active on this date is an example. Voyager 1 in March 1979 and New Horizons in March 2007 saw the real ones: find them in Events, under “Past”.'}
       </p>
       <p>
         The tides of Jupiter knead Io until its rock melts. Most plumes are frost of sulphur dioxide
@@ -55,7 +55,7 @@ function Volcanoes({ tdb }: { tdb: number }) {
         shine in infrared, so the colours are made up, and so are the threads in the plumes. Small
         ones flare up on made-up dates.
       </p>
-    </>
+    </Chapter>
   );
 }
 
@@ -63,9 +63,8 @@ function IceGeysers({ simulation }: { simulation: Simulation }) {
   const travelled = enceladusAnomaly(simulation) / DEG;
   const toFar = (180 - travelled + 360) % 360;
   return (
-    <>
+    <Chapter id="plumes" title="Geysers">
       <Facts
-        title="Geysers"
         facts={[
           ['Mapped', `${geysers.length}, along four cracks`],
           ['Output now', `${Math.round(enceladusActivity(simulation) * 100)}% of the most`],
@@ -83,7 +82,7 @@ function IceGeysers({ simulation }: { simulation: Simulation }) {
         drawn brighter than it is and changes less than it should, so that it can always be seen.
         How bright each jet is compared with the others is invented.
       </p>
-    </>
+    </Chapter>
   );
 }
 
@@ -99,9 +98,8 @@ function DarkGeysers({ simulation }: { simulation: Simulation }) {
   const latitude = tritonSunLatitude(simulation);
   const state = tritonState(simulation.snapshot.tdb, latitude);
   return (
-    <>
+    <Chapter id="plumes" title="Geysers">
       <Facts
-        title="Geysers"
         facts={[
           ['Known for certain', 'Mahilani and Hili'],
           ['Columns', `${COLUMN_KM.height} km high`],
@@ -118,6 +116,6 @@ function DarkGeysers({ simulation }: { simulation: Simulation }) {
         along. The size of the clouds and the speed of the wind are measured, their wisps are
         invented.
       </p>
-    </>
+    </Chapter>
   );
 }

@@ -9,6 +9,7 @@ import {
   type MagneticPlanet,
 } from '@/core/physics/planetFields.ts';
 import { poleSwaps, type SolarRecord, solarState } from '@/core/physics/solarField.ts';
+import { Chapter } from '@/ui/Card.tsx';
 import { type Fact, Facts } from '@/ui/Facts.tsx';
 import * as format from '@/ui/format.ts';
 
@@ -61,11 +62,8 @@ const tiltOf = (pole: readonly number[]): number => Math.acos(Math.abs(pole[2]))
 function BareSection({ id }: { id: BarePlanet }) {
   const mars = id === 'mars';
   return (
-    <>
-      <Facts
-        title="Magnetic field"
-        facts={[['Of its own', mars ? 'Only patches of old ground' : 'None found']]}
-      />
+    <Chapter id="field" title="Magnetic field">
+      <Facts facts={[['Of its own', mars ? 'Only patches of old ground' : 'None found']]} />
       <p>
         The lines you see belong to the Sun. The solar wind carries them along, and they pile up in
         front of the planet and drape around it. How they close again behind it is a sketch.
@@ -77,7 +75,7 @@ function BareSection({ id }: { id: BarePlanet }) {
           place of each loop is made up.
         </p>
       )}
-    </>
+    </Chapter>
   );
 }
 
@@ -97,9 +95,8 @@ function SolarSection({ tdb }: { tdb: number }) {
   const { north, south, tilt, record } = solarState(tdb);
   const { last, next } = poleSwaps(tdb);
   return (
-    <>
+    <Chapter id="field" title="Magnetic field">
       <Facts
-        title="Magnetic field"
         facts={[
           ['North pole', poleText(north)],
           ['South pole', poleText(south)],
@@ -118,9 +115,9 @@ function SolarSection({ tdb }: { tdb: number }) {
       </p>
       <p>
         Between the planets the Sun’s rotation winds the field into a spiral, with a wavy sheet
-        between its two halves. Pick “Field spiral” below the Sun in the Go to panel to see it.
+        between its two halves. The view “Field spiral” shows it.
       </p>
-    </>
+    </Chapter>
   );
 }
 
@@ -131,10 +128,10 @@ export function MagneticSection({ simulation, id }: { simulation: Simulation; id
   if (id === 'venus' || id === 'mars') return <BareSection id={id} />;
   if (!isMagnetic(id)) return null;
   return (
-    <>
-      <Facts title="Magnetic field" facts={planetFacts(id, tdb)} />
+    <Chapter id="field" title="Magnetic field">
+      <Facts facts={planetFacts(id, tdb)} />
       <p>{NOTES[id]}</p>
       <p>{LINES}</p>
-    </>
+    </Chapter>
   );
 }
