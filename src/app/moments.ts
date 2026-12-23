@@ -78,7 +78,8 @@ export const moments: readonly Moment[] = [
   {
     id: 'encke-2027',
     title: 'Comet Encke grows a tail, Feb 2027',
-    detail: 'It passes the Sun on 10 February, closer than Mercury, and wakes up on the way in.',
+    detail:
+      'On 10 February it passes the Sun at a third of the Earth’s distance, and wakes up on the way.',
     tdb: calendarToTdb(2027, 1, 18),
     focus: 'encke',
     rate: 86_400,
@@ -87,7 +88,8 @@ export const moments: readonly Moment[] = [
   {
     id: 'storm-2024',
     title: 'The great aurora, 11 May 2024',
-    detail: 'The strongest solar storm in 20 years lights up the sky as far south as Florida.',
+    detail:
+      'The strongest solar storm in two decades lights up the sky as far as the southern United States.',
     tdb: calendarToTdb(2024, 5, 11, 4, 30),
     focus: 'earth',
     distance: 19_000,
@@ -156,7 +158,8 @@ export const moments: readonly Moment[] = [
   {
     id: 'lunar-eclipse-2029',
     title: 'Total lunar eclipse, 26 Jun 2029',
-    detail: 'The Moon passes almost centrally through Earth’s shadow for 102 minutes.',
+    detail:
+      'The Moon crosses almost the middle of the Earth’s shadow, and is fully inside for 102 minutes.',
     tdb: calendarToTdb(2029, 6, 26, 1, 0),
     focus: 'moon',
     distance: 8_000,
@@ -242,7 +245,7 @@ export const moments: readonly Moment[] = [
   {
     id: 'tvashtar-2007',
     title: 'Tvashtar erupts on Io, 1 Mar 2007',
-    detail: 'New Horizons films a plume 350 km high on its way to Pluto.',
+    detail: 'New Horizons films a plume 330 km high on its way to Pluto.',
     tdb: calendarToTdb(2007, 3, 1),
     focus: 'io',
     rate: 60,
@@ -251,7 +254,7 @@ export const moments: readonly Moment[] = [
   {
     id: 'triton-1989',
     title: 'Dark geysers on Triton, 25 Aug 1989',
-    detail: 'Voyager 2 finds columns 8 km high, with clouds that drift 150 km downwind.',
+    detail: 'Voyager 2 finds columns 8 km high, with clouds that drift over 100 km downwind.',
     tdb: calendarToTdb(1989, 8, 25, 4),
     focus: 'triton',
     rate: 600,
@@ -260,7 +263,8 @@ export const moments: readonly Moment[] = [
   {
     id: 'saturn-edge-2025',
     title: 'Saturn’s rings edge-on, Mar 2025',
-    detail: 'Seen from Earth the rings all but vanish, as they do about every 15 years.',
+    detail:
+      'Seen from Earth the rings all but vanish, about every 15 years. This time the Sun’s glare hid it.',
     tdb: calendarToTdb(2025, 3, 23, 16, 0),
     focus: 'saturn',
     seenFrom: 'earth',

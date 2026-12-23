@@ -77,9 +77,9 @@ function IceGeysers({ simulation }: { simulation: Simulation }) {
         the ice falls back as snow. The rest makes Saturn’s E ring.
       </p>
       <p>
-        Saturn’s tides squeeze the cracks. On the far side of the orbit about four times as much
-        comes out as on the near side. Slower changes over the years are left out. The spray is
-        drawn brighter than it is and changes less than it should, so that it can always be seen.
+        Saturn’s tides squeeze the cracks. On the far side of the orbit the spray is three to four
+        times as bright as on the near side. Slower changes over the years are left out. The spray
+        is drawn brighter than it is and changes less than it should, so that it can always be seen.
         How bright each jet is compared with the others is invented.
       </p>
     </Chapter>

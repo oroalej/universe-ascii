@@ -69,8 +69,9 @@ export function SolarWindSection({ simulation }: { simulation: Simulation }) {
         {TAIL_SEEN_AU} au. How long it is, nobody knows.
       </p>
       <p>
-        A bow shock was long expected about 230 au out. In 2012 the IBEX satellite found that the
-        Sun is too slow for one, so a gentler bow wave is drawn there instead.
+        A bow shock was long expected about 230 au out. In 2012 the team of the IBEX satellite found
+        that the Sun is too slow for one, so a gentler bow wave is drawn there instead. Others still
+        expect a shock, so this is not settled.
       </p>
     </Chapter>
   );
@@ -86,14 +87,14 @@ const standoff = (id: ShieldedPlanet, radii: number): string => {
 /** What moves the shield of each planet apart from the gusts. */
 const RHYTHMS: Record<Exclude<ShieldedPlanet, 'earth'>, string> = {
   mercury:
-    'Close to the Sun the wind is strongest, and the orbit is so stretched that the shield also shrinks and grows once in 88 days. Waves run down its evening side, one about every 20 seconds. Their height is an estimate, and they are slowed down when time runs fast.',
+    'Close to the Sun the wind is strongest, and the orbit is so stretched that the shield also shrinks and grows once in 88 days. Waves run down its evening side, one every 10 to 40 seconds. Their height is an estimate, and they are slowed down when time runs fast.',
   venus:
     'The upper air stops the wind here, not a magnetic field. Gusts hardly move this shock. It turns with the wind like a windsock, and in the years when the Sun is active it stands up to 12% further out.',
-  mars: 'The upper air stops the wind here, not a magnetic field. Gusts matter little. Sunlight makes the air swell, so the shock stands about 11% further out when Mars is closest to the Sun, and a little further in active years.',
+  mars: 'The upper air stops the wind here, not a magnetic field. Sunlight matters more than gusts: it makes the air swell, so the shock stands about 11% further out when Mars is closest to the Sun, and a little further in active years.',
   jupiter:
-    'This shield is so large that the wind needs about three hours to pass its front, so it only follows slower changes. The real edge often moves by another 25 radii because of what goes on inside. That is not shown.',
+    'This shield is so large that the wind needs about three hours to pass its front, so it only follows slower changes. The real edge is often some 25 radii off from what the wind alone would do, in part because of what goes on inside. That is not shown.',
   saturn:
-    'It also beats like a heart: once per turn of 10.75 hours the edge moves out and back by a tenth of its distance. When it does so is an example. Waves run down its sides, one about every four hours.',
+    'It also beats like a heart: once per turn of 10.75 hours the edge moves out and back by a tenth of its distance. When it does so is an example. Waves run down its sides, one every three to five hours.',
   uranus:
     'The field is tilted so far that the sides of the shield open and close once per turn of 17 hours. How far comes from a computer model. Voyager 2 came past on a day when the wind had squeezed it to 17 radii.',
   neptune:

@@ -189,7 +189,7 @@ export const globalStorms: readonly GlobalStorm[] = [
     encircled: 14,
     peak: 21,
     depth: 5.3,
-    depthFrom: 'measured by the rover Opportunity',
+    depthFrom: 'an estimate made with the rover Opportunity',
   },
   {
     id: 'mars-storm-2018',
