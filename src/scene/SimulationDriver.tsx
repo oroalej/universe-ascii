@@ -5,6 +5,7 @@ import { MARKS_PER_CHARACTER } from '@/app/BodyViews.ts';
 import { cosmosParts } from '@/app/cosmosParts.ts';
 import { characterPx, detailNow } from '@/app/detail.ts';
 import { GALAXY_CENTER, galaxyParts } from '@/app/galaxy.ts';
+import { advanceBirthday, showsCraft } from '@/app/birthday.ts';
 import { advanceLife, lifeView } from '@/app/life.ts';
 import { guideMerger } from '@/app/merger.ts';
 import { describePaths } from '@/app/paths.ts';
@@ -32,10 +33,12 @@ export function SimulationDriver() {
   const pixelRatio = useThree((state) => state.viewport.dpr);
 
   useFrame((_, delta) => {
-    const { life, tide } = useSettings.getState();
+    const { life, tide, birthday } = useSettings.getState();
     simulation.aspect = size.width / size.height;
     simulation.life.active = life;
     simulation.tides.active = tide !== null;
+    simulation.birthday.active = birthday;
+    advanceBirthday(simulation, Math.min(delta, MAX_STEP_SECONDS));
     advanceLife(simulation, Math.min(delta, MAX_STEP_SECONDS));
     advanceTides(simulation, Math.min(delta, MAX_STEP_SECONDS));
     simulation.tick(Math.min(delta, MAX_STEP_SECONDS));
@@ -55,9 +58,13 @@ export function SimulationDriver() {
     const markHeight = cell.height / pixelRatio / MARKS_PER_CHARACTER;
     const markAngle = (2 * Math.tan((FIELD_OF_VIEW * DEG) / 2) * markHeight) / size.height;
     simulation.views.updateCamera(simulation.rig.position, markAngle, {
-      satellites: toggles.satellites,
+      satellites: toggles.satellites && showsCraft(simulation),
       focusId,
-      clockRate: simulation.clock.playing ? simulation.clock.rate : 0,
+      clockRate: birthday
+        ? simulation.birthday.clockRate
+        : simulation.clock.playing
+          ? simulation.clock.rate
+          : 0,
     });
     simulation.lifeView = lifeView(simulation, markAngle);
     simulation.tideView = tideView(simulation, markAngle);
@@ -80,7 +87,8 @@ export function SimulationDriver() {
     simulation.sizeViews.update(rig.position, markAngle, life);
     advanceTour(simulation, Math.min(delta, MAX_STEP_SECONDS));
     simulation.starViews.update(rig.position, markAngle, clock.tdb, drift);
-    const outside = galaxy || merger || tide !== null || !galaxyParts(simulation).home;
+    const elsewhere = galaxy || merger || tide !== null || birthday;
+    const outside = elsewhere || !galaxyParts(simulation).home;
     simulation.paths = outside ? null : describePaths(simulation, motion, trueLength);
   }, FRAME.simulate);
 

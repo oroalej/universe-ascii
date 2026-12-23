@@ -34,6 +34,7 @@ browser, in real time, from public astronomical data.
 **Stories** that play from start to end
 
 - The life of the Sun and of three other stars, from birth to end
+- Your birthday in space: the sky on the day you were born, and how far you have travelled since
 - The biggest stars and black holes next to the Sun, at their true size
 - Two black holes that collide, in slow motion and with sound
 - A black hole that tears a star apart, and Mars' moon Phobos on its way to becoming a ring

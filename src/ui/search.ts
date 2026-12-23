@@ -1,5 +1,6 @@
 import {
   focusBody,
+  visitBirthday,
   visitCosmos,
   visitLanding,
   visitLife,
@@ -23,6 +24,7 @@ import { weatherViews } from '@/app/weather.ts';
 import { CLOSE_UP } from '@/app/whereabouts.ts';
 import { bodies, bodyById } from '@/core/bodies/index.ts';
 import { bodyNotes } from '@/core/bodies/stories/index.ts';
+import { tellBirthday } from '@/core/birthday/story.ts';
 import type { CosmicPlace } from '@/core/cosmos/places.ts';
 import { landingSites } from '@/core/landings/index.ts';
 import { plumes } from '@/core/plumes/io.ts';
@@ -76,6 +78,9 @@ const LISTED_APART: ReadonlySet<string> = new Set([
   ...weatherViews.map(({ id }) => id),
   ...landingSites.map(({ id }) => id),
 ]);
+
+/** The stages are the same for every birthday. */
+const birthdayStages = tellBirthday(0, 365).stages;
 
 /** All that does not depend on the date, the most wanted first. */
 const FIXED: readonly Entry[] = [
@@ -133,6 +138,17 @@ const FIXED: readonly Entry[] = [
         },
         stage.also,
       ),
+    ),
+  ),
+  ...birthdayStages.map(({ id, name, also }) =>
+    entry(
+      `birthday ${id}`,
+      {
+        title: name,
+        what: 'Your birthday in space',
+        go: (simulation) => visitBirthday(simulation, id),
+      },
+      also,
     ),
   ),
   ...landingSites.map((site) =>

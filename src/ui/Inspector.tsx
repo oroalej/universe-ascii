@@ -27,6 +27,7 @@ import { formatUtc } from '@/core/time/index.ts';
 import { useSettings } from '@/state/settings.ts';
 import { kindText } from '@/ui/bodyKinds.ts';
 import { flybyInView, homeFacts, StorySections } from '@/ui/bodyNotes.tsx';
+import { BirthdayInspector } from '@/ui/birthdayFacts.tsx';
 import { Card, Chapter } from '@/ui/Card.tsx';
 import { CosmosInspector } from '@/ui/cosmosFacts.tsx';
 import { type Fact, FactList, Facts, shownFacts, Sources } from '@/ui/Facts.tsx';
@@ -59,7 +60,7 @@ import { WeatherSection } from '@/ui/weatherFacts.tsx';
 /** The card about what is in view. */
 export function Inspector() {
   const simulation = useLive();
-  const { galaxy, merger, life, tide, star, size: sizeId, cosmos } = useSettings();
+  const { galaxy, merger, life, tide, birthday, star, size: sizeId, cosmos } = useSettings();
   if (merger) return <MergerInspector />;
   if (galaxy) return <GalaxyInspector />;
   const size = sizeId && sizeEntry(sizeId);
@@ -68,6 +69,7 @@ export function Inspector() {
   if (distant) return <CosmosInspector place={distant} />;
   if (life) return <LifeInspector />;
   if (tide) return <TideInspector />;
+  if (birthday) return <BirthdayInspector />;
   const place = star && starPlace(star);
   if (place) return <StarInspector place={place} />;
   // Zoomed out from the Sun as far as this, its neighbours are what is in view.

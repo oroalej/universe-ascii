@@ -34,6 +34,16 @@ export interface SharedView {
   life: { star: LifeId; age: number } | null;
   /** What is torn apart, and the day in that story. Null outside such a story. */
   tide: { id: TideId; day: number } | null;
+  /** Whose birthday it is, or null outside its story. Without `born`, the story shows an example. */
+  birthday: {
+    /** UTC, milliseconds. */
+    born: number | null;
+    /** The number of the city in GeoNames. */
+    city: number | null;
+    timeKnown: boolean;
+    /** Into the story. */
+    seconds: number;
+  } | null;
   /** The black holes of the first gravitational wave. */
   merger: boolean;
   /** Seconds before or after their crash. */
@@ -63,6 +73,19 @@ function parseTide(params: URLSearchParams): SharedView['tide'] {
   return story ? { id: story.id, day: finite(params.get('day')) ?? story.momentAt(0) } : null;
 }
 
+/** The positions start in 1800, and nobody is born tomorrow. */
+const EARLIEST = Date.UTC(1800, 0, 3);
+function parseBirthday(params: URLSearchParams): SharedView['birthday'] {
+  if (params.get('view') !== 'birthday') return null;
+  const born = Date.parse(params.get('born') ?? '');
+  return {
+    born: born >= EARLIEST && born <= Date.now() ? born : null,
+    city: finite(params.get('city')),
+    timeKnown: params.get('time') !== 'unknown',
+    seconds: finite(params.get('seconds')) ?? 0,
+  };
+}
+
 /** How the ids of places far outside are written. The list of galaxies may not be loaded yet. */
 const PLACE = /^[a-z0-9-]+$/;
 
@@ -88,9 +111,25 @@ export function parseView(hash: string): SharedView {
     galaxy: params.get('view') === 'galaxy',
     life: params.get('view') === 'life' ? parseLife(params) : null,
     tide: parseTide(params),
+    birthday: parseBirthday(params),
     merger: params.get('view') === 'black-holes',
     seconds: finite(params.get('seconds')),
     years: finite(params.get('years')),
+  };
+}
+
+function birthdayParams({
+  born,
+  city,
+  timeKnown,
+  seconds,
+}: NonNullable<SharedView['birthday']>): Record<string, string> {
+  return {
+    view: 'birthday',
+    ...(born !== null && { born: `${new Date(born).toISOString().slice(0, 16)}Z` }),
+    ...(city !== null && { city: String(city) }),
+    ...(!timeKnown && { time: 'unknown' }),
+    seconds: seconds.toFixed(1),
   };
 }
 
@@ -109,6 +148,7 @@ export function formatView(view: {
   galaxy: boolean;
   life?: SharedView['life'];
   tide?: SharedView['tide'];
+  birthday?: SharedView['birthday'];
   /** Seconds before or after two black holes collide, while that is in view. */
   mergerSeconds?: number | null;
   years?: number;
@@ -125,11 +165,13 @@ export function formatView(view: {
             ? { view: 'life', star: view.life.star, age: fine(view.life.age) }
             : view.tide
               ? { view: TIDE_VIEW + view.tide.id, day: fine(view.tide.day) }
-              : view.site
-                ? { site: view.site }
-                : view.weather
-                  ? { storm: view.weather }
-                  : { focus: view.focus }),
+              : view.birthday
+                ? birthdayParams(view.birthday)
+                : view.site
+                  ? { site: view.site }
+                  : view.weather
+                    ? { storm: view.weather }
+                    : { focus: view.focus }),
     d: view.distance.toPrecision(5),
     yaw: view.yaw.toFixed(3),
     pitch: view.pitch.toFixed(3),

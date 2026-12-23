@@ -2,6 +2,8 @@ import { AuroraModel } from '@/app/AuroraModel.ts';
 import { Cosmos } from '@/app/Cosmos.ts';
 import { EclipseModel } from '@/app/EclipseModel.ts';
 import { GALAXY_CENTER, GALAXY_POSITION } from '@/app/galaxy.ts';
+import { BIRTHDAY_PATH, locateBirthdayPath } from '@/app/birthday.ts';
+import { BirthdayTime } from '@/app/BirthdayTime.ts';
 import { BodyViews } from '@/app/BodyViews.ts';
 import { CameraRig } from '@/app/CameraRig.ts';
 import { FarTime } from '@/app/FarTime.ts';
@@ -67,6 +69,8 @@ export class Simulation {
   readonly life = new LifeTime(!prefersReducedMotion());
   /** What that looks like from the camera. Kept current by the scene, and null outside the story. */
   lifeView: LifeView | null = null;
+  /** The story of somebody's birthday, and of the way since then. */
+  readonly birthday: BirthdayTime;
   /** The story of a star or a moon that is torn apart. */
   readonly tides = new TideTime(!prefersReducedMotion());
   /** What that looks like from the camera, kept current by the scene. Null from elsewhere. */
@@ -92,6 +96,7 @@ export class Simulation {
     this.store = store;
     this.system = new SolarSystem(store);
     this.snapshot = new SystemSnapshot(this.system);
+    this.birthday = new BirthdayTime(this.system, !prefersReducedMotion());
     this.eclipses = new EclipseModel(this.system);
     // The data starts at midnight TDB, which is still the last minute of 1799 in UTC.
     this.clock = new SimulationClock(store.start + 2 * MINUTE, store.end);
@@ -111,11 +116,12 @@ export class Simulation {
   /**
    * What the time bar controls: the clock, the thousands of years on the map of stars, the millions of
    * years in which the Galaxy turns, the billions that the Sun lives, the last second before two
-   * black holes collide, or the story of something that is torn apart.
+   * black holes collide, or the story of something that is torn apart or of a birthday.
    */
   get time(): { control: TimeControl; speeds: readonly Speed[] } {
     if (this.life.active) return { control: this.life, speeds: LIFE_SPEEDS };
     if (this.tides.active) return { control: this.tides, speeds: LIFE_SPEEDS };
+    if (this.birthday.active) return { control: this.birthday, speeds: LIFE_SPEEDS };
     if (this.drift.active) return { control: this.drift, speeds: DRIFT_SPEEDS };
     if (this.mergerTime.active) return { control: this.mergerTime, speeds: MERGER_SPEEDS };
     if (this.galaxyTime.active) return { control: this.galaxyTime, speeds: GALAXY_SPEEDS };
@@ -131,6 +137,7 @@ export class Simulation {
       copy(out, FIRST_WAVE_POSITION);
       return true;
     }
+    if (id === BIRTHDAY_PATH) return locateBirthdayPath(this, out);
     if (id === TIDE_PLACE) {
       locateTide(this.tides, this.rig.yaw, out);
       return true;
@@ -159,7 +166,9 @@ export class Simulation {
   /** One frame: time, then positions, then the camera. */
   tick(realSeconds: number): void {
     // A date whose data is still downloading holds the clock instead of losing every planet.
-    if (this.store.hasPlanets(this.clock.tdb)) this.clock.advance(realSeconds);
+    // The story of a birthday sets the clock by itself.
+    if (this.store.hasPlanets(this.clock.tdb) && !this.birthday.active)
+      this.clock.advance(realSeconds);
     this.store.prefetch(this.clock.tdb);
     // Have the next chunk ready about 20 real seconds before the clock gets there.
     this.store.prefetch(this.clock.tdb + (this.clock.rate * 20) / 86_400);

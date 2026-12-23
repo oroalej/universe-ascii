@@ -3,6 +3,7 @@ import { LIFE_POSES, shotDistance } from '@/app/life.ts';
 import { MERGER_VIEWS } from '@/app/merger.ts';
 import type { SharedView } from '@/app/shareLink.ts';
 import type { Simulation } from '@/app/Simulation.ts';
+import { showBirthday } from '@/app/visits/birthday.ts';
 import { GALAXY_VIEWS, visitCosmicView, visitCosmos } from '@/app/visits/cosmos.ts';
 import { followPaths } from '@/app/visits/paths.ts';
 import { visitSize } from '@/app/visits/sizes.ts';
@@ -26,6 +27,7 @@ export function applyView(simulation: Simulation, view: SharedView): void {
   else if (view.merger) showMerger(simulation, view);
   else if (view.life) showLife(simulation, view, view.life);
   else if (view.tide) showTide(simulation, view.tide, poseOf(view));
+  else if (view.birthday) showBirthday(simulation, view.birthday);
   else if (view.focus) showFocus(simulation, view, view.focus);
   else followPaths(simulation, 'planets', true);
   setLook(view.look);

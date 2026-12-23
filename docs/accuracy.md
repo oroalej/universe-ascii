@@ -22,6 +22,9 @@ Differences from JPL's own values, measured when the data was built. The tests k
 
 The paths of the solar eclipses of 2026 and 2027 lie within about 2 km of NASA's tables.
 
+On a birthday, the Sun, the Moon and the planets lie within 0.001 degrees of Horizons as seen from the Earth, and within
+0.02 degrees above the horizon of a city. Each is in the constellation that Horizons names.
+
 Horizons has no stars or galaxies. The tests compare them with other published measurements instead:
 
 | What                                              | Compared with                          | Largest difference           |
@@ -43,6 +46,7 @@ Horizons has no stars or galaxies. The tests compare them with other published m
 - Planets of other stars drift from their computed places over the years, as far as the measured period is uncertain. Some have no measured date at all, and the card says so.
 - Apophis is only shown for 1950 to 2060, Encke and 67P for 1980 to 2060. Their orbits are not predictable enough outside that.
 - Moons outside 1950 to 2050 are extrapolated and unchecked.
+- Local times of birthdays follow the time zones of the browser. For dates before 1970 those can miss local exceptions.
 - Orbits of satellites age quickly, because of air drag and engine burns. A week away from the measurement the six we checked were 1 to 162 km off. Months away, only the height and tilt of the orbit mean anything. They are shown from launch until 2031, and the card says how old the measurement is.
 - Paths of telescopes and probes run from a day or so after launch to 2027 or later. After December 2026 they are JPL's forecast. SOHO's and TESS's forecasts end in January 2027, Solar Orbiter is shown from March 2025, Parker from December 2024, SOHO from 2024, TESS from 2026, and Herschel and Planck from the year they were switched off.
 - Only spacecraft that JPL Horizons tracks are included. It has no data for Fermi, IXPE, XRISM, Einstein Probe, CHEOPS and Hinode, among others.

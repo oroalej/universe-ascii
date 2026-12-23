@@ -1,4 +1,5 @@
 import type { BodyView } from '@/app/BodyViews.ts';
+import { orbitStrength } from '@/app/birthday.ts';
 import { currentOrbit } from '@/app/orbits.ts';
 import type { Simulation } from '@/app/Simulation.ts';
 import { bodyById, isSatellite } from '@/core/bodies/index.ts';
@@ -61,7 +62,8 @@ export class OrbitLine extends SceneLayer {
     const hidden = !toggles.orbits || trailed;
     line.visible = false;
     if (!view?.available || hidden || view.presence === 0) return;
-    const orbit = currentOrbit(simulation, view.body);
+    const told = orbitStrength(simulation, view.body.kind);
+    const orbit = told > 0 && currentOrbit(simulation, view.body);
     if (!orbit) return;
     line.visible = true;
     line.material.set({
@@ -71,7 +73,8 @@ export class OrbitLine extends SceneLayer {
       uAnomaly: orbit.eccentricAnomaly,
       uStrength:
         strength(view, focusId) *
-        nearness(view, focusId, orbit.semiMajorAxis, simulation.rig.distance),
+        nearness(view, focusId, orbit.semiMajorAxis, simulation.rig.distance) *
+        told,
     });
   }
 }

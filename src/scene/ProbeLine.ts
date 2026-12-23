@@ -1,4 +1,5 @@
 import { Group } from 'three';
+import { orbitStrength } from '@/app/birthday.ts';
 import { journeyOf, loopOf, type ProbePath } from '@/app/ProbePath.ts';
 import type { Simulation } from '@/app/Simulation.ts';
 import { AU_KM } from '@/core/constants.ts';
@@ -27,6 +28,7 @@ export class ProbeLine extends SceneLayer {
     const { toggles, motion, focusId } = this.settings;
     object.visible = false;
     if (!view?.available || !toggles.orbits || motion !== null || view.presence === 0) return;
+    if (orbitStrength(simulation, view.body.kind) === 0) return;
     const looping = view.body.spacecraft?.lagrangePoint !== undefined;
     const focused = id === focusId;
     const zoom = simulation.rig.distance;

@@ -48,6 +48,8 @@ export interface Place {
   merger: boolean;
   /** Shows the Sun at any age, from its birth to its end, instead of the solar system today. */
   life: boolean;
+  /** Shows the day somebody was born, and how far they have come since. */
+  birthday: boolean;
   /** Shows a star or a moon that comes so close to something heavier that it is torn apart. */
   tide: TideId | null;
   /** Shows how the Sun's field winds up between the planets. It hides the streams of meteors. */
@@ -107,6 +109,7 @@ const START: Place = {
   galaxy: false,
   merger: false,
   life: false,
+  birthday: false,
   tide: null,
   spiral: false,
   eruptions: false,
