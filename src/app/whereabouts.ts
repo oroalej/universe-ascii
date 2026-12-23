@@ -29,25 +29,16 @@ export function stepOf({ rig, cosmos }: Simulation): StepId {
     tide,
     earth,
     reach,
+    collision,
     merger,
     meeting,
     kilonova,
     size,
   } = settings;
-  const collision = merger || meeting || kilonova;
-  const story =
-    life ||
-    mission ||
-    birthday ||
-    apophis ||
-    moonStory ||
-    fall ||
-    tide ||
-    earth ||
-    reach ||
-    collision ||
-    size;
-  if (story || settings.visitor) return 'stories';
+  const farAway = merger || meeting || kilonova;
+  const nearby = life || birthday || apophis || moonStory || fall || tide || earth || reach;
+  const story = nearby || mission || settings.visitor || collision || farAway || size;
+  if (story) return 'stories';
   if (settings.star) return 'stars';
   const place = settings.cosmos && cosmos.place(settings.cosmos);
   if (place) return STEP_OF[place.kind];

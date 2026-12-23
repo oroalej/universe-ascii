@@ -131,6 +131,8 @@ export class BodyMesh extends SceneLayer {
 
   private isNear(): boolean {
     const { local, enlargement, body } = this.view;
+    // The cloud tops of Jupiter keep their colours next to a plume.
+    if (this.simulation.collision.active) return false;
     return enlargement === 1 && GroundPatch.fits(local, this.axes, semiAxes(body.radius));
   }
 

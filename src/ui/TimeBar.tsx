@@ -2,6 +2,7 @@ import { type FormEvent, type ReactNode, useState } from 'react';
 import {
   visitApophis,
   visitBirthday,
+  visitCollision,
   visitEarthPast,
   visitKilonovaStage,
   visitLife,
@@ -12,6 +13,7 @@ import {
   visitTide,
   visitVisitors,
 } from '@/app/actions.ts';
+import { isWaiting } from '@/app/collisions/index.ts';
 import { speedIndex } from '@/app/speeds.ts';
 import type { StagedTime } from '@/app/TimeControl.ts';
 import { apophisStory } from '@/core/apophis/story.ts';
@@ -25,6 +27,7 @@ import { formatUtc } from '@/core/time/index.ts';
 import { earthEventAt } from '@/core/earth/events.ts';
 import { earthMoment } from '@/ui/earthFacts.tsx';
 import { apophisMoment, ApophisStepLine } from '@/ui/apophisFacts.tsx';
+import { collisionMoment } from '@/ui/collisionFacts.tsx';
 import { birthdayMoment } from '@/ui/birthdayFacts.tsx';
 import { EventsMenu } from '@/ui/EventsMenu.tsx';
 import { fallMoment, fallPace } from '@/ui/fallFacts.tsx';
@@ -44,7 +47,7 @@ export function TimeBar() {
   const simulation = useLive();
   const { clock, clockStory, drift, galaxyTime, life, mergerTime, moonTime } = simulation;
   const { meetingTime, kilonova, fallTime, tides, earth, reach } = simulation;
-  const { birthday, apophis, visitors, mission } = simulation;
+  const { birthday, apophis, visitors, collision, mission } = simulation;
   const { control, speeds } = simulation.time;
   const [draft, setDraft] = useState<string | null>(null);
   const [invalid, setInvalid] = useState(false);
@@ -97,15 +100,17 @@ export function TimeBar() {
       ? reachPace(simulation)
       : birthday.active && yearsPerSecond === 0
         ? 'The clock waits'
-        : staged
-          ? `${backwards ? 'Back ' : ''}${pace}`
-          : far
-            ? speed
-            : clock.atLimit
-              ? 'Data ends here (1800 to 2200)'
-              : simulation.store.hasPlanets(clock.tdb)
-                ? speed
-                : 'Loading this date…';
+        : collision.active && isWaiting(simulation)
+          ? 'Loading the story…'
+          : staged
+            ? `${backwards ? 'Back ' : ''}${pace}`
+            : far
+              ? speed
+              : clock.atLimit
+                ? 'Data ends here (1800 to 2200)'
+                : simulation.store.hasPlanets(clock.tdb)
+                  ? speed
+                  : 'Loading this date…';
 
   return (
     <section
@@ -127,6 +132,8 @@ export function TimeBar() {
         <p className="date">{format.capitalised(kilonovaMoment(kilonova.moment))}</p>
       ) : tides.active ? (
         <p className="date">{format.capitalised(tideMoment(tides.story, tides.moment))}</p>
+      ) : collision.active ? (
+        <p className="date">{collisionMoment(collision)}</p>
       ) : earth.active ? (
         <p className="date">{format.capitalised(earthMoment(earth))}</p>
       ) : life.active ? (
@@ -247,7 +254,7 @@ export function TimeBar() {
 function Scrubber() {
   const simulation = useLive();
   const { life, meetingTime, moonTime, kilonova, fallTime, reach, tides, earth } = simulation;
-  const { birthday, apophis, visitors, mission } = simulation;
+  const { birthday, apophis, visitors, collision, mission } = simulation;
   if (mission.active) {
     const { story, stage } = mission;
     return (
@@ -379,6 +386,19 @@ function Scrubber() {
         stage={story.stageAt(moment)}
         moment={tideMoment(story, moment)}
         go={(i) => visitTide(simulation, story.id, story.stageStarts[i])}
+      />
+    );
+  }
+  if (collision.active) {
+    const { story, seconds } = collision;
+    return (
+      <StageScrubber
+        label={story.title}
+        time={collision}
+        story={story}
+        stage={story.stageAt(seconds)}
+        moment={collisionMoment(collision)}
+        go={(i) => visitCollision(simulation, story.id, story.stageStarts[i])}
       />
     );
   }

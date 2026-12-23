@@ -17,6 +17,7 @@ import { galaxyParts } from '@/app/galaxy.ts';
 import type { Simulation } from '@/app/Simulation.ts';
 import { ramp } from '@/app/winds.ts';
 import { StarSky } from '@/app/starSky.ts';
+import { skyLeft } from '@/app/weather.ts';
 import { direction, ECLIPTIC_TO_ICRF, ICRF_TO_ECLIPTIC } from '@/core/math/frames.ts';
 import { apply } from '@/core/math/mat3.ts';
 import type { Vec3 } from '@/core/math/vec3.ts';
@@ -122,6 +123,7 @@ export class Sky extends SceneLayer {
     const forward = lifeView?.lens ? 1 : ramp(tideView?.lens?.strength ?? 0, [0.0002, 0.004]);
     const strength =
       parts.sky *
+      skyLeft(simulation) *
       (1 - (1 - BEHIND_MAP) * parts.neighbours) *
       (1 + (lens ? (BEHIND_HOLE - 1) * forward : 0));
     const uLens = lens ? [...lens.towards, lens.strength] : [0, 0, 0, 0];

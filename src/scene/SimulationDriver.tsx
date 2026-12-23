@@ -1,6 +1,7 @@
 import { useFrame, useThree } from '@react-three/fiber';
 import { type PerspectiveCamera, Vector3 } from 'three';
 import { advanceTour, followZoom } from '@/app/actions.ts';
+import { advanceCollision, clearSky, collisionView } from '@/app/collisions/index.ts';
 import { MARKS_PER_CHARACTER } from '@/app/BodyViews.ts';
 import { cosmosParts } from '@/app/cosmosParts.ts';
 import { characterPx, detailNow } from '@/app/detail.ts';
@@ -19,6 +20,7 @@ import { advanceEarth, earthView } from '@/app/earthPast.ts';
 import { sceneSettings } from '@/app/sceneSettings.ts';
 import { showsCraft } from '@/app/subjects.ts';
 import { advanceTides, tideView } from '@/app/tides.ts';
+import { skyLeft } from '@/app/weather.ts';
 import { useSimulation } from '@/app/SimulationContext.ts';
 import { advanceVisitors } from '@/app/visitors.ts';
 import { DEG } from '@/core/constants.ts';
@@ -43,8 +45,9 @@ export function SimulationDriver() {
   const pixelRatio = useThree((state) => state.viewport.dpr);
 
   useFrame((_, delta) => {
-    const { life, mission, reach, moonStory, kilonova, tide, birthday, apophis, earth, visitor } =
+    const { life, mission, reach, moonStory, kilonova, tide, birthday, apophis, earth } =
       useSettings.getState();
+    const { collision, visitor } = useSettings.getState();
     simulation.aspect = size.width / size.height;
     simulation.life.active = life;
     simulation.moonTime.active = moonStory;
@@ -53,6 +56,7 @@ export function SimulationDriver() {
     simulation.earth.active = earth;
     simulation.birthday.active = birthday;
     simulation.apophis.active = apophis;
+    simulation.collision.active = collision !== null;
     advanceBirthday(simulation, Math.min(delta, MAX_STEP_SECONDS));
     simulation.mission.active = mission !== null;
     simulation.missionCamera.advance(Math.min(delta, MAX_STEP_SECONDS));
@@ -66,6 +70,7 @@ export function SimulationDriver() {
     advanceTides(simulation, Math.min(delta, MAX_STEP_SECONDS));
     advanceMoonStory(simulation, Math.min(delta, MAX_STEP_SECONDS));
     advanceEarth(simulation, Math.min(delta, MAX_STEP_SECONDS));
+    advanceCollision(simulation, Math.min(delta, MAX_STEP_SECONDS));
     simulation.tick(Math.min(delta, MAX_STEP_SECONDS));
     followZoom(simulation);
     const { toggles, motion, trueLength, galaxy, merger, meeting, fall, focusId, star } =
@@ -101,11 +106,13 @@ export function SimulationDriver() {
       markAngle,
       Math.min(delta, MAX_STEP_SECONDS),
     );
+    clearSky(simulation, skyLeft(simulation));
     simulation.lifeView = lifeView(simulation, markAngle);
     simulation.reachView = reachView(simulation);
     simulation.moonView = moonStoryView(simulation, markAngle);
     simulation.tideView = tideView(simulation, markAngle);
     simulation.earthView = earthView(simulation, markAngle);
+    simulation.collisionView = collisionView(simulation, markAngle);
     const { drift, galaxyTime, mergerTime, meetingTime, rig, clock } = simulation;
     const step = Math.min(delta, MAX_STEP_SECONDS);
     meetingTime.active = meeting;
@@ -149,6 +156,7 @@ export function SimulationDriver() {
       fall !== null ||
       tide !== null ||
       birthday ||
+      collision !== null ||
       visitor !== null ||
       earth;
     const outside = galaxy || story || !galaxyParts(simulation).home;

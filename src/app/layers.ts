@@ -6,26 +6,15 @@ import { type ToggleId, useSettings } from '@/state/settings.ts';
 /** The switches that change something in the view of the moment, in the order of the menu. */
 export function layersInView(simulation: Simulation): ToggleId[] {
   const settings = useSettings.getState();
-  const {
-    life,
-    moonStory,
-    kilonova,
-    tide,
-    birthday,
-    earth,
-    fall,
-    reach,
-    merger,
-    meeting,
-    mission,
-  } = settings;
-  const { visitor, motion, star, focusId } = settings;
+  const { life, moonStory, kilonova, tide, birthday, earth, fall, reach, merger, meeting } =
+    settings;
+  const { collision, mission, visitor, motion, star, focusId } = settings;
   const step = stepOf(simulation);
   const nearEarth = focusId === 'earth' || bodyById(focusId)?.parent === 'earth';
   const clouds = nearEarth ? (['clouds'] as const) : [];
   if (life) return ['orbits', 'labels', 'solarWind', 'strongColors'];
   if (mission) return ['orbits', 'labels', ...clouds, 'strongColors'];
-  if (moonStory || kilonova || meeting || tide || reach)
+  if (moonStory || kilonova || meeting || tide || reach || collision)
     return ['orbits', 'labels', 'strongColors'];
   if (earth) return ['clouds', 'labels', 'strongColors'];
   if (birthday) {
