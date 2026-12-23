@@ -56,8 +56,17 @@ const past = (distance: number, more: Partial<Shot> = {}): Shot => ({
 const SHOTS: Readonly<Record<MissionId, Readonly<Record<string, Shot>>>> = {
   'apollo-11': {
     launch: {
-      ...{ axes: 'ground', yaw: -62, pitch: 15, distance: 0.24, to: 0.17, turn: -20 },
+      // From the sea side, across the trench that leads the smoke away to both sides.
+      ...{ axes: 'ground', yaw: -14, pitch: 7, lift: 8, distance: 0.27, to: 0.17, turn: -72 },
       path: [1, 0.1],
+      // Back for the clouds of the start, and the trail.
+      via: [
+        [0.15, 0.31],
+        [0.23, 0.42],
+        [0.36, 0.95],
+        [0.5, 0.46],
+        [0.65, 0.2],
+      ],
     },
     parking: pass(0.085, { yaw: -80, fromSun: false, pitch: 22, path: [0.1, 0.06] }),
     departure: pass(0.075, {

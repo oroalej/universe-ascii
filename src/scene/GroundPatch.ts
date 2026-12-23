@@ -1,6 +1,8 @@
 import { DEG } from '@/core/constants.ts';
 import { apply, applyTranspose, type Mat3 } from '@/core/math/mat3.ts';
 import { cross, normalize, scale, sub, type Vec3 } from '@/core/math/vec3.ts';
+import { PAD_HEIGHT } from '@/core/missions/launchPad.ts';
+import { ramp } from '@/core/stories/stages.ts';
 import { GROUND_REPEATS } from '@/render/shaders/body.ts';
 import { LiveGeometry } from '@/scene/parts/geometry.ts';
 
@@ -12,6 +14,9 @@ const NEAR = 0.03;
 const FIRST_RING = 0.08;
 /** How far past the horizon it goes, as a share of the way there. */
 const BEYOND = 1.12;
+
+/** The launch pad is as high as the map says, and the land around it lower, km. Further away that no longer matters. */
+const LOWER = { by: PAD_HEIGHT * 1e-3, near: 20, far: 60 };
 
 /** East, north and up at a place on a ball, as columns. */
 export function uprightAt(latitude: number, longitude: number): Mat3 {
@@ -91,7 +96,9 @@ export class GroundPatch extends LiveGeometry<'position' | 'aLocal' | 'aGround' 
         if (this.site) {
           applyTranspose(place, this.site, point);
           for (let k = 0; k < 3; k++) fromSite[at + k] = (place[k] - (k === 2 ? 1 : 0)) * radii[0];
-          for (let k = 0; k < 3; k++) place[k] = point[k] * radii[k];
+          const far = Math.hypot(fromSite[at], fromSite[at + 1]);
+          const lower = LOWER.by * (1 - ramp(far, LOWER.near, LOWER.far));
+          for (let k = 0; k < 3; k++) place[k] = point[k] * (radii[k] - lower);
         }
         sub(place, place, camera);
         apply(place, axes, place);

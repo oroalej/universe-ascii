@@ -6,6 +6,7 @@ import {
   SphereGeometry,
 } from 'three';
 import type { CraftLook, Mission } from '@/core/missions/index.ts';
+import { COUNTDOWN_SECONDS } from '@/core/missions/launchPad.ts';
 import { walkers } from '@/core/missions/moonwalk.ts';
 import { astronaut } from '@/scene/astronautModel.ts';
 import {
@@ -19,6 +20,7 @@ import {
   rosettaWings,
 } from '@/scene/probeModels.ts';
 import { CABIN, landerBase, landerCabin } from '@/scene/eagleModel.ts';
+import { launchPad, towerArms } from '@/scene/launchPadModel.ts';
 import { moonwalk } from '@/scene/moonwalkModels.ts';
 import {
   antenna,
@@ -421,6 +423,10 @@ export interface Fire {
   color: Triple;
   /** How much wider it gets, which is more in empty space. */
   spread: number;
+  /** How much wider still where there is no air around it. */
+  unbound?: number;
+  /** How much its glowing soot hides what is behind it, 0 to 1. */
+  soot?: number;
   /** Some fuels burn with hardly any light. */
   light: number;
   /** For the air in front of a heat shield: the share of the length in which it is round. */
@@ -519,66 +525,22 @@ const turnaround = (mesh: Mesh, seconds: number): boolean => {
 const lander = (at: number): BufferGeometry[] =>
   [...landerBase('folded'), ...landerCabin(CABIN)].map((part) => part.translate(at, 0, 0));
 
-/** The tower next to the rocket, on its platform, over the pit that leads the fire away to both sides. */
-function launchTower(): BufferGeometry[] {
-  const red: Triple = [0.85, 0.16, 0.1];
-  const [foot, floor, top] = [6.7, 14.3, 130.1];
-  const [north, half] = [21, 6];
-  const corners = [-half, half].flatMap((y) => [-half, half].map((z) => [y, north + z] as const));
-  const parts = [
-    // Its long side points from the rocket to the tower.
-    ...both((side) => [box([floor - foot, 14, 49], [(foot + floor) / 2, side * 13.7, 9], SHADE)]),
-    box([floor - foot, 13.7, 27], [(foot + floor) / 2, 0, 20.4], SHADE),
-    box([floor - foot, 13.7, 8.5], [(foot + floor) / 2, 0, -11.2], SHADE),
-    ...both((y) =>
-      [-1, 0.2, 1].map((z) => box([foot, 3, 3], [foot / 2, y * 17, 9 + z * 20], DARK)),
-    ),
-    box([top - floor, 3.4, 3.4], [(top + floor) / 2, 0, north], [0.5, 0.12, 0.1]),
-    // The crane on top.
-    box([3, 4, 5], [top + 1.5, 0, north], red),
-    box([1.6, 1.8, 34], [top + 4, 0, north - 9], red),
-  ];
-  for (const [y, z] of corners) parts.push(beam([floor, y, z], [top, y, z], 0.9, red));
-  const floors = 17;
-  for (let i = 0; i <= floors; i++) {
-    const x = floor + ((top - floor) * i) / floors;
-    const next = x + (top - floor) / floors;
-    parts.push(box([0.5, 2 * half, 2 * half], [x, 0, north], red));
-    if (i === floors) break;
-    for (const side of [-1, 1]) {
-      const turn = i % 2 ? side : -side;
-      parts.push(
-        beam(
-          [x, -half * turn, north - half * side],
-          [next, half * turn, north - half * side],
-          0.45,
-          red,
-        ),
-      );
-      parts.push(
-        beam(
-          [x, half * side, north - half * turn],
-          [next, half * side, north + half * turn],
-          0.45,
-          red,
-        ),
-      );
-    }
-  }
-  // Nine arms, swung back at launch.
-  for (const x of [26, 40, 55, 66, 75, 84, 93, 101, 110]) {
-    parts.push(beam([x, half, north - half], [x, half + 15, north - half + 3], 1.5, red));
-  }
-  return parts;
-}
-
 const LOOKS: Readonly<Record<CraftLook, () => MissionModel>> = {
   'launch-tower': () => ({
-    geometry: build(launchTower()),
+    geometry: build(launchPad()),
     origin: 0,
+    loose: towerArms(COUNTDOWN_SECONDS),
+    // Out of both ends of the trench.
     fires: [-1, 1].map((way) => ({
-      ...{ at: 0, width: 15, length: 130, color: [1, 0.72, 0.45] as const, spread: 2, light: 0.8 },
-      aside: { from: [5, 0, way * 9] as const, way: (way * Math.PI) / 2 },
+      ...{
+        at: 0,
+        width: 13,
+        length: 150,
+        color: [1, 0.72, 0.45] as const,
+        spread: 1.3,
+        light: 0.8,
+      },
+      ...{ soot: 0.85, aside: { from: [-4, 0, way * 4] as const, way: (way * Math.PI) / 2 } },
     })),
   }),
   'saturn-v': () => ({
@@ -587,7 +549,12 @@ const LOOKS: Readonly<Record<CraftLook, () => MissionModel>> = {
       ...[commandShip(service, false), escapeTower()].flat(),
     ]),
     origin: 55.5,
-    fires: [{ at: -1.5, width: 11, length: 150, color: RP1, spread: 1.2, light: 1.1 }],
+    fires: [
+      {
+        ...{ at: -1.5, width: 11, length: 230, color: RP1, spread: 1.1, light: 1.1 },
+        ...{ unbound: 5, soot: 0.95 },
+      },
+    ],
   }),
   'saturn-v-upper': () => ({
     geometry: build([

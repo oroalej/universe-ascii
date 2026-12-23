@@ -6,6 +6,7 @@ import {
   Group,
   Matrix4,
   Mesh,
+  OneFactor,
   OneMinusSrcAlphaFactor,
   Vector3,
   ZeroFactor,
@@ -35,6 +36,8 @@ const PARACHUTE_KM: Partial<Record<CraftLook, { craft: number; parachute: number
   parachutes: { craft: 2, parachute: 8 },
   'huygens-parachute': { craft: 15, parachute: 60 },
 };
+/** The air thins out over this height, km. */
+const AIR_KM = 16;
 /** Seconds between two steps of making the models of a mission. */
 const PREPARES_EVERY = 0.15;
 /** Shadows are drawn this far from the ground, m, and in km. */
@@ -52,12 +55,16 @@ const fireGeometry = (() => {
 
 const createFireMaterial = () =>
   new GlowMaterial({
+    // Their light adds up, and soot hides what is behind it.
+    blending: CustomBlending,
+    blendSrc: OneFactor,
+    blendDst: OneMinusSrcAlphaFactor,
     vertexShader: fireVertex,
     fragmentShader: fireFragment,
     side: DoubleSide,
     uniforms: {
       ...{ uAt: 0, uWidth: 1, uLength: 1, uSpread: 1 },
-      ...{ uColor: new Vector3(), uNose: 0, uPower: 0, uTime: 0 },
+      ...{ uColor: new Vector3(), uNose: 0, uPower: 0, uTime: 0, uSoot: 0 },
     },
   });
 
@@ -78,6 +85,8 @@ class Figure {
   readonly object = new Group();
   private readonly craft: CraftModel;
   private readonly fires: readonly Mesh<BufferGeometry, ReturnType<typeof createFireMaterial>>[];
+  /** How wide each fire gets on the ground, and how much wider without air around it. */
+  private readonly spreads: readonly (readonly [number, number])[];
   private readonly loose: readonly { mesh: Mesh; move: LoosePart['move']; shadow: Mesh | null }[];
   private readonly shadow: Mesh;
   private readonly flat = new Matrix4();
@@ -93,20 +102,24 @@ class Figure {
       if (flat) mesh.renderOrder = -1;
       return { mesh, move, shadow: casts ? handPlaced(new Mesh(part, shadowMaterial), 1) : null };
     });
-    this.fires = fires.map(({ at, width, length: far, spread, color, light, nose, aside }) => {
-      const mesh = alwaysDrawn(new Mesh(fireGeometry, createFireMaterial()), 3);
-      mesh.material.set({
-        ...{ uAt: at, uWidth: width, uLength: far, uSpread: spread },
-        uColor: scale([0, 0, 0], color, light),
-        uNose: nose ?? 0,
-      });
-      if (aside) {
-        mesh.position.set(...aside.from);
-        mesh.rotation.y = aside.way;
-      }
-      this.craft.model.add(mesh);
-      return mesh;
-    });
+    this.spreads = fires.map(({ spread, unbound = 0 }) => [spread, unbound]);
+    this.fires = fires.map(
+      ({ at, width, length: far, spread, color, light, nose, aside, soot }) => {
+        const mesh = alwaysDrawn(new Mesh(fireGeometry, createFireMaterial()), 3);
+        mesh.material.set({
+          ...{ uAt: at, uWidth: width, uLength: far, uSpread: spread },
+          uColor: scale([0, 0, 0], color, light),
+          uNose: nose ?? 0,
+          uSoot: soot ?? 0,
+        });
+        if (aside) {
+          mesh.position.set(...aside.from);
+          mesh.rotation.y = aside.way;
+        }
+        this.craft.model.add(mesh);
+        return mesh;
+      },
+    );
     this.shadow = handPlaced(new Mesh(geometry.hull, shadowMaterial), 1);
     this.object.add(this.craft.object, this.shadow);
     this.dust = RAISES_DUST[look] ? new LandingDust(RAISES_DUST[look]) : null;
@@ -154,19 +167,29 @@ class Figure {
     this.craft.show({
       ...{ local, enlargement, drawRadius, pixels, axes, toSun, up, sunlight },
       earthlight: glow,
-      strength: followed(simulation, view),
+      strength: pixels < 3 && view.look === 'launch-tower' ? 0 : followed(simulation, view),
     });
     for (const { mesh, move } of this.loose) mesh.visible = move(mesh, view.age, elapsed);
-    this.burn(view, delta, elapsed);
+    const height = away * near.body.radius.mean - near.body.radius.mean;
+    this.burn(view, 1 - Math.exp(-Math.max(0, height) / AIR_KM), { delta, elapsed });
     this.cast(simulation, view, { toSun, sunlight, delta });
   }
 
-  private burn({ burning }: CraftView, delta: number, elapsed: number): void {
+  /** @param empty how little air is around it, 0 to 1 */
+  private burn(
+    { burning }: CraftView,
+    empty: number,
+    { delta, elapsed }: Pick<FrameState, 'delta' | 'elapsed'>,
+  ): void {
     this.power += ((burning ? 1 : 0) - this.power) * (1 - Math.exp(-FIRE_PACE * delta));
-    for (const fire of this.fires) {
+    this.fires.forEach((fire, i) => {
+      const [spread, unbound] = this.spreads[i];
       fire.visible = this.power > 0.01;
-      fire.material.set({ uPower: this.power, uTime: elapsed });
-    }
+      fire.material.set({
+        ...{ uPower: this.power, uTime: elapsed },
+        uSpread: spread + unbound * empty ** 2,
+      });
+    });
   }
 
   /** The shadow on level ground right below, and the dust that the engine raises there. */

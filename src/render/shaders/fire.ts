@@ -48,6 +48,8 @@ uniform vec3 uColor;
 uniform float uNose;
 uniform float uPower;
 uniform float uTime;
+/** Glowing soot hides what is behind it, and clear gas does not. */
+uniform float uSoot;
 varying float vAlong;
 varying float vAround;
 varying vec3 vNormalWorld;
@@ -67,7 +69,12 @@ void main() {
     light = 0.5 * bow * (0.2 + 0.8 * (1.0 - deep)) + 0.75 * deep * fade * mix(0.3, tongues, smoothstep(0.5 * uNose, 3.0 * uNose, vAlong));
     hot = mix(uColor, vec3(1.0, 0.86, 0.68), 0.75 * bow);
   }
-  gl_FragColor = vec4(hot * light * uPower * 1.25, 1.0);
+  vec3 color = hot * light * uPower * 1.25;
+  float hides = uSoot * (1.0 - exp(-5.0 * deep * uPower * (1.0 - smoothstep(0.35, 1.0, vAlong))));
+  // White-hot in the middle and next to the engines, and orange around that.
+  vec3 soot = mix(vec3(1.0, 0.42, 0.1), vec3(1.0, 0.93, 0.72), smoothstep(0.25, 1.0, deep * (0.55 + 0.9 * streaks) + 0.35 * exp(-7.0 * vAlong)));
+  color = mix(color, soot * (0.75 + 0.5 * streaks), hides);
+  gl_FragColor = vec4(color, hides);
   #include <logdepthbuf_fragment>
 }
 `;

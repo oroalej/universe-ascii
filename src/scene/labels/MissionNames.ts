@@ -3,8 +3,9 @@ import { followed } from '@/app/missionPath.ts';
 import { apply } from '@/core/math/mat3.ts';
 import { add, addScaled, distance, dot, length, scale, type Vec3 } from '@/core/math/vec3.ts';
 import type { CraftLook } from '@/core/missions/index.ts';
+import { landmarks, PAD_HEIGHT } from '@/core/missions/launchPad.ts';
 import { LEAVES, paceAt, things, walkers } from '@/core/missions/moonwalk.ts';
-import { craftMark, moonwalkMark, placeMark } from '@/scene/missionMarks.ts';
+import { craftMark, landmarkMark, moonwalkMark, placeMark } from '@/scene/missionMarks.ts';
 import { NameGroup, type View } from '@/scene/labels/NameGroup.ts';
 
 /** Two craft this close on the screen share a name, CSS pixels. */
@@ -12,6 +13,9 @@ const TOGETHER = 12;
 
 /** Room for the card at the right, with a gap, CSS pixels. */
 const CARD = 322;
+
+/** The land around the launch pad has names for a camera this close to it, km. */
+const NEAR_PAD_KM = 0.8;
 
 /** Radius of Eagle in marks from which there is room for the names of what stands next to it. */
 const MOONWALK_PIXELS = 9;
@@ -38,10 +42,25 @@ export class MissionNames extends NameGroup {
       const at = view.available ? this.placeCraft(view, placed) : null;
       if (at) placed.push(at);
       if (view.available && view.pixels > MOONWALK_PIXELS) this.placeMoonwalk(view, at);
+      if (view.available && view.look === 'launch-tower') this.placeLandmarks(view);
     }
     for (const [label, place] of missionMarks ?? []) {
       const at = this.board.project(...place);
       if (at) this.board.place(placeMark(mission.story.id, label), at.x + 8, at.y);
+    }
+  }
+
+  /** What stands around the launch pad, while the rocket is still low. */
+  private placeLandmarks({ local, axes }: CraftView): void {
+    const { rig } = this.simulation;
+    if (!axes || length(local) > NEAR_PAD_KM || rig.distance > NEAR_PAD_KM) return;
+    for (const { id, place, height } of landmarks) {
+      const from = apply([0, 0, 0], axes, [
+        (height - PAD_HEIGHT + 8) * 1e-3,
+        ...([place[0] * 1e-3, place[1] * 1e-3] as const),
+      ]);
+      const at = this.board.project(...add(from, from, local));
+      if (at) this.board.place(landmarkMark(id), at.x + 6, at.y - 10);
     }
   }
 
@@ -99,6 +118,7 @@ export class MissionNames extends NameGroup {
     const { board, simulation } = this;
     const at = board.project(...view.local);
     if (!at || followed(simulation, view) < 0.5 || this.isBehind(view.local)) return null;
+    if (view.look === 'launch-tower' && length(view.local) > NEAR_PAD_KM) return null;
     if (others.some(({ x, y }) => Math.hypot(x - at.x, y - at.y) < TOGETHER)) return null;
     const id = craftMark(view.craft.id);
     board.write(id, view.name);

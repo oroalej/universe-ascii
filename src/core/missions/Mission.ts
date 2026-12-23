@@ -40,7 +40,15 @@ export interface Craft {
   /** When its main engine ran: from, to. Only burns long enough to be seen in the replay. */
   burns: readonly (readonly [from: number, to: number])[];
   /** When it stood on the ground of a body, at the place that a craft had reached by a date. */
-  rest?: { from: number; to: number; on: string; of: string; at: number };
+  rest?: {
+    from: number;
+    to: number;
+    on: string;
+    of: string;
+    at: number;
+    /** Stays as high as that craft was, such as on a platform, and not on the ground itself. */
+    aloft?: boolean;
+  };
 }
 
 /** One chapter of the story, up to the start of the next. */

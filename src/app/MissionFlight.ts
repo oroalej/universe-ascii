@@ -239,7 +239,7 @@ export class MissionFlight {
     const { position } = out;
     apply(position, ICRF_TO_ECLIPTIC, position);
     applyTranspose(position, bodyAxes(body, rest.at), position);
-    if (!body.appearance.shape) {
+    if (!body.appearance.shape && !rest.aloft) {
       const radii = semiAxes(body.radius);
       scale(position, position, 1 / Math.hypot(...position.map((value, i) => value / radii[i])));
     }

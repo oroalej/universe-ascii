@@ -1,4 +1,5 @@
 import { HORIZON_DIRECTIONS } from '@/core/bodies/shapeModel.ts';
+import { crawlerway } from '@/core/missions/launchPad.ts';
 import { noiseGlsl, shadowGlsl } from '@/render/shaders/common.ts';
 import { weatherGlsl } from '@/render/shaders/weather.ts';
 
@@ -225,6 +226,18 @@ float stains(vec3 at, float perKm) {
   return sum;
 }
 
+/** How far a place is from the middle of the crawler's road, km. */
+float crawlerRoad(vec2 at) {
+  vec2 corners[${crawlerway.length}] = vec2[${crawlerway.length}](${crawlerway.map((corner) => `vec2(${corner.map((value) => (value / 1000).toFixed(3)).join(', ')})`).join(', ')});
+  float near = 1e3;
+  for (int i = 1; i < ${crawlerway.length}; i++) {
+    vec2 way = corners[i] - corners[i - 1];
+    vec2 from = at - corners[i - 1];
+    near = min(near, length(from - way * clamp(dot(from, way) / dot(way, way), 0.0, 1.0)));
+  }
+  return near;
+}
+
 /** Land, water and roads around the launch pad of Apollo 11. The coast is measured, the rest is a sketch. */
 vec3 launchSite(vec3 surface, float span) {
   float away = length(vSite);
@@ -236,21 +249,25 @@ vec3 launchSite(vec3 surface, float span) {
   inland += (rough - 0.5) * 0.5 * smoothstep(0.7, 2.5, away);
   // Shallow water is paler.
   vec3 sea = mix(vec3(0.07, 0.26, 0.54), vec3(0.12, 0.42, 0.56), smoothstep(-3.0, 0.0, inland));
-  vec3 scrub = mix(vec3(0.11, 0.2, 0.07), vec3(0.34, 0.36, 0.17), 0.55 * rough + 0.6 * fine);
+  vec3 scrub = mix(vec3(0.1, 0.17, 0.08), vec3(0.33, 0.35, 0.2), 0.55 * rough + 0.6 * fine);
   // Marsh with ponds.
   scrub = mix(scrub, vec3(0.08, 0.2, 0.26), smoothstep(0.6, 0.66, fractalNoise(vec3(vSite.xy * 0.9, 11.0))) * smoothstep(1.0, 1.6, away));
   vec3 land = mix(vec3(0.78, 0.7, 0.52), scrub, smoothstep(0.05, 0.2, inland));
-  // The road of the crawler, from the Vehicle Assembly Building in the west-southwest, and the pad itself.
-  vec2 way = normalize(vec2(-4.6, -2.5));
-  float along = dot(vSite.xy, way);
-  float aside = abs(dot(vSite.xy, vec2(-way.y, way.x)));
-  float road = (1.0 - smoothstep(0.02, 0.028 + span, aside)) * step(0.0, along) * step(along, 5.2);
+  // Two lanes for the crawler, with grass in between, from the Vehicle Assembly Building up to the pad.
+  float road = crawlerRoad(vSite.xy);
+  float gravel = 1.0 - smoothstep(0.0195, 0.0205 + span, road);
+  float between = 1.0 - smoothstep(0.0065, 0.0075 + span, road);
+  vec3 stones = vec3(0.68, 0.61, 0.47) * (0.85 + 0.3 * fine);
   vec2 corner = abs(vSite.xy);
-  float pad = max(max(corner.x, corner.y), (corner.x + corner.y) * 0.7071);
-  land = mix(land, vec3(0.62, 0.55, 0.42), road);
-  land = mix(land, vec3(0.3, 0.33, 0.15) * (0.8 + 0.4 * fine), 1.0 - smoothstep(0.4, 0.41 + span, pad));
-  land = mix(land, vec3(0.6, 0.58, 0.54) * (0.9 + 0.2 * fine), 1.0 - smoothstep(0.12, 0.125 + span, pad));
-  land = mix(land, vec3(0.62, 0.55, 0.42), road * step(pad, 0.4) * step(0.12, pad));
+  float fence = max(max(corner.x, corner.y), (corner.x + corner.y) * 0.7071);
+  // Mown grass inside the fence, a road along that, roads to the tanks, and paved ground around the pad.
+  land = mix(land, vec3(0.25, 0.28, 0.15) * (0.7 + 0.6 * fine), 1.0 - smoothstep(0.45, 0.455 + span, fence));
+  vec3 tar = vec3(0.43, 0.41, 0.36) * (0.9 + 0.2 * fine);
+  float path = min(abs(fence - 0.4), min(abs(vSite.y - 0.25), abs(corner.x - 0.235)) + step(0.4, fence));
+  path = min(path, abs(length(vSite.xy) - 0.14));
+  land = mix(land, tar, 1.0 - smoothstep(0.003, 0.004 + span, path));
+  land = mix(land, vec3(0.62, 0.59, 0.51) * (0.85 + 0.3 * fine), 1.0 - smoothstep(0.115, 0.12 + span, fence));
+  land = mix(land, mix(stones, scrub * 1.15, between), gravel);
   return mix(surface, mix(sea, land, smoothstep(-0.04, 0.04, inland)), known);
 }
 

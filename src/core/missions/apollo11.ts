@@ -1,4 +1,5 @@
 import { SECONDS_PER_DAY } from '@/core/constants.ts';
+import { COUNTDOWN_SECONDS } from '@/core/missions/launchPad.ts';
 import { HATCH_OPENS } from '@/core/missions/moonwalk.ts';
 import { Mission } from '@/core/missions/Mission.ts';
 import { utcMsToTdb } from '@/core/time/index.ts';
@@ -11,6 +12,10 @@ function at(elapsed: string): number {
   return RANGE_ZERO + seconds / SECONDS_PER_DAY;
 }
 
+/** The replay begins with the start of the engines. */
+const COUNTDOWN = RANGE_ZERO - COUNTDOWN_SECONDS / SECONDS_PER_DAY;
+/** The rocket begins to move, and its path with it. */
+const MOVES = at('0:00:00.64');
 const LIFTOFF = at('124:22:00.79');
 /** Where Eagle stood. */
 const LANDED = { on: 'moon', of: 'eagle', at: at('110:00:00') };
@@ -26,7 +31,7 @@ export const apollo11 = new Mission({
     {
       id: 'apollo-11',
       phases: [
-        { from: RANGE_ZERO, look: 'saturn-v', name: 'Saturn V' },
+        { from: COUNTDOWN, look: 'saturn-v', name: 'Saturn V' },
         { from: at('0:02:42.3'), look: 'saturn-v-upper', name: 'Saturn V, second stage' },
         { from: at('0:03:17.9'), look: 'saturn-v-bare', name: 'Saturn V, second stage' },
         { from: at('0:09:09'), look: 'third-stage', name: 'Third stage with Apollo 11' },
@@ -40,7 +45,7 @@ export const apollo11 = new Mission({
         { from: at('195:12:06.9'), look: 'parachutes', name: 'Columbia, the capsule' },
       ],
       burns: [
-        [at('0:00:00'), at('0:02:41.63')],
+        [RANGE_ZERO - 6.4 / SECONDS_PER_DAY, at('0:02:41.63')],
         [at('0:02:44'), at('0:09:08.22')],
         [at('0:09:12.2'), at('0:11:39.33')],
         [at('2:44:16.2'), at('2:50:03.03')],
@@ -48,6 +53,7 @@ export const apollo11 = new Mission({
         [at('80:11:36.75'), at('80:11:53.63')],
         [at('135:23:42.28'), at('135:26:13.69')],
       ],
+      rest: { on: 'earth', of: 'apollo-11', at: MOVES, from: COUNTDOWN, to: MOVES, aloft: true },
     },
     {
       id: 'eagle',
@@ -64,14 +70,15 @@ export const apollo11 = new Mission({
     },
     {
       id: 'launch-tower',
-      phases: [{ from: RANGE_ZERO, look: 'launch-tower', name: 'Launch tower' }],
-      burns: [[RANGE_ZERO, at('0:00:14')]],
+      phases: [{ from: COUNTDOWN, look: 'launch-tower', name: 'Launch tower' }],
+      burns: [[RANGE_ZERO - 6.2 / SECONDS_PER_DAY, at('0:00:09')]],
       rest: {
         on: 'earth',
         of: 'apollo-11',
         at: at('0:00:01'),
-        from: RANGE_ZERO,
-        to: at('0:01:30'),
+        from: COUNTDOWN,
+        // The trail of smoke is laid out from here.
+        to: at('0:03:20'),
       },
     },
     {
@@ -85,17 +92,19 @@ export const apollo11 = new Mission({
     {
       id: 'launch',
       name: 'Launch',
-      // The rocket begins to move, and its path with it.
-      start: at('0:00:00.64'),
-      seconds: 30,
+      start: RANGE_ZERO - 9.5 / SECONDS_PER_DAY,
+      seconds: 42,
       beats: [
-        [2.5, at('0:00:09')],
-        [6, at('0:00:32')],
-        [11, at('0:01:35')],
-        [16, at('0:02:36')],
-        [20, at('0:03:00')],
-        [23, at('0:03:30')],
-        [27, at('0:09:00')],
+        [2, RANGE_ZERO - 6 / SECONDS_PER_DAY],
+        [6.5, at('0:00:00.64')],
+        [13, at('0:00:12')],
+        [18, at('0:00:32')],
+        [23, at('0:01:35')],
+        [27, at('0:02:36')],
+        [30.5, at('0:02:50')],
+        [32, at('0:03:09')],
+        [35, at('0:03:27')],
+        [38.5, at('0:09:00')],
       ],
       craft: 'apollo-11',
       center: 'earth',
