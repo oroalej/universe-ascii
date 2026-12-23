@@ -44,6 +44,8 @@ export class LabelBoard {
   private readonly cell = { width: 1, height: 1 };
   private camera: Camera | null = null;
   private readonly taken: Box[] = [];
+  /** Names that something else says better in this frame. */
+  private readonly claimed = new Set<string>();
   private shown = new Set<string>();
   private shownBefore = new Set<string>();
 
@@ -61,6 +63,7 @@ export class LabelBoard {
     const { fov = FIELD_OF_VIEW } = camera as Partial<PerspectiveCamera>;
     this.focalLength = size.height / 2 / Math.tan((fov * DEG) / 2);
     this.taken.length = 0;
+    this.claimed.clear();
     [this.shown, this.shownBefore] = [this.shownBefore, this.shown];
     this.shown.clear();
   }
@@ -101,6 +104,17 @@ export class LabelBoard {
     if (element && element.textContent !== text) element.textContent = text;
   }
 
+  /** Keeps a name off the board for the rest of the frame, because another one stands in for it. */
+  claim(id: string): void {
+    this.claimed.add(id);
+  }
+
+  /** Says where a click on a name leads, for names that change what they are about. */
+  link(id: string, place: string | null): void {
+    const element = this.labels.get(id);
+    if (element && element.dataset.place !== (place ?? '')) element.dataset.place = place ?? '';
+  }
+
   /** Length of what a name says, in CSS pixels. */
   widthOf(id: string): number {
     return (this.labels.get(id)?.textContent?.length ?? 0) * LETTER_WIDTH;
@@ -114,7 +128,7 @@ export class LabelBoard {
   /** Shows a name, unless another one is in the way. `required` ones do not care. */
   place(id: string, x: number, y: number, required = false): boolean {
     const element = this.labels.get(id);
-    if (!element) return false;
+    if (!element || this.claimed.has(id)) return false;
     const { width: cellWidth, height: cellHeight } = this.cell;
     const left = Math.round(x / cellWidth) * cellWidth;
     const top = Math.round((y - LINE_HEIGHT / 2) / cellHeight) * cellHeight;

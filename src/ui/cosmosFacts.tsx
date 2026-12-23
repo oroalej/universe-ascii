@@ -19,6 +19,8 @@ import { type Landmark, quasars, superclusterList } from '@/core/cosmos/landmark
 import type { Nebula } from '@/core/cosmos/nebulae.ts';
 import { pictures } from '@/core/cosmos/pictures.ts';
 import { type CosmicPlace, fixedPlaces, type StarCluster } from '@/core/cosmos/places.ts';
+import { yearsSeen } from '@/core/reach/lookBack.ts';
+import { whenText } from '@/core/reach/words.ts';
 import { length } from '@/core/math/vec3.ts';
 import { LIGHT_YEAR_KM } from '@/core/stars/position.ts';
 import { Card, Chapter, KeyFacts } from '@/ui/Card.tsx';
@@ -65,9 +67,16 @@ export function CosmosInspector({ place }: { place: CosmicPlace }) {
   );
 }
 
+/** What somebody there gets to see of the Earth now. */
+const seenThere = (km: number): Fact => {
+  const ago = yearsSeen(km);
+  return ago > 0 && ['They see the Earth of', whenText(ago, new Date().getUTCFullYear())];
+};
+
 const whereFacts = (place: CosmicPlace): Fact[] => [
   ['Distance', format.farAway(length(place.position))],
   ['Width', format.farAway(2 * place.radius)],
+  seenThere(length(place.position)),
 ];
 
 /** Says what a picture adds, with the credit that its licence asks for. */

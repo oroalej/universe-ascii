@@ -195,12 +195,12 @@ export class GalaxyView extends SceneLayer {
 
   update(): void {
     const { simulation, object: group, path, circle, sun } = this;
-    const { galaxy, fall } = this.settings;
+    const { galaxy, fall, reach } = this.settings;
     const parts = galaxyParts(simulation);
     const { milkyWay, stars, nebulae } = cosmosParts(simulation);
     const { rig, cosmos } = simulation;
     const visiting = cosmos.place(rig.focusId);
-    if (galaxy || fall || visiting) this.prepare();
+    if (galaxy || fall || visiting || reach) this.prepare();
     const drawn = this.turning;
     group.visible =
       parts.sky < 1 && parts.disc > 0 && distance(rig.position, GALAXY_POSITION) < FARTHEST_KM;

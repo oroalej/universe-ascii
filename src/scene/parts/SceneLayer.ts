@@ -1,7 +1,8 @@
 import type { RootState } from '@react-three/fiber';
 import type { Object3D } from 'three';
+import { sceneSettings } from '@/app/sceneSettings.ts';
 import type { Simulation } from '@/app/Simulation.ts';
-import { type Settings, useSettings } from '@/state/settings.ts';
+import type { Settings } from '@/state/settings.ts';
 
 /** What a layer may need to know about the frame that is about to be drawn. */
 export interface FrameState extends Pick<RootState, 'camera' | 'size'> {
@@ -27,6 +28,6 @@ export abstract class SceneLayer {
   abstract update(frame: FrameState): void;
 
   protected get settings(): Settings {
-    return useSettings.getState();
+    return sceneSettings(this.simulation);
   }
 }

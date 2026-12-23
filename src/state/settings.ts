@@ -30,6 +30,9 @@ export const LOOKS = [
 ] as const;
 export type LookId = (typeof LOOKS)[number];
 
+/** The parts of the story about how far our light and our radio waves reach. */
+export type ReachId = 'flash' | 'radio' | 'seen';
+
 /** Where the camera is, and how it looks at what is there. */
 export interface Place {
   focusId: string;
@@ -58,6 +61,10 @@ export interface Place {
   fall: FallViewId | null;
   /** Shows the Sun at any age, from its birth to its end, instead of the solar system today. */
   life: boolean;
+  /** Follows a flash of light, our radio waves, or what others see of us, from the Earth outwards. */
+  reach: ReachId | null;
+  /** Id of the star from which the camera looks back at the Earth, while it does. */
+  seenFrom: string | null;
   /** Tells how the Moon was born and drifts away, far from the solar system of today. */
   moonStory: boolean;
   /** Shows a star or a moon that comes so close to something heavier that it is torn apart. */
@@ -125,6 +132,8 @@ const START: Place = {
   kilonova: false,
   fall: null,
   life: false,
+  reach: null,
+  seenFrom: null,
   moonStory: false,
   tide: null,
   spiral: false,

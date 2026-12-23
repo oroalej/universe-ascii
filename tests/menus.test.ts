@@ -217,6 +217,9 @@ describe('the search', () => {
       ['biggest', 'Biggest stars and black holes, Story'],
       ['life', 'Life of a star, Story'],
       ['milky way', 'Milky Way, All of it'],
+      ['speed of light', 'How far our light gets, Story'],
+      ['aliens', 'How far our light gets, Story'],
+      ['radio bubble', 'First radio, Our radio'],
     ]) {
       expect(first(query)?.replaceAll("'", '’'), query).toBe(wanted);
     }

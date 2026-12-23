@@ -14,6 +14,9 @@ import { MeetingTime } from '@/app/MeetingTime.ts';
 import { MERGER_PLACE } from '@/app/merger.ts';
 import { Navigator } from '@/app/Navigator.ts';
 import { OVERVIEW } from '@/app/poses.ts';
+import { locateReach } from '@/app/reach.ts';
+import type { ReachView } from '@/app/reach.ts';
+import { ReachTime } from '@/app/ReachTime.ts';
 import { prefersReducedMotion } from '@/app/reducedMotion.ts';
 import { MergerTime } from '@/app/MergerTime.ts';
 import type { LifeView } from '@/app/life.ts';
@@ -28,6 +31,7 @@ import type { TimeControl } from '@/app/TimeControl.ts';
 import { locateSize, SizeTour, SizeViews } from '@/app/sizes.ts';
 import {
   DRIFT_SPEEDS,
+  FLASH_SPEEDS,
   GALAXY_SPEEDS,
   LIFE_SPEEDS,
   MERGER_SPEEDS,
@@ -79,6 +83,9 @@ export class Simulation {
   readonly life = new LifeTime(!prefersReducedMotion());
   /** What that looks like from the camera. Kept current by the scene, and null outside the story. */
   lifeView: LifeView | null = null;
+  /** Where the story of how far our light and our radio get is, and what that looks like from the camera. */
+  readonly reach = new ReachTime(!prefersReducedMotion());
+  reachView: ReachView | null = null;
   /** The story of your fall into a black hole. */
   readonly fallTime = new FallTime(!prefersReducedMotion());
   readonly fallStage = new FallStage();
@@ -133,7 +140,7 @@ export class Simulation {
    * What the time bar controls: the clock, the thousands of years on the map of stars, the millions of
    * years in which the Galaxy turns, the billions that the Sun lives or that Andromeda takes to get here,
    * the last second before two black holes collide, the story of two neutron stars, your fall into a black
-   * hole, or the story of something that is torn apart.
+   * hole, the story of something that is torn apart, or that of our light and our radio.
    */
   get time(): { control: TimeControl; speeds: readonly Speed[] } {
     if (this.life.active) return { control: this.life, speeds: LIFE_SPEEDS };
@@ -142,6 +149,10 @@ export class Simulation {
     if (this.kilonova.active) return { control: this.kilonova, speeds: LIFE_SPEEDS };
     if (this.tides.active) return { control: this.tides, speeds: LIFE_SPEEDS };
     if (this.fallTime.active) return { control: this.fallTime, speeds: LIFE_SPEEDS };
+    if (this.reach.active) {
+      const speeds = this.reach.id === 'flash' ? FLASH_SPEEDS : LIFE_SPEEDS;
+      return { control: this.reach, speeds };
+    }
     if (this.drift.active) return { control: this.drift, speeds: DRIFT_SPEEDS };
     if (this.mergerTime.active) return { control: this.mergerTime, speeds: MERGER_SPEEDS };
     if (this.galaxyTime.active) return { control: this.galaxyTime, speeds: GALAXY_SPEEDS };
@@ -169,6 +180,7 @@ export class Simulation {
       locateKilonova(this, id, out);
       return true;
     }
+    if (locateReach(this, id, out)) return true;
     if (id === TIDE_PLACE) {
       locateTide(this.tides, this.rig.yaw, out);
       return true;

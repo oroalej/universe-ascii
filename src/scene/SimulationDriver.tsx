@@ -11,7 +11,9 @@ import { guideMeeting } from '@/app/meeting.ts';
 import { guideMerger } from '@/app/merger.ts';
 import { advanceMoonStory, moonStoryView } from '@/app/moonStory.ts';
 import { describePaths } from '@/app/paths.ts';
+import { advanceReach, reachView } from '@/app/reach.ts';
 import { FIELD_OF_VIEW } from '@/app/CameraRig.ts';
+import { sceneSettings } from '@/app/sceneSettings.ts';
 import { advanceTides, tideView } from '@/app/tides.ts';
 import { useSimulation } from '@/app/SimulationContext.ts';
 import { DEG } from '@/core/constants.ts';
@@ -35,7 +37,7 @@ export function SimulationDriver() {
   const pixelRatio = useThree((state) => state.viewport.dpr);
 
   useFrame((_, delta) => {
-    const { life, moonStory, kilonova, tide } = useSettings.getState();
+    const { life, reach, moonStory, kilonova, tide } = useSettings.getState();
     simulation.aspect = size.width / size.height;
     simulation.life.active = life;
     simulation.moonTime.active = moonStory;
@@ -43,12 +45,14 @@ export function SimulationDriver() {
     simulation.tides.active = tide !== null;
     advanceKilonova(simulation, Math.min(delta, MAX_STEP_SECONDS));
     advanceLife(simulation, Math.min(delta, MAX_STEP_SECONDS));
+    simulation.reach.active = reach !== null;
+    advanceReach(simulation, Math.min(delta, MAX_STEP_SECONDS));
     advanceTides(simulation, Math.min(delta, MAX_STEP_SECONDS));
     advanceMoonStory(simulation, Math.min(delta, MAX_STEP_SECONDS));
     simulation.tick(Math.min(delta, MAX_STEP_SECONDS));
     followZoom(simulation);
     const { toggles, motion, trueLength, galaxy, merger, meeting, fall, focusId, star } =
-      useSettings.getState();
+      sceneSettings(simulation);
     simulation.fallTime.active = fall !== null;
     simulation.fallPicture = simulation.fallStage.update(
       simulation,
@@ -69,10 +73,12 @@ export function SimulationDriver() {
     const markAngle = (2 * Math.tan((FIELD_OF_VIEW * DEG) / 2) * markHeight) / size.height;
     simulation.views.updateCamera(simulation.rig.position, markAngle, {
       satellites: toggles.satellites,
-      focusId,
+      // The one spacecraft that the flash of light is followed to.
+      focusId: reach === 'flash' ? 'voyager-1' : focusId,
       clockRate: simulation.clock.playing ? simulation.clock.rate : 0,
     });
     simulation.lifeView = lifeView(simulation, markAngle);
+    simulation.reachView = reachView(simulation);
     simulation.moonView = moonStoryView(simulation, markAngle);
     simulation.tideView = tideView(simulation, markAngle);
     const { drift, galaxyTime, mergerTime, meetingTime, rig, clock } = simulation;
@@ -89,6 +95,7 @@ export function SimulationDriver() {
       !galaxy &&
       !merger &&
       !meeting &&
+      !reach &&
       !fall &&
       !moonStory &&
       !kilonova &&

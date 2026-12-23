@@ -17,6 +17,7 @@ import {
   visitMerger,
   visitPlumes,
   visitMoonStory,
+  visitReach,
   visitShield,
   visitSpiral,
   visitTails,
@@ -100,6 +101,17 @@ export const MEETING_VIEWS: readonly PlaceView[] = Object.values(outcomes).map((
   go: (simulation) => visitMeeting(simulation, outcome),
 }));
 
+/** The parts of the story of how far our light and our radio get. */
+export const REACH_VIEWS: readonly PlaceView[] = [
+  {
+    id: 'flash',
+    label: 'A flash of light',
+    go: (simulation) => visitReach(simulation, 'flash'),
+  },
+  { id: 'radio', label: 'Our radio', go: (simulation) => visitReach(simulation, 'radio') },
+  { id: 'seen', label: 'What they see', go: (simulation) => visitReach(simulation, 'seen') },
+];
+
 export const KILONOVA_VIEWS: readonly PlaceView[] = [
   {
     id: 'crash',
@@ -128,6 +140,7 @@ export interface Story {
     | 'meeting'
     | 'kilonova'
     | 'fall'
+    | 'reach'
     | 'moon'
     | 'torn-star'
     | 'torn-moon';
@@ -182,6 +195,13 @@ export const STORIES: readonly Story[] = [
     words:
       'falling spaghettification event horizon singularity time dilation gravitational lensing inside sagittarius a* journey plunge',
     go: (simulation) => visitFall(simulation),
+  },
+  {
+    id: 'reach',
+    title: 'How far our light gets',
+    detail: 'A flash from the Earth, our radio among the stars, and what aliens would see of us',
+    words: 'speed of light bubble radio humanity aliens see earth signals broadcast time travel',
+    go: REACH_VIEWS[0].go,
   },
   {
     id: 'torn-star',
