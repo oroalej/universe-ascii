@@ -115,6 +115,33 @@ can follow. The camera pulls back with the waves, and it all starts over at the 
 
 [tools/gravity](../tools/gravity/README.md) builds the table.
 
+## Two neutron stars collide
+
+"Two neutron stars collide" under Stories follows GW170817, seen on 17 August 2017 in gravitational waves and in all kinds
+of light: from the last hundred seconds of the two stars to the afterglow nine years later. Its eight stages run at paces from half
+a millisecond to a year per second. The second view, "As telescopes saw it", shows the new light in its galaxy NGC 4993.
+
+- **The last laps** follow from the masses alone, with Einstein's equations to a high order (TaylorT4,
+  `src/core/gravity/inspiral.ts`). They take 104 seconds from 24 waves per second on; LIGO followed the wave for about 100. Laps that
+  the eye could not follow are shown slower, and the card says how much.
+- **The crash** was computed for this app: gas that is pulled by itself, with Newton's gravity and a simple law for its stiffness
+  ([tools/kilonova](../tools/kilonova/README.md)). The film has density and heat on a grid, and the shader adds them up along
+  every line of sight while the light is bent (`src/render/shaders/kilonova.ts`). Colours stand for heat.
+- **The black hole** is likely, not certain: no wave from after the crash was found. About one second fits the gamma rays
+  best (Gill et al. 2019).
+- **The disc and the young cloud are cut open** on the side of the camera, so that the star, the black hole and the jets on
+  their way out can be seen.
+- **The cloud** has the light and warmth of Drout et al. 2017 and Sneppen et al. 2024, and grows at up to 35% of the speed of
+  light. Its glowing layer sinks deeper into it from day to day. Lighter new atoms fly off above the poles, heavier ones around the
+  middle. Its light before the first picture, 11 hours after the crash, is continued backwards.
+- **The jet** is tilted by 21.3° against our line of sight (Mooley et al. 2022). Both ends are drawn where their light showed
+  them on each date, so the near one seems to go five times faster than light. Its offset on the sky is 4.8 thousandths of
+  an arcsecond after 230 days; measured are 5.1 ± 0.4. After 75 days it is 1.7, and measured are 2.4 ± 0.4.
+- **The galaxy** has its measured size, shape and place of the light, and ten of its shells (Ebrová et al. 2020).
+- **Sketches:** the crust, the wind, the patterns in and on the cloud, the look of the jets, and how the star falls in. The
+  height of the waves is not to scale.
+- **The sound** is the computed wave at its real pitch.
+
 ## A star torn apart
 
 "A black hole tears a star apart" under Stories shows AT2019qiz: in 2019 a black hole of about 780,000 Suns in a

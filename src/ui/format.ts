@@ -129,6 +129,14 @@ export function longTime(years: number): string {
   return `${rough(days * 1440)} minutes`;
 }
 
+/** The same for times of any length, down to "0.35 milliseconds". */
+export function anyTime(years: number): string {
+  const seconds = Math.abs(years) * 365.25 * 86_400;
+  if (seconds >= 120) return longTime(years);
+  const short = (value: number) => plain(value, value < 0.995 ? 2 : value < 9.95 ? 1 : 0);
+  return seconds >= 0.1 ? `${short(seconds)} seconds` : `${short(seconds * 1000)} milliseconds`;
+}
+
 /** The same, from today: "in 7.59 billion years", "today". */
 export function longTimeAway(years: number): string {
   if (Math.abs(years) < 5e6) return 'today';

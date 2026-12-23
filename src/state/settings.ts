@@ -23,6 +23,7 @@ export const LOOKS = [
   ...(['field', 'shield', 'spiral', 'eruptions', 'plumes', 'tails', 'eclipse', 'shower'] as const),
   ...(['above', 'side', 'stars', 'hole', 'nebulae'] as const),
   ...(['holes', 'waves'] as const),
+  ...(['crash', 'telescopes'] as const),
 ] as const;
 export type LookId = (typeof LOOKS)[number];
 
@@ -46,6 +47,8 @@ export interface Place {
   galaxy: boolean;
   /** Shows two black holes that collide, far outside the Milky Way. */
   merger: boolean;
+  /** Shows two neutron stars that collide, and what comes of it. */
+  kilonova: boolean;
   /** Shows the Sun at any age, from its birth to its end, instead of the solar system today. */
   life: boolean;
   /** Shows a star or a moon that comes so close to something heavier that it is torn apart. */
@@ -106,6 +109,7 @@ const START: Place = {
   look: null,
   galaxy: false,
   merger: false,
+  kilonova: false,
   life: false,
   tide: null,
   spiral: false,
