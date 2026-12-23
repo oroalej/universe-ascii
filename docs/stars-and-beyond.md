@@ -1,0 +1,183 @@
+# Stars and beyond
+
+What each view outside the solar system shows, where its numbers come from, and what is an example or a sketch.
+
+## Nearby stars
+
+"Stars" at the top opens a map of the stars around the Sun, and a list of the closest, the brightest and
+those with planets. A click flies there.
+
+- **The map moves.** The stars drift past the Sun along straight lines, by their measured motion across the sky and
+  towards or away from us, 1,000 years per second and up to 100,000 years each way. The time bar controls it while the
+  map is in view, and each star trails the way it came in 6,000 years. The card lists the close passes: Scholz's
+  Star 80,000 years ago, Ross 248 in 36,000 years. They agree with the published ones within 3.5% in distance and 3% in
+  time (`src/core/stars/drift.ts`). For 87 dim stars nobody has measured the speed towards or away from us, so those
+  only move sideways.
+- **Facts about each:** constellation, age, spin, iron, speed and closest pass of a star; gravity, density, orbital
+  speed, and how and with which telescope a planet was found. All the close and bright ones and
+  the best known stars with planets have a short story (`src/core/stars/stories.ts`).
+- **Which stars:** everything within ten parsecs (32.6 light-years) from the census of Reylé et al. 2021, every star with
+  confirmed planets out to about 52 light-years, and a few bright ones up to there.
+- **Measured:** place, distance and motion of the stars; period, distance and least mass of the planets. Alpha Centauri,
+  Sirius and Procyon circle with their partners as published.
+- **Estimated, and the card says so:** the size of a planet that never passes in front of its star, and the tilt
+  of its orbit. No telescope shows a surface, so colours and patterns are made up to fit the size and the warmth
+  (`src/scene/exoplanetLook.ts`). Which way an orbit is turned around our line of sight is never known.
+- **The green belt** is where a planet like the Earth could have liquid water (Kopparapu et al. 2014).
+- **The sky changes on the way.** The 5,044 stars that the eye sees from here are moved by their own distances, where
+  one is known (939 of them), so Sirius fades and the Sun appears. The rest stay where they are.
+- The solar system disappears about one light-year out, and the map gives way to the whole Galaxy further away.
+
+[tools/stars](../tools/stars/README.md) builds the lists and says where each number comes from.
+
+## Lives of stars
+
+Pick "Life of a star" under Stories, or type "red giant" or "white dwarf". The story
+plays in about two minutes. The time bar has a second slider for any point in it, and the card a button for each stage.
+
+- **From models of the Sun:** size, light, warmth and mass (`src/core/stars/sunLife.json`). The giant is the one of
+  Schröder & Smith 2008, 256 times as wide as the Sun today. Between the published points the course follows the tracks of
+  Hurley et al. 2000. The giant's size at the
+  moment it swallows the Earth was not put in, and comes out right.
+- **To scale:** everything. The Sun of today stands next to the older one, and the Earth next to the white dwarf. Orbits
+  widen as the Sun loses mass.
+- **Time slows down** where a lot happens, from 400 million years per second to a few thousand. The time bar says how fast it goes.
+- **Disputed:** how large the giant gets, 170 to 256 Suns, and with it whether the Earth survives. Here it does not.
+- **Not known:** where a planet is on its orbit billions of years ahead, so only the orbits are drawn.
+- **Sketched:** the pattern on the surface, the last pulses, and the shape of the shell of gas.
+
+Plasma above the surface follows the age of the star (`src/core/stars/plasma.ts`): magnetic arcs and flares on young
+stars, a slow wind on giants, a fast one on hot stars, a ring and jets around a young neutron star, and nothing on white
+dwarfs. How much there is comes from published measurements and models. Single arcs, flares and clouds are examples,
+because the story runs too fast to show real ones. `W` hides them.
+
+The buttons at the top of the card tell the lives of three other stars. Mass decides how a star ends:
+
+- **Red dwarf, a tenth of the Sun:** burns for six trillion years and never becomes a giant.
+- **15 Suns:** a red supergiant that explodes after 14 million years and leaves a neutron star. The explosion follows the
+  measured supernova SN 1999em.
+- **40 Suns:** loses its outer layers and falls into a black hole. The real sky behind it is bent by the usual formula.
+
+[tools/life](../tools/life/README.md) builds the numbers and says where each comes from.
+
+## Biggest stars and black holes
+
+"Biggest stars and black holes" under Stories (or the `6` key) flies to a line of planets, stars and black holes, from small on the
+left to big on the right. A tour goes from the Sun to ever bigger ones until you take the camera.
+
+The bar at the bottom takes the place of the time bar here. It holds all of them from small to big, each with its width in Suns:
+click a name, drag the knob, or go one step with "Smaller" and "Bigger". The names of what is in the picture are lit. Below is a
+scale with its length in Suns, in kilometres and in Earths or trips to the Sun, and a note on how many times too large the dot of
+the Sun is.
+
+- **True to scale:** the width of everything in the line, from the 193 km of the black hole Gaia BH3 to the 1,600 au of TON 618.
+  The Sun stays as a dot when it gets too small to see, and its name says so. The line itself is made up: it stands in an empty
+  place 2.6 light-years from the Sun.
+- **Stars** have the radius from the paper named on the card, with its range where one is given. Only the width of a few
+  was measured directly. The largest, WOH G64, is worked out from its light and is disputed. UY Scuti and Stephenson 2-18 are left
+  out, because their distances turned out to be wrong or are not known.
+- **Black holes** have the size that follows from their mass if they do not spin. The dark disc that you see is 2.6 times as wide
+  as the point of no return, because the hole bends light. Those two agree with the rings that the Event Horizon Telescope
+  photographed.
+- **Which one is the biggest is not settled.** The mass of TON 618 is an estimate from the light of its gas and can be off by a
+  factor of two or more. That of the Cosmic Horseshoe was measured from its pull. Phoenix A is left out: its 100 billion Suns come from
+  a model.
+- **Looks follow what was measured** where something is known: the size of the bubbles on the Sun and on red supergiants, clumps
+  around Antares, lumps in the wind of R136a1, one arm in that of Rigel, the jet of M87\* and how it is tilted, and the flat disc
+  of a quasar for TON 618.
+- **Examples:** where exactly the patterns on the stars are, and the gas around the other black holes with its colours and tilt. It
+  moves at the same pace around all of them; the card has the real time for one lap. Light from the stars behind is not bent here. The gas of
+  a much larger neighbour stays dark until you back away, or it would fill the sky.
+
+The list with all sources is `src/core/sizes/index.ts`.
+
+## The first gravitational wave
+
+"Two black holes collide" under Stories replays GW150914: two black holes of 36 and 31 Suns that became one, and
+the waves that reached the Earth on 14 September 2015. It runs 20 times slower than it was, and up to 200 times slower at the crash, so that the eye
+can follow. The camera pulls back with the waves, and it all starts over at the end.
+
+- **Way and wave** come from SEOBNRv4 (Bohé et al. 2017), a model fitted to supercomputer solutions of Einstein's
+  equations, for the masses in the catalogue GWTC-1 (`src/core/gravity/firstWave.ts`). The energy of its waves comes out
+  at 3.1 Suns and their peak power at 3.6 × 10⁴⁹ W, both as published. The new hole rings at the pitch, and fades at the
+  pace, that Berti et al. 2006 give for its mass and spin.
+- **Light** is followed through the pull of both holes (`src/render/shaders/merger.ts`). Each bends it exactly as a hole
+  that does not spin would alone, and the two effects are added, which is an approximation. The picture stands still while the
+  light crosses it. Bohn et al. 2015 show the full solution.
+- **Gas** is an assumption: nobody knows if this pair had any, and no light was confirmed. Its ring at 20 G M / c², the
+  hollow with two streams, and the jets follow the simulations that Khan et al. 2018 made of this pair. The two colours
+  follow NASA's picture of such a pair (Schnittman and Powell 2021). A switch on the card takes it away.
+- **Space as a sheet**, from further out, after the film by LIGO and SXS: funnels where time runs slowly, and ripples for
+  the waves. Pink is stretched and blue is squeezed, along the line to the middle. The pattern and speed of the waves are
+  to scale, their height and the depth of the funnels are not.
+- **Not known:** in which galaxy it was, and how the orbit was tilted. The sky behind the holes is a stand-in.
+- **The sound** is the calculated wave at its real pitch, and once more 400 hertz higher for small speakers.
+
+[tools/gravity](../tools/gravity/README.md) builds the table.
+
+## Milky Way
+
+"Milky Way" at the top shows the Galaxy from above and from the side, the stars around its black hole, and the
+black hole itself. You can also zoom all the way in from one to the other.
+
+- **Measured, each at its own place:** 198 regions where stars form (Reid et al. 2019), 166 globular star clusters with
+  their speeds (Vasiliev & Baumgardt 2021), and 39 stars that orbit Sagittarius A\* (GRAVITY 2022, Gillessen et al.
+  2017). The last ones move with the clock.
+- **It turns,** 5 million years per second and up to 450 million years each way. The time bar controls it while the whole
+  Galaxy is in view (`src/core/galaxy/rotation.ts`). The bar takes 166 million years for one turn, the arms 218. The stars
+  go at their own speeds, swing in and out, and pass through both. Young stars light up in an arm and fade before they
+  get far from it. The star clusters fly along orbits from their measured speeds; the furthest points agree with the
+  published ones within 3% for half of them (`src/core/galaxy/globularClusters.ts`).
+- **Disputed:** how fast the arms turn. They keep their shape here, but may really wind up and be replaced within a lap.
+- **Fitted to measurements:** the spiral arms, the bar and its peanut-shaped bulge, the thickness of the disc, the dust,
+  and the bend at the edge of the disc (`src/core/galaxy/structure.ts`). The shader adds up starlight and dust along
+  every line of sight, so the view from the side has real depth (`src/render/shaders/galaxy.ts`).
+- **The Sun's path is no circle.** It swings between 26,000 and 31,700 light-years from the centre and bobs up and down
+  by up to 400. The view draws the height 10 times larger, unless you tick "Real height" on the card. Between
+  published models the far point moves by about 5%.
+- **The black hole:** light is traced through the bent space around a mass of 4.3 million Suns that does not spin
+  (`src/render/shaders/blackHole.ts`). Its shadow comes out 53 millionths of an arcsecond wide; the Event Horizon
+  Telescope measured a ring of 51.8 ± 2.3.
+- **Not known:** most of the far side is hidden by dust. The arms go on there by their shape, through the one region
+  that was measured. The tilt and the clumps of the gas around the black hole are assumed. All other single stars and
+  small clouds are examples, and the brightness is stretched so that faint arms and the bright middle show together.
+
+[tools/galaxy](../tools/galaxy/README.md) builds the table of gravity and explains the lists.
+
+## Nebulae, galaxies and the edge of the universe
+
+Zoom out from the Sun, and the map goes on: nebulae and star clusters, the whole Milky Way, the Local Group, thousands of
+galaxies, superclusters, and the shell from which the oldest light comes. "Milky Way", "Galaxies" and
+"Universe" at the top go there too, each with a list of its best known places. The search finds every galaxy by any of its
+names, and a click on a dot flies there.
+
+- **Nebulae, shaped after measurements:** 26 of them, as clouds with depth that you can circle (`src/core/cosmos/nebulaShapes.ts`).
+  Size, tilt and the order of the layers follow the papers named on the cards: the Ring Nebula is an egg that we look into
+  from its end, the Crab is heart-shaped, Orion is a hollow in the front of a dark cloud. The fine clouds and threads are
+  examples.
+- **Real pictures from telescopes:** all nebulae and 22 galaxies show one, taken by Webb, Hubble, and telescopes of ESO and
+  NOIRLab. Their place, size and turn on the sky come from the files. From where you arrive, a nebula looks like its picture.
+  A picture is flat, so the depth of each thread follows from the shape and is an estimate. Most stars were taken out and
+  the contrast was raised. What lies around a picture is an example (`src/core/cosmos/pictures.ts`).
+- **Pictures of galaxies:** where we see the disc, the picture lies on it, so you can fly around it. Six that we see from
+  the side, or that have no disc, face us, such as the Sombrero, the Cigar and the Antennae. From other sides a drawn model
+  takes over.
+- **Star clusters, measured:** place, distance and width of 352. Their single stars are examples. The ten
+  in the list have a story (`src/core/cosmos/clusterStories.ts`), and so does every galaxy and supercluster listed.
+- **Galaxies, measured:** direction, brightness, outline and type of 9,984 from the OpenNGC catalogue, and of two ring galaxies
+  that it does not list, the Cartwheel and Hoag's Object. The distances of 87
+  were measured one by one, 903 have that of their group, and the rest follow from the redshift, which can be 10 to 20
+  percent off close by. The catalogue ends with what amateur telescopes show, so dim galaxies are missing.
+- **How galaxies look:** the tilt follows from the outline, the arms, bars and rings from measurements for the best known,
+  and from the type for all others (`src/core/cosmos/galaxyLooks.ts`). The arms wind as they do in
+  the pictures. Which side is nearer to us comes from papers, or from the winding and the side that moves away from us.
+  Where neither is known, the card says so. A galaxy with a picture opens as we see it from here.
+- **Drawn larger:** galaxies in the view of the Local Group, 2.2 times. The card says so.
+- **Superclusters:** 44 at their measured places. Their dots are examples.
+- **Far away:** 470 quasars, and eight named objects up to MoM-z14, whose light left 280 million years after the
+  beginning. All distances are those of today, in a universe that grows by the numbers of Planck 2020
+  (`src/core/cosmos/cosmology.ts`).
+- **Oldest light:** the distance of the shell is computed, 45 billion light-years. The spots on it are an example with about
+  the measured size, in made-up colours.
+
+[tools/cosmos](../tools/cosmos/README.md) builds the lists and the pictures.
