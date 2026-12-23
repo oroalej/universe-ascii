@@ -41,7 +41,7 @@ export const visitorSources: Readonly<Record<VisitorId, readonly string[]>> = {
     'Tail and water: ESA and DLR on Juice, 2026, and the Virtual Telescope Project, 11 November 2025',
     'Methanol: Roth et al. 2026, arXiv:2511.20845, and ALMA',
     'Heavy water: Cordiner et al. 2026, Nature, arXiv:2603.06911',
-    'Nucleus: Hui et al. 2026, ApJL 999, L37, and Bolin & Delbo 2026, MNRAS 553, stag2142',
+    'Nucleus: Hui et al. 2026, ApJL 999, L37, and Bolin & Delbo 2026, MNRAS 553, stag2142. Smaller, from its push: Forbes & Butler 2026, RNAAS, arXiv:2512.18341',
     'Turning: Santana-Ros et al. 2025, arXiv:2508.00808',
     'Age: Taylor & Seligman 2025, arXiv:2507.08111, Hopkins et al. 2025, ApJL 990, L30, and Cordiner et al. 2026, Nature',
     'Radio: Jacobson-Bell et al. 2025, arXiv:2512.19763',

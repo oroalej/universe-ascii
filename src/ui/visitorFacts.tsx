@@ -159,7 +159,7 @@ function TooFast({ simulation }: PartProps) {
 const COMPARED: Readonly<Record<VisitorId, string>> = {
   oumuamua: 'No gas or dust was seen. Perhaps a disc about 115 m wide.',
   borisov: 'A comet with a nucleus of at most 1 km.',
-  'atlas-3i': 'A comet with a nucleus of 2 to 3 km.',
+  'atlas-3i': 'A comet with a nucleus of about 2 to 3 km.',
 };
 
 function Compared({ simulation }: PartProps) {
@@ -236,5 +236,5 @@ const DRAWN: Readonly<Record<VisitorId, string>> = {
   borisov:
     'The nucleus is only known to be 0.4 to 1 km wide. Its shape, bumps and pits are made up, and as nobody knows how it turns, it does not turn here. The tail is computed as for other comets and drawn much brighter than it is. How the burst of March 2020 fades is a guess. The second bright spot stands to the south on the sky of the Earth, as Hubble saw it. How far in front of the comet or behind it is not known.',
   'atlas-3i':
-    'The 2 to 3 km are the average width: it is drawn about 4 km long and 2 km wide, because its light says that it is at least twice as long as wide. That holds if only its turning changes the light. It goes around in 16 hours, as measured in July 2025. One study found 7 hours after it had passed the Sun. Bumps, pits and the direction of its axis are made up. The fan of dust and the tails are computed and drawn much brighter than they are.',
+    'The 2 to 3 km are the average width, from its light and its heat. One study of how its own gas pushed it finds only about 1 km. It is drawn about 4 km long and 2 km wide, because its light says that it is at least twice as long as wide. That holds if only its turning changes the light. It goes around in 16 hours, as measured in July 2025. One study found 7 hours after it had passed the Sun. Bumps, pits and the direction of its axis are made up. The fan of dust and the tails are computed and drawn much brighter than they are.',
 };

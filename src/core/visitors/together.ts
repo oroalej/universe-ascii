@@ -15,7 +15,7 @@ export const together = tellVisit('together', 'All three', [
   {
     id: 'oumuamua',
     name: '’Oumuamua',
-    text: 'The first one is found in October 2017, when it has already passed the Sun and the Earth. It is small, without a tail, and its light flickers as it tumbles.',
+    text: 'The first one is found in October 2017, when it has already passed the Sun and the Earth. It is small, without a tail, and its light flickers as it turns.',
     seconds: 11,
     dates: [
       [4, '2017-09-12'],

@@ -78,7 +78,7 @@ export const atlas = tellVisit('atlas-3i', '3I/ATLAS', [
   {
     id: 'tail',
     name: 'Out of the glare',
-    text: 'In November it comes out of the glare with a tail millions of kilometres long. The craft Juice, on its way to Jupiter, measures about 2,000 kilograms of water vapour leaving it every second. The nucleus in the haze is 2 to 3 kilometres wide and reflects only about 5 percent of the light.',
+    text: 'In November it comes out of the glare with a tail millions of kilometres long. The craft Juice, on its way to Jupiter, measures about 2,000 kilograms of water vapour leaving it every second. By the light and heat that Hubble and Webb saw, its nucleus is 2 to 3 kilometres wide and very dark.',
     seconds: 16,
     dates: [
       [0, '2025-11-04'],

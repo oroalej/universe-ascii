@@ -64,7 +64,7 @@ As bodies they are in the list under "From other stars", from 1800 to 2200.
 - **Not known:** what any of them looks like. ’Oumuamua is drawn as the disc that fits its light best in one study
   (Mashchenko 2019), and tumbles around the direction given there, with the beat of 7.34 hours that was seen in it. How far it
   leans is an example, for which its light swings as much as it did. A cigar fits almost as well. Borisov is only known to be 0.4 to
-  1 km wide, and does not turn. 3I/ATLAS has its measured size, 2 to 3 km on average, and is drawn twice as long as wide. All
+  1 km wide, and does not turn. 3I/ATLAS has the size that its light and heat give, 2 to 3 km on average, and is drawn twice as long as wide. One study of how its gas pushed it finds only about 1 km. All
   bumps, pits and colours are made up, and so is the axis of 3I/ATLAS.
 - **The second bright spot** next to Borisov in March 2020 was probably a cloud of boulders that came off (Jewitt et al. 2020). It is
   drawn where Hubble saw it, 230 km to the south on the sky (`src/core/visitors/secondSpot.ts`).

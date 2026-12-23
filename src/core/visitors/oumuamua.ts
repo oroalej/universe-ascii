@@ -58,7 +58,7 @@ export const oumuamua = tellVisit('oumuamua', '’Oumuamua', [
   {
     id: 'flicker',
     name: 'A light that flickers',
-    text: 'Every telescope sees only a dot, but the dot gets about ten times brighter and fainter within hours. So it is probably flat or long, and it tumbles. What fits best in a study of 2019 is a disc of about 115 by 111 by 19 metres. That is drawn here. Nobody has seen it.',
+    text: 'Every telescope sees only a dot, but the dot gets about ten times brighter and fainter within hours. So it is probably flat or long, and it seems to tumble. What fits best in a study of 2019 is a disc of about 115 by 111 by 19 metres. That is drawn here. Nobody has seen it.',
     seconds: 17,
     dates: [
       [0, '2017-10-25T00:00'],
