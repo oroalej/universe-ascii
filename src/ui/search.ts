@@ -1,5 +1,6 @@
 import {
   focusBody,
+  visitBirthday,
   visitCosmos,
   visitFall,
   visitKilonovaStage,
@@ -30,6 +31,7 @@ import { weatherViews } from '@/app/weather.ts';
 import { CLOSE_UP } from '@/app/whereabouts.ts';
 import { bodies, bodyById } from '@/core/bodies/index.ts';
 import { bodyNotes } from '@/core/bodies/stories/index.ts';
+import { tellBirthday } from '@/core/birthday/story.ts';
 import type { CosmicPlace } from '@/core/cosmos/places.ts';
 import { kilonovaStory } from '@/core/kilonova/story.ts';
 import { landingSites } from '@/core/landings/index.ts';
@@ -101,6 +103,8 @@ const LISTED_APART: ReadonlySet<string> = new Set([
   ...landingSites.map(({ id }) => id),
 ]);
 
+/** The stages are the same for every birthday. */
+const birthdayStages = tellBirthday(0, 365).stages;
 /** Every stage of the story about our light and our radio. */
 const reachStages: readonly { id: ReachId; what: string; course: Course }[] = [
   { id: 'flash', what: 'A flash of light', course: flash },
@@ -211,6 +215,17 @@ const FIXED: readonly Entry[] = [
         },
         stage.also,
       ),
+    ),
+  ),
+  ...birthdayStages.map(({ id, name, also }) =>
+    entry(
+      `birthday ${id}`,
+      {
+        title: name,
+        what: 'Your birthday in space',
+        go: (simulation) => visitBirthday(simulation, id),
+      },
+      also,
     ),
   ),
   ...viewEntries('Fall into a black hole', FALL_VIEWS),

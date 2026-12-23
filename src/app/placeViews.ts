@@ -6,6 +6,7 @@ import {
   showSizes,
   showStarMap,
   visitBelts,
+  visitBirthday,
   visitCosmicView,
   visitEruptions,
   visitFall,
@@ -130,6 +131,7 @@ export const FALL_VIEWS: readonly PlaceView[] = [
 export interface Story {
   id:
     | 'life'
+    | 'birthday'
     | 'sizes'
     | 'merger'
     | 'kilonova'
@@ -159,6 +161,13 @@ export const STORIES: readonly Story[] = [
     detail: 'A red dwarf, the Sun, 15 Suns or 40 Suns, from birth to end',
     words: 'life story of the sun birth death supernova red giant white dwarf',
     go: (simulation) => visitLife(simulation),
+  },
+  {
+    id: 'birthday',
+    title: 'Your birthday in space',
+    detail: 'The sky on that day, and how far you have come since',
+    words: 'born birth date age day of birth how old distance travelled traveled my birthday',
+    go: (simulation) => visitBirthday(simulation),
   },
   {
     id: 'sizes',

@@ -113,7 +113,7 @@ export class FieldLines extends SceneLayer {
 
   update({ delta }: FrameState): void {
     const { simulation, all } = this;
-    const { toggles, motion, eruptions, focusId, weatherId } = this.settings;
+    const { toggles, eruptions, focusId, weatherId } = this.settings;
     const cleared = eruptions || isUncluttered(this.settings);
     const origin = bodyById(focusId)?.kind === 'moon' ? bodyById(focusId)?.parent : focusId;
     const { snapshot, clock } = simulation;
@@ -124,7 +124,7 @@ export class FieldLines extends SceneLayer {
       const view = simulation.views.get(source.id);
       const hidden =
         !toggles.magnetism ||
-        motion !== null ||
+        !this.surroundings ||
         (cleared && source.id === origin) ||
         weatherId !== null;
       const strength = hidden ? 0 : fieldStrength(simulation, source);

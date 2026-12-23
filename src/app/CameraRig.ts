@@ -29,6 +29,8 @@ interface Flight {
   seconds: number;
   /** Far trips zoom out, cross over and zoom in, at an even pace for the eye. */
   far: boolean;
+  /** How the camera was turned at the start, for a flight that turns as evenly as it moves. */
+  turn: { yaw: number; pitch: number; up: Vec3 } | null;
 }
 
 export type LocateBody = (id: string, out: Vec3) => boolean;
@@ -141,7 +143,7 @@ export class CameraRig {
     id: string,
     minDistance: number,
     pose: Partial<CameraPose>,
-    { far = false, seconds = FLIGHT_SECONDS } = {},
+    { far = false, seconds = FLIGHT_SECONDS, even = false } = {},
   ): void {
     this.flight = {
       fromId: this.focusId,
@@ -151,6 +153,7 @@ export class CameraRig {
       elapsed: 0,
       seconds,
       far,
+      turn: even ? { yaw: this.yaw, pitch: this.pitch, up: [...this.up] } : null,
     };
     this.focusId = id;
     this.guided = false;
@@ -182,16 +185,26 @@ export class CameraRig {
     copy(this.focusPosition, this.destination);
     this.toDestination.fill(0);
     const ease = 1 - Math.exp(-DAMPING * seconds);
+    let turnUp = ease;
 
     if (this.flight) {
       this.flight.elapsed += seconds;
       const t = Math.min(1, this.flight.elapsed / this.flight.seconds);
       const s = smootherstep(t);
       this.advanceFlight(s, locate);
-      const turn = 1 - Math.exp(-DAMPING * 0.4 * seconds);
-      this.yaw += (this.targetYaw - this.yaw) * turn;
-      this.pitch += (this.targetPitch - this.pitch) * turn;
+      const { turn } = this.flight;
+      if (turn) {
+        this.yaw = turn.yaw + (this.targetYaw - turn.yaw) * s;
+        this.pitch = turn.pitch + (this.targetPitch - turn.pitch) * s;
+        copy(this.up, turn.up);
+      } else {
+        const share = 1 - Math.exp(-DAMPING * 0.4 * seconds);
+        this.yaw += (this.targetYaw - this.yaw) * share;
+        this.pitch += (this.targetPitch - this.pitch) * share;
+      }
       if (t >= 1) this.flight = null;
+      if (turn) turnUp = s;
+      else if (this.flight) turnUp = 1 - Math.exp(-DAMPING * 0.4 * seconds);
     } else {
       this.yaw += (this.targetYaw - this.yaw) * ease;
       this.pitch += (this.targetPitch - this.pitch) * ease;
@@ -199,7 +212,7 @@ export class CameraRig {
     }
 
     addScaled(this.position, this.focusPosition, this.backward, this.distance);
-    this.turnUp(this.flight ? 1 - Math.exp(-DAMPING * 0.4 * seconds) : ease);
+    this.turnUp(turnUp);
   }
 
   /**

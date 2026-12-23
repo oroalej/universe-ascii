@@ -67,13 +67,13 @@ export class Meteors extends SceneLayer {
 
   update({ delta }: FrameState): void {
     const { simulation, object: lines } = this;
-    const { toggles, motion, belts } = this.settings;
+    const { toggles, belts } = this.settings;
     const earth = simulation.views.get('earth');
     const sun = simulation.views.get('sun');
     const { snapshot, clock } = simulation;
     lines.visible = false;
     // They are drawn larger than life, and would stand in the middle of the radiation belts.
-    if (belts || !toggles.skyLights || motion !== null) return;
+    if (belts || !toggles.skyLights || !this.surroundings) return;
     if (!earth?.available || !sun?.available) return;
     if (earth.cameraDistance > FARTHEST_KM) return;
     const moving = earthVelocity(simulation);

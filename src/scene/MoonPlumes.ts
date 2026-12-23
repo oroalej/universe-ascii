@@ -231,8 +231,8 @@ abstract class MoonActivity extends SceneLayer {
 
   update({ delta }: FrameState): void {
     const { simulation, object, moon } = this;
-    const { toggles, motion } = this.settings;
-    const shown = toggles.skyLights && motion === null && !Number.isNaN(simulation.snapshot.tdb);
+    const { toggles } = this.settings;
+    const shown = toggles.skyLights && this.surroundings && !Number.isNaN(simulation.snapshot.tdb);
     const strength = shown ? plumeStrength(simulation, moon) : 0;
     object.visible = strength > 0 && this.isActive();
     if (!object.visible) return;

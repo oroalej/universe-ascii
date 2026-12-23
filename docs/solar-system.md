@@ -28,6 +28,27 @@ without a story, apart from stars that are only listed for their planets.
   the night side, as it was for the probes.
 - **Will age:** what is said about working spacecraft was read in December 2026.
 
+## Your birthday in space
+
+"Your birthday in space" under Stories asks for a date, a city and, if known, the local time. It then shows the Earth,
+the Moon and the planets at that moment, and four journeys since: with the turning Earth, around the Sun, around the
+Milky Way, and against the oldest light. The birthday stays in the browser. Only a link that somebody copies contains it.
+
+- **Computed from JPL's positions:** the place, constellation and height of the Sun, the Moon and the planets, the phase
+  of the Moon and the eclipses around the date. The way around the Sun adds up the real speed of the Earth, which
+  changes by 3% within a year.
+- **Measured:** the speed of the Sun around the Milky Way, 251.5 km/s, and against the oldest light, 369.8 km/s, with
+  their directions. Published values for the first differ by one or two parts in a hundred.
+- **Never added up:** the four distances are the same life, measured against four different things. Each has its own
+  counter that says against what.
+- **Simplified:** the way around the Milky Way is a straight line, since a life is far too short to see it bend.
+- **Drawn differently:** the laps around the Sun lie below each other. On the way through space, the way forward is drawn
+  33 times shorter, and more for people over 37. At the end it stretches to its true length.
+- **Not included:** trips away from the city of birth.
+
+A birthday between 1800 and today works. The story takes the clock with it, and gives it back at the end
+(`src/app/BirthdayTime.ts`). [tools/birthday](../tools/birthday/README.md) builds the constellations and the cities.
+
 ## Landing sites
 
 Pick the Moon, Mars or Venus and open the landing sites on its card, or type a name such as "Apollo" or
