@@ -104,13 +104,15 @@ const RADIUS: Readonly<Record<CraftLook, number>> = {
   philae: 0.0014,
   abydos: 0.06,
   sais: 0.095,
+  steins: 3.4,
+  lutetia: 61,
 };
 
 /** These turn exactly with the ground, however fast time goes. */
 const STANDING: ReadonlySet<CraftLook> = new Set<CraftLook>([
   ...(['launch-tower', 'eagle-landed', 'eagle-base', 'tranquility'] as const),
   ...(['huygens-landed', 'afloat', 'abydos', 'sais'] as const),
-  ...(['mobile-launcher', 'orion-afloat'] as const),
+  ...(['mobile-launcher', 'orion-afloat', 'steins', 'lutetia'] as const),
 ]);
 
 /** Rocks around a craft. They have no name, and are no dots from afar. */
@@ -294,7 +296,15 @@ export class MissionFlight {
   }
 
   /** Position and speed of a craft on ICRF axes, seen from the solar system barycentre. */
-  private stateAt({ id, rest, trails }: Craft, tdb: number, out: StateVector): boolean {
+  private stateAt({ id, rest, trails, passes }: Craft, tdb: number, out: StateVector): boolean {
+    if (passes) {
+      const { craft } = this.get(passes.by)!;
+      const since = (tdb - passes.at) * SECONDS_PER_DAY;
+      if (Math.abs(since) > passes.within || !this.stateAt(craft, tdb, out)) return false;
+      addScaled(out.position, add(out.position, out.position, passes.from), passes.speed, since);
+      add(out.velocity, out.velocity, passes.speed);
+      return true;
+    }
     if (trails) {
       const { craft } = this.get(trails.of)!;
       return tdb <= trails.gaps.at(-1)![0] && this.stateAt(craft, tdb, out);

@@ -25,6 +25,8 @@ uniform float uSunlight;
 uniform float uEarthlight;
 uniform float uFill;
 uniform float uPresence;
+/** 1 for dust, which has no shine, and looks nearly as bright from the side as from above. */
+uniform float uDusty;
 /** Light from the sky, for a craft inside of the air, and the colour of the sunlight there. */
 uniform vec3 uSky;
 uniform vec3 uSunTint;
@@ -34,12 +36,13 @@ varying vec3 vToCamera;
 void main() {
   vec3 normal = normalize(vNormalWorld) * (gl_FrontFacing ? 1.0 : -1.0);
   float sun = max(dot(normal, uSun), 0.0) * uSunlight;
+  sun = mix(sun, 0.92 * pow(sun, 0.7), uDusty);
   // The sunlit Earth below fills the shadows with blue.
   float earth = max(0.25 - 0.75 * dot(normal, uUp), 0.0) * uEarthlight;
   float shine = pow(max(dot(reflect(-uSun, normal), normalize(vToCamera)), 0.0), 24.0) * uSunlight;
   // A little more than an eye would see in the dark, so that the shape stays readable.
   float dim = mix(0.34, uFill, uSunlight);
-  vec3 color = vColor * (dim + 1.05 * sun * uSunTint + uSky * (0.62 + 0.38 * dot(normal, uUp)) + earth * vec3(0.24, 0.32, 0.45)) + shine * 0.5 * uSunTint;
+  vec3 color = vColor * (dim + 1.05 * sun * uSunTint + uSky * (0.62 + 0.38 * dot(normal, uUp)) + earth * vec3(0.24, 0.32, 0.45)) + shine * 0.5 * (1.0 - uDusty) * uSunTint;
   gl_FragColor = vec4(color * uPresence, 1.0);
   #include <logdepthbuf_fragment>
 }

@@ -1,3 +1,4 @@
+import { asteroids } from '@/core/missions/asteroids.ts';
 import { missions, type MissionId } from '@/core/missions/index.ts';
 import { landmarks, landmarksB } from '@/core/missions/launchPad.ts';
 import { seenPickedUp } from '@/core/missions/pickedUp.ts';
@@ -11,7 +12,7 @@ export const placeMark = (mission: MissionId, label: string): string =>
   `mission-place-${mission}-${label}`;
 /** Something around the launch pad. */
 export const landmarkMark = (id: string): string => `mission-landmark-${id}`;
-/** A crater next to Eagle on the Moon. */
+/** A crater next to Eagle on the Moon, or on an asteroid. */
 export const craterMark = (name: string): string => `mission-crater-${name}`;
 /** Something around Columbia or Integrity in the Pacific. */
 export const afloatMark = (id: string): string => `mission-afloat-${id}`;
@@ -28,6 +29,9 @@ export const missionMarks: readonly { id: string; label: string }[] = [
   ]),
   ...allLandmarks.map(([id, label]) => ({ id: landmarkMark(id), label })),
   ...craters.flatMap(({ name }) => (name ? [{ id: craterMark(name), label: name }] : [])),
+  ...Object.values(asteroids).flatMap((asteroid) =>
+    asteroid.craters.map(({ name }) => ({ id: craterMark(name), label: name })),
+  ),
   ...[...seenAfloat, ...seenPickedUp].map(({ id, name }) => ({ id: afloatMark(id), label: name })),
   ...[...walkers, ...things].map(({ id, name }) => ({ id: moonwalkMark(id), label: name })),
 ];

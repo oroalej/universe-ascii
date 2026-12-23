@@ -7,6 +7,7 @@ import {
 } from 'three';
 import type { CraftLook, Mission } from '@/core/missions/index.ts';
 import type { Vec3 } from '@/core/math/vec3.ts';
+import { lutetia, steins } from '@/core/missions/asteroids.ts';
 import { abydos, abydosRocks, sais, saisRocks } from '@/core/missions/cometSites.ts';
 import { COUNTDOWN_SECONDS } from '@/core/missions/launchPad.ts';
 import { walkers } from '@/core/missions/moonwalk.ts';
@@ -46,6 +47,7 @@ import {
   upperStage,
 } from '@/scene/slsModel.ts';
 import { launchPad, towerArms } from '@/scene/launchPadModel.ts';
+import { asteroidGeometry } from '@/scene/asteroidModel.ts';
 import { breakingUp } from '@/scene/breakUpModel.ts';
 import { cometRocks, moonRocks } from '@/scene/rockModels.ts';
 import { moonwalk } from '@/scene/moonwalkModels.ts';
@@ -485,6 +487,8 @@ export interface MissionModel {
   origin: number;
   /** Level ground below it that shadows fall on, if that is not at right angles to the way up: m, on its own axes. */
   ground?: { normal: Readonly<Vec3>; below: number };
+  /** Not a craft at all, but a rock in space, which nothing but the Sun lights up. */
+  dusty?: boolean;
   fires?: Fire[];
   loose?: LoosePart[];
 }
@@ -845,6 +849,8 @@ const LOOKS: Readonly<Record<CraftLook, () => MissionModel>> = {
     origin: 0,
     fires: [{ at: -3.3, width: 0.7, length: 7, color: STORABLE, spread: 2, light: 0.42 }],
   }),
+  steins: () => ({ geometry: asteroidGeometry(steins), origin: 0, dusty: true }),
+  lutetia: () => ({ geometry: asteroidGeometry(lutetia), origin: 0, dusty: true }),
   'cassini-breaking': breakingUp,
   cassini: () => ({
     geometry: build(cassiniBody()),

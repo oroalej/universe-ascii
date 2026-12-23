@@ -16,6 +16,7 @@ import {
   sub,
   type Vec3,
 } from '@/core/math/vec3.ts';
+import { asteroids } from '@/core/missions/asteroids.ts';
 import { abydos } from '@/core/missions/cometSites.ts';
 import { bodyAxes } from '@/core/orientation/index.ts';
 import { ramp } from '@/core/stories/stages.ts';
@@ -181,6 +182,9 @@ export function attitude(simulation: Simulation, view: CraftView): Mat3 | null {
     case 'abydos':
     case 'sais':
       return bodyAxes(bodyById(center)!, simulation.snapshot.tdb);
+    case 'steins':
+    case 'lutetia':
+      return bodyAxes(asteroids[look], simulation.snapshot.tdb);
     case 'cassini':
     case 'cassini-huygens': {
       if (burning) return axesAlong(minus(own.velocity), up);

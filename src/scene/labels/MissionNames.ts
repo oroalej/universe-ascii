@@ -1,7 +1,8 @@
 import { type CraftView, PADS, ROCKS } from '@/app/MissionFlight.ts';
 import { followed } from '@/app/missionPath.ts';
-import { apply, type Mat3 } from '@/core/math/mat3.ts';
-import { add, addScaled, distance, dot, length, scale, type Vec3 } from '@/core/math/vec3.ts';
+import { apply, applyTranspose, type Mat3 } from '@/core/math/mat3.ts';
+import { add, addScaled, distance, dot, length, scale, sub, type Vec3 } from '@/core/math/vec3.ts';
+import { type Asteroid, asteroids, craterPlaces } from '@/core/missions/asteroids.ts';
 import type { CraftLook } from '@/core/missions/index.ts';
 import { landmarks, landmarksB, PAD_HEIGHT } from '@/core/missions/launchPad.ts';
 import { LEAVES, paceAt, things, walkers } from '@/core/missions/moonwalk.ts';
@@ -29,6 +30,9 @@ const CARD = 322;
 /** The land around the launch pad has names for a camera this close to it, km. */
 const NEAR_PAD_KM = 0.8;
 const SMOKE_M = 500;
+
+/** The craters of an asteroid have a name if they are this many marks wide, are not seen from the side, and lie in the light. */
+const CRATER = { marks: 9, facing: 0.42, sunlit: 0.12 };
 
 /** Radius of Eagle in marks from which there is room for the names of what stands next to it. */
 const MOONWALK_PIXELS = 9;
@@ -60,6 +64,7 @@ export class MissionNames extends NameGroup {
       if (view.available && view.look === 'afloat') this.placeAfloat(view);
       if (view.available && view.look === 'orion-afloat') this.placePickedUp(view);
       if (view.available && view.look === 'tranquility') this.placeCraters(view);
+      if (view.available && view.craft.passes) this.placeOnAsteroid(view);
     }
     for (const [label, place] of missionMarks ?? []) {
       const at = this.board.project(...place);
@@ -93,6 +98,24 @@ export class MissionNames extends NameGroup {
       const away = length(add(rim, rim, local)) * 1e3;
       const at = away < 45 * radius && away > 1.1 * radius ? this.board.project(...rim) : null;
       if (at) this.board.place(craterMark(name), at.x, at.y);
+    }
+  }
+
+  /** The largest craters of an asteroid that goes by. */
+  private placeOnAsteroid({ look, local, axes, position, radius, pixels }: CraftView): void {
+    const sun = this.simulation.views.get('sun');
+    if (!axes || !sun || pixels < 3 * CRATER.marks) return;
+    const toSun = applyTranspose([0, 0, 0], axes, sub([0, 0, 0], sun.position, position));
+    const toCamera = applyTranspose([0, 0, 0], axes, local);
+    const [light, away] = [length(toSun), -length(toCamera)];
+    for (const { name, at, width } of craterPlaces(asteroids[look as Asteroid['id']])) {
+      if ((width / 2 / radius) * pixels < CRATER.marks / 2) continue;
+      const far = length(at);
+      if (dot(at, toCamera) / (away * far) < CRATER.facing) continue;
+      if (dot(at, toSun) / (light * far) < CRATER.sunlit) continue;
+      const there = apply([0, 0, 0], axes, at);
+      const seen = this.board.project(...add(there, there, local));
+      if (seen) this.board.place(craterMark(name), seen.x, seen.y);
     }
   }
 
@@ -177,6 +200,7 @@ export class MissionNames extends NameGroup {
     const { board } = this;
     const long = view.pixels * board.markPx;
     if (!view.axes || view.pixels < 3) return long;
+    if (view.craft.passes) return Math.min(0.9 * long, board.width / 4);
     if (!SLIM.has(view.look)) return Math.min(0.45 * long, board.width / 4);
     const [x, , , y, , , z] = view.axes;
     const nose = addScaled([0, 0, 0], view.local, [x, y, z], view.radius);

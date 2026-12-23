@@ -128,10 +128,10 @@ class Figure {
   private readonly dust: LandingDust | null;
 
   constructor(look: CraftLook) {
-    const { geometry, fires: own = [], loose = [], ground } = missionModel(look);
+    const { geometry, fires: own = [], loose = [], ground, dusty } = missionModel(look);
     const fires = [...own, ...loose.flatMap(({ glow }) => glow ?? [])];
     this.ground = ground;
-    this.craft = new CraftModel(geometry, [1, 0.95, 0.85], FILL);
+    this.craft = new CraftModel(geometry, [1, 0.95, 0.85], dusty ? 0.055 : FILL, dusty);
     let glows = own.length;
     this.loose = loose.map(({ geometry: part, move, casts, flat, glow }) => {
       const mesh = this.craft.attach(part);

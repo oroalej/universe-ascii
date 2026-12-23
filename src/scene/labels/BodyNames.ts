@@ -63,8 +63,9 @@ export class BodyNames extends NameGroup {
       if (!craft.available || craft.pixels < COVERING_PIXELS) return false;
       const away = length(craft.local);
       const along = dot(craft.local, local) / (cameraDistance * away);
-      // Its hull is slimmer than its wings.
-      return along > 0 && Math.sqrt(1 - Math.min(1, along) ** 2) < (0.4 * craft.drawRadius) / away;
+      // Its hull is slimmer than its wings, and an asteroid is nearly round.
+      const wide = (craft.craft.passes ? 0.85 : 0.4) * craft.drawRadius;
+      return along > 0 && Math.sqrt(1 - Math.min(1, along) ** 2) < wide / away;
     });
     if (inFront) return true;
     return this.simulation.views.list.some((other) => {

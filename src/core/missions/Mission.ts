@@ -1,3 +1,5 @@
+import type { Pass } from '@/core/missions/asteroids.ts';
+
 /** Ids are used in links. */
 export type MissionId = 'apollo-11' | 'cassini' | 'rosetta' | 'artemis-2';
 
@@ -24,7 +26,8 @@ export type CraftLook =
   | ('mobile-launcher' | 'sls' | 'sls-core' | 'sls-bare' | 'icps-orion' | 'icps')
   | ('orion' | 'orion-capsule' | 'orion-burnt' | 'orion-drogues' | 'orion-mains' | 'orion-afloat')
   | (
-      | 'cassini-huygens' | 'cassini-breaking'
+      | 'cassini-huygens'
+      | 'cassini-breaking'
       | 'cassini'
       | 'huygens'
       | 'huygens-parachute'
@@ -34,6 +37,8 @@ export type CraftLook =
       | 'philae'
       | 'abydos'
       | 'sais'
+      | 'steins'
+      | 'lutetia'
     );
 
 /** From one moment on. All dates are TDB days since J2000. */
@@ -66,6 +71,8 @@ export interface Craft {
    * between it closes in or falls back evenly.
    */
   trails?: { of: string; gaps: readonly (readonly [tdb: number, km: number])[] };
+  /** An asteroid that goes by another craft, on a straight line for as long as it is in view. */
+  passes?: Pass;
   /** When it stood on the ground of a body, at the place that a craft had reached by a date. */
   rest?: {
     from: number;

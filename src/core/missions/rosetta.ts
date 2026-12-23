@@ -1,3 +1,4 @@
+import { passes } from '@/core/missions/asteroids.ts';
 import { Mission } from '@/core/missions/Mission.ts';
 import { utcMsToTdb } from '@/core/time/index.ts';
 
@@ -61,6 +62,18 @@ export const rosetta = new Mission({
         ...{ from: PATH_END - 0.02, to: Infinity },
       },
     },
+    {
+      id: 'steins',
+      phases: [{ from: at('2008-09-05T12:39:00'), look: 'steins', name: 'Šteins' }],
+      burns: [],
+      passes: passes.steins,
+    },
+    {
+      id: 'lutetia',
+      phases: [{ from: at('2010-07-10T09:45:00'), look: 'lutetia', name: 'Lutetia' }],
+      burns: [],
+      passes: passes.lutetia,
+    },
   ],
   stages: [
     {
@@ -108,18 +121,46 @@ export const rosetta = new Mission({
       text: 'Mars has slowed Rosetta down, which puts it on course for the Earth again. It passes on 13 November 2007 and leaves on a wider path.',
     },
     {
+      id: 'steins',
+      name: 'Šteins',
+      start: at('2008-09-05T18:22:00'),
+      seconds: 13,
+      beats: [
+        [2.5, at('2008-09-05T18:33:50')],
+        [6, at('2008-09-05T18:37:15')],
+        [11, at('2008-09-05T18:40:00')],
+      ],
+      craft: 'steins',
+      center: 'sun',
+      text: 'On 5 September 2008 Rosetta passes the asteroid Šteins at 803 km and 8.6 km/s. You look from the same side as its cameras, but from much closer. It is less than 7 km wide and cut like a diamond, with a crater of 2.1 km at its south pole.',
+    },
+    {
       id: 'asteroids',
-      name: 'Two asteroids',
-      start: at('2007-11-14T00:00:00'),
-      seconds: 11,
+      name: 'Past the Earth again',
+      start: at('2008-09-05T18:46:00'),
+      seconds: 8,
       craft: 'rosetta',
       center: 'sun',
-      text: 'It passes the asteroid Šteins on 5 September 2008, less than 800 km away, and the Earth for the last time on 13 November 2009. On 10 July 2010 it passes Lutetia, about 130 km long, at 3,162 km.',
+      text: 'On 13 November 2009 Rosetta passes the Earth for the third and last time. That gives it the speed to get out to the comet, and the way there leads past a second asteroid.',
+    },
+    {
+      id: 'lutetia',
+      name: 'Lutetia',
+      start: at('2010-07-10T14:50:00'),
+      seconds: 15,
+      beats: [
+        [3, at('2010-07-10T15:36:00')],
+        [7, at('2010-07-10T15:42:20')],
+        [12, at('2010-07-10T15:48:00')],
+      ],
+      craft: 'lutetia',
+      center: 'sun',
+      text: 'On 10 July 2010 it passes Lutetia, 121 km long, at about 3,170 km and 15 km/s, and films it from pole to pole until only a thin crescent is left. The large crater Massilia is 61 km wide, half as wide as all of Lutetia.',
     },
     {
       id: 'asleep',
       name: 'Asleep',
-      start: at('2010-07-11T00:00:00'),
+      start: at('2010-07-10T15:58:00'),
       seconds: 9,
       craft: 'rosetta',
       center: 'sun',

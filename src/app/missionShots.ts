@@ -7,10 +7,10 @@ export interface Shot {
   /** A body to look at. Without one that is the craft. */
   of?: string;
   /**
-   * What the angles refer to: the ecliptic, the way of the craft above the body, or east, north and up at the place
-   * below it.
+   * What the angles refer to: the ecliptic, the way of the craft above the body, east, north and up at the place below
+   * it, or the direction from which the first craft of the mission sees it.
    */
-  axes: 'ecliptic' | 'flight' | 'ground';
+  axes: 'ecliptic' | 'flight' | 'ground' | 'seen';
   yaw: number;
   /**
    * The body from whose direction the yaw counts. From that of the Sun, 0 shows the lit side, and from that of the Earth
@@ -296,7 +296,10 @@ const SHOTS: Readonly<Record<MissionId, Readonly<Record<string, Shot>>>> = {
     'first-lap': lap(3.1),
     mars: past(0.07),
     'second-lap': lap(4.5, 4.7, -40),
+    // From where Rosetta was, only much closer.
+    steins: { axes: 'seen', yaw: 0, pitch: 0, distance: 15, to: 10.5, path: [0.02, 0.02] },
     asteroids: lap(4.2, 9, -20),
+    lutetia: { axes: 'seen', yaw: 0, pitch: 0, distance: 290, to: 185, path: [0.05, 0.05] },
     asleep: lap(12, 13, 10),
     approach: lap(12, 10, 30),
     arrival: {

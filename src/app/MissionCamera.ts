@@ -13,7 +13,7 @@ import { ramp } from '@/core/stories/stages.ts';
 import { useSettings } from '@/state/settings.ts';
 
 /** How close the camera can get to a craft and to a body, km and radii. */
-const CLOSEST = { craft: 0.005, body: 1.15 };
+const CLOSEST = { craft: 0.005, asteroid: 1.3, body: 1.15 };
 /** Seconds for a flight to another view: those from a craft out to a whole path go a longer way. */
 const TRIP = { least: 2.2, perFold: 0.16, most: 4.5 };
 
@@ -87,6 +87,12 @@ export class MissionCamera {
     return (seconds - story.stageStarts[story.stages.indexOf(stage)]) / stage.seconds;
   }
 
+  /** An asteroid is a craft to the camera as well, but not one to fly into. */
+  private get leastFromCraft(): number {
+    const { craft } = this;
+    return craft?.craft.passes ? CLOSEST.asteroid * craft.radius : CLOSEST.craft;
+  }
+
   /** Flies to the view of a stage that has just begun, or that somebody picked. */
   private cut(): void {
     const { simulation } = this;
@@ -104,7 +110,7 @@ export class MissionCamera {
     this.distance = this.distanceAt(this.share);
     this.pitch = this.pitchOf(shot);
     const body = bodyById(place);
-    const least = body ? longestRadius(body.radius) * CLOSEST.body : CLOSEST.craft;
+    const least = body ? longestRadius(body.radius) * CLOSEST.body : this.leastFromCraft;
     this.leaving = rig.focusId !== place;
     const folds = Math.abs(Math.log(this.distance / rig.distance));
     navigator.flyToMission({
@@ -220,6 +226,10 @@ export class MissionCamera {
     const own = relativeTo(simulation, craft, stage.center);
     if (!own) return null;
     const { position: up, velocity } = own;
+    if (axes === 'seen') {
+      const { position } = simulation.flight.list[0];
+      return axesAlong(sub([0, 0, 0], position, craft.position), [0, 0, 1]);
+    }
     if (axes === 'flight') {
       // Along the ground below, with the body underneath.
       const flat = axesAlong(up, velocity);
