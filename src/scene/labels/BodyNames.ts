@@ -30,8 +30,9 @@ export function locateOnScreen(simulation: Simulation, board: LabelBoard, { outs
 /** The Sun as a point among the stars, or in the Milky Way. */
 export class SunFromOutside extends NameGroup {
   place({ outside, settings, galaxy, cosmos }: View): void {
-    const { views, sizeViews, life, moonTime, tides, rig } = this.simulation;
-    if (!outside || sizeViews.active || life.active || moonTime.active || tides.active) return;
+    const { views, sizeViews, life, reach, moonTime, tides, rig } = this.simulation;
+    const telling = life.active || reach.active || moonTime.active || tides.active;
+    if (!outside || sizeViews.active || telling) return;
     const inGalaxy =
       galaxy.disc > 0.5 && cosmos.milkyWay > 0.5 && !this.simulation.cosmos.place(rig.focusId);
     const amongStars = settings.toggles.labels && galaxy.sky > 0;

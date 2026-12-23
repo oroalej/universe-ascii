@@ -1,5 +1,6 @@
 import { type Birth, birthIn } from '@/app/BirthdayTime.ts';
 import { FALLBACK, likelyCity, loadCities } from '@/app/cities.ts';
+import { releaseClock } from '@/app/reach.ts';
 import type { SharedView } from '@/app/shareLink.ts';
 import type { Simulation } from '@/app/Simulation.ts';
 import { showOverview } from '@/app/visits/solarSystem.ts';
@@ -45,6 +46,8 @@ export function openBirthday(simulation: Simulation, cityId?: number): void {
       });
   }
   if (useSettings.getState().birthday) return;
+  // The story about our light may still hold the clock.
+  releaseClock(simulation);
   birthday.borrowClock(clock);
   birthday.active = true;
   // The camera leaves with the first frame of the story.

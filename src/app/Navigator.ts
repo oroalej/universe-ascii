@@ -17,6 +17,7 @@ import { TIDE_PLACE, tideAxes, tideZoom } from '@/app/tides.ts';
 import { orbitalAxes } from '@/app/orbits.ts';
 import { bodyPose, cosmicPose, OVERVIEW, starPose } from '@/app/poses.ts';
 import { prefersReducedMotion } from '@/app/reducedMotion.ts';
+import { REACH_PLACE } from '@/app/reach.ts';
 import type { Simulation } from '@/app/Simulation.ts';
 import { closestTo, LINE_ZOOM_KM, locateSize, sizePose, stepSeconds } from '@/app/sizes.ts';
 import { radiusOf, starAxes } from '@/app/StarViews.ts';
@@ -39,6 +40,8 @@ import { LIGHT_YEAR_KM } from '@/core/stars/position.ts';
 export const EVERYTHING_KM = 75_000 * MPC_KM;
 /** Closest distance to a spacecraft, km. The smallest is 60 cm wide. */
 const SPACECRAFT_ZOOM_KM = 0.0025;
+/** Just above the Earth, from its centre, km. */
+const REACH_ZOOM_KM = 7400;
 /** Just outside the black hole in the middle of the Milky Way, km. */
 const GALAXY_ZOOM_KM = 9 * GRAVITATIONAL_RADIUS_KM;
 /** Closest distance to a place, in its radii. */
@@ -266,6 +269,18 @@ export class Navigator {
   ): void {
     const pose = { yaw: 0, pitch: 0, distance };
     this.leave({ id, axes, zoom, pose, pace: BIRTHDAY_FLIGHT, instant });
+  }
+
+  /** Flies to the place that our light and our radio waves left from. Yaw and pitch are on ecliptic axes. */
+  flyToReach(pose: CameraPose, instant = prefersReducedMotion()): void {
+    this.leave({
+      id: REACH_PLACE,
+      axes: identity(),
+      zoom: { min: REACH_ZOOM_KM, max: EVERYTHING_KM },
+      pose,
+      pace: this.pace(REACH_PLACE, pose.distance),
+      instant,
+    });
   }
 
   /** Flies to the black hole in the middle of the Milky Way, to fall in. */

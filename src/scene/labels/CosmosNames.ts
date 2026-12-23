@@ -7,7 +7,8 @@ const DOT = 14;
 /** Names of nebulae, galaxies and everything further out. */
 export class CosmosNames extends NameGroup {
   place({ settings }: View): void {
-    if (!settings.toggles.labels) return;
+    // The story about our light has names of its own for them, with times.
+    if (!settings.toggles.labels || settings.reach) return;
     const { board } = this;
     for (const { id, name, offset, size, focus } of cosmicMarks(this.simulation)) {
       const at = board.project(...offset);

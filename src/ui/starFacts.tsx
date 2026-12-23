@@ -34,6 +34,7 @@ import { Card, Chapter, KeyFacts } from '@/ui/Card.tsx';
 import { type Fact, FactList, Facts, Sources } from '@/ui/Facts.tsx';
 import { MomentList } from '@/ui/MomentList.tsx';
 import * as format from '@/ui/format.ts';
+import { SeenFromStar } from '@/ui/reachFacts.tsx';
 import { useLive } from '@/ui/useLive.ts';
 
 const ARCHIVE = 'Planets and their stars: NASA Exoplanet Archive, read on 22 December 2026';
@@ -210,6 +211,7 @@ function StarFacts({ place: { star, partner } }: { place: StarPlace }) {
           <FactList facts={motionFacts(star)} />
         </Chapter>
       )}
+      {!partner && <SeenFromStar star={star} />}
     </>
   );
 }

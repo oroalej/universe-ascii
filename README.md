@@ -38,6 +38,7 @@ browser, in real time, from public astronomical data.
 - Your birthday in space: the sky on the day you were born, and how far you have travelled since
 - The biggest stars and black holes next to the Sun, at their true size
 - Two black holes that collide, in slow motion and with sound
+- How far a flash of light, our radio and our messages to the stars get, and what anybody out there sees of the Earth
 - Two neutron stars that collide, and the glowing cloud in which gold was made
 - Your own fall into a black hole, through your eyes, from next to you and from far away
 - A black hole that tears a star apart, and Mars' moon Phobos on its way to becoming a ring

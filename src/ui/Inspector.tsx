@@ -21,6 +21,7 @@ import {
 } from '@/core/physics/properties.ts';
 import { isComet } from '@/core/physics/cometTails.ts';
 import { axialTilt, rotationPeriodDays } from '@/core/physics/spin.ts';
+import { watcherAt } from '@/core/reach/watchers.ts';
 import { sizeEntry } from '@/core/sizes/index.ts';
 import { starPlace } from '@/core/stars/catalogue.ts';
 import { formatUtc } from '@/core/time/index.ts';
@@ -40,6 +41,7 @@ import {
 import { CometSection } from '@/ui/cometFacts.tsx';
 import { FallInspector } from '@/ui/fallFacts.tsx';
 import { KilonovaInspector } from '@/ui/kilonovaFacts.tsx';
+import { ReachInspector, WatcherInspector } from '@/ui/reachFacts.tsx';
 import { MergerInspector } from '@/ui/mergerFacts.tsx';
 import { MotionSection } from '@/ui/motionFacts.tsx';
 import { ProbeAccuracy, probeLiveFacts, probePathFacts } from '@/ui/probeFacts.tsx';
@@ -63,11 +65,14 @@ import { WeatherSection } from '@/ui/weatherFacts.tsx';
 /** The card about what is in view. */
 export function Inspector() {
   const simulation = useLive();
-  const { galaxy, merger, kilonova, fall, life, moonStory, tide, birthday } = useSettings();
-  const { star, size: sizeId, cosmos } = useSettings();
+  const { galaxy, merger, kilonova, fall, life, moonStory, tide, birthday, reach } = useSettings();
+  const { star, size: sizeId, cosmos, seenFrom } = useSettings();
   if (merger) return <MergerInspector />;
   if (kilonova) return <KilonovaInspector />;
   if (fall) return <FallInspector />;
+  if (reach) return <ReachInspector />;
+  const watcher = seenFrom && watcherAt(seenFrom, simulation.reach.todayTdb);
+  if (watcher) return <WatcherInspector watcher={watcher} />;
   if (galaxy) return <GalaxyInspector />;
   const size = sizeId && sizeEntry(sizeId);
   if (size) return <SizeInspector entry={size} />;

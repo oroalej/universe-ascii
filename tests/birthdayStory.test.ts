@@ -7,6 +7,7 @@ import {
   tellBirthdayOf,
   visitBirthday,
   visitMerger,
+  visitReach,
 } from '@/app/actions.ts';
 import { ageAt } from '@/app/birthdayAge.ts';
 import { advanceBirthday, BIRTHDAY_PATH, birthdayShot } from '@/app/birthday.ts';
@@ -124,6 +125,21 @@ describe('the story of a birthday', () => {
     expect(useSettings.getState().birthday).toBe(false);
     focusBody(simulation, 'mars');
     expect(formatUtc(clock.tdb)).toBe('1990-05-11 22:30:00');
+  });
+
+  it('hands the clock over to the story about our light, and takes it from there', () => {
+    const { clock, reach } = simulation;
+    const { tdb } = clock;
+    born('1990-05-11T22:30Z');
+    step();
+    visitReach(simulation, 'flash');
+    expect(reach.held?.tdb).toBe(tdb);
+    clock.set(tdb + 3);
+    born('1990-05-11T22:30Z');
+    step();
+    expect(formatUtc(clock.tdb)).toContain('1990-05-11');
+    focusBody(simulation, 'mars');
+    expect(clock.tdb).toBe(tdb);
   });
 
   it('starts with an example at noon', async () => {
