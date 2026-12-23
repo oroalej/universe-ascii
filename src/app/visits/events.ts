@@ -1,14 +1,18 @@
 import type { CameraPose } from '@/app/CameraRig.ts';
 import { earthVelocity, type UpcomingShower } from '@/app/meteors.ts';
 import type { Moment } from '@/app/moments.ts';
+import { passingAxes } from '@/app/orbits.ts';
 import { OVERVIEW } from '@/app/poses.ts';
 import type { Simulation } from '@/app/Simulation.ts';
+import { SPEEDS, speedIndex } from '@/app/speeds.ts';
 import { visitPlumes, visitTails, visitWeather } from '@/app/visits/bodies.ts';
 import { visitMerger } from '@/app/visits/cosmos.ts';
 import { visitEruptions } from '@/app/visits/solarSystem.ts';
 import { SATELLITE_RATE, visit } from '@/app/visits/visit.ts';
 import { weatherById } from '@/app/weather.ts';
 import { bodyById } from '@/core/bodies/index.ts';
+import type { Flyby } from '@/core/bodies/stories/flybys.ts';
+import { SECONDS_PER_DAY } from '@/core/constants.ts';
 import { direction, ICRF_TO_ECLIPTIC } from '@/core/math/frames.ts';
 import { apply } from '@/core/math/mat3.ts';
 import { add, cross, normalize, sub, type Vec3 } from '@/core/math/vec3.ts';
@@ -73,6 +77,33 @@ export function visitShower(simulation: Simulation, { shower, tdb }: UpcomingSho
     needs: 'skyLights',
     place: { focusId: 'earth', look: 'shower' },
     fly: (navigator) => navigator.flyTo('earth', pose),
+  });
+}
+
+const FLYBY = {
+  /** How far away the probe still is at the start, in closest distances. */
+  start: 5,
+  /** Roughly how fast the probes went by, km/s: from 14 at Pluto to 37 at Jupiter. */
+  speed: 20,
+  /** Seconds from there to the closest moment, or a little more at one of the offered speeds. */
+  seconds: 14,
+  /** The camera looks past the probe, so that the planet shows above it. */
+  pose: { yaw: 0.1, pitch: 0.2 },
+  /** From the probe, in its radii: far enough to leave room for the planet. */
+  distance: 11,
+};
+
+/** Rides along with a probe that passes a planet or moon, and keeps that in the background. */
+export function visitFlyby(simulation: Simulation, { probe, body, tdb, km }: Flyby): void {
+  const approach = (km * FLYBY.start) / FLYBY.speed;
+  const { rate } = SPEEDS[speedIndex(approach / FLYBY.seconds)];
+  const lead = Math.max(approach, rate * FLYBY.seconds);
+  const { pose, distance } = FLYBY;
+  const axes = passingAxes(simulation, probe, body);
+  visit(simulation, {
+    clock: { date: tdb - lead / SECONDS_PER_DAY, rate, playing: true },
+    place: { focusId: probe },
+    fly: (navigator) => navigator.flyToAnchor({ body: probe, axes, pose, distance }),
   });
 }
 

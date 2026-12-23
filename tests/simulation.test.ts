@@ -7,6 +7,7 @@ import {
   visitEclipse,
   visitEruptions,
   visitField,
+  visitFlyby,
   visitLanding,
   visitLife,
   visitMerger,
@@ -35,9 +36,12 @@ import { Simulation } from '@/app/Simulation.ts';
 import { weatherViews } from '@/app/weather.ts';
 import { shieldedPlanets, shieldNow, shieldStrength, windView } from '@/app/winds.ts';
 import { bodyById } from '@/core/bodies/index.ts';
+import { flybys } from '@/core/bodies/stories/flybys.ts';
 import { AU_KM } from '@/core/constants.ts';
 import { landingById, landingSites, landingsOn } from '@/core/landings/index.ts';
 import { lapRate, LENGTH_KM, TIME_SECONDS } from '@/core/gravity/firstWave.ts';
+import { ICRF_TO_ECLIPTIC } from '@/core/math/frames.ts';
+import { apply } from '@/core/math/mat3.ts';
 import { distance, dot, length, sub } from '@/core/math/vec3.ts';
 import { HELIOSPHERE_NOSE } from '@/core/physics/heliosphere.ts';
 import { showers } from '@/core/physics/meteors.ts';
@@ -413,6 +417,53 @@ describe('views of the solar wind', () => {
       expect(path.ages[now - 1]).toBeGreaterThan(0);
       expect(path.ages[now + 1]).toBeLessThan(0);
     }
+  });
+});
+
+describe('flybys', () => {
+  it('keep the planet behind the probe, and stay like that in a link', async () => {
+    const simulation = await start(calendarToTdb(2026, 12, 22));
+    const flyby = flybys.find(({ probe, body }) => probe === 'voyager-2' && body === 'neptune')!;
+    visitFlyby(simulation, flyby);
+    expect(useSettings.getState().focusId).toBe('voyager-2');
+    expect(formatUtc(simulation.clock.tdb)).toMatch(/^1989-08-25/);
+    await vi.waitFor(() => {
+      simulation.tick(FRAME);
+      expect(simulation.rig.focusId).toBe('voyager-2');
+    });
+    run(simulation, 9);
+
+    const { rig, snapshot, clock } = simulation;
+    const toNeptune = () => {
+      const way = sub(
+        [0, 0, 0],
+        snapshot.get('neptune')!.position,
+        snapshot.get('voyager-2')!.position,
+      );
+      return apply([0, 0, 0], ICRF_TO_ECLIPTIC, way);
+    };
+    const inFront = () => -dot(rig.backward, toNeptune()) / length(toNeptune());
+    for (const hours of [-1, 0, 2]) {
+      clock.set(flyby.tdb + hours / 24);
+      run(simulation, 0.1);
+      expect(inFront(), `after ${hours} hours`).toBeGreaterThan(0.95);
+    }
+
+    const before = [...rig.backward];
+    const { yaw, pitch } = simulation.navigator.sharedAngles;
+    const link = formatView({
+      tdb: clock.tdb,
+      focus: 'voyager-2',
+      site: null,
+      distance: rig.distance,
+      yaw,
+      pitch,
+      motion: null,
+      trueLength: false,
+      galaxy: false,
+    });
+    applyView(simulation, parseView(link));
+    simulation.rig.backward.forEach((x, i) => expect(x).toBeCloseTo(before[i], 2));
   });
 });
 

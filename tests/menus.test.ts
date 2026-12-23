@@ -17,7 +17,10 @@ import { formatView, parseView } from '@/app/shareLink.ts';
 import { Simulation } from '@/app/Simulation.ts';
 import { currentView, isWholeSystem, stepOf } from '@/app/whereabouts.ts';
 import { bodies, bodyById, childrenOf } from '@/core/bodies/index.ts';
+import { bodyNotes } from '@/core/bodies/stories/index.ts';
+import { clusterStories } from '@/core/cosmos/clusterStories.ts';
 import { fixedPlaces } from '@/core/cosmos/places.ts';
+import { stories } from '@/core/stars/stories.ts';
 import { calendarToTdb } from '@/core/time/index.ts';
 import { useSettings } from '@/state/settings.ts';
 import { pastEvents, upcomingEvents } from '@/ui/events.ts';
@@ -206,6 +209,7 @@ describe('the search', () => {
       ['jupiter field', 'Magnetic field, Jupiter'],
       ['m31', 'Andromeda Galaxy, Galaxy'],
       ['barnards star', 'Barnard’s Star, Star in Ophiuchus'],
+      ['gliese 581', 'GJ 581, Star in Libra'],
       ['apollo 11', 'Apollo 11, Landing on the Moon'],
       ['loki', 'Io, Moon of Jupiter'],
       ['biggest', 'Biggest stars and black holes, Story'],
@@ -218,5 +222,33 @@ describe('the search', () => {
     expect(first('red spot')).toBe('Great Red Spot, Storm on Jupiter');
     expect(search(simulation, 'no such place', NOW)).toEqual([]);
     expect(search(simulation, '  ', NOW)).toEqual([]);
+  });
+});
+
+describe('the places in the lists', () => {
+  /** The story that the card of a place tells about it alone, and not about all of its kind. */
+  function storyOf(id: string): string | undefined {
+    const place = simulation.cosmos.place(id);
+    if (place?.kind === 'nebula') return place.nebula.story;
+    if (place?.kind === 'landmark') return place.landmark.story;
+    if (place?.kind === 'galaxy') return place.galaxy.known?.story;
+    return stories[id]?.text ?? clusterStories[id]?.text ?? bodyNotes[id]?.stories[0][1];
+  }
+
+  it('each have a story of their own', async () => {
+    await simulation.cosmos.load();
+    const rows = (['solar', 'stars', 'milky-way', 'galaxies', 'universe'] as const)
+      .flatMap((step) => placesIn(step, simulation))
+      // Little is known about most of the stars that are only listed for their planets.
+      .filter(({ title }) => title !== 'With planets')
+      .flatMap((group) => group.rows);
+    expect(rows.length).toBeGreaterThan(200);
+    const told = rows.map(({ id }) => storyOf(id));
+    expect(rows.filter((_, i) => !told[i]).map(({ id }) => id)).toEqual([]);
+    expect(new Set(told).size).toBe(told.length);
+    for (const story of told) {
+      expect(story).toMatch(/[.?”]$/);
+      expect(story).not.toMatch(/\u2014/);
+    }
   });
 });

@@ -149,7 +149,7 @@ export const satellites: readonly BodyDefinition[] = [
     massKg: 5190,
     size: [6.8, 'long without its solar wing'],
     summary:
-      'For more than 25 years it has watched clouds, land and sea from an orbit over the poles.',
+      'For almost 27 years, until December 2026, it watched clouds, land and sea from an orbit over the poles.',
     sources: ['Launch: Wikipedia, Terra (satellite)', 'Mass, size: eoPortal, Terra'],
   }),
   satellite({

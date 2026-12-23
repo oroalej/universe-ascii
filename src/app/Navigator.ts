@@ -38,7 +38,7 @@ const NEIGHBOURHOOD_KM = 120 * LIGHT_YEAR_KM;
 /** Trips longer than this leave the solar system, km. */
 const FAR_TRIP_KM = 1e12;
 
-/** A place that a camera stays above while the body turns. */
+/** What a camera turns with: a place on a body that it stays above, or the way of a probe. */
 export interface Anchor {
   body: string;
   /** What yaw and pitch refer to, on ecliptic axes. */
@@ -83,7 +83,7 @@ interface Flight {
 export class Navigator {
   /** A trip to a body whose position is not known yet, or not known for this date. */
   private waiting: Trip | null = null;
-  /** The landing site or the storm that the camera stays above while the body turns. */
+  /** The landing site or the storm that the camera stays above, or the flyby that it turns with. */
   private anchor: Anchor | null = null;
   /** What the clock changes to on arrival, unless somebody picks another speed on the way. */
   private arrival: { rate: number; until: number } | null = null;
@@ -97,6 +97,16 @@ export class Navigator {
   /** The body that the camera turns with, if any. */
   get anchoredTo(): string | null {
     return this.anchor && this.anchor.body === this.rig.focusId ? this.anchor.body : null;
+  }
+
+  /**
+   * The angles of the camera for a link to this view. A link does not know what a camera next to a
+   * probe turns with, so there they refer to the ecliptic.
+   */
+  get sharedAngles(): Pick<CameraPose, 'yaw' | 'pitch'> {
+    const { yaw, pitch, backward } = this.rig;
+    if (!this.anchoredTo || !bodyById(this.anchoredTo)?.spacecraft) return { yaw, pitch };
+    return { yaw: Math.atan2(backward[1], backward[0]), pitch: Math.asin(backward[2]) };
   }
 
   /** Runs in every frame, once all bodies have moved. */
@@ -117,7 +127,7 @@ export class Navigator {
     this.travel({ id, pose, instant, anchor: null });
   }
 
-  /** Flies to a place on a body, and stays above it. */
+  /** Flies to a place on a body or to a probe, and turns with it. */
   flyToAnchor(
     anchor: Anchor,
     pose: Partial<CameraPose> = {},

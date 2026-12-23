@@ -11,6 +11,7 @@ import {
   OLDEST_LIGHT_MPC,
   redshiftAt,
 } from '@/core/cosmos/cosmology.ts';
+import { clusterStories } from '@/core/cosmos/clusterStories.ts';
 import type { DistanceMethod, Galaxy } from '@/core/cosmos/galaxies.ts';
 import { type Landmark, quasars, superclusterList } from '@/core/cosmos/landmarks.ts';
 import type { Nebula } from '@/core/cosmos/nebulae.ts';
@@ -124,6 +125,7 @@ function NebulaFacts({ place, nebula }: { place: CosmicPlace; nebula: Nebula }) 
 
 function ClusterFacts({ place, cluster }: { place: CosmicPlace; cluster: StarCluster }) {
   const { globular, number, name } = cluster;
+  const story = clusterStories[place.id];
   return (
     <>
       <p className="muted">{globular ? 'Ball of old stars' : 'Young star cluster'}</p>
@@ -132,6 +134,7 @@ function ClusterFacts({ place, cluster }: { place: CosmicPlace; cluster: StarClu
           ? 'Hundreds of thousands of stars, held together by their own gravity. They are among the oldest in the Galaxy.'
           : 'Stars that were born together from one cloud. Over time most such groups drift apart.'}
       </p>
+      {story && <p>{story.text}</p>}
       <KeyFacts
         facts={[
           ...whereFacts(place),
@@ -149,6 +152,7 @@ function ClusterFacts({ place, cluster }: { place: CosmicPlace; cluster: StarClu
             CATALOGUE,
             'Spread of the stars: Plummer 1911, MNRAS 71, 460',
             'Distances of star clusters: Harris 1996, 2010 edition, and OpenNGC',
+            ...(story ? [`Wikipedia: ${story.page}`] : []),
           ]}
         />
       </Chapter>
