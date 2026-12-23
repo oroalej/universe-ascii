@@ -152,8 +152,12 @@ const places = new Map(stars.flatMap(placesOf).map((place) => [place.id, place])
 export const allStarPlaces: readonly StarPlace[] = [...places.values()];
 export const starPlace = (id: string): StarPlace | undefined => places.get(id);
 
+/** Gliese 581 is the same star as GJ 581. */
+const shortGliese = (text: string): string => text.toLowerCase().replace(/^gliese(?= )/, 'gj');
+
 /** Whether a search finds this place, by its own name or by the one in the list of planets. */
 export function starMatches({ id, name, star, planet }: StarPlace, query: string): boolean {
   const alias = star.alias && `${star.alias}${planet ? ` ${planet.letter}` : ''}`;
-  return [name, id, alias].some((text) => text?.toLowerCase().includes(query));
+  const wanted = shortGliese(query);
+  return [name, id, alias].some((text) => text && shortGliese(text).includes(wanted));
 }

@@ -26,6 +26,7 @@ import { starPlace } from '@/core/stars/catalogue.ts';
 import { formatUtc } from '@/core/time/index.ts';
 import { useSettings } from '@/state/settings.ts';
 import { kindText } from '@/ui/bodyKinds.ts';
+import { flybyInView, homeFacts, StorySections } from '@/ui/bodyNotes.tsx';
 import { Card, Chapter } from '@/ui/Card.tsx';
 import { CosmosInspector } from '@/ui/cosmosFacts.tsx';
 import { type Fact, FactList, Facts, shownFacts, Sources } from '@/ui/Facts.tsx';
@@ -137,7 +138,15 @@ function BodyInspector() {
       kind={kindText(body)}
       views={viewsOf(body)}
       // The field winds up into the spiral.
-      chapter={weatherId ? 'weather' : look === 'spiral' ? 'field' : undefined}
+      chapter={
+        weatherId
+          ? 'weather'
+          : look === 'spiral'
+            ? 'field'
+            : flybyInView(simulation, body)
+              ? 'visits'
+              : undefined
+      }
     >
       <p>{body.summary}</p>
       {body.spacecraft ? (
@@ -168,6 +177,7 @@ function SpacecraftFacts({
     <>
       <FactList facts={live} />
       <MotionSection simulation={simulation} />
+      <StorySections simulation={simulation} body={body} />
       <Chapter title="Orbit and size">
         <Facts title={title} facts={path} />
         <Facts title="Spacecraft" facts={spacecraftFacts(details)} />
@@ -197,7 +207,9 @@ function BodyFacts({ simulation, body }: BodyProps) {
     <>
       <FactList facts={[...first, ...size]} />
       <MotionSection simulation={simulation} />
+      <StorySections simulation={simulation} body={body} />
       <Chapter title="Orbit and size">
+        <Facts title="Compared with home" facts={homeFacts(simulation, body)} />
         <Facts title="At this moment" facts={rest(live)} />
         <Facts title="Orbit" facts={orbitFacts(simulation, body)} />
         <Facts title="Physical" facts={rest(physical)} />

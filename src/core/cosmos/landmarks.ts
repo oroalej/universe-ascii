@@ -34,11 +34,23 @@ const wikipedia = (page: string): string => `Wikipedia: ${page}`;
 
 const CLUSTER_STORIES: Readonly<Record<string, string>> = {
   'Virgo Cluster':
-    'The closest large cluster, with 1,300 to 2,000 galaxies. Its pull makes us drift away from it about a tenth slower than we would otherwise.',
+    'About 1,300 galaxies, perhaps up to 2,000. Its pull makes us drift away from it about a tenth slower than we would otherwise.',
   'Coma Cluster':
     'More than 1,000 galaxies. In 1933 Fritz Zwicky saw that they move too fast for the matter we can see, and wrote that dark matter must hold them together.',
   'Perseus Cluster':
     'Brighter in X-rays than any other cluster. Its hot gas carries sound waves, 57 octaves below the middle of a piano.',
+  'Fornax Cluster':
+    'The second-richest cluster within 100 million light-years, after the Virgo Cluster. A smaller group around the galaxy NGC 1316 is falling into it.',
+  'Centaurus Cluster':
+    'Two groups of galaxies that seem to be merging. The one around NGC 4709 moves at 1,500 km/s, measured from the main one.',
+  'Hydra Cluster':
+    '157 bright galaxies, and an unusually large share of dark matter. The three largest galaxies are about 150,000 light-years wide.',
+  'Norma Cluster':
+    'It sits near the middle of the Great Attractor, towards which all galaxies around here drift. We see it badly, because the dust of the Milky Way is in the way.',
+  'Abell 262':
+    'A small cluster of about 200 galaxies. Most of the bright ones are spirals, which is unusual for a cluster. It is a link in the chain of the Perseus-Pisces Supercluster.',
+  'Leo Cluster':
+    'Mostly spiral galaxies, so it is probably younger than other clusters. Its galaxy NGC 3842 holds a black hole of 9.7 billion Suns.',
 };
 /** Radius of a cluster of galaxies, 1.5 / h Mpc: Abell 1958, ApJS 3, 211. */
 const CLUSTER_RADIUS = 1.5 / 0.6766;
@@ -48,9 +60,7 @@ export const galaxyClusters: readonly Landmark[] = galaxyClusterData.map((row) =
     ...{ id: name.toLowerCase().replaceAll(' ', '-'), name, kind: 'Cluster of galaxies' },
     ...{ ra, dec, distance, redshift, facts: [] },
     radius: CLUSTER_RADIUS,
-    story:
-      CLUSTER_STORIES[name] ??
-      'Hundreds of galaxies, held together by their gravity and by dark matter.',
+    story: CLUSTER_STORIES[name],
     sources: [
       name === 'Fornax Cluster'
         ? 'Place and redshift: its galaxy NGC 1399 in OpenNGC'
@@ -59,6 +69,7 @@ export const galaxyClusters: readonly Landmark[] = galaxyClusterData.map((row) =
         ? 'Distance: Blakeslee et al. 2009, ApJ 694, 556'
         : 'Distance: from the redshift, with Planck 2020, A&A 641, A6',
       'Width: Abell 1958, ApJS 3, 211 (the same for all)',
+      wikipedia(name),
     ],
   };
 });
@@ -74,11 +85,56 @@ export const superclusterList = (
   clusters,
 }));
 
-const SUPERCLUSTER_STORIES: Readonly<Record<string, string>> = {
-  Shapley:
-    'One of the densest crowds of galaxies anywhere. It may be one reason why the Milky Way moves in that direction.',
-  Horologium: 'About 550 million light-years long.',
-  'Perseus-Pisces': 'A long chain of clusters, and one of our neighbours.',
+/** What each supercluster is known for, and where that is from. */
+const SUPERCLUSTER_STORIES: Readonly<Record<string, readonly [story: string, source: string]>> = {
+  Shapley: [
+    'One of the largest crowds of galaxies known. It may be one reason why the Milky Way moves in that direction.',
+    wikipedia('Shapley Supercluster'),
+  ],
+  Horologium: [
+    'About 550 million light-years long, with some 5,000 groups of galaxies. Harlow Shapley noticed it in 1935.',
+    wikipedia('Horologium-Reticulum Supercluster'),
+  ],
+  'Perseus-Pisces': [
+    'A long chain of clusters, and one of the two largest crowds of galaxies within 300 million light-years. It borders on a large empty region.',
+    wikipedia('Perseus–Pisces Supercluster'),
+  ],
+  Centaurus: [
+    'The closest neighbour of our own supercluster. In 2014 both were described as branches of something larger, called Laniakea. The Great Attractor lies close to here and pulls on the galaxies around it.',
+    wikipedia('Hydra–Centaurus Supercluster'),
+  ],
+  'Pavo-Indus': [
+    'Since 2014 it counts as a branch of Laniakea, the huge region of galaxies that we live in ourselves. Its thread of galaxies is about 215 million light-years long.',
+    wikipedia('Pavo–Indus Supercluster'),
+  ],
+  Coma: [
+    'More than 3,000 galaxies in the middle of the Great Wall, a huge sheet of galaxies.',
+    wikipedia('Coma Supercluster'),
+  ],
+  Leo: [
+    'Ten clusters in a long strip, about 420 million light-years by 200. It stretches across the constellations Leo and Ursa Major.',
+    wikipedia('Leo Supercluster'),
+  ],
+  Hercules: [
+    'Two superclusters next to each other, about 330 million light-years across. In front of them lies an empty region that is just as large.',
+    wikipedia('Hercules Superclusters'),
+  ],
+  'Ursa Major': [
+    'It has three main parts, and threads of galaxies connect its clusters. Its own gravity seems to be enough to hold it together.',
+    'Kopylova & Kopylov 2007, arXiv 0705.3945',
+  ],
+  'Pisces-Cetus': [
+    'Brent Tully found in 1986 that it belongs to a chain over a billion light-years long. The supercluster that we live in is an outlying part of it.',
+    wikipedia('Pisces–Cetus Supercluster Complex'),
+  ],
+  Bootes: [
+    'Really two superclusters that stand one behind the other. They move away from us at speeds that differ by about 4,000 km/s.',
+    'Kopylova & Kopylov 2017, arXiv 1711.08178',
+  ],
+  'Corona Borealis': [
+    'Dense and compact. Five of its clusters hold on to each other and are collapsing into one massive cluster.',
+    wikipedia('Corona Borealis Supercluster'),
+  ],
 };
 export const superclusters: readonly Landmark[] = superclusterList
   .filter(({ name }) => name)
@@ -86,11 +142,10 @@ export const superclusters: readonly Landmark[] = superclusterList
     ...{ id: `${name.toLowerCase().replace(' ', '-')}-supercluster`, name: `${name} Supercluster` },
     ...{ kind: 'Supercluster', ra, dec, distance, radius: 14 + 9 * Math.sqrt(clusters) },
     facts: [['Rich clusters in it', String(clusters)]],
-    story:
-      SUPERCLUSTER_STORIES[name] ??
-      'A region where clusters of galaxies stand closer together than elsewhere.',
+    story: SUPERCLUSTER_STORIES[name][0],
     sources: [
       'List by R. Powell, Atlas of the Universe, after Zucca et al. 1993, ApJ 407, 470, and others',
+      SUPERCLUSTER_STORIES[name][1],
     ],
   }));
 
@@ -137,7 +192,8 @@ export const farObjects: readonly Landmark[] = [
         ['Black hole', '41 to 66 billion Suns'],
         ['Light', '140 trillion Suns'],
       ],
-      story: 'It has one of the heaviest black holes known.',
+      story:
+        'It has one of the heaviest black holes known. In 1957 it went into a list of faint blue stars, and only radio waves showed in 1970 what it is.',
     },
     [wikipedia('TON 618')],
   ),
@@ -145,9 +201,13 @@ export const farObjects: readonly Landmark[] = [
     7.085,
     {
       ...{ id: 'ulas-j1120-0641', name: 'ULAS J1120+0641', kind: 'Quasar', ra: 170.006, dec: 6.69 },
-      ...{ facts: [], story: 'When it was found in 2011 it was the most distant quasar known.' },
+      ...{
+        facts: [],
+        story:
+          'The most distant quasar known from 2011 to 2017. Its black hole already had about 2 billion times the mass of the Sun when the universe was less than 770 million years old.',
+      },
     },
-    ['Mortlock et al. 2011, Nature 474, 616'],
+    ['Mortlock et al. 2011, Nature 474, 616', wikipedia('ULAS J1120+0641')],
   ),
   far(
     8.13,
@@ -166,7 +226,7 @@ export const farObjects: readonly Landmark[] = [
       ...{ id: 'grb-090423', name: 'GRB 090423', kind: 'Explosion', ra: 148.888, dec: 18.1497 },
       facts: [['Seen for', 'about 10 seconds']],
       story:
-        'A star that exploded 630 million years after the beginning. The flash reached us on 23 April 2009.',
+        'Most likely a large star that exploded, about 630 million years after the beginning. The flash reached us on 23 April 2009.',
     },
     ['Tanvir et al. 2009, Nature 461, 1254', wikipedia('GRB 090423')],
   ),

@@ -55,7 +55,7 @@ export const knownGalaxies: Readonly<Record<string, KnownGalaxy>> = {
   'NGC 292': {
     look: { arms: 0, bar: 0.4, ragged: 1, young: 1.4, dust: 0.3 },
     story:
-      'In its stars Henrietta Leavitt found the rule that tells how far away a pulsating star is. She published it in 1908, and with it began the measuring of the universe.',
+      'In its stars Henrietta Leavitt found the rule that tells how far away a pulsating star is. She published it in 1908. With it, Edwin Hubble measured the distance of other galaxies.',
     facts: [['Mass', 'about 7 billion Suns']],
     sources: [wikipedia('Small Magellanic Cloud')],
   },
@@ -71,7 +71,7 @@ export const knownGalaxies: Readonly<Record<string, KnownGalaxy>> = {
     pose: { inclination: 22, positionAngle: 28, winding: 'S' },
     look: { arms: 2, pitch: 10.2, young: 1.5, dust: 1.2, ragged: 0.15 },
     story:
-      'The first galaxy in which anybody saw spiral arms: Lord Rosse. Its small companion went through its disc 500 to 600 million years ago, and again 50 to 100 million years ago. That made the arms so clear.',
+      'The first galaxy in which anybody saw spiral arms: Lord Rosse. Its small companion may have gone through its disc 500 to 600 million years ago, and again 50 to 100 million years ago. That is believed to have made the spiral.',
     sources: ['Distance: McQuinn et al. 2016, ApJ 826, 21', PITCH, wikipedia('Whirlpool Galaxy')],
   },
   'NGC 5195': {
@@ -85,7 +85,7 @@ export const knownGalaxies: Readonly<Record<string, KnownGalaxy>> = {
     pose: { inclination: 7.6, positionAngle: 4, winding: 'S' },
     look: { arms: 4, pitch: 23.3, young: 1.6, ragged: 0.3 },
     story:
-      'Its neighbours pull on it, so one side is larger than the other. Six exploding stars were seen in it, the last one in 2023.',
+      'Its neighbours pull on it, so one side is larger than the other. Several exploding stars were seen in it, the last one in 2023.',
     facts: [['Star nurseries counted', '1,264']],
     sources: [PITCH, wikipedia('Pinwheel Galaxy')],
   },
@@ -120,7 +120,7 @@ export const knownGalaxies: Readonly<Record<string, KnownGalaxy>> = {
   'NGC 4486': {
     name: 'M87',
     story:
-      'The giant in the middle of the Virgo Cluster. Its black hole was the first one ever photographed: the picture came out on 10 April 2019.',
+      'A giant in or near the middle of the Virgo Cluster. Its black hole was the first one ever pictured: the image came out on 10 April 2019.',
     facts: [
       ['Black hole in the middle', '6.5 billion Suns'],
       ['Jet', 'at least 5,000 light-years long'],
@@ -133,7 +133,7 @@ export const knownGalaxies: Readonly<Record<string, KnownGalaxy>> = {
     pose: { inclination: 83, positionAngle: 120 },
     look: { arms: 0, ring: 0.42, young: 0.6, dust: 3, ragged: 0.4 },
     story:
-      'A giant that swallowed a smaller spiral galaxy, whose dust still lies across it. Gas shoots out of its middle at half the speed of light.',
+      'A giant that seems to have collided with a smaller spiral galaxy. A band of dust lies across it. A jet shoots out of its middle, and its inner parts move at about half the speed of light.',
     facts: [['Black hole in the middle', '55 million Suns']],
     sources: [
       wikipedia('Centaurus A'),
@@ -144,7 +144,9 @@ export const knownGalaxies: Readonly<Record<string, KnownGalaxy>> = {
     name: 'Phantom Galaxy',
     pose: { inclination: 7, positionAngle: 20, winding: 'Z' },
     look: { arms: 2, pitch: 13.9, young: 1.4 },
-    sources: [PITCH],
+    story:
+      'Two clear arms, seen straight from above. Pierre Méchain found it in 1780. Three exploding stars were seen in it, in 2002, 2003 and 2013.',
+    sources: [PITCH, wikipedia('Messier 74')],
   },
   'NGC 5236': {
     pose: { inclination: 24, positionAngle: 45, nearSide: true, winding: 'Z' },
@@ -164,7 +166,7 @@ export const knownGalaxies: Readonly<Record<string, KnownGalaxy>> = {
     pose: { inclination: 65, positionAngle: 121, nearSide: true },
     look: { arms: 2, pitch: 11, ring: 0.17, ringWidth: 0.05, young: 0.5, dust: 2.4 },
     story:
-      'A band of dust in front of its bright middle gave it its name. Its outer gas turns the other way than its inner gas and its stars, so it probably came from a small galaxy that was swallowed.',
+      'A band of dust in front of its bright middle gave it its name. Its outer gas turns the other way than its inner gas and its stars, so it may have come from a small galaxy that was swallowed.',
     sources: [THINGS, wikipedia('Black Eye Galaxy')],
   },
   'NGC 4258': {
@@ -172,10 +174,10 @@ export const knownGalaxies: Readonly<Record<string, KnownGalaxy>> = {
     pose: { inclination: 72, positionAngle: 150, nearSide: false, winding: 'S' },
     look: { arms: 2, bar: 0.15, young: 1.3 },
     story:
-      'Two of its arms are not made of stars but of hot gas, seen in red. The black hole in its middle probably pushed it there with its jets.',
+      'Besides its usual arms it has two extra ones, which glow in X-rays, light and radio waves. Jets from the black hole in the middle probably make shock waves there that heat the gas.',
     facts: [['Black hole in the middle', '39 million Suns']],
     sources: [
-      'Tilt: van Albada 1980; the arms of gas: Laine et al. 2010, arXiv 1008.3586',
+      'Tilt: van Albada 1980; the extra arms: Chandra X-ray Center, “Galactic pyrotechnics”',
       wikipedia('Messier 106'),
     ],
   },
@@ -197,7 +199,7 @@ export const knownGalaxies: Readonly<Record<string, KnownGalaxy>> = {
     pose: { inclination: 55, positionAngle: 21, nearSide: true, winding: 'Z' },
     look: { arms: 2, pitch: 30, bar: 0.36, young: 1.3 },
     story:
-      'A giant that is twice as wide as the Milky Way. Its bar takes about 350 million years to turn once. The black hole in its middle turns nearly as fast as it can.',
+      'A giant about 300,000 light-years wide. Its bar takes about 350 million years to turn once. The black hole in its middle turns nearly as fast as it can.',
     facts: [['Black hole in the middle', '2 million Suns']],
     sources: [PHANGS, wikipedia('NGC 1365')],
   },
@@ -205,7 +207,7 @@ export const knownGalaxies: Readonly<Record<string, KnownGalaxy>> = {
     pose: { inclination: 87.5, positionAngle: 135 },
     look: { arms: 2, bar: 0.18, ring: 0.4, dust: 2.2 },
     story:
-      'We see its thin disc from the side, with a line of dust all along it. The swollen middle is a bar that points nearly at us.',
+      'We see its thin disc exactly from the side, so it looks like a needle. The Spitzer telescope confirmed that there is a bar in the middle.',
     sources: [wikipedia('NGC 4565')],
   },
   'NGC 4038': {
@@ -225,7 +227,7 @@ export const knownGalaxies: Readonly<Record<string, KnownGalaxy>> = {
     pose: { inclination: 44, positionAngle: 124 },
     look: { arms: 0, ring: 0.85, ringWidth: 0.05, young: 2.2, dust: 0.6, ragged: 0.3 },
     story:
-      'A smaller galaxy flew right through its middle about 300 million years ago. Since then a wave runs outwards like a ring on water, and stars are born where it passes.',
+      'A smaller galaxy flew right through it, 200 to 300 million years before the moment that we see. Since then a wave runs outwards like a ring on water, and stars are born where it passes.',
     facts: [['The ring grows by', 'about 50 km/s']],
     sources: [
       'Tilt and speed: Higdon 1996, in Appleton & Struck-Marcell 1996, Fundamentals of Cosmic Physics 16, 111',
@@ -237,7 +239,7 @@ export const knownGalaxies: Readonly<Record<string, KnownGalaxy>> = {
     pose: { inclination: 18, positionAngle: 43 },
     look: { arms: 0, ring: 0.68, ringWidth: 0.1, young: 1.4, dust: 0.2 },
     story:
-      'A ball of old, yellow stars with a nearly perfect ring of young, blue ones around it, and hardly anything in between. How it came to be is not known.',
+      'A ball of old, yellow stars with a nearly perfect ring of young, blue ones around it, and a wide gap in between. How it came to be is not known.',
     sources: [
       'Tilt, ring and middle: Finkelman et al. 2011, arXiv 1108.3079',
       wikipedia('Hoag’s Object'),
@@ -262,6 +264,48 @@ export const knownGalaxies: Readonly<Record<string, KnownGalaxy>> = {
       'Behind the middle of the Milky Way, which is pulling it apart. That is why nobody noticed it until 1994. In less than a billion years nothing will be left of it but streams of stars.',
     sources: [wikipedia('Sagittarius Dwarf Spheroidal Galaxy')],
   },
+  'ESO356-004': {
+    story:
+      'It has six ball-shaped star clusters of its own, many for such a small galaxy. The largest was found before the galaxy itself, which Harlow Shapley discovered in 1938.',
+    sources: [wikipedia('Fornax Dwarf')],
+  },
+  'ESO351-030': {
+    story:
+      'Harlow Shapley found it in 1937. It has hardly any heavy elements, only 4% of what the Milky Way has. One of its stars holds less of them than any other known outside our galaxy.',
+    sources: [wikipedia('Sculptor Dwarf Galaxy')],
+  },
+  'Draco Dwarf': {
+    story:
+      'One of the faintest companions of the Milky Way, only as bright as 200,000 Suns. Albert Wilson found it in 1954. In 2007 no other object was known in which dark matter outweighs the rest by so much.',
+    sources: [wikipedia('Draco Dwarf')],
+  },
+  'NGC 221': {
+    story:
+      'Small and very dense: half of its stars are within 330 light-years of the middle. It may be what is left of a spiral galaxy that merged with Andromeda about two billion years ago.',
+    facts: [['Black hole in the middle', '1.5 to 5 million Suns']],
+    sources: [wikipedia('Messier 32')],
+  },
+  'NGC 205': {
+    story:
+      'Charles Messier saw this companion of Andromeda in 1773 but left it out of his list. Caroline Herschel found it again in 1783. It became number 110 in 1967, the last one on the list.',
+    sources: [wikipedia('Messier 110')],
+  },
+  'NGC 6822': {
+    story:
+      'E. E. Barnard found it in 1884. In 1925 Edwin Hubble worked out how far away it is, from stars that pulsate. No distance beyond the Magellanic Clouds had been measured before.',
+    sources: [wikipedia('NGC 6822')],
+  },
+  'IC 10': {
+    story:
+      'The only galaxy known in our group where new stars are born in a great burst. It lies near the plane of the Milky Way, so dust hides much of it. That it belongs to the group was only confirmed in 1996.',
+    sources: [wikipedia('IC 10')],
+  },
+  'NGC 4889': {
+    story:
+      'The giant in the Coma Cluster. William Herschel found it in 1785. The black hole in its middle is one of the heaviest known.',
+    facts: [['Black hole in the middle', '6 to 37 billion Suns']],
+    sources: [wikipedia('NGC 4889')],
+  },
   'IC 1101': {
     story:
       'One of the largest galaxies known, in the middle of the cluster Abell 2029. With its faint outskirts it is about 1.7 million light-years wide.',
@@ -276,7 +320,9 @@ export const knownGalaxies: Readonly<Record<string, KnownGalaxy>> = {
   },
   'NGC 1275': {
     name: 'Perseus A',
-    story: 'The giant in the middle of the Perseus Cluster.',
+    story:
+      'The giant in the middle of the Perseus Cluster. Threads of gas up to 20,000 light-years long hang around it, and weak magnetic fields may hold them together. Another galaxy races towards it at 3,000 km/s.',
+    facts: [['Black hole and gas in the middle', 'about 800 million Suns']],
     sources: [wikipedia('NGC 1275')],
   },
 };
