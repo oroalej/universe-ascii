@@ -90,7 +90,7 @@ export const meetingStars = (): StarTracks | null => stars;
 /** Loads them, once. */
 export function loadMeetingStars(): Promise<void> {
   loading ??= fetchPacked(dataUrl('meeting/stars.bin'))
-    .then((bytes) => inBackground('meetingStars', bytes))
+    .then((bytes) => inBackground('meetingStars', new Uint8Array(bytes)))
     .then((tracks) => void (stars = tracks))
     .catch((error: unknown) => {
       loading = null;
