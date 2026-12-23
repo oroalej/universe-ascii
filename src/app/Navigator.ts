@@ -1,5 +1,7 @@
 import { type CameraPose, type CameraRig, farSeconds, MAX_DISTANCE_KM } from '@/app/CameraRig.ts';
 import { stepAround } from '@/app/clearance.ts';
+import { axesFor, FALL_PLACE, FALL_POSES, FALL_ZOOM } from '@/app/fall.ts';
+import type { FallViewId } from '@/app/FallTime.ts';
 import { GALACTIC_TO_ECLIPTIC, GALAXY_CENTER } from '@/app/galaxy.ts';
 import {
   HOST_AXES,
@@ -264,6 +266,24 @@ export class Navigator {
   ): void {
     const pose = { yaw: 0, pitch: 0, distance };
     this.leave({ id, axes, zoom, pose, pace: BIRTHDAY_FLIGHT, instant });
+  }
+
+  /** Flies to the black hole in the middle of the Milky Way, to fall in. */
+  flyToFall(pose: CameraPose, instant = prefersReducedMotion()): void {
+    const { focusId } = this.rig;
+    // From the view of that hole it is only a step.
+    const near = focusId === GALAXY_CENTER || focusId === FALL_PLACE;
+    this.leave({
+      ...{ id: FALL_PLACE, axes: axesFor('eyes', 0), zoom: FALL_ZOOM, pose, instant },
+      pace: near ? this.pace(GALAXY_CENTER, pose.distance) : this.pace(FALL_PLACE, pose.distance),
+    });
+  }
+
+  /** Puts the camera where a view of the fall starts, at once. */
+  standAtFall(view: FallViewId, pose: Partial<CameraPose> = {}): void {
+    const axes = axesFor(view, this.simulation.fallTime.seconds);
+    const full = { ...FALL_POSES[view], ...pose };
+    this.leave({ id: FALL_PLACE, axes, zoom: FALL_ZOOM, pose: full, instant: true });
   }
 
   /** Flies to the two neutron stars, as far as their story has got, or to the galaxy around them. */
