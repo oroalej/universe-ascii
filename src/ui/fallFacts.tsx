@@ -193,9 +193,9 @@ export function FallInspector() {
           date.
         </p>
         <p>
-          Made visible: differences in brightness are far larger in truth. A lamp next to the camera
-          lights your spacesuit, which is modelled on the one of the space station. The lamp in the
-          distant view is drawn enormous. Colours beyond violet and red are drawn as violet and red.
+          Made visible: differences in brightness are far larger in truth. A made-up lamp lights
+          your spacesuit, which is modelled on the one of the space station. The lamp in the distant
+          view is drawn enormous. Colours beyond violet and red are drawn as violet and red.
         </p>
         <Sources sources={SOURCES} />
       </Chapter>
