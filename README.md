@@ -38,6 +38,7 @@ browser, in real time, from public astronomical data.
 - The biggest stars and black holes next to the Sun, at their true size
 - Two black holes that collide, in slow motion and with sound
 - Two neutron stars that collide, and the glowing cloud in which gold was made
+- Your own fall into a black hole, through your eyes, from next to you and from far away
 - The Earth through 4.6 billion years: magma, drifting continents, snowball Earth, the asteroid that ended the dinosaurs, ice ages
 - A black hole that tears a star apart, and Mars' moon Phobos on its way to becoming a ring
 

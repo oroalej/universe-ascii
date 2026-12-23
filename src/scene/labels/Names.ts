@@ -8,6 +8,7 @@ import { BodyNames, locateOnScreen, SunFromOutside } from '@/scene/labels/BodyNa
 import { CosmosNames } from '@/scene/labels/CosmosNames.ts';
 import { EclipseName, FlareName, WeatherName } from '@/scene/labels/EventNames.ts';
 import { EarthNames } from '@/scene/labels/EarthNames.ts';
+import { FallNames } from '@/scene/labels/FallNames.ts';
 import { GalaxyNames } from '@/scene/labels/GalaxyNames.ts';
 import { KilonovaNames } from '@/scene/labels/KilonovaNames.ts';
 import { LabelBoard } from '@/scene/labels/LabelBoard.ts';
@@ -27,7 +28,8 @@ import { useSettings } from '@/state/settings.ts';
 const IN_ORDER = [
   // Before the names of satellites, which would take their place.
   ...[EclipseName, FlareName, WeatherName],
-  ...[SunFromOutside, SizeNames, LifeNames, MoonStoryNames, KilonovaNames, TideNames, EarthNames],
+  ...[SunFromOutside, FallNames, SizeNames, LifeNames, MoonStoryNames],
+  ...[KilonovaNames, TideNames, EarthNames],
   ...[StarNames, GalaxyNames, CosmosNames],
   ...[LandingNames, PlumeNames, BodyNames],
   ...[CometNames, WindNames, StreamNames, MergerNames, ApexName],
@@ -51,9 +53,9 @@ export class Names {
   update(camera: Camera, size: { width: number; height: number }, pixelRatio: number): void {
     const { simulation, board } = this;
     const settings = useSettings.getState();
-    const { toggles, motion, merger, moonStory, kilonova, tide, earth } = settings;
+    const { toggles, motion, merger, moonStory, kilonova, fall, tide, earth } = settings;
     const galaxy = galaxyParts(simulation);
-    const story = merger || moonStory || kilonova || tide !== null || earth;
+    const story = merger || moonStory || kilonova || fall !== null || tide !== null || earth;
     const outside = settings.galaxy || story || !galaxy.home;
     const atRest = toggles.labels && motion === null && !outside;
     const view: View = { settings, outside, atRest, galaxy, cosmos: cosmosParts(simulation) };

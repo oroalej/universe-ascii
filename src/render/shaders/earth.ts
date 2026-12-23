@@ -413,7 +413,7 @@ void main() {
     float front = 0.25 + 1.15 * since;
     float splash = exp(-pow((ragged - front) / 0.24, 2.0)) * exp(-since * 1.2);
     splash *= smoothstep(0.35, 0.7, raysFrom(uHotSpots[i].xyz, p, away, 13.0, 2.0, since * 2.5));
-    float flash = exp(-since * 7.0) * exp(-away * away * 1.6);
+    float flash = exp(-since * 7.0) * exp(-ragged * ragged * 2.2) * (0.4 + 1.2 * smoothstep(0.3, 0.65, rough));
     float ash = (1.0 - smoothstep(0.5, 1.6 + since, ragged)) * smoothstep(0.0, 0.7, since) * smoothstep(3.2, 1.6, since);
     surface = mix(surface, vec3(0.32, 0.24, 0.19), 0.7 * ash);
     shine += glowOf(1.3 * pit * (0.35 + 1.2 * cracks(p * 1.6, uSeconds)) + 1.2 * splash);

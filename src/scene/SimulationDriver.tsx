@@ -49,7 +49,13 @@ export function SimulationDriver() {
     advanceEarth(simulation, Math.min(delta, MAX_STEP_SECONDS));
     simulation.tick(Math.min(delta, MAX_STEP_SECONDS));
     followZoom(simulation);
-    const { toggles, motion, trueLength, galaxy, merger, focusId, star } = useSettings.getState();
+    const { toggles, motion, trueLength, galaxy, merger, fall, focusId, star } =
+      useSettings.getState();
+    simulation.fallTime.active = fall !== null;
+    simulation.fallPicture = simulation.fallStage.update(
+      simulation,
+      Math.min(delta, MAX_STEP_SECONDS),
+    );
 
     // The camera never moves: the world is placed around it, which keeps 32-bit floats accurate.
     const [x, y, z] = simulation.rig.backward;
@@ -80,6 +86,7 @@ export function SimulationDriver() {
     drift.active =
       !galaxy &&
       !merger &&
+      !fall &&
       !moonStory &&
       !kilonova &&
       !tide &&
@@ -98,7 +105,7 @@ export function SimulationDriver() {
     simulation.sizeViews.update(rig.position, markAngle, life);
     advanceTour(simulation, Math.min(delta, MAX_STEP_SECONDS));
     simulation.starViews.update(rig.position, markAngle, clock.tdb, drift);
-    const story = merger || moonStory || kilonova || tide !== null || earth;
+    const story = merger || moonStory || kilonova || fall !== null || tide !== null || earth;
     const outside = galaxy || story || !galaxyParts(simulation).home;
     simulation.paths = outside ? null : describePaths(simulation, motion, trueLength);
   }, FRAME.simulate);
