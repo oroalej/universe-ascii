@@ -3,7 +3,7 @@ import { cross, dot, sub, type Vec3 } from '@/core/math/vec3.ts';
 /** Directions in which the height of the horizon is known, from the east by way of the north. */
 export const HORIZON_DIRECTIONS = 16;
 
-/** The measured ground of a body that is too lumpy for three axes, on body-fixed axes. */
+/** The ground of a body that is too lumpy for three axes, on body-fixed axes. */
 export interface ShapeModel {
   /** x, y and z of every point, km. */
   positions: Float32Array;
@@ -14,7 +14,7 @@ export interface ShapeModel {
 }
 
 /**
- * Reads a file made by tools/assets/build_shapes.py or build_apophis.py.
+ * Reads a file made by a script in tools/assets.
  * @param step km from one whole number in it to the next
  */
 export function parseShape(data: ArrayBuffer, step: number): ShapeModel {

@@ -2,6 +2,7 @@ import { tailPose } from '@/app/comets.ts';
 import { type ActiveMoon, enceladusPose, ioPose, tritonPose } from '@/app/plumes.ts';
 import type { CameraPose } from '@/app/CameraRig.ts';
 import type { Simulation } from '@/app/Simulation.ts';
+import { visitorInView } from '@/app/visitors.ts';
 import { visitCosmos } from '@/app/visits/cosmos.ts';
 import { visitSize } from '@/app/visits/sizes.ts';
 import { visitStar } from '@/app/visits/stars.ts';
@@ -43,8 +44,10 @@ export function focusBody(simulation: Simulation, id: string): void {
   const body = bodyById(id);
   if (!body) return;
   const atMost = isSatellite(body) ? SATELLITE_RATE : id === 'sun' ? INNER_RATE : CLOSE_UP_RATE;
+  // From its story to the visitor itself, on the date that the story is at.
+  const date = id === visitorInView(simulation) ? simulation.clock.tdb : undefined;
   visit(simulation, {
-    clock: { atMost },
+    clock: { date, atMost },
     place: { focusId: id },
     fly: (navigator) => navigator.flyTo(id),
   });
@@ -73,7 +76,10 @@ export function visitLanding(
 /** Above a storm, turning with it. The clock only moves if the storm is over, or in the dark. */
 export function visitWeather(simulation: Simulation, view: WeatherView): void {
   visit(simulation, {
-    clock: { date: view.date?.(simulation) ?? undefined, rate: APPROACH_RATE, playing: true },
+    clock: {
+      date: () => view.date?.(simulation) ?? undefined,
+      ...{ rate: APPROACH_RATE, playing: true },
+    },
     place: { focusId: view.body, weatherId: view.id },
     fly: (navigator) => navigator.flyToAnchor(view),
   });
@@ -81,13 +87,15 @@ export function visitWeather(simulation: Simulation, view: WeatherView): void {
 
 /** The tails of a comet from the side. If it is asleep, the clock goes to its closest passage in time. */
 export function visitTails(simulation: Simulation, id: CometId): void {
-  const { tdb } = simulation.clock;
-  const perihelion = nearestPerihelion(cometActivity[id], tdb);
-  const past = tdb - perihelion;
-  const asleep = past < -TAIL_SEASON.before || past > TAIL_SEASON.after;
-  const date = asleep ? perihelion - TAIL_SEASON.before : undefined;
+  const season = () => {
+    const { tdb } = simulation.clock;
+    const perihelion = nearestPerihelion(cometActivity[id], tdb);
+    const past = tdb - perihelion;
+    const asleep = past < -TAIL_SEASON.before || past > TAIL_SEASON.after;
+    return asleep ? perihelion - TAIL_SEASON.before : undefined;
+  };
   visit(simulation, {
-    clock: { date, rate: TAIL_RATE, playing: true },
+    clock: { date: season, rate: TAIL_RATE, playing: true },
     place: { focusId: id, look: 'tails' },
     fly: (navigator) => navigator.flyTo(id, () => tailPose(simulation, id)),
   });

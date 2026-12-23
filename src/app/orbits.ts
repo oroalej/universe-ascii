@@ -7,6 +7,7 @@ import { apply, identity, type Mat3 } from '@/core/math/mat3.ts';
 import { createState, type StateVector } from '@/core/ephemeris/types.ts';
 import { cross, length, scale, sub, type Vec3 } from '@/core/math/vec3.ts';
 import { osculatingOrbit, type OsculatingOrbit } from '@/core/physics/orbit.ts';
+import { type Passage, passageOf } from '@/core/physics/passage.ts';
 import { solarDay } from '@/core/physics/dayLength.ts';
 import { axialTilt, rotationPeriodDays } from '@/core/physics/spin.ts';
 
@@ -29,6 +30,21 @@ const circlesParent = ({ kind, parent, spacecraft }: BodyDefinition): boolean =>
  * Planets use their system's centre of mass, which does not wobble with every orbit of a moon.
  */
 export function currentOrbit(simulation: Simulation, body: BodyDefinition): OsculatingOrbit | null {
+  const own = aroundCenter(simulation, body);
+  return own && osculatingOrbit(own.state, own.gm);
+}
+
+/** The hyperbola of a body that comes by only once. Null for all others. */
+export function currentPassage(simulation: Simulation, body: BodyDefinition): Passage | null {
+  const own = body.spacecraft ? null : aroundCenter(simulation, body);
+  return own && passageOf(own.state, own.gm);
+}
+
+/** Where a body is from what it circles, how it moves there, and GM of both together. */
+function aroundCenter(
+  simulation: Simulation,
+  body: BodyDefinition,
+): { state: StateVector; gm: number } | null {
   if (!body.parent || body.spacecraft?.lagrangePoint) return null;
   const { snapshot, system } = simulation;
   const center = snapshot.get(body.parent);
@@ -39,7 +55,7 @@ export function currentOrbit(simulation: Simulation, body: BodyDefinition): Oscu
     const state = snapshot.get(body.id);
     if (!state) return null;
     relativeTo(center, state, own);
-    return osculatingOrbit(own, gmOf(body.parent) + gmOf(body.id));
+    return { state: own, gm: gmOf(body.parent) + gmOf(body.id) };
   }
 
   const absolute = createState();
@@ -47,9 +63,9 @@ export function currentOrbit(simulation: Simulation, body: BodyDefinition): Oscu
   relativeTo(center, absolute, own);
   if (length(own.position) > BARYCENTRIC_BEYOND_KM) {
     const others = body.kind === 'planet' ? 0 : systemGm(body.id);
-    return osculatingOrbit(absolute, gmOf('sun') + PLANETS_GM + others);
+    return { state: absolute, gm: gmOf('sun') + PLANETS_GM + others };
   }
-  return osculatingOrbit(own, gmOf('sun') + systemGm(body.id));
+  return { state: own, gm: gmOf('sun') + systemGm(body.id) };
 }
 
 /**

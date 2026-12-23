@@ -5,6 +5,7 @@ import type { CollisionId } from '@/core/collisions/story.ts';
 import type { MissionId } from '@/core/missions/index.ts';
 import type { MotionFrameId } from '@/core/physics/solarMotion.ts';
 import type { TideId } from '@/core/tides/index.ts';
+import type { VisitId } from '@/core/visitors/index.ts';
 
 export type ToggleId =
   | 'orbits'
@@ -83,6 +84,8 @@ export interface Place {
   collision: CollisionId | null;
   /** Shows the Earth as it was, from its birth on. */
   earth: boolean;
+  /** Follows what came from other stars through the solar system: all of them, or one. */
+  visitor: VisitId | null;
   /** Shows how the Sun's field winds up between the planets. It hides the streams of meteors. */
   spiral: boolean;
   /**
@@ -163,6 +166,7 @@ const START: Place = {
   tide: null,
   collision: null,
   earth: false,
+  visitor: null,
   spiral: false,
   eruptions: false,
   points: null,

@@ -22,17 +22,35 @@ interface LightCurve {
   slope: number;
 }
 
+/** Dust that comes out towards the Sun, slowly, until sunlight has turned it around. */
+export interface DustFan {
+  /** Speed of the grains at the nucleus, km/s, and the share of the pull of the Sun that sunlight takes away. */
+  speed: number;
+  beta: number;
+  /** Until when the fan was all that showed, and since when the tail outshone it. TDB days since J2000. */
+  until: number;
+  gone: number;
+}
+
 export interface CometActivity {
   /** On the way in, and on the way out. */
   before: LightCurve;
   after: LightCurve;
+  /** The light of its dust, where that was measured apart from the glow of the gas. */
+  dust?: LightCurve;
   /** Distance from the Sun at which it falls asleep, au. */
   activeWithin: number;
   /** Which tails have been seen. */
   gasTail: boolean;
   dustTail: boolean;
+  /** Distance from the Sun within which a tail of gas has been seen, if it was looked for further out, au. */
+  gasTailWithin?: number;
   /** Greatest length observed compared with that of the formula, if they differ a lot. */
   longer?: number;
+  /** Large grains that left its warm side towards the Sun. */
+  fan?: DustFan;
+  /** Days on which it got brighter all of a sudden, by so many magnitudes, and how fast that wears off. */
+  flares?: readonly { from: number; to: number; magnitudes: number; fades: number }[];
   /** Every time it is closest to the Sun, in the years with data. TDB days since J2000. */
   perihelia: readonly number[];
 }
@@ -83,6 +101,35 @@ export const cometActivity = {
     dustTail: true,
     perihelia: [-1005.37],
   },
+  // Light curve: JPL Small-Body Database. Awake at 7.8 au and not at 8.6: Ye et al. 2020. A tail of 0.3 to
+  // 0.5 million km: Jewitt & Luu 2019 and the Keck picture of 24 November 2019, seen at a slant. The
+  // brightening of 4 to 9 March 2020: Drahus et al. 2020, ATel 13549; how it wore off is a guess.
+  borisov: {
+    before: { absolute: 13.8, slope: 4.5 },
+    after: { absolute: 13.8, slope: 4.5 },
+    activeWithin: 8.6,
+    gasTail: false,
+    dustTail: true,
+    longer: 150,
+    flares: [{ from: 7367.8, to: 7372.8, magnitudes: 0.7, fades: 14 }],
+    perihelia: [7281.05],
+  },
+  // Light curves of gas and dust: arXiv:2511.20810, a forecast for the way out. Awake since January 2025:
+  // Liu et al. 2026. Tails of 0.2 million km in September and 6 to 11 in November 2025: Jewitt & Luu
+  // 2025, DLR 2026, G. Masi. The fan: Jewitt et al. 2025. The tail showed from 29 July 2025 on, and was
+  // brighter than the fan by the middle of August: Jewitt & Luu 2025.
+  'atlas-3i': {
+    before: { absolute: 4.75, slope: 20 },
+    after: { absolute: 5.48, slope: 14.54 },
+    dust: { absolute: 9.5, slope: 9.75 },
+    activeWithin: 9.7,
+    gasTail: true,
+    gasTailWithin: 2.4,
+    dustTail: true,
+    longer: 5,
+    fan: { speed: 0.005, beta: 0.004, until: 9334, gone: 9358 },
+    perihelia: [9432.98],
+  },
 } satisfies Record<string, CometActivity>;
 
 export type CometId = keyof typeof cometActivity;
@@ -107,6 +154,17 @@ export interface CometState {
 const DROWSY = 0.7;
 const WATER_MOLECULE_KG = 2.9915e-26;
 
+/** From full length to nothing over the last fifth of the way out to the limit. */
+const within = (au: number, limit?: number): number =>
+  limit ? Math.min(1, Math.max(0, (limit - au) / (0.2 * limit))) : 1;
+
+/** How much brighter than usual a comet is on a day, in magnitudes. */
+export const flareAt = ({ flares = [] }: CometActivity, tdb: number): number =>
+  flares.reduce((sum, { from, to, magnitudes, fades }) => {
+    const grown = Math.min(1, Math.max(0, (tdb - from) / (to - from)));
+    return sum + magnitudes * grown * Math.exp(-Math.max(0, tdb - to) / fades);
+  }, 0);
+
 const magnitudeAt = ({ absolute, slope }: LightCurve, au: number): number =>
   absolute + slope * Math.log10(au);
 
@@ -116,14 +174,22 @@ const magnitudeAt = ({ absolute, slope }: LightCurve, au: number): number =>
  * Lengths and widths: formulas that Andreas Kammerer fitted to visual observations, good to about 30
  * percent for most comets (projectpluto.com/update7b.htm). Water: Jorda, Crovisier & Green 2008.
  * @param state relative to the Sun
+ * @param brighter than usual, in magnitudes
  */
-export function cometState(activity: CometActivity, state: Readonly<StateVector>): CometState {
+export function cometState(
+  activity: CometActivity,
+  state: Readonly<StateVector>,
+  brighter = 0,
+): CometState {
   const { position, velocity } = state;
   const au = length(position) / AU_KM;
   // The two light curves do not quite meet. Go from one to the other around perihelion.
   const climb = Math.asin(dot(position, velocity) / (length(position) * length(velocity)));
   const past = Math.min(1, Math.max(0, 0.5 + climb / (20 * DEG)));
-  const m = (1 - past) * magnitudeAt(activity.before, au) + past * magnitudeAt(activity.after, au);
+  const own =
+    (1 - past) * magnitudeAt(activity.before, au) + past * magnitudeAt(activity.after, au);
+  const dust = activity.dust ? 10 ** (-0.4 * magnitudeAt(activity.dust, au)) : 0;
+  const m = -2.5 * Math.log10(10 ** (-0.4 * own) + dust) - brighter;
   const part = (activity.activeWithin - au) / (activity.activeWithin * (1 - DROWSY));
   const awake = Math.min(1, Math.max(0, part));
   const near = (power: number) => 1 - 10 ** (-power * au);
@@ -134,7 +200,7 @@ export function cometState(activity: CometActivity, state: Readonly<StateVector>
     distance: au,
     magnitude: m,
     awake,
-    gasTail: activity.gasTail ? tail : 0,
+    gasTail: activity.gasTail ? tail * within(au, activity.gasTailWithin) : 0,
     dustTail: activity.dustTail ? tail : 0,
     coma,
     water: 10 ** (30.675 - 0.2453 * m) * WATER_MOLECULE_KG * awake,
@@ -233,6 +299,14 @@ export function lagAngle({ position }: Readonly<StateVector>, tail: Readonly<Vec
   const cosine = dot(position, tail) / (length(position) * length(tail));
   return Math.acos(Math.min(1, Math.max(-1, cosine)));
 }
+
+/** How much of the dust is still in the fan in front of the comet: 1 at first, and later 0. */
+export const fanShare = ({ fan }: CometActivity, tdb: number): number =>
+  fan ? Math.min(1, Math.max(0, (fan.gone - tdb) / (fan.gone - fan.until))) : 0;
+
+/** How far grains get that left straight towards the Sun, until sunlight has stopped them, km. */
+export const fanReach = ({ speed, beta }: DustFan, au: number): number =>
+  (speed * (au * AU_KM)) ** 2 / (2 * beta * GM_SUN);
 
 /** The passage by the Sun that is closest in time. */
 export function nearestPerihelion({ perihelia }: CometActivity, tdb: number): number {

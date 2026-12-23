@@ -1,4 +1,4 @@
-import { cometNow } from '@/app/comets.ts';
+import { cometNow, tailShare } from '@/app/comets.ts';
 import type { Simulation } from '@/app/Simulation.ts';
 import { add, length, type Vec3 } from '@/core/math/vec3.ts';
 import { isComet } from '@/core/physics/cometTails.ts';
@@ -16,12 +16,14 @@ const SMALLEST = 0.08;
 export function locateCometMarks(simulation: Simulation, shown: boolean): Vec3[][] {
   const { focusId } = simulation.rig;
   const view = simulation.views.get(focusId);
-  const comet = shown && isComet(focusId) ? cometNow(simulation, focusId) : null;
-  if (!comet || !view || comet.now.awake === 0) return [[], []];
+  if (!shown || !view || !isComet(focusId)) return [[], []];
+  const comet = cometNow(simulation, focusId);
+  if (!comet || comet.now.awake === 0) return [[], []];
   const { gas, dust } = tailPlaces(comet, simulation.snapshot.tdb);
-  return [gas, dust].map((place) =>
-    place && length(place) > SMALLEST * view.cameraDistance
-      ? [add([0, 0, 0], place, view.local)]
-      : [],
-  );
+  const { gasTail, dustTail } = comet.now;
+  return [gas, dust].map((place, i) => {
+    if (!place || length(place) <= SMALLEST * view.cameraDistance) return [];
+    const share = tailShare(focusId, view.cameraDistance, i === 0 ? gasTail : dustTail);
+    return share > 0.1 ? [add([0, 0, 0], place, view.local)] : [];
+  });
 }

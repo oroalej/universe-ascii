@@ -133,6 +133,7 @@ describe('links and dates', () => {
       points: null,
       reach: null,
       seenFrom: null,
+      visitor: null,
     });
   });
 

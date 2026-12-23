@@ -10,6 +10,7 @@ import { BodyViews } from '@/app/BodyViews.ts';
 import { COLLISION_PLACE, type CollisionView, locateCollision } from '@/app/collisions/index.ts';
 import { CollisionTime } from '@/app/CollisionTime.ts';
 import { CameraRig } from '@/app/CameraRig.ts';
+import type { ClockStory } from '@/app/ClockStory.ts';
 import { FALL_PLACE, FALL_POSITION, type FallPicture, FallStage } from '@/app/fall.ts';
 import { FallTime } from '@/app/FallTime.ts';
 import { FarTime } from '@/app/FarTime.ts';
@@ -38,6 +39,8 @@ import { locateMoonStory, MOON_PLACE, type MoonView } from '@/app/moonStory.ts';
 import { MoonTime } from '@/app/MoonTime.ts';
 import { locateTide, TIDE_PLACE, type TideView } from '@/app/tides.ts';
 import { TideTime } from '@/app/TideTime.ts';
+import { locateVisitorPlace, VISITOR_PLACE } from '@/app/visitors.ts';
+import { VisitorTime } from '@/app/VisitorTime.ts';
 import type { PathView } from '@/app/paths.ts';
 import { SimulationClock } from '@/app/SimulationClock.ts';
 import type { TimeControl } from '@/app/TimeControl.ts';
@@ -104,6 +107,8 @@ export class Simulation {
   readonly missionCamera = new MissionCamera(this);
   /** The story of somebody's birthday, and of the way since then. */
   readonly birthday: BirthdayTime;
+  /** The story of what came by from other stars. */
+  readonly visitors = new VisitorTime(!prefersReducedMotion());
   /** The story of the asteroid Apophis, which passes the Earth in 2029. */
   readonly apophis = new ApophisTime(!prefersReducedMotion());
   /** Where the story of how far our light and our radio get is, and what that looks like from the camera. */
@@ -174,8 +179,8 @@ export class Simulation {
    * What the time bar controls: the clock, the replay of a space mission, the thousands of years on the map of
    * stars, the millions of years in which the Galaxy turns, the billions that the Sun lives or that Andromeda takes
    * to get here, the last second before two black holes collide, the story of two neutron stars, your fall into a
-   * black hole, the story of a birthday, of Apophis, of the Earth, of a collision or of something that is torn
-   * apart, or that of our light and our radio.
+   * black hole, the story of a birthday, of Apophis, of visitors from other stars, of the Earth, of a collision or of
+   * something that is torn apart, or that of our light and our radio.
    */
   get time(): { control: TimeControl; speeds: readonly Speed[] } {
     if (this.mission.active) return { control: this.mission, speeds: LIFE_SPEEDS };
@@ -187,6 +192,7 @@ export class Simulation {
     if (this.earth.active) return { control: this.earth, speeds: LIFE_SPEEDS };
     if (this.collision.active) return { control: this.collision, speeds: LIFE_SPEEDS };
     if (this.birthday.active) return { control: this.birthday, speeds: LIFE_SPEEDS };
+    if (this.visitors.active) return { control: this.visitors, speeds: LIFE_SPEEDS };
     if (this.apophis.active) return { control: this.apophis, speeds: LIFE_SPEEDS };
     if (this.fallTime.active) return { control: this.fallTime, speeds: LIFE_SPEEDS };
     if (this.reach.active) {
@@ -197,6 +203,12 @@ export class Simulation {
     if (this.mergerTime.active) return { control: this.mergerTime, speeds: MERGER_SPEEDS };
     if (this.galaxyTime.active) return { control: this.galaxyTime, speeds: GALAXY_SPEEDS };
     return { control: this.clock, speeds: SPEEDS };
+  }
+
+  /** The story that sets the clock of the solar system at the moment. */
+  get clockStory(): ClockStory | null {
+    const { birthday, apophis, visitors, collision } = this;
+    return [birthday, apophis, visitors, collision].find(({ active }) => active) ?? null;
   }
 
   readonly locate = (id: string, out: Vec3): boolean => {
@@ -215,6 +227,7 @@ export class Simulation {
     const pivot = locatePivot(this, id, out);
     if (pivot !== null) return pivot;
     if (id === BIRTHDAY_PATH) return locateBirthdayPath(this, out);
+    if (id === VISITOR_PLACE) return locateVisitorPlace(this, out);
     if (id === APOPHIS_PATH) return locateApophisPath(this, out);
     if (id === FALL_PLACE) {
       copy(out, FALL_POSITION);
@@ -263,10 +276,8 @@ export class Simulation {
   /** One frame: time, then positions, then the camera. */
   tick(realSeconds: number): void {
     // A date whose data is still downloading holds the clock instead of losing every planet.
-    // The stories of a birthday, of Apophis and of the collisions, and the replay of a mission, set the clock by
-    // themselves.
-    const { birthday, apophis, collision, mission } = this;
-    const told = [birthday, apophis, collision, mission].some(({ active }) => active);
+    // Some stories and the replay of a mission set the clock by themselves.
+    const told = this.clockStory !== null || this.mission.active;
     if (this.store.hasPlanets(this.clock.tdb) && !told) this.clock.advance(realSeconds);
     this.store.prefetch(this.clock.tdb);
     // Have the next chunk ready about 20 real seconds before the clock gets there.

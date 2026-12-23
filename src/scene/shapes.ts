@@ -11,7 +11,7 @@ import { HORIZON_DIRECTIONS, parseShape, type ShapeModel } from '@/core/bodies/s
 
 const cache = new Map<string, BufferGeometry | null>();
 
-/** Returns the measured shape in km once it has loaded. Starts loading on the first call. */
+/** Returns the shape in km once it has loaded. Starts loading on the first call. */
 export function shapeGeometry({
   file,
   step,

@@ -9,6 +9,7 @@ import type { CometId } from '@/core/physics/cometTails.ts';
 import type { BeltPlanet } from '@/core/physics/radiationBelts.ts';
 import type { MotionFrameId } from '@/core/physics/solarMotion.ts';
 import { calendarToTdb } from '@/core/time/index.ts';
+import type { VisitorId } from '@/core/visitors/index.ts';
 
 /** A date worth visiting, with the view that shows it best. */
 export interface Moment {
@@ -53,6 +54,8 @@ export interface Moment {
   plumes?: ActiveMoon;
   /** The belts of particles around this planet, cut open. */
   belts?: BeltPlanet;
+  /** The story of this visitor from another star, from its discovery on. */
+  visitor?: VisitorId;
 }
 
 const AU = 149_597_870.7;
@@ -253,6 +256,33 @@ export const moments: readonly Moment[] = [
     focus: 'hale-bopp',
     rate: 86_400,
     tails: 'hale-bopp',
+  },
+  {
+    id: 'oumuamua-2017',
+    title: 'The first visitor from another star, Oct 2017',
+    detail: '’Oumuamua is found when it has already passed the Sun and the Earth.',
+    tdb: calendarToTdb(2017, 10, 19, 12),
+    focus: 'oumuamua',
+    rate: 86_400,
+    visitor: 'oumuamua',
+  },
+  {
+    id: 'borisov-2019',
+    title: 'The first comet from another star, Aug 2019',
+    detail: 'Gennadiy Borisov finds it with a telescope that he built himself.',
+    tdb: calendarToTdb(2019, 8, 30, 1),
+    focus: 'borisov',
+    rate: 86_400,
+    visitor: 'borisov',
+  },
+  {
+    id: 'atlas-2025',
+    title: '3I/ATLAS comes from another star, Jul 2025',
+    detail: 'The third visitor is the fastest. It flies past Mars, the Sun and Jupiter.',
+    tdb: calendarToTdb(2025, 7, 1, 5),
+    focus: 'atlas-3i',
+    rate: 86_400,
+    visitor: 'atlas-3i',
   },
   {
     id: 'conjunction-2020',

@@ -1,16 +1,21 @@
 import { ClockLoan } from '@/app/ClockLoan.ts';
 import type { SimulationClock } from '@/app/SimulationClock.ts';
 import { StagedTime } from '@/app/TimeControl.ts';
+import { SECONDS_PER_DAY } from '@/core/constants.ts';
 
-/** A story that plays in the real solar system: it sets the clock, and gives it back once it is left. */
-export abstract class DatedTime extends StagedTime {
+/** A story that takes place in the solar system: it sets the clock, and gives it back when it is left. */
+export abstract class ClockStory extends StagedTime {
   private readonly loan = new ClockLoan();
 
-  /** What the clock shows, TDB days since J2000. */
+  /** What the clock shows. */
   abstract get tdb(): number;
+  /** Days that the clock moves in a second, while the story plays. */
+  abstract get pace(): number;
 
   /** Simulated seconds per second at the moment. */
-  abstract get clockRate(): number;
+  get clockRate(): number {
+    return this.playing ? this.pace * SECONDS_PER_DAY : 0;
+  }
 
   /** The date that the clock goes back to, while the story has it. */
   get dateBefore(): number | null {
@@ -24,9 +29,5 @@ export abstract class DatedTime extends StagedTime {
   giveClockBack(clock: SimulationClock): void {
     this.active = false;
     this.loan.giveBack(clock, this.tdb);
-  }
-
-  now(): void {
-    this.seek(0);
   }
 }

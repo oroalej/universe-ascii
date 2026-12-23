@@ -8,6 +8,7 @@ import { uranusMoons } from '@/core/bodies/catalog/moons-uranus.ts';
 import { planets } from '@/core/bodies/catalog/planets.ts';
 import { asteroids, comets } from '@/core/bodies/catalog/small-bodies.ts';
 import { satellites } from '@/core/bodies/catalog/satellites.ts';
+import { visitors } from '@/core/bodies/catalog/visitors.ts';
 import { sun } from '@/core/bodies/catalog/sun.ts';
 import type { BodyDefinition } from '@/core/bodies/types.ts';
 
@@ -25,6 +26,7 @@ export const bodies: readonly BodyDefinition[] = [
   ...outerMoons,
   ...asteroids,
   ...comets,
+  ...visitors,
   ...satellites,
   ...deepSpace,
 ];

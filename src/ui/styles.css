@@ -968,6 +968,25 @@ summary {
   stroke-linejoin: round;
 }
 
+.visitor-chart {
+  cursor: crosshair;
+}
+
+.visitor-chart path {
+  fill: none;
+}
+
+.visitor-chart .speed {
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.visitor-chart .limit {
+  stroke: #9a96a0;
+  stroke-width: 1.5;
+  stroke-dasharray: 5 3;
+}
+
 .moon-chart .rock {
   fill: #ffb454;
   stroke: #ffb454;

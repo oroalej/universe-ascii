@@ -11,6 +11,7 @@ import {
   visitMoment,
   visitReach,
   visitTide,
+  visitVisitors,
 } from '@/app/actions.ts';
 import {
   advanceCollision,
@@ -185,6 +186,7 @@ describe('the stories of collisions', () => {
   it.each([
     ['Apophis', () => visitApophis(simulation)],
     ['a birthday', () => visitBirthday(simulation)],
+    ['the visitors from other stars', () => visitVisitors(simulation)],
     ['a flash of light', () => visitReach(simulation, 'flash')],
   ])('shares the clock with %s', async (_, visitOther) => {
     const { clock } = simulation;

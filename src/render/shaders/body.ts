@@ -12,7 +12,7 @@ export const GROUND_REPEATS = 64;
 
 /**
  * Axes: the sphere's own geometry is the body-fixed frame, z = north pole, x = prime meridian.
- * With MEASURED_SHAPE the geometry is the real ground in km instead of a unit sphere.
+ * With MEASURED_SHAPE the geometry is the ground in km instead of a unit sphere.
  */
 export const bodyVertex = /* glsl */ `
 #include <common>
@@ -133,6 +133,7 @@ uniform vec3 uUmbraColor;
 uniform float uShadowScale;
 uniform vec2 uRingRadii;
 uniform vec3 uRadii;
+uniform float uGrain;
 uniform vec3 uAtmosphere;
 uniform float uAtmosphereStrength;
 uniform float uPresence;
@@ -568,7 +569,7 @@ void main() {
     surface = max(stretched, map * 0.6) * uMapGain;
   } else {
     #ifdef MEASURED_SHAPE
-      surface = uPattern == 3 ? uColor : patternColor(vSurface);
+      surface = uPattern == 3 ? uColor : patternColor(vSurface * uGrain);
     #else
       surface = patternColor(p);
     #endif

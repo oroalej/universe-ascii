@@ -28,6 +28,7 @@ import {
   visitSpiral,
   visitTails,
   visitTide,
+  visitVisitors,
   visitEarthPast,
   visitWeather,
 } from '@/app/actions.ts';
@@ -44,6 +45,7 @@ import { outcomes } from '@/core/galaxy/meeting.ts';
 import { landingsOn } from '@/core/landings/index.ts';
 import { isComet } from '@/core/physics/cometTails.ts';
 import { isBare } from '@/core/physics/planetFields.ts';
+import { isVisitor, visits } from '@/core/visitors/index.ts';
 
 /** One way to look at a place. The card of the place has a button for each. */
 export interface PlaceView {
@@ -121,6 +123,12 @@ export const REACH_VIEWS: readonly PlaceView[] = [
   { id: 'seen', label: 'What they see', go: (simulation) => visitReach(simulation, 'seen') },
 ];
 
+/** The parts of the story of what came by from other stars. */
+export const VISITOR_VIEWS: readonly PlaceView[] = visits.map(({ id, title }) => ({
+  ...{ id, label: title },
+  go: (simulation) => visitVisitors(simulation, id),
+}));
+
 export const KILONOVA_VIEWS: readonly PlaceView[] = [
   {
     id: 'crash',
@@ -153,6 +161,7 @@ export interface Story {
     | 'kilonova'
     | 'fall'
     | 'reach'
+    | 'visitors'
     | 'moon'
     | 'earth'
     | 'torn-star'
@@ -194,6 +203,14 @@ export const STORIES: readonly Story[] = [
     detail: 'The sky on that day, and how far you have come since',
     words: 'born birth date age day of birth how old distance travelled traveled my birthday',
     go: (simulation) => visitBirthday(simulation),
+  },
+  {
+    id: 'visitors',
+    title: 'Visitors from other stars',
+    detail: '’Oumuamua, Borisov and 3I/ATLAS on their real paths past the Sun',
+    words:
+      'interstellar objects oumuamua borisov atlas 3i 2i 1i visitor comet from outside hyperbolic',
+    go: VISITOR_VIEWS[0].go,
   },
   {
     id: 'apophis',
@@ -316,6 +333,12 @@ export function viewsOf({ id, kind }: BodyDefinition): PlaceView[] {
         go: (simulation) => visitWeather(simulation, storm),
       });
     }
+  }
+  if (isVisitor(id)) {
+    views.push({
+      ...{ id: 'visit', label: 'Its visit' },
+      go: (simulation) => visitVisitors(simulation, id),
+    });
   }
   if (isComet(id)) {
     views.push({ id: 'tails', label: 'Tails', go: (simulation) => visitTails(simulation, id) });

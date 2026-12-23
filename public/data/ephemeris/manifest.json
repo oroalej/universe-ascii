@@ -1758,6 +1758,57 @@
    "source": "JPL SBDB orbit JPL 9, integrated with ASSIST",
    "fromYear": 1800,
    "toYear": 2200
+  },
+  {
+   "file": "oumuamua.bin",
+   "start": -73048.5,
+   "end": 73048.5,
+   "tracks": [
+    {
+     "id": "oumuamua",
+     "center": "ssb",
+     "offset": 0,
+     "segments": 86,
+     "terms": 14
+    }
+   ],
+   "source": "JPL SBDB orbit JPL 16, integrated with ASSIST",
+   "fromYear": 1800,
+   "toYear": 2200
+  },
+  {
+   "file": "borisov.bin",
+   "start": -73048.5,
+   "end": 73048.5,
+   "tracks": [
+    {
+     "id": "borisov",
+     "center": "ssb",
+     "offset": 0,
+     "segments": 77,
+     "terms": 14
+    }
+   ],
+   "source": "JPL SBDB orbit JPL 54, integrated with REBOUND",
+   "fromYear": 1800,
+   "toYear": 2200
+  },
+  {
+   "file": "atlas-3i.bin",
+   "start": -73048.5,
+   "end": 73048.5,
+   "tracks": [
+    {
+     "id": "atlas-3i",
+     "center": "ssb",
+     "offset": 0,
+     "segments": 82,
+     "terms": 14
+    }
+   ],
+   "source": "JPL SBDB orbit JPL 55, integrated with REBOUND",
+   "fromYear": 1800,
+   "toYear": 2200
   }
  ],
  "spacecraft": [

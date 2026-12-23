@@ -77,3 +77,6 @@ A story with named parts extends `StagedTime` instead, such as `LifeTime` or `Mi
 the other, `tellCourse` lets one number, such as a year or a distance, move smoothly through all of them (both in
 `src/core/stories`). Take camera distances from `smoothWay` or `wayThrough`, so that the camera does not stop at every point.
 A story may leave out layers that hide what it is about: see `src/app/sceneSettings.ts`.
+
+A story that takes place in the solar system on other dates extends `ClockStory` (`src/app/ClockStory.ts`): it borrows the
+clock and gives it back. Add it to `clockStory` in `Simulation.ts`, to `freeClock` and to `visit` (both in `src/app/visits`).
