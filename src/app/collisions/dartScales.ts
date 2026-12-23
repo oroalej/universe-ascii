@@ -210,8 +210,8 @@ export function dartSpots(view: CollisionView): { marks: MarkSpot[]; scales: Sca
       mark('dart-target', pair);
       break;
     case 'hera': {
-      if (into < 4.8) {
-        mark('dart-hera', world(toHera(tracks, moment)), 0.0022);
+      if (into < 4.8) mark('dart-hera', world(toHera(tracks, moment)), 0.0022);
+      if (away.pair > 12) {
         mark('dart-target', pair, 0.6);
         break;
       }
