@@ -316,7 +316,7 @@ describe('choosing', () => {
     for (const [words, title] of [
       ['starship', 'Trip with SpaceX Starship'],
       ['concorde', 'Trip with Concorde'],
-      ['x15', 'Trip with X-15'],
+      ['x15', 'Trip with the X-15'],
       ['fastest car', 'Trip with '],
       ['how long to mars', 'How long to Mars'],
       ['trip to neptune', 'How long to Neptune'],
@@ -496,6 +496,56 @@ describe('opening the trip', () => {
     }
     while (trip.move) look();
     expect(seen).toEqual(['starship', 'car']);
+  });
+
+  it('stays with the vehicle in front of the camera where the choice changes twice', async () => {
+    visitTrip(simulation, { goal: 'mars' });
+    await arrive();
+    const { rig } = simulation;
+    const inFront = (): number =>
+      Math.min(...drawTrip(simulation).sights.map(({ local }) => length(local) / rig.distance));
+    visitTrip(simulation, { goal: 'moon' });
+    for (let i = 0; i < 20; i++) step();
+    expect(inFront()).toBeCloseTo(1, 0);
+    visitTrip(simulation, { goal: 'venus' });
+    for (let i = 0; i < 15; i++) {
+      step();
+      expect(inFront()).toBeCloseTo(1, 0);
+    }
+    await arrive();
+    expect(inFront()).toBeCloseTo(1, 0);
+  });
+
+  it('waits at its start while the planets still load, whatever is pressed', () => {
+    const { trip } = simulation;
+    vi.stubGlobal('fetch', () => new Promise(() => {}));
+    visitTrip(simulation, { goal: 'neptune' });
+    trip.setRate(-1);
+    for (let i = 0; i < 2; i++) trip.togglePlaying();
+    expect(trip.film).toBeNull();
+    expect(trip.seconds).toBe(0);
+  });
+
+  it('works out its dates anew when it opens on a later day', async () => {
+    visitTrip(simulation, { goal: 'moon' });
+    await arrive();
+    const { trip } = simulation;
+    const before = trip.way!.leaves;
+    focusBody(simulation, 'earth');
+    vi.mocked(Date.now).mockReturnValue(NOW + 27 * 86_400_000);
+    visitTrip(simulation, { goal: 'moon' });
+    await arrive();
+    expect(trip.way!.leaves).toBeGreaterThan(before + 20);
+  });
+
+  it('does not load the years between the date before and that of the trip', async () => {
+    simulation.clock.set(calendarToTdb(1810, 5, 1));
+    await simulation.store.loadPlanets(simulation.clock.tdb);
+    const loads = vi.spyOn(globalThis, 'fetch');
+    visitTrip(simulation, { goal: 'mars' });
+    await arrive();
+    const files = loads.mock.calls.map(([url]) => String(url));
+    for (const year of [1850, 1900, 1950]) expect(files.join()).not.toContain(`de440-${year}`);
   });
 
   it('shows how fast time passes at the speed that is set', async () => {

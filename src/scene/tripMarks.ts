@@ -21,16 +21,15 @@ import { type FarId, isFar } from '@/core/trip/goals.ts';
 import type { Machine } from '@/core/trip/machines.ts';
 import { type Film, GO, secondsFor, secondsTo } from '@/core/trip/story.ts';
 import {
-  dayText,
   EARTH_WIDE,
   earthsBetween,
-  farText,
   kmOf,
   remarkAt,
   speedOf,
-  timeText,
   tripText,
+  toMoon,
 } from '@/core/trip/telling.ts';
+import { dayText, farText, timeText } from '@/core/trip/units.ts';
 import { farPlace, type Way } from '@/core/trip/way.ts';
 import { MACHINE_COLORS } from '@/scene/machines/colors.ts';
 
@@ -231,12 +230,18 @@ function drawWay({ simulation, eyes, machine, film, at, map }: Scene, drawing: D
     const inner = goal.id === 'moon' || far < near;
     const leftOf = (text: string): number => -14 - 7.3 * text.length;
     const above = [-3.7 * last.length, -24] as const;
-    const below = goal.id === 'moon' ? ([-30, 28] as const) : ([12, 18] as const);
+    const below = far > 3 * near ? ([leftOf(first), 6] as const) : ([12, 18] as const);
     marks.push(
-      { id: START, text: first, at: start, by: far > 3 * near ? [leftOf(first), 6] : below },
+      { id: START, text: first, at: start, by: goal.id === 'moon' ? [-30, 28] : below },
       { id: END, text: last, at: end, by: inner ? above : [leftOf(last), -8], needed: true },
     );
-  } else if (isFar(goal.id)) {
+  } else if (!isFar(goal.id)) {
+    // Out to the large planets, the name of the Earth has no room next to that of the Sun.
+    const wide = length(curve[curve.length - 1]) > 3 * length(curve[0]);
+    if (wide && goal.id !== 'moon') {
+      marks.push({ id: START, text: 'Start at the Earth', at: start, by: [-66, -30] });
+    }
+  } else {
     const [first, last] = FAR_ENDS[goal.id];
     if (first) {
       marks.push({ id: START, text: first, at: start, by: [-98, -44], needed: true });
@@ -273,10 +278,8 @@ function acrossTo(ahead: Vec3, backward: Vec3): Vec3 {
 /** As many Earths in a row as fit between the Earth and the Moon, as circles. */
 function drawEarths({ simulation, eyes, film, at, map }: Scene, { lines, marks }: Drawing): void {
   if (film.way.goal.id !== 'moon' || map <= 0) return;
-  const { views, rig } = simulation;
-  const [moon, home] = ['moon', 'earth'].map((id) => views.get(id)!.position);
-  const { coast, km, fromEarth } = film.way;
-  const way = coast ? fromEarth(km) : sub([0, 0, 0], moon, home);
+  const { rig } = simulation;
+  const way = toMoon(film.way);
   const far = length(way);
   const along = scale([0, 0, 0], way, 1 / far);
   const up = acrossTo(along, scale([0, 0, 0], rig.backward, -1));
@@ -358,7 +361,7 @@ function lightsAt({ there }: Film, seconds: number): { speed: number; run: numbe
 function soFar(now: number, total: number): string {
   const [day, last] = [now / SECONDS_PER_DAY, total / SECONDS_PER_DAY];
   if (day < 2 || last < 20 || last >= 3 * 365.25) return `${timeText(now)} of ${timeText(total)}`;
-  return `Day ${Math.floor(day)} of ${Math.round(last)}`;
+  return `Day ${Math.round(day)} of ${Math.round(last)}`;
 }
 
 /** What the lines at the top of the picture say: first the answer, then how far it is, and the answer again. */
@@ -397,7 +400,7 @@ function headline({ machine, film, at }: Scene): [counter: string, caption: stri
 const HERE_LIGHT = 2;
 /** The name of the machine and a ring around it, where it is too small to be seen for what it is. */
 function nameMachine(
-  { markAngle, rig }: Simulation,
+  { markAngle, rig, trip }: Simulation,
   sights: readonly MachineSight[],
   { lines, marks }: Drawing,
 ): void {
@@ -413,7 +416,10 @@ function nameMachine(
     return addScaled(out, out, rig.up, round * Math.sin((i / 24) * TAU));
   });
   lines.push({ points: ring, color: MACHINE_COLORS[machine.id], light: [HERE_LIGHT, HERE_LIGHT] });
-  marks.push({ id: MACHINE, text: machine.short, at: local, by: [12, -14], needed: true });
+  // To the right of the next star stand its own name and that of its neighbours.
+  const { length: letters } = machine.short;
+  const by = trip.goal.id === 'star' ? ([-14 - 7.3 * letters, -14] as const) : ([12, -14] as const);
+  marks.push({ id: MACHINE, text: machine.short, at: local, by, needed: true });
 }
 
 type Whole = Drawing & { sights: MachineSight[] };

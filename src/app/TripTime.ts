@@ -8,7 +8,7 @@ import { FIRST, type FlightId, type TripChoice } from '@/core/trip/choice.ts';
 import { GOAL_IDS, type Goal, goalById, type GoalId, isFar } from '@/core/trip/goals.ts';
 import { type Machine, machineById } from '@/core/trip/machines.ts';
 import { type Film, filmOf, stageAt, type TripStage } from '@/core/trip/story.ts';
-import { type Way, wayTo } from '@/core/trip/way.ts';
+import { seekWay, type Way, wayTo } from '@/core/trip/way.ts';
 
 /** How the camera looks at the trip, before the user moves it. All in km on ecliptic axes. */
 export interface TripShot {
@@ -62,9 +62,12 @@ export class TripTime extends ClockStory {
   filmed: { machine: Machine; film: Film; at: number } | null = null;
   /** Whether the machine is still being built. Kept current by the scene. */
   waits = false;
-  /** This very moment when the story was opened, TDB days since J2000. */
+  /** The moment for which the ways are worked out, TDB days since J2000. */
   today = utcMsToTdb(Date.now());
-  private readonly ways = new Map<string, Way>();
+  /** Null where there is none. */
+  private readonly ways = new Map<string, Way | null>();
+  /** What is worked out a little in each frame. */
+  private seeking: { key: string; steps: ReturnType<typeof seekWay> } | null = null;
 
   constructor(
     private readonly system: SolarSystem,
@@ -130,33 +133,62 @@ export class TripTime extends ClockStory {
     this.flight = flight;
   }
 
-  /** Works out a way as soon as the planets are known for its dates, and says whether it is there. */
-  private find(goal: GoalId, coasts: boolean): boolean {
-    const key = `${goal} ${coasts}`;
-    if (this.ways.has(key)) return true;
+  /** When the story opens again hours after the last time, all ways are worked out anew. */
+  renew(): void {
+    const now = utcMsToTdb(Date.now());
+    if (Math.abs(now - this.today) < 0.25) return;
+    this.today = now;
+    this.ways.clear();
+    this.seeking = null;
+  }
+
+  /** Asks for the planets on all dates that a way depends on, and says whether they are there. */
+  private known(goal: GoalId, coasts: boolean): boolean {
     const { system, today } = this;
     const { store } = system;
     const ahead = coasts && !isFar(goal) && goal !== 'moon' ? daysAhead(system, goal, today) : 0;
     if (ahead === null) return false;
     // One date in each of the files, which hold 25 years.
-    const dates = [today, today + YEARS_TO_MEET * 365.25, today + ahead];
+    const dates = [today - 5, today, today + YEARS_TO_MEET * 365.25, today + ahead];
     for (let years = 20; years * 365.25 < ahead; years += 20) dates.push(today + years * 365.25);
     for (const date of dates) store.prefetch(date);
-    if (!dates.every((date) => store.hasPlanets(date))) return false;
-    const way = wayTo(system, goal, coasts, today);
-    if (way) this.ways.set(key, way);
-    return way !== null;
+    return dates.every((date) => store.hasPlanets(date));
+  }
+
+  /** Works out a way at once when it can, and says whether it is there. */
+  private find(goal: GoalId, coasts: boolean): boolean {
+    const key = `${goal} ${coasts}`;
+    if (!this.ways.has(key) && this.known(goal, coasts)) {
+      this.ways.set(key, wayTo(this.system, goal, coasts, this.today));
+    }
+    return !!this.ways.get(key);
+  }
+
+  /** The others for the lists on the card, in so small parts that the film does not stop. */
+  private findOthers(): void {
+    const until = performance.now() + PART_MS;
+    do {
+      if (!this.seeking) {
+        const open = OTHERS.find(
+          ([goal, coasts]) => !this.ways.has(`${goal} ${coasts}`) && this.known(goal, coasts),
+        );
+        if (!open) return;
+        const steps = seekWay(this.system, ...open, this.today);
+        this.seeking = { key: `${open[0]} ${open[1]}`, steps };
+      }
+      const { done, value } = this.seeking.steps.next();
+      if (!done) continue;
+      this.ways.set(this.seeking.key, value);
+      this.seeking = null;
+    } while (performance.now() < until);
   }
 
   /** Asks for everything that the film shows, and says whether it is there. */
   prepare(): boolean {
     this.system.store.prefetch(this.today);
-    const ready = this.find(this.goal.id, this.coasts());
-    if (!ready || this.waits) return false;
-    // The others one by one, for the lists on the card.
-    const open = OTHERS.find(([goal, coasts]) => !this.ways.has(`${goal} ${coasts}`));
-    if (open) this.find(...open);
-    return true;
+    if (!this.find(this.goal.id, this.coasts())) return false;
+    this.findOthers();
+    return !this.waits;
   }
 
   override giveClockBack(clock: SimulationClock): void {
@@ -170,6 +202,8 @@ export class TripTime extends ClockStory {
   }
 }
 
+/** For the other ways in each frame, milliseconds. */
+const PART_MS = 3;
 /** Within this time each planet comes closest to the Earth at least once. */
 const YEARS_TO_MEET = 2.3;
 const OTHERS: readonly (readonly [GoalId, boolean])[] = [false, true].flatMap((coasts) =>

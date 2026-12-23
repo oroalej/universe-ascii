@@ -13,7 +13,7 @@ import { LIGHT_YEAR_KM } from '@/core/stars/position.ts';
 import { calendarToTdb, formatUtc, utcMsToTdb } from '@/core/time/index.ts';
 import { aroundSun, coastTo, placeAfter } from '@/core/trip/coast.ts';
 import { FAMOUS, FLOWN_SOURCES, realFlights } from '@/core/trip/flown.ts';
-import { GOAL_IDS, type GoalId, goals, isFar, type NearId } from '@/core/trip/goals.ts';
+import { GOAL_IDS, goalById, type GoalId, goals, isFar, type NearId } from '@/core/trip/goals.ts';
 import { MACHINE_IDS, machineById, machines } from '@/core/trip/machines.ts';
 import { marblePace, marblesTo, modelText } from '@/core/trip/marble.ts';
 import { paceAlong } from '@/core/trip/pace.ts';
@@ -28,16 +28,15 @@ import {
   stageAt,
 } from '@/core/trip/story.ts';
 import {
+  couldGo,
   earthsBetween,
-  farText,
   kmOf,
-  kmText,
   remarkAt,
   tell,
   timeCompared,
-  timeText,
   TRIP_SOURCES,
 } from '@/core/trip/telling.ts';
+import { farText, kmText, timeText } from '@/core/trip/units.ts';
 import { ABOVE_EARTH, fromSun, nextMeeting, type Way, wayTo } from '@/core/trip/way.ts';
 import { MODELS } from '@/scene/machines/index.ts';
 import published from './fixtures/trip-flights.json';
@@ -175,6 +174,55 @@ describe('the flight of a spacecraft to a planet', () => {
     expect(distance(to.position, placeAfter(flight.orbit, seconds))).toBeLessThan(1000);
   });
 
+  it('leaves on the same good day, whenever it is asked before that', () => {
+    const leaves = (id: NearId, today: string): string =>
+      formatUtc(coastTo(system, id, utc(today))!.leaves).slice(0, 10);
+    // Two low points of the push lie within three weeks here, and the second one is lower.
+    for (const today of ['2029-11-02', '2029-11-07', '2029-11-13', '2030-09-18']) {
+      expect(leaves('venus', today), today).toBe('2031-06-11');
+    }
+    // The next year is as good, but not better.
+    for (const today of ['2026-12-23', '2027-04-17', '2027-04-20', '2027-05-20']) {
+      expect(leaves('neptune', today), today).toBe('2027-05-22');
+    }
+    expect(leaves('mars', '2028-12-02')).toBe('2028-12-09');
+    // Just after that it still leaves, but not weeks later.
+    expect(leaves('mars', '2028-12-11')).toBe('2028-12-11');
+    expect(leaves('mars', '2029-01-05')).toBe('2031-01-28');
+  });
+
+  it('needs much more on most other days, as the card says', () => {
+    for (const id of ['venus', 'mars', 'mercury', 'jupiter', 'neptune'] as const) {
+      const { leaves, arrives, departure } = coastTo(system, id, TODAY)!;
+      let more = 0;
+      for (let i = 0; i < 50; i++) {
+        let least = Infinity;
+        const day = TODAY + 8 * i;
+        const [home, days] = [aroundSun(system, 'earth', day)!, arrives - leaves];
+        for (let k = 0; k <= 30; k++) {
+          const flies = days * (0.6 + (k / 30) * 0.9);
+          const { position } = aroundSun(system, id, day + flies)!;
+          const [a, b] = [home.position, position];
+          const turn =
+            (a[0] * b[1] - a[1] * b[0]) / Math.hypot(a[0], a[1]) / Math.hypot(b[0], b[1]);
+          if (turn < Math.sin(5 * DEG)) continue;
+          const path = fallBetween(a, b, flies * SECONDS_PER_DAY, [0, 0, 1], GM_SUN);
+          if (path) least = Math.min(least, distance(path.start, home.velocity));
+        }
+        if (least > 1.5 * length(departure)) more++;
+      }
+      expect(more / 50, id).toBeGreaterThan(0.6);
+    }
+  });
+
+  it('never leaves for the Moon before today', () => {
+    // The Moon is full close to where it is farthest away, and the way there takes longest.
+    for (const today of ['2027-08-12T00:00Z', '2039-12-25T06:00Z']) {
+      const { leaves } = wayTo(system, 'moon', true, utc(today))!;
+      expect(leaves, today).toBeGreaterThan(utc(today));
+    }
+  });
+
   it('climbs to the Moon in as long as half an ellipse takes', () => {
     const { coast, km } = way('moon', true);
     const days = coast!.arrives - coast!.leaves;
@@ -195,6 +243,16 @@ describe('the closest meetings', () => {
       const far = (tdb: number): number =>
         distance(fromSun(system, id, tdb)!.position, fromSun(system, 'earth', tdb)!.position);
       for (const days of [-30, -3, 3, 30]) expect(far(met + days)).toBeGreaterThan(far(met));
+    }
+  });
+
+  it('are found until the last hours', () => {
+    for (const id of ['sun', 'mars', 'jupiter', 'moon'] as const) {
+      const met = nextMeeting(system, id, TODAY)!;
+      for (const hours of id === 'moon' ? [3, 1] : [36, 12, 1]) {
+        expect(nextMeeting(system, id, met - hours / 24), `${id} ${hours}`).toBeCloseTo(met, 2);
+      }
+      expect(nextMeeting(system, id, met + 0.05)! - met, id).toBeGreaterThan(20);
     }
   });
 });
@@ -416,10 +474,6 @@ describe('the pace of the film', () => {
   });
 });
 
-/** Whether the camera is on its way to the map of all of the way, or back. */
-const flying = ({ out, back }: Film, seconds: number): boolean =>
-  [out, back].some((flight) => flight && seconds > flight.leave && seconds < flight.arrive);
-
 describe('what the trip says', () => {
   const each = function* (): Generator<[(typeof machines)[number], Film]> {
     for (const machine of machines) {
@@ -435,7 +489,8 @@ describe('what the trip says', () => {
   it('is short, and has no number that is none', () => {
     const wrong = /—|NaN|undefined|Infinity|Info panel|TODO/;
     const texts = [
-      ...machines.flatMap((one) => [one.record, one.reach, one.truly, one.title]),
+      ...machines.flatMap((one) => [one.record, one.reach, one.title]),
+      ...machines.flatMap((one) => goals.map((goal) => couldGo(one, goal))),
       ...machines.flatMap(({ facts }) => facts.flat()),
       ...machines.flatMap(({ sources }) => sources),
       ...Object.values(realFlights).flatMap((list) =>
@@ -451,7 +506,7 @@ describe('what the trip says', () => {
         if (remark) {
           expect(remark).not.toMatch(wrong);
           expect(remark.length, remark).toBeLessThan(110);
-        } else if (seconds > GO + 2 && !flying(film, seconds)) silent.push(seconds);
+        } else if (seconds > GO + 2) silent.push(seconds);
       }
       expect(silent, `${machine.id} ${film.way.goal.id} ${film.way.coast !== null}`).toEqual([]);
     }
@@ -471,6 +526,8 @@ describe('what the trip says', () => {
     // On a coasting flight its top speed does not matter.
     expect(secondsTo(machineById('starship'), mars) / SECONDS_PER_DAY).toBeCloseTo(days, 9);
     expect(timeText(35 * 60 + 32)).toBe('35 min 32 s');
+    expect(timeText(SECONDS_PER_DAY)).toBe('1 day');
+    expect(timeText(16.55 * 365.25 * SECONDS_PER_DAY)).toBe('16.6 years');
     expect(kmText(0.146)).toBe('146 m');
     expect(farText(way('star', false).km)).toBe('40.2 trillion km');
     expect(earthsBetween(384_400)).toBe(29);
@@ -478,6 +535,24 @@ describe('what the trip says', () => {
     expect(ESCAPE.sun).toBeCloseTo(42.12, 2);
     expect(timeCompared(3600)).toBeNull();
     expect(timeCompared(400 * 365.25 * SECONDS_PER_DAY)).toEqual(['Lives of 80 years', '5']);
+  });
+
+  it('says whether a vehicle could go to this place', () => {
+    const could = (machine: (typeof MACHINE_IDS)[number], id: GoalId): string =>
+      couldGo(machineById(machine), goalById(id));
+    expect(could('apollo', 'moon')).toBe(
+      'It did. It left in 1969 and took 3.2 days. But it did not fly straight ahead, and it was not always this fast.',
+    );
+    expect(could('apollo', 'mars')).toMatch(/^No\./);
+    for (const id of ['sun', 'venus'] as const) expect(could('parker', id)).toMatch(/^It did\./);
+    for (const id of ['jupiter', 'saturn', 'edge'] as const) {
+      expect(could('voyager', id)).toMatch(/^It did\./);
+    }
+    expect(could('new-horizons', 'edge')).toMatch(/^It is on its way\./);
+    for (const id of ['moon', 'mars'] as const) expect(could('starship', id)).toMatch(/^Not yet\./);
+    for (const { id } of machines) {
+      for (const far of ['star', 'galaxy', 'all'] as const) expect(could(id, far)).toMatch(/^No\./);
+    }
   });
 
   it('names the days that the way was worked out for', () => {

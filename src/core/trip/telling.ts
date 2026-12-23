@@ -1,55 +1,18 @@
 import { bodyById } from '@/core/bodies/index.ts';
 import { SPEED_OF_LIGHT_KMS } from '@/core/constants.ts';
 import { ageAt } from '@/core/cosmos/cosmology.ts';
+import { length, sub, type Vec3 } from '@/core/math/vec3.ts';
 import { DISTANCE as MOON_AWAY } from '@/core/moon/drift.ts';
-import { capitalised, figures, flightText } from '@/core/reach/words.ts';
+import { capitalised, figures } from '@/core/reach/words.ts';
 import { LIGHT_YEAR_KM } from '@/core/stars/position.ts';
-import { formatUtc, MONTHS } from '@/core/time/index.ts';
 import { FAMOUS, realFlights } from '@/core/trip/flown.ts';
-import { type FarId, isFar } from '@/core/trip/goals.ts';
+import { type FarId, type Goal, isFar } from '@/core/trip/goals.ts';
 import type { Machine } from '@/core/trip/machines.ts';
 import { type Film, GO, secondsFor, secondsTo, type TripStageId } from '@/core/trip/story.ts';
+import { dayText, farText, timeText, whole, YEAR } from '@/core/trip/units.ts';
 import type { Way } from '@/core/trip/way.ts';
 
 /** What a trip says. All numbers follow from the way there and from the speed. */
-
-const YEAR = LIGHT_YEAR_KM / SPEED_OF_LIGHT_KMS;
-const whole = (value: number): string => Math.round(value).toLocaleString('en-US');
-
-/** "0.8 ms", "35 min 32 s", "222 days", "72 trillion years" */
-export function timeText(seconds: number): string {
-  if (seconds > 0 && seconds < 0.1) return `${figures(seconds * 1000, 2)} ms`;
-  const years = seconds / YEAR;
-  if (years >= 999.5e12) return `${figures(years / 1e15, 3)} quadrillion years`;
-  if (years >= 999.5e9) return `${figures(years / 1e12, 3)} trillion years`;
-  return flightText(seconds);
-}
-
-/** "146 m", "42,586 km", "70.7 million km", "40.2 trillion km" */
-export function kmText(km: number): string {
-  if (km < 1) return `${whole(km * 1000)} m`;
-  if (km < 100) return `${km.toFixed(1)} km`;
-  if (km < 1e6) return `${whole(km)} km`;
-  if (km < 1e9) return `${(km / 1e6).toFixed(km < 1e8 ? 1 : 0)} million km`;
-  if (km < 1e12) return `${(km / 1e9).toFixed(2)} billion km`;
-  return `${(km / 1e12).toFixed(1)} trillion km`;
-}
-
-/** The same, in light-years from among the stars on. */
-export function farText(km: number): string {
-  const years = km / LIGHT_YEAR_KM;
-  if (years < 5) return kmText(km);
-  if (years < 999.5e3) return `${figures(years, 3)} light-years`;
-  if (years < 999.5e6) return `${figures(years / 1e6, 3)} million light-years`;
-  return `${figures(years / 1e9, 3)} billion light-years`;
-}
-
-/** "10 December 2028" */
-export function dayText(tdb: number): string {
-  const [date] = formatUtc(tdb).split(' ');
-  const [year, month, day] = date.split('-').map(Number);
-  return `${day} ${MONTHS[month - 1]} ${year}`;
-}
 
 const widthOf = (id: string): number => 2 * bodyById(id)!.radius.mean;
 export const EARTH_WIDE = widthOf('earth');
@@ -76,6 +39,9 @@ export function timeCompared(seconds: number): readonly [label: string, value: s
   return [`Lives of ${LIFETIME} years`, figures(years / LIFETIME, 2)];
 }
 
+/** From the middle of the Earth to that of the Moon at the end of a way there, km. */
+export const toMoon = ({ fromEarth, km, beside }: Way): Vec3 =>
+  sub([0, 0, 0], fromEarth(km), beside);
 /** How many Earths fit next to each other between the surfaces of the Earth and the Moon, km. */
 export const earthsBetween = (km: number): number =>
   Math.floor((km - EARTH_WIDE / 2 - MOON_WIDE / 2) / EARTH_WIDE);
@@ -86,7 +52,7 @@ export const speedOf = ({ ofToday }: Machine): string =>
 
 /** What is at the end of the far ways. */
 const BEYOND: Record<FarId, string> = {
-  edge: 'Here the wind of the Sun ends. No known planet of the Sun is this far out',
+  edge: 'There the wind of the Sun ends. No known planet of the Sun is that far out',
   star: 'Proxima Centauri, the closest star after the Sun',
   galaxy: 'The middle of the Milky Way, one of many billions of galaxies',
   all: 'Space grows. In truth, no machine could ever get there',
@@ -111,17 +77,25 @@ function remarksFor(machine: Machine, film: Film): readonly Remark[] {
 function remarksOf(machine: Machine, film: Film): readonly Remark[] {
   const { way, out, back, there } = film;
   const { goal } = way;
+  const { size, inText: { short } = machine } = machine;
+  const vehicle = capitalised(short);
   const needs = (length: number): string => timeText(secondsFor(machine, way, length));
   const list: Remark[] = [
     {
-      text: `The Earth is ${whole(EARTH_WIDE)} km wide. It took ${needs(EARTH_WIDE)} to go as far`,
+      text: `The Earth is ${whole(EARTH_WIDE)} km wide. ${vehicle} takes ${needs(EARTH_WIDE)} to go as far`,
       ...{ from: GO + 1.2, to: out.leave + 1 },
+    },
+    {
+      text: `${vehicle} is ${size.toLocaleString('en-US')} m long. From here it is far too small to see`,
+      ...{ from: out.leave + 1, to: out.arrive - 1 },
     },
   ];
   const total = secondsTo(machine, way);
   const lines: string[] = [];
   if (goal.id === 'moon') {
-    lines.push(`About ${earthsBetween(MOON_AWAY)} Earths fit between the Earth and the Moon`);
+    lines.push(
+      `On this day, ${earthsBetween(length(toMoon(way)))} Earths fit between the Earth and the Moon`,
+    );
   } else if (!isFar(goal.id) || goal.id === 'edge') {
     lines.push(`This way is ${figures(kmOf(way) / MOON_AWAY, 3)} times as long as to the Moon`);
   }
@@ -141,7 +115,7 @@ function remarksOf(machine: Machine, film: Film): readonly Remark[] {
   }
   if (isFar(goal.id)) lines.push(BEYOND[goal.id]);
   const flown = realFlights[goal.id]?.find(({ name }) => name === FAMOUS[goal.id]);
-  const real = flown && `${flown.name} really came here, after ${flown.time}`;
+  const real = flown && `${flown.name} really got there, after ${flown.time}`;
   if (real && !back) lines.push(real);
   const [from, to] = [out.arrive - 1, back ? back.leave + 1 : there];
   const each = (to - from) / lines.length;
@@ -150,10 +124,14 @@ function remarksOf(machine: Machine, film: Film): readonly Remark[] {
     list.push({ text, from: from + i * each, to: last ? Infinity : from + (i + 1) * each });
   });
   if (back) {
+    list.push({
+      text: 'Almost there. The film slows down again now, to show the end of the way',
+      ...{ from: back.leave + 1, to: back.arrive - 0.5 },
+    });
     const wide = widthOf(goal.id);
     const text = way.coast
       ? `${goal.name} is ${whole(wide)} km wide, ${compared(wide)}`
-      : `${goal.name} is ${whole(wide)} km wide. ${machine.short} takes ${needs(wide)} to go as far`;
+      : `${goal.name} is ${whole(wide)} km wide. ${vehicle} takes ${needs(wide)} to go as far`;
     const next = real ? there + 2 : Infinity;
     list.push({ text, from: back.arrive - 0.5, to: next });
     if (real) list.push({ text: real, from: next, to: Infinity });
@@ -175,8 +153,7 @@ export const remarkAt = (machine: Machine, film: Film, seconds: number): string 
 function startOf({ goal, leaves }: Way): string {
   if (goal.kind === 'far') return 'It leaves today';
   if (goal.id === 'moon') return `It leaves on ${dayText(leaves)}, when the Moon is full`;
-  const when = goal.id === 'sun' ? 'is closest' : 'comes closest';
-  return `It leaves on ${dayText(leaves)}, when ${goal.inText} ${when} to the Earth`;
+  return `It leaves on ${dayText(leaves)}, when ${goal.inText} is closest to the Earth next`;
 }
 
 /** What the card says about a part of the film. */
@@ -189,7 +166,7 @@ export function tell(machine: Machine, film: Film, id: TripStageId): string {
   switch (id) {
     case 'ready':
       return coast
-        ? `${long} It leaves on ${dayText(coast.leaves)}${goal.id === 'moon' ? ', to meet the full Moon' : `, the best day of the next launch window. It takes the least fuel to get to ${goal.inText} then`}.`
+        ? `${long} It leaves on ${dayText(coast.leaves)}${goal.id === 'moon' ? ', to meet the full Moon' : `, the next good day for a flight to ${goal.inText}. On most other days it would need much more fuel`}.`
         : `${long} ${startOf(way)}. From here on it goes straight ahead at ${speedOf(machine)}.`;
     case 'away':
       return coast
@@ -215,7 +192,7 @@ function onTheWay(way: Way, total: string): string {
     case 'moon':
       return `Everything here is true to scale. The way to the Moon is ${far} long, and almost all of it is empty.`;
     case 'edge':
-      return `This is ${far} away. Of all spacecraft, only the two Voyagers have got this far, after 35 and 41 years.`;
+      return `This is ${far} away. Of all spacecraft, only the two Voyagers are known to have crossed this edge, after 35 and 41 years.`;
     case 'star':
       return `The next star is Proxima Centauri, ${figures(way.km / LIGHT_YEAR_KM, 3)} light-years away. The Sun and all planets are one dot in this picture.`;
     case 'galaxy':
@@ -223,18 +200,18 @@ function onTheWay(way: Way, total: string): string {
     case 'all':
       return `The place that sent the oldest light we can see is now ${far} away. Space grows in the meantime, so the trip would never end. The time is for space that stands still.`;
     default:
-      return `It is ${far} to ${inText}, on the day when that is shortest. In this film all planets wait where they are. In truth they would move on in ${total}.`;
+      return `On ${dayText(way.leaves)}, when ${inText} is closest to the Earth next, the way is ${far} long. In this film all planets wait where they are. In truth they would move on in ${total}.`;
   }
 }
 
 function atTheEnd(way: Way, total: string): string {
   const { id, inText } = way.goal;
   if (way.coast) {
-    return `${capitalised(inText)} after ${total}, on ${dayText(way.coast.arrives)}. To stay there, the ship would have to brake now, or it flies past.`;
+    return `It gets to ${inText} after ${total}, on ${dayText(way.coast.arrives)}. To stay there, it has to brake then, or it flies past.`;
   }
   if (id === 'all')
     return `${total}, if space stood still. It does not: most of what we see is out of reach for ever.`;
-  return `${capitalised(inText)} after ${total}, without a stop, and with nothing that pulls or brakes on the way.`;
+  return `It gets to ${inText} after ${total}, without a stop, and with nothing that pulls or brakes on the way.`;
 }
 
 /** Sources for what a trip says about the way, whatever the vehicle. */
@@ -248,3 +225,16 @@ export const TRIP_SOURCES: readonly string[] = [
   'GRAVITY Collaboration 2021, A&A 647, A59: distance to the middle of the Milky Way',
   'Planck Collaboration 2020, A&A 641, A6: the age of the universe, and where its oldest light is now',
 ];
+
+/** Whether a vehicle could really go to a place. */
+export function couldGo({ name, truly, elsewhere }: Machine, { id }: Goal): string {
+  const own = realFlights[id]?.find((flight) => flight.name === name);
+  if (own) {
+    return `It did. It left in ${own.year} and took ${own.time}. But it did not fly straight ahead, and it was not always this fast.`;
+  }
+  if (id === 'all') return 'No. Space grows, and nothing that leaves now could ever get there.';
+  if (id === 'star' || id === 'galaxy') {
+    return 'No. Of all that people have built, Voyager 1 is the farthest away. That is less than a thousandth of the distance to the next star.';
+  }
+  return elsewhere?.[id] ?? truly;
+}

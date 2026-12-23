@@ -1,5 +1,5 @@
-import { flightText } from '@/core/reach/words.ts';
 import type { GoalId } from '@/core/trip/goals.ts';
+import { timeText } from '@/core/trip/units.ts';
 
 /** Real flights to the places of the trip, and how long they took. */
 export interface RealFlight {
@@ -38,6 +38,12 @@ const FLIGHTS: Partial<
       '1969-07-16T13:32',
       '1969-07-19T17:21:50',
       'Until it was in orbit. Its two moonwalkers landed 27 hours later.',
+    ],
+    [
+      'Apollo 10',
+      '1969-05-18T16:49',
+      '1969-05-21T20:44:54',
+      'The rehearsal for the landing. On its way back it became the fastest vehicle with people in it.',
     ],
     [
       'Artemis II',
@@ -195,7 +201,7 @@ export const realFlights: Partial<Record<GoalId, readonly RealFlight[]>> = Objec
     id,
     flights.map(([name, left, came, detail]) => ({
       ...{ name, year: left.slice(0, 4), detail },
-      time: flightText((utc(came) - utc(left)) / 1000),
+      time: timeText((utc(came) - utc(left)) / 1000),
     })),
   ]),
 );
@@ -216,7 +222,7 @@ export const FAMOUS: Partial<Record<GoalId, string>> = {
 
 export const FLOWN_SOURCES: readonly string[] = [
   'NASA NSSDCA master catalogue: launches and arrivals of Apollo 8, Mariner 7, 9 and 10, MESSENGER, Parker, New Horizons, Juno, Voyager 1 and 2, Perseverance',
-  'NASA SP-2018-4041, “Beyond Earth”: Luna 1. NASA SP-4029, “Apollo by the Numbers”: Apollo 11',
+  'NASA SP-2018-4041, “Beyond Earth”: Luna 1. NASA SP-4029, “Apollo by the Numbers”: Apollo 10 and 11',
   'NASA, Artemis II news of 1 and 6 April 2026. NASA Science: Magellan, Helios 2, Cassini, Voyager 1 and 2',
   'ESA, BepiColombo’s arrival at Mercury, 23 November 2026',
   `Guinness World Records, fastest interplanetary journey: Parker Solar Probe. Wikipedia: Venera 7`,

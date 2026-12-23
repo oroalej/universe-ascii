@@ -64,6 +64,7 @@ function choose(simulation: Simulation, choice: TripChoice): void {
     return;
   }
   freeClock(simulation);
+  trip.renew();
   trip.borrowClock(clock);
   trip.active = true;
   // The camera leaves with the first frame of the film.

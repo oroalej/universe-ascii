@@ -1,3 +1,5 @@
+import type { GoalId } from '@/core/trip/goals.ts';
+
 /** The vehicles to choose from: Starship, and the fastest that people have built, each in its own field. */
 
 export const MACHINE_KINDS = [
@@ -42,8 +44,9 @@ export interface Machine {
   /** What it is known for, and how far it really got. */
   record: string;
   reach: string;
-  /** Whether it could really go on such a trip. */
+  /** Whether it could really go on such a trip, and where the answer is another one. */
   truly: string;
+  elsewhere?: Partial<Record<GoalId, string>>;
   /** What else there is to tell. */
   facts: readonly (readonly [title: string, text: string])[];
   sources: readonly string[];
@@ -53,6 +56,8 @@ export interface Machine {
 
 const GUINNESS = 'Guinness World Records';
 const KMH = 1 / 3600;
+const NOT_YET =
+  'Not yet. Before it can leave for the Moon or for Mars, other Starships have to fill it up in orbit, says SpaceX. No Starship has ever been filled up there. SpaceX names 2028 as the earliest year for cargo to Mars.';
 
 export const machines: readonly Machine[] = [
   {
@@ -72,7 +77,8 @@ export const machines: readonly Machine[] = [
     reach:
       'So far it has only flown close to the Earth, about 260 km up. Three of its 16 flights got into orbit. On the last one, on 21 December 2026, the launch tower caught the booster, and about 22 hours later the ship as well.',
     truly:
-      'Not yet. Before it can leave for Mars, other Starships have to fill it up in orbit, says SpaceX. No Starship has ever been filled up there. SpaceX names 2028 as the earliest year for cargo to Mars.',
+      'Not as it is. It is built for the Moon and for Mars, and even for that, other Starships first have to fill it up in orbit, says SpaceX. No Starship has ever been filled up there.',
+    elsewhere: { moon: NOT_YET, mars: NOT_YET },
     facts: [
       [
         'How fast it really is',
@@ -80,7 +86,7 @@ export const machines: readonly Machine[] = [
       ],
       [
         'Six months to Mars',
-        'That is what SpaceX says. The flight in this film takes longer, because it needs the least push. NASA says that a flight to Mars generally takes seven to ten months.',
+        'That is what SpaceX says. NASA says that a flight to Mars generally takes seven to ten months.',
       ],
       [
         'Caught by a tower',
@@ -92,7 +98,7 @@ export const machines: readonly Machine[] = [
       ],
       [
         'A ship of steel',
-        'The first plan was carbon fibre. In December 2018 Elon Musk told that it would be stainless steel, which stays strong in the heat. Thousands of tiles protect it on its way back through the air.',
+        'The first plan was carbon fibre. In December 2018 Elon Musk said that it would be stainless steel, which stays strong in the heat. Thousands of tiles protect it on its way back through the air.',
       ],
       [
         'What it burns',
@@ -125,7 +131,7 @@ export const machines: readonly Machine[] = [
     reach:
       'Fast does not mean far. It goes around the Sun in 88 days: in close, and out again to about as far as Venus, 109 million km. Out there it is much slower. It cannot get away from the Sun.',
     truly:
-      'Not out here. It only gets this fast deep down at the Sun, which pulls it in. Even there, it would need 197 km/s to get away for good, and it has 190.8.',
+      'Not like this. It only gets this fast deep down at the Sun, which pulls it in. Even there, it would need 197 km/s to get away for good, and it has 190.8.',
     facts: [
       [
         'A shield against the Sun',
@@ -172,7 +178,7 @@ export const machines: readonly Machine[] = [
     reach:
       'It left the bubble of the solar wind on 25 August 2012. On 18 November 2026 it was one light-day from the Earth: a call takes a day to get there, and the answer another day to come back.',
     truly:
-      'Almost. It really is on its way out, and slows down only a little. But it did not fly straight: Jupiter and Saturn bent its way and threw it on. It took 35 years to get out of the wind of the Sun.',
+      'Not any more. It is on its way out of the solar system and cannot turn around. It did not fly straight either: Jupiter and Saturn bent its way and threw it on.',
     facts: [
       [
         'A record of the Earth',
@@ -217,7 +223,10 @@ export const machines: readonly Machine[] = [
     reach:
       'Jupiter after 13 months, Pluto after nine and a half years. It is still on its way out, with 13.6 km/s today, because the Sun has pulled it back all the time. It will never catch up with Voyager 1.',
     truly:
-      'In part. It really flew past Jupiter and Pluto. But the Sun pulls it back all the way, so it is slower now than it was at first.',
+      'Not any more. It is far out past Pluto and cannot turn around. It was only this fast as it left the Earth. The Sun has pulled it back ever since.',
+    elsewhere: {
+      edge: 'It is on its way. In June 2026 it was about 66 times as far from the Sun as the Earth is, a little more than half of the way. But it was only this fast as it left the Earth. The Sun has pulled it back ever since.',
+    },
     facts: [
       [
         'Past Pluto',
@@ -242,6 +251,7 @@ export const machines: readonly Machine[] = [
       'NASA news releases of 28 February 2007 and 14 July 2015: Jupiter and Pluto',
       'NASA, “New Horizons wakes from hibernation in good health”, July 2026',
       'JPL Horizons: positions from an hour after the launch until today',
+      'Southwest Research Institute, news release of 29 June 2026: 66 times as far from the Sun as the Earth is',
       'JHU APL, Hersman et al.: size and shape',
     ],
     also: 'pluto fastest launch arrokoth',

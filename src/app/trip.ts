@@ -157,7 +157,7 @@ function rideShot(simulation: Simulation, film: Film, seconds: number): TripShot
     // Down to the Earth at first, and level once it is behind.
     const level = smootherstep(ramp(far, 3, 4.7));
     pitch = (36 - 25 * level) * DEG;
-    low = 0.24 * level - 0.05;
+    low = 0.17 * level - 0.05;
   } else {
     const toGoal = sub([0, 0, 0], placeOf(simulation, way.goal.id), place);
     normalize(toGoal, toGoal);
@@ -167,12 +167,14 @@ function rideShot(simulation: Simulation, film: Film, seconds: number): TripShot
     const side = dot(way.beside, cross([0, 0, 0], last.up, last.ahead)) > 0 ? -1 : 1;
     const bearing = Math.atan2(side * aside, along);
     // Beside the goal while that is ahead, so that the machine does not hide it.
-    const beside = 22 - 17 * smootherstep(ramp(bearing / DEG, 4, 70));
+    const turned = smootherstep(ramp(bearing / DEG, 4, 70));
+    const beside = 15 - 10 * turned;
     yaw = side * (bearing + beside * DEG);
     pitch = Math.max(-50, Math.min(60, 12 - Math.asin(above) / DEG)) * DEG;
     // It goes on around the machine, slowly, when that is there.
     yaw += side * 1.2 * DEG * Math.max(0, seconds - film.there);
-    low = 0.2;
+    // Seen from behind, its near end reaches further down.
+    low = 0.02 + 0.11 * turned;
   }
   const backward = towards(axes, yaw + Math.PI, pitch);
   const { near, ride, aim = [0, 0, 0] } = CLOSE_UPS[simulation.trip.machine.id];
@@ -206,7 +208,7 @@ function moonMap(simulation: Simulation, film: Film, seconds: number): TripShot 
   return {
     ...{ anchor: 'earth', center, backward, up: across(NORTH, backward) },
     craft: sub([0, 0, 0], way.fromEarth(film.kmAt(seconds)), center),
-    ...{ left: null, distance: simulation.fitDistance(room) },
+    ...{ left: null, distance: simulation.fitBetween(room) },
   };
 }
 
@@ -218,7 +220,7 @@ function planetMap(simulation: Simulation, film: Film, seconds: number): TripSho
   const share = ramp(seconds, film.out.leave, film.back!.arrive);
   let line = normalize([0, 0, 0], sub([0, 0, 0], end, start));
   let center = scale([0, 0, 0], length(end) > length(start) ? end : start, 0.5);
-  let room = 1.22 * far;
+  let room = 1.5 * far;
   let pitch = 50;
   if (way.coast) {
     // On its curve around the Sun: all of it in the picture, and the Sun as well.
@@ -236,7 +238,7 @@ function planetMap(simulation: Simulation, film: Film, seconds: number): TripSho
   return {
     ...{ anchor: 'sun', center, backward, up: across(NORTH, backward) },
     craft: sub([0, 0, 0], way.fromSun(film.kmAt(seconds)), center),
-    ...{ left: null, distance: simulation.fitDistance(room) },
+    ...{ left: null, distance: simulation.fitBetween(room) },
   };
 }
 
@@ -264,7 +266,7 @@ function farMap(simulation: Simulation, film: Film, seconds: number, id: FarId):
   return {
     ...{ anchor: 'sun', center, backward, up: across(north, backward) },
     craft: sub([0, 0, 0], way.fromSun(film.kmAt(seconds)), center),
-    ...{ left: null, distance: simulation.fitDistance(room) },
+    ...{ left: null, distance: simulation.fitBetween(room) },
   };
 }
 const GALACTIC_NORTH: Readonly<Vec3> = (() => {
@@ -350,9 +352,15 @@ function atEarth(shot: TripShot, simulation: Simulation): TripShot {
 /** Goes on from what is on the screen now to another place in the film, or to another trip. */
 function leadOver(simulation: Simulation): void {
   const { trip } = simulation;
-  const { picture } = trip;
+  const { picture, move } = trip;
   if (!picture || prefersReducedMotion()) return;
-  const [from, leaving] = [{ ...picture, shot: atEarth(picture.shot, simulation) }, shownNow(trip)];
+  let [{ shot }, leaving] = [picture, shownNow(trip)];
+  // The last choice was changed at once: the camera is still next to the vehicle from before that.
+  if (move?.leaving && !swaps(trip) && shot.left && length(shot.left) < length(shot.craft)) {
+    leaving = move.leaving;
+    shot = { ...shot, craft: shot.left };
+  }
+  const from = { ...picture, shot: atEarth(shot, simulation) };
   trip.move = { from, leaving, share: 0, elapsed: 0, seconds: 0, window: [0, 1] };
 }
 
@@ -459,8 +467,12 @@ function dateOnTheWay(
 ): number {
   const done = smootherstep(ramp(share, ...window));
   const next = film !== null && seconds < film.out.leave && from.shot.anchor === 'earth';
-  return next ? dateBetween(from.tdb, to, done) : from.tdb + (to - from.tdb) * done;
+  if (next) return dateBetween(from.tdb, to, done);
+  // Or the files with the planets for all the years in between would be loaded.
+  if (Math.abs(to - from.tdb) > YEARS_AT_ONCE * 365.25) return done < 0.5 ? from.tdb : to;
+  return from.tdb + (to - from.tdb) * done;
 }
+const YEARS_AT_ONCE = 25;
 
 /** The part of the way on which the camera is far enough for the date to change. */
 function windowOf(a: TripShot, b: TripShot, earth: Vec3): readonly [number, number] {

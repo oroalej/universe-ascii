@@ -26,12 +26,13 @@ import { starPlace } from '@/core/stars/catalogue.ts';
 import { starPosition } from '@/core/stars/position.ts';
 import { indexAt, ramp, smootherstep } from '@/core/stories/stages.ts';
 import {
+  atOnce,
   type Coast,
-  coastTo,
   LOW_ORBIT,
   ORBIT_SPEED,
   placeAfter,
   pushFromOrbit,
+  seekCoast,
 } from '@/core/trip/coast.ts';
 import {
   type FarId,
@@ -104,15 +105,15 @@ const upFrom = (below: Readonly<Vec3>, ahead: Readonly<Vec3>): Stance => ({
   up: across(below, ahead),
 });
 
-/** Where a value is at its lowest next, looked for in steps. Null without data. */
+/** Where a value is at its lowest next, looked for in steps, from one before that on. Null without data. */
 function nextLow(
   valueAt: (tdb: number) => number | null,
   from: number,
   step: number,
   steps: number,
 ): number | null {
-  let [before, now] = [valueAt(from), valueAt(from + step)];
-  for (let i = 1; i < steps; i++) {
+  let [before, now] = [valueAt(from - step), valueAt(from)];
+  for (let i = 0; i < steps; i++) {
     const after = valueAt(from + (i + 1) * step);
     if (before === null || now === null || after === null) return null;
     if (now <= before && now < after) {
@@ -122,7 +123,7 @@ function nextLow(
         if (valueAt(low + third)! < valueAt(high - third)!) high -= third;
         else low += third;
       }
-      return (low + high) / 2;
+      if (high >= from) return (low + high) / 2;
     }
     [before, now] = [now, after];
   }
@@ -306,8 +307,8 @@ function moonFlight(system: SolarSystem, today: number): Way | null {
     beside: scale([0, 0, 0], first, near),
   };
 }
-/** From a start in a low orbit, days. */
-const LONGEST_TO_MOON = 5;
+/** From a start in a low orbit, days: up to where the Moon is farthest away. */
+const LONGEST_TO_MOON = 5.4;
 
 /** How far away something is that got loose from the Earth, and when: straight up, slowed by its pull. */
 function gettingLoose(speed: number) {
@@ -321,9 +322,7 @@ function gettingLoose(speed: number) {
 }
 
 /** Null without data. */
-function planetFlight(system: SolarSystem, id: NearId, today: number): Way | null {
-  const coast = coastTo(system, id, today);
-  if (!coast) return null;
+function planetFlight(system: SolarSystem, id: NearId, coast: Coast): Way | null {
   const { leaves, arrives, orbit, departure, arrival } = coast;
   const there = fromSun(system, id, arrives);
   if (!there) return null;
@@ -369,25 +368,37 @@ function planetFlight(system: SolarSystem, id: NearId, today: number): Way | nul
   };
 }
 
-/** How long the way along an ellipse is after some time, km. */
+/** How long the way along an ellipse is after some time, km. In steps that are short at the start, where it is fastest. */
 function lengthAlong(orbit: OsculatingOrbit, seconds: number): (seconds: number) => number {
   const steps = 300;
   const lengths = [0];
   let before = placeAfter(orbit, 0);
   for (let i = 1; i <= steps; i++) {
-    const place = placeAfter(orbit, (seconds * i) / steps);
+    const place = placeAfter(orbit, seconds * (i / steps) ** 2);
     lengths.push(lengths[i - 1] + distance(before, place));
     before = place;
   }
   return (at) => {
-    const share = Math.min(steps, Math.max(0, (at / seconds) * steps));
-    const i = Math.min(steps - 1, Math.floor(share));
-    return lengths[i] + (lengths[i + 1] - lengths[i]) * (share - i);
+    const share = Math.min(1, Math.max(0, at / seconds));
+    const i = Math.min(steps - 1, Math.floor(Math.sqrt(share) * steps));
+    const part = (share * steps ** 2 - i ** 2) / (2 * i + 1);
+    return lengths[i] + (lengths[i + 1] - lengths[i]) * part;
   };
 }
 
-/** Null without data. */
-export function wayTo(system: SolarSystem, id: GoalId, coasts: boolean, today: number): Way | null {
+/** Looks for a way in small steps, so that it can be spread over many frames. Null without data. */
+export function* seekWay(
+  system: SolarSystem,
+  id: GoalId,
+  coasts: boolean,
+  today: number,
+): Generator<undefined, Way | null> {
   if (!coasts || isFar(id) || !goalById(id).coasts) return straightWay(system, id, today);
-  return id === 'moon' ? moonFlight(system, today) : planetFlight(system, id, today);
+  if (id === 'moon') return moonFlight(system, today);
+  const coast = yield* seekCoast(system, id, today);
+  return coast && planetFlight(system, id, coast);
 }
+
+/** The same at once. */
+export const wayTo = (...asked: Parameters<typeof seekWay>): Way | null =>
+  atOnce(seekWay(...asked));

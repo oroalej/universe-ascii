@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react';
 import { visitTrip } from '@/app/actions.ts';
 import type { Simulation } from '@/app/Simulation.ts';
-import { earthPlace } from '@/app/trip.ts';
 import { AU_KM, SECONDS_PER_DAY, SPEED_OF_LIGHT_KMS } from '@/core/constants.ts';
 import { distance, length } from '@/core/math/vec3.ts';
 import { relativeSunlight } from '@/core/physics/properties.ts';
@@ -11,17 +10,16 @@ import { isMachine, type Machine, MACHINE_KINDS, machines } from '@/core/trip/ma
 import { marbleLight, marblePace, marblesTo } from '@/core/trip/marble.ts';
 import { ESCAPE, type Film, GO, inOrder, secondsFor, secondsTo } from '@/core/trip/story.ts';
 import {
-  dayText,
-  farText,
+  couldGo,
   kmOf,
   speedOf,
   tell,
   timeCompared,
-  timeText,
   TRIP_SOURCES,
   tripText,
 } from '@/core/trip/telling.ts';
-import type { Way } from '@/core/trip/way.ts';
+import { dayText, farText, timeText } from '@/core/trip/units.ts';
+import { fromSun, type Way } from '@/core/trip/way.ts';
 import { Card, Chapter } from '@/ui/Card.tsx';
 import { type Fact, FactList, Facts, Sources } from '@/ui/Facts.tsx';
 import * as format from '@/ui/format.ts';
@@ -34,12 +32,12 @@ const still = ({ id }: Goal): string => (id === 'all' ? ', if space stood still'
 
 /** What the time bar shows: the date, or for how long the vehicle has been on its way. */
 export function tripMoment(simulation: Simulation): string {
-  const { film, machine, seconds, tdb } = simulation.trip;
+  const { film, machine, seconds } = simulation.trip;
   if (!film) return 'Loading the planets…';
   if (seconds < GO) return 'Before the start';
   const { way } = film;
   const time = timeText(secondsFor(machine, way, film.kmAt(seconds)));
-  return way.coast ? `${format.date(tdb)}, after ${time}` : `After ${time}`;
+  return way.coast ? `${format.date(film.dateAt(seconds))}, after ${time}` : `After ${time}`;
 }
 
 /** How much time passes in a second of the film. */
@@ -77,7 +75,8 @@ function liveFacts(simulation: Simulation, film: Film): Fact[] {
   const time = secondsFor(machine, way, km);
   const place = way.fromSun(km);
   // On a straight way the Earth stays where it was at the start.
-  const home = coast ? distance(place, earthPlace(simulation)) : length(way.fromEarth(km));
+  const earth = coast && fromSun(simulation.system, 'earth', film.dateAt(seconds));
+  const home = earth ? distance(place, earth.position) : length(way.fromEarth(km));
   const sunlight = 100 * relativeSunlight(length(place) / AU_KM);
   const around = goal.id === 'moon' ? 'Speed around the Earth' : 'Speed around the Sun';
   return [
@@ -100,13 +99,14 @@ export function TripInspector() {
   const simulation = useLive();
   const { trip } = simulation;
   const { machine, goal, film, stage } = trip;
-  const { inText: { name } = machine } = machine;
+  const { inText: { name, short } = machine } = machine;
   const title = 'How long would it take?';
   const kind = `${format.capitalised(name)} to ${goal.inText}`;
   const pickers = (
     <div className="trip-pickers">
       <Picker
-        label="Vehicle"
+        label="With"
+        what="Vehicle"
         value={machine.id}
         kinds={MACHINE_KINDS}
         options={machines}
@@ -114,6 +114,7 @@ export function TripInspector() {
       />
       <Picker
         label="To"
+        what="Destination"
         value={goal.id}
         kinds={GOAL_KINDS}
         options={goals}
@@ -159,7 +160,7 @@ export function TripInspector() {
       <Chapter title="If the Earth were a marble">
         <Marble machine={machine} way={way} />
       </Chapter>
-      <Chapter id="about" title={`More about ${machine.short}`}>
+      <Chapter id="about" title={`More about ${short}`}>
         <About machine={machine} />
       </Chapter>
       <Chapter title="What is real here">
@@ -173,17 +174,19 @@ export function TripInspector() {
 }
 
 interface PickerProps {
+  /** Next to it, short enough for the longest names to fit. */
   label: string;
+  what: string;
   value: string;
   kinds: readonly { id: string; label: string }[];
   options: readonly { id: string; kind: string; name: string }[];
   pick: (id: string) => void;
 }
-function Picker({ label, value, kinds, options, pick }: PickerProps) {
+function Picker({ label, what, value, kinds, options, pick }: PickerProps) {
   return (
     <label>
       <span>{label}</span>
-      <select value={value} onChange={({ target }) => pick(target.value)}>
+      <select aria-label={what} value={value} onChange={({ target }) => pick(target.value)}>
         {kinds.map(({ id: kind, label: group }) => (
           <optgroup key={kind} label={group}>
             {options
@@ -279,8 +282,13 @@ function Others({ simulation }: { simulation: Simulation }) {
           ...inOrder.map((machine) => ({
             ...{ id: machine.id, title: machine.name, detail: machine.official },
             aside: timeText(secondsTo(machine, way)),
-            current: machine.id === trip.machine.id,
-            go: () => visitTrip(simulation, { machine: machine.id }),
+            // Straight ahead like all others in this list.
+            current: machine.id === trip.machine.id && !trip.coasts(),
+            go: () =>
+              visitTrip(simulation, {
+                machine: machine.id,
+                ...(machine.coasts && { flight: 'straight' }),
+              }),
           })),
         ]}
       />
@@ -292,10 +300,13 @@ function Really({ machine, way }: { machine: Machine; way: Way }) {
   const { coast, goal } = way;
   return (
     <>
-      <p>{machine.truly}</p>
+      <p>{couldGo(machine, goal)}</p>
       <FactList
         facts={[
-          [format.capitalised(speedOf(machine)), format.speed(machine.speed)],
+          [
+            coast ? 'Fastest so far' : format.capitalised(speedOf(machine)),
+            format.speed(machine.speed),
+          ],
           coast && [`Push to get to ${goal.inText}`, format.speed(coast.push)],
           !coast && ['To leave the Earth', format.speed(ESCAPE.earth)],
           !coast && ['To leave the Sun', format.speed(ESCAPE.sun)],
@@ -345,7 +356,7 @@ function About({ machine }: { machine: Machine }) {
   );
 }
 
-function Real({ way: { coast, goal } }: { way: Way }) {
+function Real({ way: { coast, goal, last } }: { way: Way }) {
   return (
     <>
       {coast ? (
@@ -353,7 +364,7 @@ function Real({ way: { coast, goal } }: { way: Way }) {
           <p>
             {goal.id === 'moon'
               ? 'Worked out for this app: one push near the Earth, and then half of an ellipse up to where the Moon is when it is full.'
-              : `Worked out for this app: of all days until the launch window after the next one, this flight takes the one on which a spacecraft needs the least push to get to ${goal.inText}, less than half way around the Sun.`}{' '}
+              : `Worked out for this app: after one push, the spacecraft gets to ${goal.inText} in less than half a turn around the Sun. The app looks for the day on which that needs the least push. It takes the next such day, unless one soon after it needs about 5% less.`}{' '}
             All places are where they really will be then.
           </p>
           <p>
@@ -364,15 +375,17 @@ function Real({ way: { coast, goal } }: { way: Way }) {
       ) : (
         <p>
           An example: no vehicle can fly straight ahead like this. Most hold their top speed only
-          for a short time, and the Earth and the Sun would pull them back.
+          for a short time, and the pull of the Earth and the Sun would bend their way and change
+          their speed.
           {isFar(goal.id)
             ? ' The distance is that of today. In the time that this takes, the stars would move on.'
-            : ' The planets stand still here, on the day when the way is shortest.'}
+            : ` The planets stand still here, on the day when ${goal.inText} is closest to the Earth next.`}
         </p>
       )}
       <p>
-        True to scale: all sizes, distances and times. The film is slow next to the Earth and next
-        to {goal.inText}, and leaps across the gap, or it would run for years.
+        True to scale: all sizes, distances and times. The film is slow next to the Earth
+        {last !== null && ` and next to ${goal.inText}`}, and leaps across the rest, or it would
+        take as long as the trip.
       </p>
       <p>
         The vehicles are drawn for this app after photographs and published measures. The lines and

@@ -139,6 +139,8 @@ export class Simulation {
   readonly eclipses: EclipseModel;
   /** Width over height of the canvas, kept current by the scene. */
   aspect = 1;
+  /** The same for what the panels at the sides leave free, whether they are open or not. */
+  free = Infinity;
   /** Angle of the smallest mark on the screen, in the middle of the picture, radians. Kept current by the scene. */
   markAngle = 1e-3;
   /** DOM nodes of the on-screen names, positioned by the scene every frame. */
@@ -303,6 +305,11 @@ export class Simulation {
   /** The field of view is vertical, so a tall, narrow screen has to step back to fit the same width. */
   fitDistance(distance: number): number {
     return distance * this.narrowness;
+  }
+
+  /** Same for what must not end behind the panels at the sides. */
+  fitBetween(distance: number): number {
+    return distance * Math.max(this.narrowness, 1.06 / this.free);
   }
 
   /** Same for the overviews, where the orbits may run off the sides: half way keeps planets apart. */

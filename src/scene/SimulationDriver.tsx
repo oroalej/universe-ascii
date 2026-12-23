@@ -37,6 +37,9 @@ const MAX_STEP_SECONDS = 0.1;
 /** The camera slowly circles the turning Galaxy, which shows its depth. Radians per second. */
 const GALAXY_SWEEP = 1 * DEG;
 
+/** Both panels with their distance to the edges, and up to where only one of them is open at a time, CSS pixels. */
+const [PANELS, NARROW] = [648, 999];
+
 /** Advances the simulation and points the camera, before anything else reads them. */
 export function SimulationDriver() {
   const simulation = useSimulation();
@@ -49,6 +52,7 @@ export function SimulationDriver() {
       useSettings.getState();
     const { trip } = useSettings.getState();
     simulation.aspect = size.width / size.height;
+    simulation.free = size.width > NARROW ? (size.width - PANELS) / size.height : Infinity;
     simulation.life.active = life;
     simulation.moonTime.active = moonStory;
     simulation.kilonova.active = kilonova;

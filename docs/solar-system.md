@@ -104,13 +104,15 @@ how long real spacecraft took.
 There are two kinds of flight:
 
 - **Realistic:** Starship to the Moon and to all planets. It gets one push at the Earth and then only falls around the
-  Sun until the planet is there. Of all days until the launch window after the next one, the app takes the one that needs
-  the least push (`src/core/trip/coast.ts`). The way follows from the places of JPL's DE440 and Lambert's problem
-  (`src/core/physics/lambert.ts`), and covers less than half a turn around the Sun. To the Moon it is half an ellipse that
-  ends at the next full Moon. NASA's handbook has the same flight to Mars one day later, on 10 December 2028.
+  Sun until the planet is there. It leaves on the next good day, and those come again each time that the Earth and the
+  planet stand the same way: for Mars every 26 months. The app looks at all days until then, and takes the first that
+  needs at most 5% more push than the best one (`src/core/trip/coast.ts`). The way follows from the places of JPL's DE440
+  and Lambert's problem (`src/core/physics/lambert.ts`), and covers less than half a turn around the Sun. To the Moon it
+  is half an ellipse that ends at the first full Moon it can still reach. NASA's handbook has the same flight to Mars one
+  day later, on 10 December 2028.
 - **At top speed:** straight ahead, always at the published top speed, or for Voyager 1 at its speed of today. The planets
-  stand still, on the day when the way is shortest. No vehicle can do that. The card says so, and says for each vehicle
-  whether it could really go there.
+  stand still, on the day when the planet is closest to the Earth next. No vehicle can do that. The card says so, and
+  says for each vehicle and place whether it could really go there.
 
 What is real, and what is not:
 
@@ -120,8 +122,8 @@ What is real, and what is not:
   stayed in orbit or landed, and the list says which.
 - **Left out:** corrections on the way, the pull of other planets, and braking at the end. It is not the plan of a mission.
   Starship has never left the orbit of the Earth, and would first have to be filled up there.
-- **True to scale:** every size, distance and time. The film is slow next to the Earth and next to the goal, and leaps
-  across the gap (`src/core/trip/pace.ts`).
+- **True to scale:** every size, distance and time. The film is slow next to the Earth and next to a planet, the Sun or
+  the Moon at the end, and leaps across the gap (`src/core/trip/pace.ts`).
 - **The far places:** real distances of today. In the time that such a way takes, the stars would move on, and space would
   grow. Nothing that leaves now could get to where the oldest light comes from.
 - **Drawn for motion only:** the lights that run past a vehicle.

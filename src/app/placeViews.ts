@@ -45,6 +45,7 @@ import { outcomes } from '@/core/galaxy/meeting.ts';
 import { landingsOn } from '@/core/landings/index.ts';
 import { isComet } from '@/core/physics/cometTails.ts';
 import { isBare } from '@/core/physics/planetFields.ts';
+import { FIRST } from '@/core/trip/choice.ts';
 import { isVisitor, visits } from '@/core/visitors/index.ts';
 
 /** One way to look at a place. The card of the place has a button for each. */
@@ -231,7 +232,7 @@ export const STORIES: readonly Story[] = [
     detail: 'Starship to Mars, or any of 13 vehicles to 14 places',
     words:
       'starship spacex travel time how long to get to reach mars moon planets trip journey flight distance speed fastest vehicle spacecraft space size scale how far launch window',
-    go: (simulation) => visitTrip(simulation),
+    go: (simulation) => visitTrip(simulation, FIRST),
   },
   {
     id: 'merger',

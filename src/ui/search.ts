@@ -284,11 +284,11 @@ const FIXED: readonly Entry[] = [
       `trip flight travel to ${id} ${also}`,
     ),
   ),
-  ...machines.map(({ id, name, title, also }) =>
+  ...machines.map(({ id, name, inText = { name }, title, also }) =>
     entry(
       `trip with ${id}`,
       {
-        title: `Trip with ${name}`,
+        title: `Trip with ${inText.name}`,
         what: 'How long would it take?',
         go: (simulation) => visitTrip(simulation, { machine: id }),
       },

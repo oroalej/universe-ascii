@@ -4,7 +4,8 @@ import { DISTANCE as MOON_AWAY } from '@/core/moon/drift.ts';
 import { figures } from '@/core/reach/words.ts';
 import { isFar } from '@/core/trip/goals.ts';
 import type { Machine } from '@/core/trip/machines.ts';
-import { kmOf, kmText } from '@/core/trip/telling.ts';
+import { kmOf } from '@/core/trip/telling.ts';
+import { kmText } from '@/core/trip/units.ts';
 import type { Way } from '@/core/trip/way.ts';
 
 /** A trip on the scale of a marble: the Earth is one centimetre wide. */
