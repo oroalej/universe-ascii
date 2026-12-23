@@ -15,8 +15,8 @@ const LEAST_HEIGHT = 0.003;
 
 /** Flights cut straight across, so this steps around anything solid that is in the way. */
 export function stepAround(simulation: Simulation): void {
-  const { rig, life, mission, starViews, sizeViews, views } = simulation;
-  if (life.active) return;
+  const { rig, life, tides, mission, starViews, sizeViews, views } = simulation;
+  if (life.active || tides.active) return;
   const { position } = rig;
   const keepAway = (center: Readonly<Vec3>, closest: number) => {
     const gap = distance(position, center);

@@ -71,4 +71,4 @@ default. `CameraRig` does the moving.
 ## A new clock
 
 Extend `StoryTime` (`src/app/TimeControl.ts`) and return it from `time` in `src/app/Simulation.ts`. The time bar then
-controls it. `FilmTime` is for stories with a fixed length, which stop at the end: `LifeTime` and `MissionTime` are two.
+controls it. `StagedTime` is for stories told in stages, which stop at the end: `LifeTime`, `TideTime` and `MissionTime`.

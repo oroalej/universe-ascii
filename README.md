@@ -37,6 +37,7 @@ browser, in real time, from public astronomical data.
 - Apollo 11, Cassini and Rosetta, from launch to the end, on their real paths
 - The biggest stars and black holes next to the Sun, at their true size
 - Two black holes that collide, in slow motion and with sound
+- A black hole that tears a star apart, and Mars' moon Phobos on its way to becoming a ring
 
 ## Find your way
 

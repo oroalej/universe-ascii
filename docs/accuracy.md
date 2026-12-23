@@ -34,6 +34,9 @@ Horizons has no stars or galaxies. The tests compare them with other published m
 | Transits of the seven TRAPPIST-1 planets          | Agol et al. 2021                       | 2.1 hours                    |
 | Directions of 12 galaxies and 6 nebulae           | Published galactic coordinates         | under 0.6 degrees            |
 | Age of the universe, distance of the oldest light | Planck 2020                            | 0.1%                         |
+| Light of the torn star AT2019qiz, all of it       | Nicholl et al. 2020                    | 7%                           |
+| Share of its gas that the star loses              | Fit by Nicholl et al. 2020             | 89% instead of 75%           |
+| Distance at which Phobos breaks up                | Agrusa & Michel 2026                   | 2.14 radii instead of 2.09   |
 
 ## Known limits
 

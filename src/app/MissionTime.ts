@@ -1,10 +1,10 @@
 import type { SimulationClock } from '@/app/SimulationClock.ts';
-import { FilmTime } from '@/app/TimeControl.ts';
+import { StagedTime } from '@/app/TimeControl.ts';
 import { SECONDS_PER_DAY } from '@/core/constants.ts';
 import { type Mission, type MissionStage, missions } from '@/core/missions/index.ts';
 
 /** The place in the replay of a space mission. While it runs, the clock of the solar system follows it. */
-export class MissionTime extends FilmTime {
+export class MissionTime extends StagedTime {
   story: Mission = missions[0];
   /** What the clock did before the replay took it over. */
   private before: { rate: number; playing: boolean } | null = null;

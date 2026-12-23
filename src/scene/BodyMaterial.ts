@@ -105,6 +105,11 @@ export class BodyMaterial extends SceneMaterial<ReturnType<typeof uniformsFor>> 
     });
   }
 
+  /** Shows the shadow of a ring that was not loaded from a file. Its radii are in the unit of the body. */
+  shadeWith(ring: Texture, radii: readonly [number, number]): void {
+    this.set({ uRingMap: ring, uHasRingMap: true, uRingRadii: radii });
+  }
+
   /** Shows another map, once it has loaded. Returns whether it is there. */
   show(kind: keyof typeof EXTRA_MAPS, file: string | undefined): boolean {
     const map = file ? surfaceMap(file) : null;

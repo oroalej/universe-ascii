@@ -19,7 +19,8 @@ const STEP_OF: Record<CosmicPlace['kind'], StepId> = {
 /** Which part of the menus belongs to what is in view, or to where the camera is flying to. */
 export function stepOf({ rig, cosmos }: Simulation): StepId {
   const settings = useSettings.getState();
-  if (settings.life || settings.mission || settings.merger || settings.size) return 'stories';
+  if (settings.life || settings.mission || settings.tide || settings.merger || settings.size)
+    return 'stories';
   if (settings.star) return 'stars';
   const place = settings.cosmos && cosmos.place(settings.cosmos);
   if (place) return STEP_OF[place.kind];
