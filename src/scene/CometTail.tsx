@@ -15,6 +15,7 @@ import {
   Vector3,
 } from 'three';
 import { cometNow } from '@/app/comets.ts';
+import { characterPx } from '@/app/detail.ts';
 import { MARKS_PER_CHARACTER } from '@/app/BodyViews.ts';
 import { useSimulation } from '@/app/SimulationContext.ts';
 import { ramp } from '@/app/winds.ts';
@@ -23,7 +24,6 @@ import type { Vec3 } from '@/core/math/vec3.ts';
 import { cometActivity, type CometId } from '@/core/physics/cometTails.ts';
 import { comaFragment, comaVertex, tailFragment, tailVertex } from '@/render/shaders/comets.ts';
 import { createTailGrains, fillDust, fillGas } from '@/scene/cometGrains.ts';
-import { useSettings } from '@/state/settings.ts';
 
 /**
  * Ionised carbon monoxide glows blue, and dust reflects the light of the Sun. Around the nucleus,
@@ -112,7 +112,7 @@ export function CometTail({ id }: { id: CometId }) {
     const comet = cometNow(simulation, id);
     if (!comet || comet.now.awake === 0) return;
     const { now } = comet;
-    const character = useSettings.getState().fontPx;
+    const character = characterPx();
     const pixels = ((camera as PerspectiveCamera).projectionMatrix.elements[5] * size.height) / 2;
     const smallest = (SMALLEST * character * view.cameraDistance) / pixels;
     const extent = Math.max(now.gasTail, now.dustTail, now.coma);

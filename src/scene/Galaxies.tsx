@@ -18,16 +18,17 @@ import {
   ShaderMaterial,
   UnsignedByteType,
 } from 'three';
+import { inBackground } from '@/app/background.ts';
 import { dataUrl } from '@/app/data.ts';
 import { cosmosParts, magnification } from '@/app/cosmosParts.ts';
 import { GALAXY_POSITION } from '@/app/galaxy.ts';
 import { useSimulation } from '@/app/SimulationContext.ts';
+import type { Order } from '@/core/background/jobs.ts';
 import { MPC_KM } from '@/core/cosmos/cosmology.ts';
 import { galaxyStars } from '@/core/cosmos/exampleStars.ts';
 import { bulgeOf, type Galaxy, isDisc, lookOf, poseOf } from '@/core/cosmos/galaxies.ts';
-import { clearUnder, drawOtherGalaxy, layPicture, MAP_REACH } from '@/core/cosmos/galaxyMaps.ts';
-import type { MapPicture } from '@/core/cosmos/galaxyMaps.ts';
-import { discToPicture, frameOf, pictures, pictureUrl } from '@/core/cosmos/pictures.ts';
+import { clearUnder, MAP_REACH } from '@/core/cosmos/galaxyMaps.ts';
+import { frameOf, pictures, pictureUrl } from '@/core/cosmos/pictures.ts';
 import { discAxes, placeOnSky, skyAt } from '@/core/cosmos/sky.ts';
 import { DEG } from '@/core/constants.ts';
 import { applyTranspose, type Mat3 } from '@/core/math/mat3.ts';
@@ -41,7 +42,7 @@ import {
 import { galaxyFragment } from '@/render/shaders/galaxy.ts';
 import { createPoints } from '@/scene/createPoints.ts';
 import { keepSize } from '@/scene/createMark.ts';
-import { OVERLAY, toMatrix, Workshop } from '@/scene/volumes.ts';
+import { OVERLAY, toMatrix } from '@/scene/volumes.ts';
 
 const KPC = 1e-3;
 /** Galaxies that are drawn as more than a dot at the same time, and different discs among them. */
@@ -250,7 +251,7 @@ async function pixelsOf(
 const radiusOf = (galaxy: Galaxy): number => (galaxy.width * KPC) / 2;
 
 /** Loads a picture that lies on the disc of a galaxy, and finds where. */
-async function loadPicture(galaxy: Galaxy): Promise<MapPicture> {
+async function loadPicture(galaxy: Galaxy): Promise<Order<'galaxyPicture'>> {
   const frame = frameOf(pictures[galaxy.id]!, placeOnSky(galaxy.position));
   const radius = radiusOf(galaxy);
   // About one pixel for each cell of the layer, so that shrinking it evens out what is smaller.
@@ -262,8 +263,11 @@ async function loadPicture(galaxy: Galaxy): Promise<MapPicture> {
     const [x, y, z] = [axes[axis], axes[3 + axis], axes[6 + axis]];
     return [x * east[0] + y * east[1] + z * east[2], x * north[0] + y * north[1] + z * north[2]];
   };
-  const toPicture = discToPicture(frame, radius, { along: onSky(0), across: onSky(1) });
-  return { size, pixels, toPicture };
+  return {
+    size: LAID_SIZE,
+    picture: { size, pixels },
+    placement: [frame, radius, { along: onSky(0), across: onSky(1) }],
+  };
 }
 
 /** Where a picture that faces us is, for `galaxiesVertex`, and the way to us. */
@@ -315,20 +319,22 @@ class GalaxyModels {
   private readonly dots: ReturnType<typeof createDots>;
   private readonly discs = createDiscs();
   private readonly models = new Map<Galaxy, Model>();
-  private readonly workshop = new Workshop();
   private stars: {
     key: string;
     points: ReturnType<typeof createPoints>;
   } | null = null;
-  private readonly maps = new Shelf(this.discs.maps, LAYERS, (galaxy, done) =>
-    this.workshop.add(drawOtherGalaxy(lookOf(galaxy), MAP_SIZE), done),
+  private readonly maps = new Shelf(
+    this.discs.maps,
+    LAYERS,
+    (galaxy, done) =>
+      void inBackground('galaxy', { look: lookOf(galaxy), size: MAP_SIZE }).then(done),
   );
   private readonly laid = new Shelf(this.discs.laid, LAID_LAYERS, (galaxy, done) => {
     const loading = pictures[galaxy.id]!.facing
       ? pixelsOf(galaxy.id, LAID_SIZE).then(({ pixels }) => done(new Uint8Array(pixels.buffer)))
-      : loadPicture(galaxy).then((picture) =>
-          this.workshop.add(layPicture(LAID_SIZE, picture), done),
-        );
+      : loadPicture(galaxy)
+          .then((order) => inBackground('galaxyPicture', order))
+          .then(done);
     loading.catch(() => console.warn(`Could not load the picture of ${galaxy.name}`));
   });
   private frame = 0;
@@ -342,7 +348,6 @@ class GalaxyModels {
   update(
     camera: Readonly<Vec3>,
     { span, strength, magnified }: { span: number; strength: number; magnified: number },
-    delta: number,
   ): void {
     this.frame += 1;
     const [cx, cy, cz] = camera;
@@ -407,7 +412,6 @@ class GalaxyModels {
     mesh.visible = count > 0;
     for (const values of Object.values(attributes)) values.needsUpdate = true;
     this.showStars(closest, camera, strength);
-    this.workshop.run(delta);
   }
 
   private modelOf(galaxy: Galaxy): Model {
@@ -477,7 +481,7 @@ export function Galaxies() {
   const group = useMemo(() => new Group(), []);
   const drawn = useMemo<{ models: GalaxyModels | null }>(() => ({ models: null }), []);
 
-  useFrame((_, delta) => {
+  useFrame(() => {
     const { galaxies } = simulation.cosmos;
     const { galaxies: strength } = cosmosParts(simulation);
     group.visible = strength > 0 && galaxies.length > 0;
@@ -489,7 +493,7 @@ export function Galaxies() {
     const { rig } = simulation;
     const camera = rig.position.map((km) => km / MPC_KM) as Vec3;
     const magnified = magnification(simulation);
-    drawn.models.update(camera, { span: rig.distance / MPC_KM, strength, magnified }, delta);
+    drawn.models.update(camera, { span: rig.distance / MPC_KM, strength, magnified });
   });
 
   return <primitive object={group} />;

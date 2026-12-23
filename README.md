@@ -83,6 +83,19 @@ tools        Offline scripts that build public/data.
    colours. "Stronger colours" under Display spreads faint colour differences, as NASA's
    enhanced-colour pictures do. Switch it off for calmer colours.
 
+### Speed
+
+- **The first picture** needs the program, one font and the planets of today, which `index.html` asks for together. Whatever
+  lies further away joins the scene after it, one part per frame (`src/scene/OneByOne.tsx`). Libraries and tables are files of their own, which browsers keep
+  between visits (`vercel.json`).
+- **Heavy preparation** of nebulae, galaxies and noise runs on a second thread (`src/app/background.ts`), or in short
+  slices where a page may not have one. The jobs are in `src/core/background`.
+- **New shaders** take the graphics card up to a second. What needs one is left out of the picture until it is ready
+  (`src/render/ShaderGate.ts`), so the camera never stops. After the first picture the rest are prepared ahead of time.
+- **Detail adapts.** Below 45 pictures a second, `src/app/Quality.ts` takes fewer steps through gas and dust, then renders
+  fewer pixels, then draws larger characters. It only does so if the graphics card is what is slow, and goes back
+  when it can. "Less detail when slow" under Display switches this off, and says "(now)" while it is in use.
+
 ### Menus
 
 Each menu answers one question, so a new feature has one place to go:

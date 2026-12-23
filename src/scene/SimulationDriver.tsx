@@ -3,6 +3,7 @@ import { type PerspectiveCamera, Vector3 } from 'three';
 import { advanceTour, followZoom } from '@/app/actions.ts';
 import { MARKS_PER_CHARACTER } from '@/app/BodyViews.ts';
 import { cosmosParts } from '@/app/cosmosParts.ts';
+import { characterPx, detailNow } from '@/app/detail.ts';
 import { galaxyParts } from '@/app/galaxy.ts';
 import { advanceLife, lifeView } from '@/app/life.ts';
 import { guideMerger } from '@/app/merger.ts';
@@ -37,8 +38,7 @@ export function SimulationDriver() {
     advanceLife(simulation, Math.min(delta, MAX_STEP_SECONDS));
     simulation.tick(Math.min(delta, MAX_STEP_SECONDS));
     followZoom(simulation);
-    const { fontPx, toggles, motion, trueLength, galaxy, merger, focusId, star } =
-      useSettings.getState();
+    const { toggles, motion, trueLength, galaxy, merger, focusId, star } = useSettings.getState();
 
     // The camera never moves: the world is placed around it, which keeps 32-bit floats accurate.
     const [x, y, z] = simulation.rig.backward;
@@ -47,8 +47,9 @@ export function SimulationDriver() {
     camera.lookAt(target.set(-x, -y, -z));
     camera.updateMatrixWorld();
 
-    const cell = cellSize(fontPx, pixelRatio);
-    simulation.views.samplesPerMark = (SUB_Y * sceneScale(cell.width)) / MARKS_PER_CHARACTER;
+    const cell = cellSize(characterPx(), pixelRatio);
+    simulation.views.samplesPerMark =
+      (SUB_Y * sceneScale(cell.width, detailNow().finest)) / MARKS_PER_CHARACTER;
     const markHeight = cell.height / pixelRatio / MARKS_PER_CHARACTER;
     const markAngle = (2 * Math.tan((FIELD_OF_VIEW * DEG) / 2) * markHeight) / size.height;
     simulation.views.updateCamera(simulation.rig.position, markAngle, {

@@ -26,7 +26,7 @@ import { normalize, sub } from '@/core/math/vec3.ts';
 import { bodyToIcrf } from '@/core/orientation/index.ts';
 import { ovalEdges, sunMagneticLongitude, TYPICAL_KP } from '@/core/physics/aurora.ts';
 import { AURORA_TOP_KM, auroraFragment, auroraVertex } from '@/render/shaders/aurora.ts';
-import { unitSphere } from '@/scene/BodyMesh.tsx';
+import { unitSphere } from '@/scene/spheres.ts';
 import { useSettings } from '@/state/settings.ts';
 
 /** Smaller than this on screen, the rings would only blur into the Earth. */

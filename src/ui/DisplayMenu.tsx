@@ -25,7 +25,7 @@ export const DisplayMenu = ({ onHide }: { onHide: () => void }) => (
 
 function Display({ onHide }: { onHide: () => void }) {
   const simulation = useLive();
-  const { toggles, toggle, fontPx, setFontPx } = useSettings();
+  const { toggles, toggle, fontPx, setFontPx, adapts, setAdapts, level } = useSettings();
   return (
     <>
       <fieldset>
@@ -54,6 +54,11 @@ function Display({ onHide }: { onHide: () => void }) {
             </button>
           ))}
         </div>
+        <label className="check">
+          <input type="checkbox" checked={adapts} onChange={() => setAdapts(!adapts)} />
+          <span className="mark" aria-hidden="true" />
+          Less detail when slow{level > 0 && ' (now)'}
+        </label>
       </fieldset>
 
       <div className="button-row">

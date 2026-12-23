@@ -223,6 +223,7 @@ function createDarkPlumes(triton: BodyDefinition) {
       new ShaderMaterial({
         ...{ vertexShader, fragmentShader, uniforms: uniformsOf({ ...shared, uShadow: shadow }) },
         ...{ blending: NormalBlending, side: DoubleSide, transparent: true, depthWrite: false },
+        forceSinglePass: true,
       });
     const parts = [
       new Mesh(ribbon, create(cloudVertex, cloudFragment, 1)),

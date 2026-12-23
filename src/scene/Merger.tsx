@@ -12,11 +12,13 @@ import {
   Vector2,
   Vector3,
 } from 'three';
+import { detailNow } from '@/app/detail.ts';
 import { MERGER_AXES, mergerView } from '@/app/merger.ts';
 import { useSimulation } from '@/app/SimulationContext.ts';
 import { FIRST, holesAt, LENGTH_KM, modelRows, pairAt } from '@/core/gravity/firstWave.ts';
 import { ECLIPTIC_TO_ICRF } from '@/core/math/frames.ts';
 import { applyTranspose, multiply, transpose } from '@/core/math/mat3.ts';
+import { randomVolume } from '@/render/noiseVolume.ts';
 import { holeVertex } from '@/render/shaders/blackHole.ts';
 import { mergerFragment } from '@/render/shaders/merger.ts';
 import { surfaceMap } from '@/scene/textures.ts';
@@ -33,6 +35,7 @@ function createPicture() {
       fragmentShader: mergerFragment,
       uniforms: {
         uModel: { value: model },
+        uRandom: { value: randomVolume() },
         uFirst: { value: FIRST },
         uTime: { value: 0 },
         uToOrbit: { value: new Matrix3().set(...transpose(MERGER_AXES)) },
@@ -45,6 +48,7 @@ function createPicture() {
         uStrength: { value: 1 },
         uSheet: { value: 0 },
         uGas: { value: 1 },
+        uStride: { value: 1 },
         uApart: { value: 1 },
         uAngle: { value: 0 },
       },
@@ -75,6 +79,7 @@ export function Merger() {
     uniforms.uStrength.value = view.strength * curtain;
     uniforms.uSheet.value = view.sheet;
     uniforms.uGas.value = useSettings.getState().gas ? 1 : 0;
+    uniforms.uStride.value = 1 / detailNow().steps;
     const pair = pairAt(time);
     uniforms.uApart.value = pair.distance;
     uniforms.uAngle.value = pair.angle;

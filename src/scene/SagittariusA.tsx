@@ -14,6 +14,7 @@ import {
 } from 'three';
 import { GALAXY_POSITION, galaxyParts } from '@/app/galaxy.ts';
 import { cosmosParts } from '@/app/cosmosParts.ts';
+import { detailNow } from '@/app/detail.ts';
 import { GALAXY_CENTER } from '@/app/Simulation.ts';
 import { useSimulation } from '@/app/SimulationContext.ts';
 import { WindClock } from '@/app/WindClock.ts';
@@ -37,6 +38,7 @@ import {
   orbitFragment,
   orbitVertex,
 } from '@/render/shaders/blackHole.ts';
+import { randomVolume } from '@/render/noiseVolume.ts';
 import { galaxyFragment } from '@/render/shaders/galaxy.ts';
 import { createMark, keepSize } from '@/scene/createMark.ts';
 
@@ -151,6 +153,8 @@ function createHole() {
         uSide: { value: new Vector3(...side) },
         uTime: { value: 0 },
         uStrength: { value: 1 },
+        uStride: { value: 1 },
+        uRandom: { value: randomVolume() },
       },
       blending: NoBlending,
       depthTest: false,
@@ -199,6 +203,7 @@ export function SagittariusA() {
     if (!hole.visible) return;
     clock.update(simulation, delta);
     const { uniforms } = hole.material;
+    uniforms.uStride.value = 1 / detailNow().steps;
     uniforms.uEye.value.set(...local).multiplyScalar(-1 / GRAVITATIONAL_RADIUS_KM);
     uniforms.uTime.value = (clock.days * SECONDS_PER_DAY) / GRAVITATIONAL_SECONDS;
     uniforms.uStrength.value = parts.hole;

@@ -1,4 +1,5 @@
 import { Canvas } from '@react-three/fiber';
+import { useState } from 'react';
 import { FIELD_OF_VIEW } from '@/app/CameraRig.ts';
 import { bodies } from '@/core/bodies/index.ts';
 import { cometActivity, type CometId } from '@/core/physics/cometTails.ts';
@@ -23,6 +24,7 @@ import { MoonPlumes } from '@/scene/MoonPlumes.tsx';
 import { MotionTrails } from '@/scene/MotionTrails.tsx';
 import { Nearby } from '@/scene/Nearby.tsx';
 import { Nebulae } from '@/scene/Nebulae.tsx';
+import { OneByOne } from '@/scene/OneByOne.tsx';
 import { OrbitLine } from '@/scene/OrbitLine.tsx';
 import { ProbeLine } from '@/scene/ProbeLine.tsx';
 import { SagittariusA } from '@/scene/SagittariusA.tsx';
@@ -57,6 +59,8 @@ interface UniverseProps {
 }
 
 export function Universe({ onReady, onError }: UniverseProps) {
+  // A link to a certain view may need anything for its first picture.
+  const [elsewhere] = useState(() => window.location.hash.length > 1);
   return (
     <Canvas
       flat
@@ -84,31 +88,35 @@ export function Universe({ onReady, onError }: UniverseProps) {
         {comets.map((id) => (
           <CometTail key={id} id={id} />
         ))}
-        <EclipseShadow />
-        <LandingMarks />
-        <Auroras />
         <AsteroidCloud />
-        <MeteorStreams />
-        <Meteors />
-        <MoonPlumes />
         <MotionTrails />
-        <Eruptions />
-        <FieldLines />
-        <DrapedFields />
-        <SolarSpiral />
-        <WindBoundaries />
-        <Winds />
+        <OneByOne atOnce={elsewhere}>
+          <EclipseShadow />
+          <LandingMarks />
+          <Auroras />
+          <MeteorStreams />
+          <Meteors />
+          <MoonPlumes />
+          <Eruptions />
+          <FieldLines />
+          <DrapedFields />
+          <SolarSpiral />
+          <WindBoundaries />
+          <Winds />
+        </OneByOne>
       </Nearby>
-      <StarLife />
-      <StarSystem />
-      <StarMap />
-      <SizeLine />
-      <CosmicWeb />
-      <Galaxies />
-      <GalaxyView />
-      <Nebulae />
-      <SagittariusA />
-      <Merger />
+      <OneByOne atOnce={elsewhere}>
+        <StarLife />
+        <StarSystem />
+        <StarMap />
+        <SizeLine />
+        <CosmicWeb />
+        <Galaxies />
+        <GalaxyView />
+        <Nebulae />
+        <SagittariusA />
+        <Merger />
+      </OneByOne>
       <LabelProjector />
       <AsciiRenderer onReady={onReady} onError={onError} />
     </Canvas>

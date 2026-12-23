@@ -27,6 +27,23 @@ float fractalNoise(vec3 p) {
 }
 `;
 
+/**
+ * The same kinds of noise, for shaders that need it at every step along a line of sight. The random
+ * numbers come from a volume that repeats after 64 steps, and the graphics card blends eight of them in
+ * one go.
+ */
+export const quickNoiseGlsl = /* glsl */ `
+uniform highp sampler3D uRandom;
+float quickNoise(vec3 p) {
+  vec3 f = fract(p);
+  return texture(uRandom, (floor(p) + 0.5 + f * f * (3.0 - 2.0 * f)) / 64.0).r;
+}
+float quickFractalNoise(vec3 p) {
+  return 0.5 * quickNoise(p) + 0.25 * quickNoise(p * 2.03 + 17.1)
+    + 0.125 * quickNoise(p * 4.1209 + 51.813) + 0.0625 * quickNoise(p * 8.365427 + 122.28039);
+}
+`;
+
 /** Fraction of the Sun's disc left visible past a spherical occluder. */
 export const shadowGlsl = /* glsl */ `
 float sunVisible(vec3 point, vec3 sunPosition, float sunRadius, vec4 occluder) {

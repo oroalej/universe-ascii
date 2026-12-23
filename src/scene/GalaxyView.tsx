@@ -9,7 +9,6 @@ import {
   Data3DTexture,
   DynamicDrawUsage,
   DataTexture,
-  DataUtils,
   Float32BufferAttribute,
   Group,
   HalfFloatType,
@@ -24,18 +23,22 @@ import {
   Vector2,
   Vector3,
 } from 'three';
+import { inBackground } from '@/app/background.ts';
 import { cosmosParts, magnification } from '@/app/cosmosParts.ts';
+import { detailNow } from '@/app/detail.ts';
+import { firstPicture } from '@/app/firstPicture.ts';
 import { GALACTIC_TO_ECLIPTIC, GALAXY_POSITION, galaxyParts, HEIGHT_FACTOR } from '@/app/galaxy.ts';
 import { GALAXY_CENTER } from '@/app/Simulation.ts';
 import { useSimulation } from '@/app/SimulationContext.ts';
+import type { MilkyWayMaps } from '@/core/background/jobs.ts';
 import { TAU } from '@/core/constants.ts';
-import { createMilkyWay, type MilkyWay } from '@/core/galaxy/milkyWay.ts';
+import { createMilkyWay } from '@/core/galaxy/milkyWay.ts';
 import { TURNING } from '@/core/galaxy/rotation.ts';
-import { type BarMap, drawBarMap, drawGalaxyMap, type GalaxyMap } from '@/core/galaxy/structure.ts';
 import { applyTranspose } from '@/core/math/mat3.ts';
 import { distance, sub, type Vec3 } from '@/core/math/vec3.ts';
 import { KPC_KM, SUN_GALACTIC_RADIUS_KPC } from '@/core/physics/galacticOrbit.ts';
 import {
+  DISC_STEPS,
   discFragment,
   discVertex,
   dottedFragment,
@@ -52,11 +55,11 @@ import { useSettings } from '@/state/settings.ts';
 const DOTS = 96;
 /** Cells of the map along each side. */
 const MAP_SIZE = 448;
-/** Time for working on the map in one frame: milliseconds, or a share of a slow frame. */
-const BUDGET = { least: 10, share: 0.6 };
 /** From further away the Milky Way is a dot among the other galaxies, km. */
 const FARTHEST_KM = 2500 * KPC_KM;
 const BACKDROP = 0.45;
+/** Share of the usual steps through it then. */
+const BACKDROP_STEPS = 0.6;
 const OVERLAY = {
   blending: AdditiveBlending,
   transparent: true,
@@ -64,20 +67,12 @@ const OVERLAY = {
   depthWrite: false,
 } as const;
 
-const halfFloats = (values: Float32Array): Uint16Array<ArrayBuffer> =>
-  Uint16Array.from(values, (value) => DataUtils.toHalfFloat(value));
-
 /** The arms, the bar and the stars, once their maps have been worked out. */
-function createStars(map: GalaxyMap, bar: BarMap, milkyWay: MilkyWay) {
+function createStars({ map, bar, mapHalves, barHalves }: MilkyWayMaps) {
+  const milkyWay = createMilkyWay(map, bar);
   const { positions, colors, sizes, light } = milkyWay;
-  const mapTexture = new DataTexture(
-    halfFloats(map.values),
-    map.size,
-    map.size,
-    RGBAFormat,
-    HalfFloatType,
-  );
-  const barTexture = new Data3DTexture(halfFloats(bar.values), ...bar.size);
+  const mapTexture = new DataTexture(mapHalves, map.size, map.size, RGBAFormat, HalfFloatType);
+  const barTexture = new Data3DTexture(barHalves, ...bar.size);
   barTexture.format = RedFormat;
   barTexture.type = HalfFloatType;
   barTexture.unpackAlignment = 1;
@@ -102,7 +97,7 @@ function createStars(map: GalaxyMap, bar: BarMap, milkyWay: MilkyWay) {
       vertexShader: discVertex,
       fragmentShader: discFragment,
       side: BackSide,
-      uniforms: { ...shared, uStrength: { value: 1 } },
+      uniforms: { ...shared, uStrength: { value: 1 }, uSteps: { value: DISC_STEPS } },
       ...OVERLAY,
     }),
   );
@@ -197,24 +192,21 @@ function createGalaxy() {
   const path = createPath();
   [path.circle, path.path, path.sun].forEach((object, i) => add(object, 3 + i));
 
-  const [bars, maps] = [drawBarMap(), drawGalaxyMap(MAP_SIZE)];
-  let bar: BarMap | null = null;
-  let map: GalaxyMap | null = null;
   let drawn: ReturnType<typeof createStars> | null = null;
-  /** Works for a part of a frame, so that the camera keeps moving meanwhile. */
-  const prepare = (frameMs: number) => {
-    const end = performance.now() + Math.max(BUDGET.least, BUDGET.share * frameMs);
-    while (!drawn && performance.now() < end) {
-      if (!bar) bar = bars.next().value ?? null;
-      else if (!map) map = maps.next().value ?? null;
-      else {
-        drawn = createStars(map, bar, createMilkyWay(map, bar));
+  let started = false;
+  const prepare = () => {
+    if (!started) {
+      started = true;
+      void inBackground('milkyWay', { size: MAP_SIZE }).then((maps) => {
+        drawn = createStars(maps);
         add(drawn.disc, 1);
         add(drawn.stars, 2);
-      }
+      });
     }
     return drawn;
   };
+  // Ready before anyone goes there.
+  void firstPicture.then(prepare);
   return { group, ...path, prepare };
 }
 
@@ -227,13 +219,13 @@ export function GalaxyView() {
     return new Matrix4().set(a, b, c, 0, d, e, f, 0, g, h, i, 0, 0, 0, 0, 1);
   }, []);
 
-  useFrame((_, delta) => {
+  useFrame(() => {
     const { galaxy, trueLength } = useSettings.getState();
     const parts = galaxyParts(simulation);
     const { milkyWay, stars, nebulae } = cosmosParts(simulation);
     const { rig, cosmos } = simulation;
     const visiting = cosmos.place(rig.focusId);
-    const drawn = galaxy || visiting ? prepare(delta * 1000) : null;
+    const drawn = galaxy || visiting ? prepare() : null;
     group.visible = parts.sky < 1 && distance(rig.position, GALAXY_POSITION) < FARTHEST_KM;
     if (!group.visible) return;
     // The scene works in km around the camera; here one unit is a kiloparsec, which looks the same.
@@ -259,6 +251,9 @@ export function GalaxyView() {
     const strength = parts.disc * (1 + (BACKDROP - 1) * behind);
     drawn.disc.visible = strength > 0;
     drawn.disc.material.uniforms.uStrength.value = strength;
+    // As a dim backdrop it does not have to be as smooth.
+    const smoothness = behind > 0.5 ? BACKDROP_STEPS : 1;
+    drawn.disc.material.uniforms.uSteps.value = DISC_STEPS * smoothness * detailNow().steps;
     drawn.stars.visible = strength * stars > 0;
     drawn.stars.material.uniforms.uStrength.value = strength * stars;
     drawn.eye.set(...applyTranspose([0, 0, 0], GALACTIC_TO_ECLIPTIC, eye));
