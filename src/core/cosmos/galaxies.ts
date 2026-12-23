@@ -1,3 +1,4 @@
+import { chanceAt } from '@/core/math/noise.ts';
 import { DEG } from '@/core/constants.ts';
 import type { GalaxyLook } from '@/core/cosmos/galaxyMaps.ts';
 import { type KnownGalaxy, knownGalaxies } from '@/core/cosmos/galaxyLooks.ts';
@@ -81,11 +82,7 @@ export function decodeGalaxies(data: ArrayBuffer, names: string): Galaxy[] {
 }
 
 /** A number from 0 to 1 that is always the same for a galaxy. */
-export function chance(index: number, salt: number): number {
-  let h = Math.imul(index + 1, 374761393) + Math.imul(salt, 668265263);
-  h = Math.imul(h ^ (h >>> 13), 1274126177);
-  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
-}
+export const chance = (index: number, salt: number): number => chanceAt(index + 1, salt);
 
 export const isDisc = ({ stage }: Galaxy): boolean => stage > -4;
 

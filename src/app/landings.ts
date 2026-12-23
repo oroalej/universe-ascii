@@ -3,10 +3,9 @@ import { bodyById } from '@/core/bodies/index.ts';
 import { longestRadius } from '@/core/bodies/shape.ts';
 import type { BodyDefinition } from '@/core/bodies/types.ts';
 import { landingSites, type LandingSite, touchdownTdb } from '@/core/landings/index.ts';
-import { ICRF_TO_ECLIPTIC } from '@/core/math/frames.ts';
-import { apply, identity, type Mat3, multiply } from '@/core/math/mat3.ts';
+import { apply, type Mat3 } from '@/core/math/mat3.ts';
 import { add, dot, normalize, scale, sub, type Vec3 } from '@/core/math/vec3.ts';
-import { altitudeAt, bodyToIcrf, groundNormal, groundPoint } from '@/core/orientation/index.ts';
+import { altitudeAt, bodyAxes, groundNormal, groundPoint } from '@/core/orientation/index.ts';
 import { useSettings } from '@/state/settings.ts';
 
 /** Sites come into view between these camera distances, in radii of their body. */
@@ -42,10 +41,6 @@ export interface LandingMark {
   strength: number;
 }
 
-/** Axes that turn with a body, as columns on ecliptic axes. */
-export const groundAxes = ({ rotation }: BodyDefinition, tdb: number): Mat3 =>
-  rotation ? multiply(ICRF_TO_ECLIPTIC, bodyToIcrf(rotation, tdb, identity())) : identity();
-
 /** The landings that have happened by the date on the clock, on the side that faces the camera. */
 export function landingMarks(simulation: Simulation): LandingMark[] {
   const { toggles, motion, galaxy } = useSettings.getState();
@@ -61,7 +56,7 @@ export function landingMarks(simulation: Simulation): LandingMark[] {
     if (strength <= 0) return [];
 
     let axes = axesOf.get(body.id);
-    if (!axes) axesOf.set(body.id, (axes = groundAxes(body, tdb)));
+    if (!axes) axesOf.set(body.id, (axes = bodyAxes(body, tdb)));
     const place = apply([0, 0, 0], axes, ground);
     add(place, scale(place, place, view.enlargement), view.local);
     if (dot(apply([0, 0, 0], axes, up), place) >= 0) return [];

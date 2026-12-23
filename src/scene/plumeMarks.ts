@@ -1,10 +1,14 @@
-import { groundAxes } from '@/app/landings.ts';
+import {
+  bodyAxes,
+  groundNormal,
+  groundPoint,
+  type SurfacePoint,
+} from '@/core/orientation/index.ts';
 import { type ActiveMoon, plumeStrength, tritonSunLatitude } from '@/app/plumes.ts';
 import type { Simulation } from '@/app/Simulation.ts';
 import { bodyById } from '@/core/bodies/index.ts';
 import { apply } from '@/core/math/mat3.ts';
 import { add, distance, dot, length, scale, type Vec3 } from '@/core/math/vec3.ts';
-import { groundNormal, groundPoint, type SurfacePoint } from '@/core/orientation/index.ts';
 import { activePlumes, lokiPatera, plumes } from '@/core/plumes/io.ts';
 import { COLUMN_KM, darkPlumes, tritonState } from '@/core/plumes/triton.ts';
 
@@ -38,7 +42,7 @@ export function locatePlumeMarks(simulation: Simulation, shown: boolean): Map<st
     if (!view || plumeStrength(simulation, moon) < 0.5) return;
     const { mean } = body.radius;
     if (view.cameraDistance > NAMED_WITHIN[moon] * simulation.fitDistance(mean)) return;
-    const axes = groundAxes(body, tdb);
+    const axes = bodyAxes(body, tdb);
     for (const { id, height, ...place } of list()) {
       const ground = groundPoint(body.radius, place);
       const up = groundNormal(body.radius, ground);

@@ -1,3 +1,4 @@
+export { bodyAxes } from '@/core/orientation/bodyAxes.ts';
 export { bodyToIcrf } from '@/core/orientation/bodyToIcrf.ts';
 export {
   earthRotationAngle,

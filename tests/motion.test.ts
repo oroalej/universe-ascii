@@ -10,7 +10,8 @@ import {
 } from '@/app/actions.ts';
 import { describePaths, moonReach, outerMoon } from '@/app/paths.ts';
 import { parseView } from '@/app/shareLink.ts';
-import { GALAXY_CENTER, Simulation } from '@/app/Simulation.ts';
+import { GALAXY_CENTER } from '@/app/galaxy.ts';
+import { Simulation } from '@/app/Simulation.ts';
 import { TrailBuffer } from '@/app/TrailBuffer.ts';
 import { AU_KM, DAYS_PER_JULIAN_YEAR } from '@/core/constants.ts';
 import { createState } from '@/core/ephemeris/types.ts';

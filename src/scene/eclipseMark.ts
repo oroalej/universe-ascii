@@ -1,9 +1,7 @@
 import type { Simulation } from '@/app/Simulation.ts';
-import { bodyById } from '@/core/bodies/index.ts';
-import { ICRF_TO_ECLIPTIC } from '@/core/math/frames.ts';
-import { apply, identity } from '@/core/math/mat3.ts';
+import { apply } from '@/core/math/mat3.ts';
 import { add, dot, scale, type Vec3 } from '@/core/math/vec3.ts';
-import { bodyToIcrf } from '@/core/orientation/index.ts';
+import { bodyAxes } from '@/core/orientation/index.ts';
 import { coversSun, shadowCenter } from '@/core/physics/eclipse.ts';
 
 /** Smaller than this on screen, the Earth has no room for a name. */
@@ -20,12 +18,7 @@ export function locateEclipse({
   const shadow = eclipses.shadow(snapshot.tdb);
   const center = shadow && shadowCenter(shadow);
   if (!center) return null;
-  const at = apply(
-    [0, 0, 0],
-    bodyToIcrf(bodyById('earth')!.rotation!, snapshot.tdb, identity()),
-    center,
-  );
-  apply(at, ICRF_TO_ECLIPTIC, at);
+  const at = apply([0, 0, 0], bodyAxes(view.body, snapshot.tdb), center);
   const up: Vec3 = [...at];
   add(at, scale(at, at, view.enlargement), view.local);
   // On the far side of the Earth.

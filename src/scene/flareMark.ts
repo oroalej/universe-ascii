@@ -1,7 +1,8 @@
-import { eruptionView, solarAxes } from '@/app/eruptions.ts';
+import { eruptionView } from '@/app/eruptions.ts';
 import type { Simulation } from '@/app/Simulation.ts';
 import { apply } from '@/core/math/mat3.ts';
 import { add, dot, scale, type Vec3 } from '@/core/math/vec3.ts';
+import { bodyAxes } from '@/core/orientation/index.ts';
 import {
   eruptionsBetween,
   flareClass,
@@ -22,7 +23,7 @@ export function locateFlare(simulation: Simulation): { name: string; at: Vec3 } 
   const { tdb } = simulation.snapshot;
   const sun = simulation.views.get('sun');
   if (!sun?.available || eruptionView(simulation, true).flares < 0.5) return null;
-  const axes = solarAxes(tdb);
+  const axes = bodyAxes(sun.body, tdb);
   const seen = eruptionsBetween(tdb - LONGEST, tdb).flatMap(({ flare, place }) => {
     const loops = flare && flareLoops(flare, tdb);
     if (!flare || !loops || loops.light < NAMED) return [];

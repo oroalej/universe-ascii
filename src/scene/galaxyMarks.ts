@@ -1,4 +1,5 @@
-import { GALAXY_POSITION, locateInGalaxy } from '@/app/galaxy.ts';
+import { GALAXY_POSITION, HEIGHT_FACTOR, locateInGalaxy } from '@/app/galaxy.ts';
+import type { Simulation } from '@/app/Simulation.ts';
 import { DEG } from '@/core/constants.ts';
 import { phaseAt, placeOnOrbit, sStars } from '@/core/galaxy/sagittariusA.ts';
 import { ClusterOrbits, globularClusters } from '@/core/galaxy/globularClusters.ts';
@@ -10,6 +11,7 @@ import {
   sunGalacticPath,
   turningPoints,
 } from '@/core/physics/galacticOrbit.ts';
+import { useSettings } from '@/state/settings.ts';
 
 /** How far the Sun's path is known, each way, and how much of it shows behind the Sun. */
 export const SUN_PATH_MYR = 450;
@@ -42,6 +44,12 @@ export interface GalaxyMoment {
   /** Heights on the Sun's path are drawn this many times larger. */
   height: number;
 }
+
+export const galaxyMoment = ({ snapshot, galaxyTime }: Simulation): GalaxyMoment => ({
+  tdb: snapshot.tdb,
+  myr: galaxyTime.years / 1e6,
+  height: useSettings.getState().trueLength ? 1 : HEIGHT_FACTOR,
+});
 
 export interface GalaxyMark {
   id: string;

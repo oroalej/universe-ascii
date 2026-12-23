@@ -12,7 +12,8 @@ import {
 import { cosmosParts, magnification, scaleOf } from '@/app/cosmosParts.ts';
 import { GALACTIC_TO_ECLIPTIC, galaxyParts } from '@/app/galaxy.ts';
 import { formatView, parseView } from '@/app/shareLink.ts';
-import { GALAXY_CENTER, Simulation } from '@/app/Simulation.ts';
+import { GALAXY_CENTER } from '@/app/galaxy.ts';
+import { Simulation } from '@/app/Simulation.ts';
 import { bodyById } from '@/core/bodies/index.ts';
 import { DEG } from '@/core/constants.ts';
 import {
@@ -462,7 +463,7 @@ describe('flying there', () => {
   it('stays among the closest stars while the life of the Sun is told', async () => {
     const simulation = await Simulation.create(NOW);
     simulation.life.active = true;
-    simulation.flyTo('sun', { distance: 200 * MPC_KM }, true);
+    simulation.navigator.flyTo('sun', { distance: 200 * MPC_KM }, true);
     expect(Object.values(cosmosParts(simulation)).every((part) => part === 0)).toBe(true);
     followZoom(simulation);
     expect(useSettings.getState().galaxy).toBe(false);

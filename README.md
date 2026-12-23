@@ -68,7 +68,7 @@ To publish on GitHub Pages, open Settings, Pages and set the source to "GitHub A
 src/core     Physics and data. Plain TypeScript, no React or three.js (ESLint enforces this).
 src/app      Simulation: clock, camera, views, trails, moments, share links.
 src/render   ASCII pipeline and shaders.
-src/scene    React Three Fiber components.
+src/scene    Everything that is drawn, one class each, and its names.
 src/ui       Menus, cards, labels, time bar, input.
 src/state    View settings.
 tools        Offline scripts that build public/data.

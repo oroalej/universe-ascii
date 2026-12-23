@@ -1,28 +1,16 @@
-import {
-  AdditiveBlending,
-  BackSide,
-  type Group,
-  Mesh,
-  ShaderMaterial,
-  Vector3,
-  Vector4,
-} from 'three';
+import { BackSide, Group, Mesh, Vector3, Vector4 } from 'three';
 import { axesAt } from '@/app/eruptions.ts';
 import { DEG, TAU } from '@/core/constants.ts';
 import { apply } from '@/core/math/mat3.ts';
-import { dot, length, type Vec3 } from '@/core/math/vec3.ts';
+import { dot, length, scale, type Vec3 } from '@/core/math/vec3.ts';
 import { chance } from '@/core/physics/solarField.ts';
-import { ramp } from '@/core/stars/starLife.ts';
 import type { Plasma } from '@/core/stars/plasma.ts';
+import { ramp } from '@/core/stars/starLife.ts';
 import { shellVertex, windFragment } from '@/render/shaders/life.ts';
+import { OverlayMaterial } from '@/scene/parts/materials.ts';
+import { alwaysDrawn, place } from '@/scene/parts/placement.ts';
+import { Flare, Loops, PLASMA_ORDER, Prominence } from '@/scene/plasmaMeshes.ts';
 import { unitSphere } from '@/scene/spheres.ts';
-import {
-  createFlare,
-  createLoops,
-  createProminence,
-  place,
-  setUniforms,
-} from '@/scene/plasmaMeshes.ts';
 
 /**
  * Plasma above the surface of a star of any age. The story runs far too fast to show one eruption after
@@ -67,37 +55,24 @@ const siteOf = (seed: number) => ({
   longitude: TAU * chance(seed, 3.7),
 });
 
-function createWind(group: Group) {
-  const clouds = [0, 1, 2].map(() => new Vector4());
-  const mesh = new Mesh(
-    unitSphere,
-    new ShaderMaterial({
-      vertexShader: shellVertex,
-      fragmentShader: windFragment,
-      side: BackSide,
-      blending: AdditiveBlending,
-      transparent: true,
-      depthTest: false,
-      depthWrite: false,
-      uniforms: {
-        uCenter: { value: new Vector3() },
-        uReach: { value: REACH },
-        uFast: { value: 0 },
-        uSlow: { value: 0 },
-        uThrown: { value: 0 },
-        uTime: { value: 0 },
-        uTint: { value: new Vector3() },
-        uClouds: { value: clouds },
-      },
-    }),
-  );
-  mesh.frustumCulled = false;
-  mesh.renderOrder = 4;
-  group.add(mesh);
-  return { mesh, clouds };
-}
+const createWindMaterial = () =>
+  new OverlayMaterial({
+    vertexShader: shellVertex,
+    fragmentShader: windFragment,
+    side: BackSide,
+    uniforms: {
+      uCenter: new Vector3(),
+      uReach: REACH,
+      uFast: 0,
+      uSlow: 0,
+      uThrown: 0,
+      uTime: 0,
+      uTint: new Vector3(),
+      uClouds: [0, 1, 2].map(() => new Vector4()),
+    },
+  });
 
-interface StarPlace {
+export interface StarPlace {
   /** Middle of the star relative to the camera, and its radius, both as drawn. */
   local: Vec3;
   size: number;
@@ -109,15 +84,34 @@ interface StarPlace {
   tint: Readonly<Vec3>;
 }
 
-export function createStarPlasma(group: Group) {
-  const arcs = Array.from({ length: MOST.arcs }, createProminence);
-  const regions = Array.from({ length: MOST.regions }, createLoops);
-  const flares = Array.from({ length: MOST.flares }, createFlare);
-  group.add(...arcs, ...regions, ...flares.map((flare) => flare.group));
-  const wind = createWind(group);
+/** Everything that a star throws up and off. */
+export class StarPlasma extends Group {
+  private readonly arcs = Array.from({ length: MOST.arcs }, () => new Prominence());
+  private readonly regions = Array.from({ length: MOST.regions }, () => new Loops());
+  private readonly flares = Array.from({ length: MOST.flares }, () => new Flare());
+  private readonly wind = alwaysDrawn(new Mesh(unitSphere, createWindMaterial()), PLASMA_ORDER);
+  /** Runs faster on a star with many flares, without a jump when that changes. */
+  private readonly flareClock = { flow: 0, last: 0 };
 
-  function updateSurface(level: number, clear: number, star: StarPlace, seconds: number): void {
+  constructor() {
+    super();
+    this.add(...this.arcs, ...this.regions, ...this.flares, this.wind);
+  }
+
+  update(plasma: Plasma, star: StarPlace, shown: boolean, seconds: number): void {
+    const { flareClock } = this;
+    const clear = shown ? ramp(star.pixels, ROOM[0], ROOM[1]) : 0;
+    const level = plasma.corona * bustle(plasma.activity);
+    const every = FLARE_EVERY[0] * (FLARE_EVERY[1] / FLARE_EVERY[0]) ** level;
+    flareClock.flow += Math.min(0.1, Math.max(0, seconds - flareClock.last)) / every;
+    flareClock.last = seconds;
+    this.updateSurface(level, clear, star, seconds);
+    this.updateWind(plasma, star, clear, seconds);
+  }
+
+  private updateSurface(level: number, clear: number, star: StarPlace, seconds: number): void {
     const { local, size } = star;
+    const { arcs, regions, flares, flareClock } = this;
     /** The last one to fit is only partly there, so that none appears at once. */
     const shown = (slot: number, most: number): number =>
       clear * Math.min(1, Math.max(0, level * most - slot));
@@ -132,9 +126,8 @@ export function createStarPlasma(group: Group) {
       const high = (0.06 + 0.13 * chance(seed, 6.7)) * (0.7 + 2.2 * level * level);
       const breaksFree = chance(seed, 8.3) < 0.55;
       const loose = breaksFree ? ramp(share, 0.62, 1) : 0;
-      place(mesh.matrix, axesAt(siteOf(seed), (chance(seed, 9.1) - 0.5) * 2.4), size, local);
-      mesh.matrixWorldNeedsUpdate = true;
-      setUniforms(mesh.material, {
+      place(mesh, axesAt(siteOf(seed), (chance(seed, 9.1) - 0.5) * 2.4), size, local);
+      mesh.material.set({
         uLength: wide,
         uHeight: high * (0.4 + 0.6 * ramp(share, 0, 0.3)),
         uLift: 1.9 * loose * loose,
@@ -143,8 +136,8 @@ export function createStarPlasma(group: Group) {
         uStrength:
           strength * ramp(share, 0, 0.12) * (breaksFree ? 1 - loose ** 2 : ramp(1 - share, 0, 0.2)),
         uRadius: size,
+        uSun: local,
       });
-      mesh.material.uniforms.uSun.value.set(...local);
     });
 
     regions.forEach((loops, slot) => {
@@ -152,9 +145,8 @@ export function createStarPlasma(group: Group) {
       loops.visible = strength > 0;
       if (!loops.visible) return;
       const { seed, share } = turnOf(slot + 40, seconds, LASTS.regions);
-      place(loops.matrix, axesAt(siteOf(seed), (chance(seed, 9.1) - 0.5) * 1.2), size, local);
-      loops.matrixWorldNeedsUpdate = true;
-      setUniforms(loops.material, {
+      place(loops, axesAt(siteOf(seed), (chance(seed, 9.1) - 0.5) * 1.2), size, local);
+      loops.material.set({
         uHeight: (0.07 + 0.08 * chance(seed, 6.7)) * (0.7 + 1.3 * level),
         uHeat: 0.25 + 0.4 * level,
         uLight: 0.6 * strength * ramp(share, 0, 0.15) * ramp(1 - share, 0, 0.15),
@@ -165,7 +157,8 @@ export function createStarPlasma(group: Group) {
 
     const every = FLARE_EVERY[0] * (FLARE_EVERY[1] / FLARE_EVERY[0]) ** level;
     const { flow } = flareClock;
-    flares.forEach(({ group: parts, ground, loops, glare }, slot) => {
+    flares.forEach((flare, slot) => {
+      const { ground, loops, glare } = flare;
       const { seed, share } = turnOf(slot + 80, flow, [1, 1.6]);
       const since = share * every * (1 + 0.6 * chance(slot + 80, 1.7));
       const light =
@@ -175,28 +168,25 @@ export function createStarPlasma(group: Group) {
       const strength = (0.25 + 0.95 * chance(seed, 7.9) ** 2) * (0.45 + 0.75 * level);
       const there = clear * (level > 0 ? 1 : 0);
       const cooling = Math.exp(-since / 3) * ramp(1 - share, 0, 0.1);
-      parts.visible = there * Math.max(light, cooling) > 0.01;
-      if (!parts.visible) return;
+      flare.visible = there * Math.max(light, cooling) > 0.01;
+      if (!flare.visible) return;
       const axes = axesAt(siteOf(seed), (chance(seed, 9.1) - 0.5) * 1.2);
-      for (const object of [ground, loops, glare]) {
-        place(object.matrix, axes, size, local);
-        object.matrixWorldNeedsUpdate = true;
-      }
+      flare.stand(axes, size, local);
       // Hidden once the star itself is in the way.
       const facing = dot(apply([0, 0, 0], axes, [0, 1, 0]), local) / -length(local);
       const over = Math.min(1, Math.max(0, (facing + 0.3) / 0.3));
-      setUniforms(glare.material, {
+      glare.material.set({
         uSize: size * (0.25 + 0.75 * strength),
         uLight: light * (0.4 + 0.9 * strength) * over * there,
         uSeed: seed % 10,
       });
-      setUniforms(ground.material, {
+      ground.material.set({
         uSize: 0.08 + 0.16 * strength,
         uLight: light * (0.4 + strength) * there,
         uSpread: 1 - Math.exp(-since),
         uSeed: seed % 10,
       });
-      setUniforms(loops.material, {
+      loops.material.set({
         uHeight: (0.06 + 0.24 * strength) * (0.4 + 0.6 * ramp(since, 0, 3)),
         uHeat: Math.exp(-since / 1.5),
         uLight: ramp(since, 0, 0.4) * cooling * there,
@@ -206,42 +196,28 @@ export function createStarPlasma(group: Group) {
     });
   }
 
-  function updateWind(plasma: Plasma, star: StarPlace, clear: number, seconds: number): void {
+  private updateWind(plasma: Plasma, star: StarPlace, clear: number, seconds: number): void {
     const { local, size, radius, light, tint } = star;
-    const { mesh, clouds } = wind;
-    const { uniforms } = mesh.material;
+    const { wind } = this;
     // Giants lose more the larger they are, and hot stars the brighter they are.
     const slow = plasma.slow * (0.25 + 0.75 * ramp(Math.log10(radius), 0.6, 2.2));
     const fast = plasma.fast * (0.2 + 0.8 * ramp(Math.log10(light), 2, 5.4));
-    mesh.visible = clear * Math.max(slow, fast) > 0.01;
-    if (!mesh.visible) return;
-    mesh.position.set(...local);
-    mesh.scale.setScalar(size * REACH);
-    uniforms.uCenter.value.set(...local).divideScalar(size);
-    uniforms.uSlow.value = 0.34 * slow * clear;
-    uniforms.uFast.value = 0.46 * fast * clear;
-    uniforms.uThrown.value = plasma.slow * ramp(radius, THROWS[0], THROWS[1]) * clear;
-    uniforms.uTime.value = seconds;
-    uniforms.uTint.value.set(...tint);
-    clouds.forEach((cloud, slot) => {
+    wind.visible = clear * Math.max(slow, fast) > 0.01;
+    if (!wind.visible) return;
+    wind.position.set(...local);
+    wind.scale.setScalar(size * REACH);
+    wind.material.set({
+      uCenter: scale([0, 0, 0], local, 1 / size),
+      uSlow: 0.34 * slow * clear,
+      uFast: 0.46 * fast * clear,
+      uThrown: plasma.slow * ramp(radius, THROWS[0], THROWS[1]) * clear,
+      uTime: seconds,
+      uTint: tint,
+    });
+    wind.material.uniforms.uClouds.value.forEach((cloud, slot) => {
       const { seed, share } = turnOf(slot + 120, seconds, LASTS.clouds);
       const [x, y, z] = apply([0, 0, 0], axesAt(siteOf(seed), 0), [0, 1, 0]);
       cloud.set(x, y, z, share);
     });
   }
-
-  /** Runs faster on a star with many flares, without a jump when that changes. */
-  const flareClock = { flow: 0, last: 0 };
-
-  return {
-    update(plasma: Plasma, star: StarPlace, shown: boolean, seconds: number): void {
-      const clear = shown ? ramp(star.pixels, ROOM[0], ROOM[1]) : 0;
-      const level = plasma.corona * bustle(plasma.activity);
-      const every = FLARE_EVERY[0] * (FLARE_EVERY[1] / FLARE_EVERY[0]) ** level;
-      flareClock.flow += Math.min(0.1, Math.max(0, seconds - flareClock.last)) / every;
-      flareClock.last = seconds;
-      updateSurface(level, clear, star, seconds);
-      updateWind(plasma, star, clear, seconds);
-    },
-  };
 }

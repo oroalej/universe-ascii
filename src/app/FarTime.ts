@@ -1,4 +1,4 @@
-import type { TimeControl } from '@/app/SimulationClock.ts';
+import { StoryTime } from '@/app/TimeControl.ts';
 import { DRIFT_LIMIT } from '@/core/stars/drift.ts';
 
 interface Range {
@@ -23,21 +23,15 @@ const LEFT_AFTER_SECOND = 0.002;
 
 /**
  * The time in views where nothing moves visibly before the clock ends in 2200: years from the date
- * on the clock.
+ * on the clock. Once such a view is left, everything returns to where it is today.
  */
-export class FarTime implements TimeControl {
+export class FarTime extends StoryTime {
   years = 0;
-  rate: number;
-  playing: boolean;
-  /** Whether such a view is open. Otherwise everything returns to where it is today. */
-  active = false;
+  private readonly range: Range;
 
-  private constructor(
-    playing: boolean,
-    private readonly range: Range,
-  ) {
-    this.playing = playing;
-    this.rate = range.usualRate;
+  private constructor(playing: boolean, range: Range) {
+    super(playing, range.usualRate);
+    this.range = range;
   }
 
   /** For the map of nearby stars. */
@@ -64,18 +58,6 @@ export class FarTime implements TimeControl {
   set(years: number): void {
     const { limit } = this.range;
     this.years = Math.min(limit, Math.max(-limit, years));
-  }
-
-  setRate(rate: number): void {
-    this.rate = rate;
-  }
-
-  reverse(): void {
-    this.rate = -this.rate;
-  }
-
-  togglePlaying(): void {
-    this.playing = !this.playing;
   }
 
   now(): void {

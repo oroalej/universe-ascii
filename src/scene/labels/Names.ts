@@ -1,0 +1,60 @@
+import type { Camera } from 'three';
+import { cosmosParts } from '@/app/cosmosParts.ts';
+import { galaxyParts } from '@/app/galaxy.ts';
+import type { Simulation } from '@/app/Simulation.ts';
+import { pickCosmic } from '@/scene/cosmicMarks.ts';
+import { ApexName } from '@/scene/labels/ApexName.ts';
+import { BodyNames, locateOnScreen, SunFromOutside } from '@/scene/labels/BodyNames.ts';
+import { CosmosNames } from '@/scene/labels/CosmosNames.ts';
+import { EclipseName, FlareName, WeatherName } from '@/scene/labels/EventNames.ts';
+import { GalaxyNames } from '@/scene/labels/GalaxyNames.ts';
+import { LabelBoard } from '@/scene/labels/LabelBoard.ts';
+import { LandingNames } from '@/scene/labels/LandingNames.ts';
+import { LifeNames } from '@/scene/labels/LifeNames.ts';
+import { MergerNames } from '@/scene/labels/MergerNames.ts';
+import type { NameGroup, View } from '@/scene/labels/NameGroup.ts';
+import { CometNames, StreamNames, WindNames } from '@/scene/labels/PartNames.ts';
+import { PlumeNames } from '@/scene/labels/PlumeNames.ts';
+import { SizeNames } from '@/scene/labels/SizeNames.ts';
+import { StarNames } from '@/scene/labels/StarNames.ts';
+import { useSettings } from '@/state/settings.ts';
+
+/** Those that come first get the room when two names would overlap. */
+const IN_ORDER = [
+  // Before the names of satellites, which would take their place.
+  ...[EclipseName, FlareName, WeatherName],
+  ...[SunFromOutside, SizeNames, LifeNames, StarNames, GalaxyNames, CosmosNames],
+  ...[LandingNames, PlumeNames, BodyNames],
+  ...[CometNames, WindNames, StreamNames, MergerNames, ApexName],
+];
+
+/** All names on the screen. */
+export class Names {
+  private readonly board: LabelBoard;
+  private readonly groups: readonly NameGroup[];
+
+  constructor(private readonly simulation: Simulation) {
+    const board = new LabelBoard(simulation.labels);
+    this.board = board;
+    this.groups = IN_ORDER.map((Kind) => new Kind(simulation, board));
+  }
+
+  private readonly pick = (x: number, y: number): string | null =>
+    pickCosmic(this.simulation, this.board.project, x, y);
+
+  /** Runs in every frame, after everything else has moved. */
+  update(camera: Camera, size: { width: number; height: number }, pixelRatio: number): void {
+    const { simulation, board } = this;
+    const settings = useSettings.getState();
+    const { toggles, motion, merger } = settings;
+    const galaxy = galaxyParts(simulation);
+    const outside = settings.galaxy || merger || !galaxy.home;
+    const atRest = toggles.labels && motion === null && !outside;
+    const view: View = { settings, outside, atRest, galaxy, cosmos: cosmosParts(simulation) };
+    board.begin(camera, size, pixelRatio);
+    locateOnScreen(simulation, board, view);
+    for (const group of this.groups) group.place(view);
+    board.finish();
+    simulation.pickPlace = this.pick;
+  }
+}

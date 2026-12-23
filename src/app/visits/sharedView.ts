@@ -1,0 +1,117 @@
+import type { CameraPose } from '@/app/CameraRig.ts';
+import { LIFE_POSES, shotDistance } from '@/app/life.ts';
+import { MERGER_VIEWS } from '@/app/merger.ts';
+import type { SharedView } from '@/app/shareLink.ts';
+import type { Simulation } from '@/app/Simulation.ts';
+import { GALAXY_VIEWS, visitCosmicView, visitCosmos } from '@/app/visits/cosmos.ts';
+import { followPaths } from '@/app/visits/paths.ts';
+import { visitSize } from '@/app/visits/sizes.ts';
+import { visitStar } from '@/app/visits/stars.ts';
+import { visit } from '@/app/visits/visit.ts';
+import { weatherById } from '@/app/weather.ts';
+import { landingById } from '@/core/landings/index.ts';
+import { sizeEntry } from '@/core/sizes/index.ts';
+import { starPlace } from '@/core/stars/catalogue.ts';
+import { lifeById } from '@/core/stars/lives.ts';
+import { useSettings } from '@/state/settings.ts';
+
+/** Shows a view from a link, or the planets on their paths when the link names no body. */
+export function applyView(simulation: Simulation, view: SharedView): void {
+  const { setMotion, setTrueLength, setLook } = useSettings.getState();
+  setMotion(view.motion);
+  setTrueLength(view.trueLength);
+  if (view.place) showPlace(simulation, view.place, poseOf(view));
+  else if (view.galaxy) showGalaxy(simulation, view);
+  else if (view.merger) showMerger(simulation, view);
+  else if (view.life) showLife(simulation, view, view.life);
+  else if (view.focus) showFocus(simulation, view, view.focus);
+  else followPaths(simulation, 'planets', true);
+  setLook(view.look);
+  simulation.notify();
+}
+
+/** What the link says about the camera. The rest is as usual. */
+function poseOf({ distance, yaw, pitch }: SharedView): Partial<CameraPose> {
+  return {
+    ...(distance !== null && { distance }),
+    ...(yaw !== null && { yaw }),
+    ...(pitch !== null && { pitch }),
+  };
+}
+
+/** Most galaxies are only known once their list has been loaded. */
+function showPlace(simulation: Simulation, id: string, pose: Partial<CameraPose>): void {
+  const show = (): boolean => {
+    const place = simulation.cosmos.place(id);
+    if (place) visitCosmos(simulation, place, pose, true);
+    return place !== undefined;
+  };
+  if (show()) return;
+  visitCosmicView(simulation, 'local-group', true);
+  void simulation.cosmos.load().then(show);
+}
+
+function showGalaxy(simulation: Simulation, view: SharedView): void {
+  const { above } = GALAXY_VIEWS;
+  const distance = simulation.fitDistance(above.distance);
+  visit(simulation, {
+    place: { galaxy: true, motion: view.motion },
+    fly: (navigator) => navigator.flyToGalaxy({ ...above, distance, ...poseOf(view) }, true),
+  });
+  simulation.galaxyTime.set(view.years ?? 0);
+}
+
+function showMerger(simulation: Simulation, view: SharedView): void {
+  const { holes } = MERGER_VIEWS;
+  const pose = { ...holes, distance: simulation.fitDistance(holes.distance), ...poseOf(view) };
+  visit(simulation, {
+    place: { merger: true, motion: view.motion },
+    fly: (navigator) => navigator.flyToMerger(pose, view.distance === null, true),
+  });
+  if (view.seconds !== null) simulation.mergerTime.set(view.seconds);
+}
+
+function showLife(
+  simulation: Simulation,
+  view: SharedView,
+  { star, age }: NonNullable<SharedView['life']>,
+): void {
+  const { life, rig } = simulation;
+  life.story = lifeById(star);
+  life.setAge(age);
+  life.playing = false;
+  life.shot = shotDistance(life.story, life.seconds);
+  life.active = true;
+  const { distance = simulation.fitDistance(life.shot), ...angles } = poseOf(view);
+  const { yaw, pitch } = LIFE_POSES[life.story.id];
+  visit(simulation, {
+    place: { life: true, motion: view.motion },
+    fly: (navigator) => navigator.flyTo('sun', { yaw, pitch, ...angles }, true),
+  });
+  // A white dwarf is seen from closer than the Sun of today allows.
+  rig.carry(distance / rig.distance, 0);
+}
+
+function showFocus(simulation: Simulation, view: SharedView, id: string): void {
+  const pose = poseOf(view);
+  const star = starPlace(id);
+  if (star) return visitStar(simulation, star, pose, true);
+  const size = sizeEntry(id);
+  if (size) return visitSize(simulation, size, pose, true);
+  const site = view.site ? landingById(view.site) : undefined;
+  const storm = view.weather ? weatherById(view.weather) : undefined;
+  simulation.drift.set(view.years ?? 0);
+  visit(simulation, {
+    // Storms take days, and may be on the night side at any one moment.
+    clock: { rate: storm?.rate ?? 1 },
+    place: {
+      ...{ focusId: id, siteId: site?.id ?? null, weatherId: storm?.id ?? null },
+      motion: view.motion,
+    },
+    fly: (navigator) => {
+      if (site) navigator.flyToSite(site, pose, true);
+      else if (storm) navigator.flyToAnchor({ ...storm, rate: undefined }, pose, true);
+      else navigator.flyTo(id, pose, true);
+    },
+  });
+}

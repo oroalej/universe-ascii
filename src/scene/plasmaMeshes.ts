@@ -1,19 +1,13 @@
 import {
-  AdditiveBlending,
   BufferGeometry,
   CustomBlending,
   DoubleSide,
-  Float32BufferAttribute,
   Group,
   LineSegments,
-  type Material,
-  type Matrix4,
   Mesh,
-  type Object3D,
   OneFactor,
   OneMinusSrcAlphaFactor,
   PlaneGeometry,
-  ShaderMaterial,
   Vector3,
 } from 'three';
 import type { Mat3 } from '@/core/math/mat3.ts';
@@ -28,40 +22,22 @@ import {
   prominenceFragment,
   prominenceVertex,
 } from '@/render/shaders/eruptions.ts';
+import { geometryOf } from '@/scene/parts/geometry.ts';
+import { GlowMaterial, SceneMaterial } from '@/scene/parts/materials.ts';
+import { handPlaced, place } from '@/scene/parts/placement.ts';
 
 /** What stands on the surface of a star: curtains and loops of plasma, and flares. */
 
-const uniformsOf = (names: Record<string, unknown>) =>
-  Object.fromEntries(Object.entries(names).map(([name, value]) => [name, { value }]));
-
-export const glowing = (
+/** Shines from both sides. */
+export const sheet = <U extends object>(
   vertexShader: string,
   fragmentShader: string,
-  uniforms: Record<string, unknown>,
-) =>
-  new ShaderMaterial({
-    ...{ vertexShader, fragmentShader, uniforms: uniformsOf(uniforms) },
-    ...{ blending: AdditiveBlending, side: DoubleSide, transparent: true, depthWrite: false },
-  });
+  uniforms: U,
+): GlowMaterial<U> =>
+  new GlowMaterial({ vertexShader, fragmentShader, uniforms, side: DoubleSide });
 
-export function steady<T extends Object3D>(object: T): T {
-  object.matrixAutoUpdate = false;
-  object.frustumCulled = false;
-  // After the glow of the corona, which is drawn third.
-  object.renderOrder = 4;
-  return object;
-}
-
-/** Puts an object at the Sun. `m` holds its axes on ecliptic axes, and `size` is one unit in km. */
-export function place(
-  matrix: Matrix4,
-  m: Readonly<Mat3>,
-  size: number,
-  [x, y, z]: Readonly<Vec3>,
-): void {
-  const [a, b, c, d, e, f, g, h, i] = m.map((value) => value * size);
-  matrix.set(a, b, c, x, d, e, f, y, g, h, i, z, 0, 0, 0, 1);
-}
+/** After the glow of the corona, which is drawn third. */
+export const PLASMA_ORDER = 4;
 
 /** Three sheets behind each other, so that a curtain seen end-on has some depth. */
 const curtain = (() => {
@@ -79,33 +55,33 @@ const curtain = (() => {
       }
     }
   }
-  const geometry = new BufferGeometry();
-  geometry.setAttribute('position', new Float32BufferAttribute(positions, 3));
-  geometry.setIndex(faces);
-  return geometry;
+  return geometryOf({ position: [positions, 3] }, faces);
 })();
 
-export const createProminence = () =>
-  steady(
-    new Mesh(
-      curtain,
-      new ShaderMaterial({
-        vertexShader: prominenceVertex,
-        fragmentShader: prominenceFragment,
-        uniforms: uniformsOf({
-          ...{ uLength: 0, uHeight: 0, uLift: 0, uSeed: 0, uTime: 0, uStrength: 0 },
-          ...{ uSun: new Vector3(), uRadius: 1 },
-        }),
-        // Bright next to the Sun, dark in front of it.
-        blending: CustomBlending,
-        blendSrc: OneFactor,
-        blendDst: OneMinusSrcAlphaFactor,
-        side: DoubleSide,
-        transparent: true,
-        depthWrite: false,
-      }),
-    ),
-  );
+const createProminenceMaterial = () =>
+  new SceneMaterial({
+    vertexShader: prominenceVertex,
+    fragmentShader: prominenceFragment,
+    uniforms: {
+      ...{ uLength: 0, uHeight: 0, uLift: 0, uSeed: 0, uTime: 0, uStrength: 0 },
+      ...{ uSun: new Vector3(), uRadius: 1 },
+    },
+    // Bright next to the Sun, dark in front of it.
+    blending: CustomBlending,
+    blendSrc: OneFactor,
+    blendDst: OneMinusSrcAlphaFactor,
+    side: DoubleSide,
+    transparent: true,
+    depthWrite: false,
+  });
+
+/** A curtain of plasma that hangs over a star. */
+export class Prominence extends Mesh<BufferGeometry, ReturnType<typeof createProminenceMaterial>> {
+  constructor() {
+    super(curtain, createProminenceMaterial());
+    handPlaced(this, PLASMA_ORDER);
+  }
+}
 
 const patch = new PlaneGeometry(2, 2, 16, 16);
 const row = (() => {
@@ -120,38 +96,44 @@ const row = (() => {
       }
     }
   }
-  const geometry = new BufferGeometry();
-  geometry.setAttribute('position', new Float32BufferAttribute(positions, 3));
-  geometry.setIndex(pairs);
-  return geometry;
+  return geometryOf({ position: [positions, 3] }, pairs);
 })();
 
-export const createLoops = () =>
-  steady(
-    new LineSegments(
-      row,
-      glowing(loopVertex, loopFragment, { uHeight: 0, uSeed: 0, uLight: 0, uHeat: 0, uTime: 0 }),
-    ),
-  );
+const createLoopMaterial = () =>
+  sheet(loopVertex, loopFragment, { uHeight: 0, uSeed: 0, uLight: 0, uHeat: 0, uTime: 0 });
 
-export function createFlare() {
-  const ground = new Mesh(
-    patch,
-    glowing(flareVertex, flareFragment, { uSize: 0, uLight: 0, uSpread: 0, uSeed: 0 }),
-  );
-  const loops = createLoops();
-  const glare = new Mesh(
-    patch,
-    glowing(glareVertex, glareFragment, { uSize: 0, uLight: 0, uSeed: 0 }),
-  );
-  // It shines over the edge of the Sun, but not through it.
-  glare.material.depthTest = false;
-  const group = steady(new Group());
-  group.add(steady(ground), loops, steady(glare));
-  return { group, ground, loops, glare };
+/** A row of loops, over an active region or a flare. */
+export class Loops extends LineSegments<BufferGeometry, ReturnType<typeof createLoopMaterial>> {
+  constructor() {
+    super(row, createLoopMaterial());
+    handPlaced(this, PLASMA_ORDER);
+  }
 }
 
-export function setUniforms(material: Material, values: Record<string, number>): void {
-  const { uniforms } = material as ShaderMaterial;
-  for (const [name, value] of Object.entries(values)) uniforms[name].value = value;
+const createGroundMaterial = () =>
+  sheet(flareVertex, flareFragment, { uSize: 0, uLight: 0, uSpread: 0, uSeed: 0 });
+
+const createGlareMaterial = () => {
+  const material = sheet(glareVertex, glareFragment, { uSize: 0, uLight: 0, uSeed: 0 });
+  // It shines over the edge of the Sun, but not through it.
+  material.depthTest = false;
+  return material;
+};
+
+/** A flare: the ground that lights up, the loops over it, and its glare. */
+export class Flare extends Group {
+  readonly ground = handPlaced(new Mesh(patch, createGroundMaterial()), PLASMA_ORDER);
+  readonly loops = new Loops();
+  readonly glare = handPlaced(new Mesh(patch, createGlareMaterial()), PLASMA_ORDER);
+
+  constructor() {
+    super();
+    handPlaced(this, PLASMA_ORDER);
+    this.add(this.ground, this.loops, this.glare);
+  }
+
+  /** @param axes along the ground, up and across */
+  stand(axes: Readonly<Mat3>, size: number, at: Readonly<Vec3>): void {
+    for (const part of [this.ground, this.loops, this.glare]) place(part, axes, size, at);
+  }
 }

@@ -1,5 +1,10 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { groundAxes } from '@/app/landings.ts';
+import {
+  bodyAxes,
+  planetographicLatitude,
+  subPoint,
+  subsolarPoint,
+} from '@/core/orientation/index.ts';
 import { moments } from '@/app/moments.ts';
 import { formatView, parseView } from '@/app/shareLink.ts';
 import { weatherById, weatherOf, weatherViews } from '@/app/weather.ts';
@@ -10,7 +15,6 @@ import { SolarSystem, SystemSnapshot } from '@/core/ephemeris/SolarSystem.ts';
 import { direction } from '@/core/math/frames.ts';
 import { apply, applyTranspose } from '@/core/math/mat3.ts';
 import { distance, dot, sub } from '@/core/math/vec3.ts';
-import { planetographicLatitude, subPoint, subsolarPoint } from '@/core/orientation/index.ts';
 import { calendarToTdb, formatUtc, utcMsToTdb } from '@/core/time/index.ts';
 import {
   RED_SPOT_RECORD,
@@ -262,7 +266,7 @@ describe('views of the weather', () => {
     const { axes } = weatherById('great-red-spot')!;
     for (const tdb of [0, 9000.4, -20_000.7]) {
       const ahead = apply([0, 0, 0], axes(tdb), [1, 0, 0]);
-      const onAxes = applyTranspose([0, 0, 0], groundAxes(bodyById('jupiter')!, tdb), ahead);
+      const onAxes = applyTranspose([0, 0, 0], bodyAxes(bodyById('jupiter')!, tdb), ahead);
       const lon = Math.atan2(onAxes[1], onAxes[0]) / DEG;
       expect(apart(lon, redSpotPlace(tdb).lon)).toBeCloseTo(0, 6);
     }
