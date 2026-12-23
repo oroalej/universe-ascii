@@ -6,6 +6,7 @@ import { BodyViews } from '@/app/BodyViews.ts';
 import { CameraRig } from '@/app/CameraRig.ts';
 import { FarTime } from '@/app/FarTime.ts';
 import { MERGER_PLACE } from '@/app/merger.ts';
+import { locatePivot, TrojanModel } from '@/app/lagrange.ts';
 import { Navigator } from '@/app/Navigator.ts';
 import { OVERVIEW } from '@/app/poses.ts';
 import { prefersReducedMotion } from '@/app/reducedMotion.ts';
@@ -66,6 +67,7 @@ export class Simulation {
   /** What that looks like from the camera. Kept current by the scene, and null outside the story. */
   lifeView: LifeView | null = null;
   readonly aurora = new AuroraModel();
+  readonly trojans = new TrojanModel();
   readonly eclipses: EclipseModel;
   /** Width over height of the canvas, kept current by the scene. */
   aspect = 1;
@@ -124,6 +126,8 @@ export class Simulation {
       copy(out, FIRST_WAVE_POSITION);
       return true;
     }
+    const pivot = locatePivot(this, id, out);
+    if (pivot !== null) return pivot;
     const place = starPlace(id);
     if (place) {
       this.starViews.locate(place, this.clock.tdb, out);

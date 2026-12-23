@@ -49,6 +49,7 @@ import { StarInspector, StarMapInspector } from '@/ui/starFacts.tsx';
 import { EruptionSection } from '@/ui/eruptionFacts.tsx';
 import { EclipseSection } from '@/ui/eclipseFacts.tsx';
 import { PlumeSection } from '@/ui/plumeFacts.tsx';
+import { PointSection } from '@/ui/pointFacts.tsx';
 import { AuroraSection, MeteorSection } from '@/ui/skyFacts.tsx';
 import { ShieldSection, SolarWindSection } from '@/ui/windFacts.tsx';
 import * as format from '@/ui/format.ts';
@@ -221,6 +222,7 @@ function BodyFacts({ simulation, body }: BodyProps) {
       <PlumeSection simulation={simulation} id={body.id} />
       <MagneticSection simulation={simulation} id={body.id} />
       <ShieldSection simulation={simulation} id={body.id} />
+      <PointSection simulation={simulation} id={body.id} />
       {body.id === 'sun' && <SolarWindSection simulation={simulation} />}
       {body.id === 'earth' && (
         <>

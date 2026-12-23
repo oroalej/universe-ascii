@@ -454,4 +454,113 @@ export const craftNotes: Readonly<Record<string, BodyNotes>> = {
     ],
     pages: ['New Horizons', '486958 Arrokoth'],
   },
+  ace: {
+    named: 'Advanced Composition Explorer',
+    stories: [
+      [
+        'An early warning',
+        'A storm in the solar wind reaches it first. What it measures is on the ground within five minutes, up to an hour before the storm gets to us.',
+      ],
+      [
+        'Five years became decades',
+        'It was built for five years. In August 2026 it had been at work for 29.',
+      ],
+      [
+        'A compass on each side',
+        'The two sensors for the magnetic field sit at the ends of solar panels, 4.2 metres from the middle, away from the electronics.',
+      ],
+    ],
+    pages: ['Advanced Composition Explorer'],
+  },
+  wind: {
+    named: 'After the solar wind, which it measures',
+    stories: [
+      [
+        'Late to its own place',
+        'It was meant for L1 from the start, but SOHO and ACE got the place first. Wind took other paths near the Earth and has stayed at L1 since 2004.',
+      ],
+      [
+        'Long arms',
+        'Its longest antenna is a pair of wires that measure 100 metres from tip to tip.',
+      ],
+      [
+        'More than 8,500 papers',
+        'By the end of 2025 its data had been used in that many publications. On the way it also counted over 100,000 hits by grains of dust.',
+      ],
+    ],
+    pages: ['Wind (spacecraft)'],
+  },
+  dscovr: {
+    named:
+      'Deep Space Climate Observatory. At first it was called Triana, after the sailor on Columbus’s ship who saw land first',
+    stories: [
+      [
+        'Years in a box',
+        'Vice President Al Gore proposed it in 1998. In 2001 it was put into storage instead of a space shuttle, and only flew in 2015.',
+      ],
+      [
+        'The Earth, all of it',
+        'Its camera took a picture of the full sunlit Earth about every two hours, in ten colours.',
+      ],
+      [
+        'Lost and heard again',
+        'It fell silent on 16 July 2025. In October 2025 amateurs with the radio telescope of Dwingeloo picked up its signal, and others even received pictures.',
+      ],
+    ],
+    pages: ['Deep Space Climate Observatory'],
+  },
+  imap: {
+    named: 'Interstellar Mapping and Acceleration Probe',
+    stories: [
+      [
+        'Pictures without light',
+        'Its three cameras catch atoms. Where the solar wind meets the gas between the stars, fast particles turn into atoms, and some of them fly all the way back to us.',
+      ],
+      [
+        'Always on the air',
+        'Between its two weekly calls to Earth it keeps sending the state of the solar wind, about 500 bits a second.',
+      ],
+      [
+        'Three on one rocket',
+        'It went up together with the Carruthers observatory and SOLAR-1, a new watch post for solar storms. All three went to L1.',
+      ],
+    ],
+    pages: ['Interstellar Mapping and Acceleration Probe', 'Space Weather Follow On-Lagrange 1'],
+  },
+  carruthers: {
+    named: 'After George Carruthers, a pioneer of ultraviolet astronomy',
+    stories: [
+      [
+        'A camera on the Moon',
+        'Carruthers built the ultraviolet camera that the crew of Apollo 16 set up on the Moon in 1972. Among other things it photographed the glow around the Earth.',
+      ],
+      [
+        'A halo of hydrogen',
+        'The outermost air is thin hydrogen that glows in the ultraviolet light of the Sun. This glow is the geocorona.',
+      ],
+    ],
+    pages: ['Carruthers Geocorona Observatory', 'Far Ultraviolet Camera/Spectrograph'],
+  },
+  lucy: {
+    named: 'After the fossil Lucy, which was named after a song of the Beatles',
+    visits: [
+      ['Dinkinesh', '1 November 2023. Its small moon turned out to be two bodies that touch'],
+      ['Donaldjohanson', '20 April 2025, 960 km away. It is 8 km long and has two lobes'],
+    ],
+    stories: [
+      [
+        'One panel never clicked',
+        'Its two round solar panels are 7.3 metres wide. One of them opened to at least 353 of 360 degrees but did not lock. It works well enough like that.',
+      ],
+      [
+        'Home three times',
+        'It uses the Earth to change its orbit, in 2022, 2024 and 2030. No other spacecraft comes back to us from the Trojans.',
+      ],
+      [
+        'A message to those who find it',
+        'After its work it will go on circling between the two camps of Trojans. It carries a plaque with 20 texts and the places of the planets on the day of its launch.',
+      ],
+    ],
+    pages: ['Lucy (spacecraft)'],
+  },
 };

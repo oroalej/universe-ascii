@@ -15,6 +15,7 @@ import { MergerNames } from '@/scene/labels/MergerNames.ts';
 import type { NameGroup, View } from '@/scene/labels/NameGroup.ts';
 import { CometNames, StreamNames, WindNames } from '@/scene/labels/PartNames.ts';
 import { PlumeNames } from '@/scene/labels/PlumeNames.ts';
+import { PointNames } from '@/scene/labels/PointNames.ts';
 import { SizeNames } from '@/scene/labels/SizeNames.ts';
 import { StarNames } from '@/scene/labels/StarNames.ts';
 import { useSettings } from '@/state/settings.ts';
@@ -24,7 +25,7 @@ const IN_ORDER = [
   // Before the names of satellites, which would take their place.
   ...[EclipseName, FlareName, WeatherName],
   ...[SunFromOutside, SizeNames, LifeNames, StarNames, GalaxyNames, CosmosNames],
-  ...[LandingNames, PlumeNames, BodyNames],
+  ...[LandingNames, PlumeNames, PointNames, BodyNames],
   ...[CometNames, WindNames, StreamNames, MergerNames, ApexName],
 ];
 

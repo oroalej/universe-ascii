@@ -16,6 +16,7 @@ import { FieldLines } from '@/scene/FieldLines.ts';
 import { Galaxies } from '@/scene/Galaxies.ts';
 import { GalaxyView } from '@/scene/GalaxyView.ts';
 import { LabelProjector } from '@/scene/labels/LabelProjector.tsx';
+import { LagrangeMap } from '@/scene/LagrangeMap.ts';
 import { LandingMarks } from '@/scene/LandingMarks.ts';
 import { Merger } from '@/scene/Merger.ts';
 import { MeteorStreams } from '@/scene/MeteorStreams.ts';
@@ -94,6 +95,7 @@ export function Universe({ onReady, onError }: UniverseProps) {
         <OneByOne atOnce={elsewhere}>
           <Layer of={EclipseShadow} />
           <Layer of={LandingMarks} />
+          <Layer of={LagrangeMap} />
           <Layer of={Auroras} />
           <Layer of={MeteorStreams} />
           <Layer of={Meteors} />

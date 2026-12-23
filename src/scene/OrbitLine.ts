@@ -1,4 +1,5 @@
 import type { BodyView } from '@/app/BodyViews.ts';
+import { isAside } from '@/app/lagrange.ts';
 import { currentOrbit } from '@/app/orbits.ts';
 import type { Simulation } from '@/app/Simulation.ts';
 import { bodyById, isSatellite } from '@/core/bodies/index.ts';
@@ -58,7 +59,7 @@ export class OrbitLine extends SceneLayer {
     const subject = simulation.paths?.subject;
     const system = typeof subject === 'object' ? subject.system : null;
     const trailed = view?.body.kind === 'moon' ? view.body.parent === system : motion !== null;
-    const hidden = !toggles.orbits || trailed;
+    const hidden = !toggles.orbits || trailed || (view && isAside(this.settings, view.body));
     line.visible = false;
     if (!view?.available || hidden || view.presence === 0) return;
     const orbit = currentOrbit(simulation, view.body);

@@ -7,6 +7,7 @@ import {
 import { drawNebula, FULLEST, type NebulaId } from '@/core/cosmos/nebulaShapes.ts';
 import { columnsOf, discToPicture } from '@/core/cosmos/pictures.ts';
 import { type BarMap, drawBarMap, drawGalaxyMap, type GalaxyMap } from '@/core/galaxy/structure.ts';
+import { drawGravityMap } from '@/core/gravity/lagrange.ts';
 import { halfFloats } from '@/core/math/halfFloat.ts';
 import { drawGrain, drawNoise } from '@/core/math/noiseVolumes.ts';
 
@@ -69,7 +70,10 @@ const galaxyPicture = ({
   placement: Parameters<typeof discToPicture>;
 }) => layPicture(size, { ...picture, toPicture: discToPicture(...placement) });
 
+const gravityMap = ({ mu }: { mu: number }) => drawGravityMap(mu);
+
 export const jobs = {
+  gravityMap,
   nebula,
   milkyWay,
   galaxy,

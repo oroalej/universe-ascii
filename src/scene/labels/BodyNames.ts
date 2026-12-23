@@ -1,5 +1,6 @@
 import type { BodyView } from '@/app/BodyViews.ts';
 import { locateInGalaxy } from '@/app/galaxy.ts';
+import { isAside } from '@/app/lagrange.ts';
 import type { Simulation } from '@/app/Simulation.ts';
 import { isSatellite } from '@/core/bodies/index.ts';
 import { distance, dot, scale, sub } from '@/core/math/vec3.ts';
@@ -50,7 +51,8 @@ export class BodyNames extends NameGroup {
     for (const view of ordered) {
       const { screen, body } = view;
       if (!screen || view.presence * view.steady <= 0.5) continue;
-      if (!isRelevant(view, focusId, rig.distance) || this.isCovered(view)) continue;
+      if (!isRelevant(view, focusId, rig.distance) || isAside(settings, body)) continue;
+      if (this.isCovered(view)) continue;
       const offset = Math.min(view.pixels * board.markPx, board.width / 3) + 8;
       board.place(body.id, screen.x + offset, screen.y, body.id === focusId);
     }

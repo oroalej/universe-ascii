@@ -1,3 +1,4 @@
+import { POINT_VIEWS, type PointView } from '@/app/lagrange.ts';
 import { weatherById } from '@/app/weather.ts';
 import { type LookId, LOOKS } from '@/state/settings.ts';
 import { bodyById } from '@/core/bodies/index.ts';
@@ -22,6 +23,8 @@ export interface SharedView {
   weather: string | null;
   /** What the menus show as the chosen view. The camera angles say the rest. */
   look: LookId | null;
+  /** Which of the Lagrange points of the body in focus. The camera turns with them. */
+  points: PointView | null;
   distance: number | null;
   yaw: number | null;
   pitch: number | null;
@@ -70,6 +73,7 @@ export function parseView(hash: string): SharedView {
     site: site?.id ?? null,
     weather: site ? null : (storm?.id ?? null),
     look: LOOKS.find((look) => look === params.get('look')) ?? null,
+    points: POINT_VIEWS.find((view) => view === params.get('points')) ?? null,
     distance: distance !== null && distance > 0 ? distance : null,
     yaw: finite(params.get('yaw')),
     pitch: finite(params.get('pitch')),
@@ -90,6 +94,7 @@ export function formatView(view: {
   site: string | null;
   weather?: string | null;
   look?: LookId | null;
+  points?: PointView | null;
   distance: number;
   yaw: number;
   pitch: number;
@@ -123,6 +128,7 @@ export function formatView(view: {
   if (view.years) params.set('years', view.years.toFixed(0));
   if (view.motion) params.set('motion', view.motion);
   if (view.look) params.set('look', view.look);
+  if (view.points) params.set('points', view.points);
   if ((view.motion || view.galaxy) && view.trueLength) params.set('length', 'true');
   return `#${params.toString()}`;
 }

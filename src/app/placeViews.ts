@@ -13,11 +13,13 @@ import {
   visitLife,
   visitMerger,
   visitPlumes,
+  visitPoints,
   visitShield,
   visitSpiral,
   visitTails,
   visitWeather,
 } from '@/app/actions.ts';
+import { hasPoints } from '@/app/lagrange.ts';
 import { outerMoon } from '@/app/paths.ts';
 import { isActiveMoon } from '@/app/plumes.ts';
 import type { Simulation } from '@/app/Simulation.ts';
@@ -185,6 +187,12 @@ export function viewsOf({ id, kind }: BodyDefinition): PlaceView[] {
     views.push({
       ...{ id: 'paths', label: id === 'earth' ? 'Moon path' : 'Moon paths' },
       go: (simulation) => followPaths(simulation, { system: id }),
+    });
+  }
+  if (hasPoints(id)) {
+    views.push({
+      ...{ id: 'points', label: 'Lagrange points' },
+      go: (simulation) => visitPoints(simulation, id),
     });
   }
   const landings = landingsOn(id);

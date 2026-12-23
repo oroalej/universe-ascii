@@ -15,6 +15,7 @@ import { cellSize } from '@/render/ascii/glyphAtlas.ts';
 import { SUB_Y, sceneScale } from '@/render/ascii/shapeTable.ts';
 import { FRAME } from '@/scene/priorities.ts';
 import { useSettings } from '@/state/settings.ts';
+import { guestOf } from '@/app/lagrange.ts';
 
 const ORIGIN = new Vector3();
 const target = new Vector3();
@@ -54,6 +55,7 @@ export function SimulationDriver() {
     simulation.views.updateCamera(simulation.rig.position, markAngle, {
       satellites: toggles.satellites,
       focusId,
+      guest: guestOf(useSettings.getState()),
       clockRate: simulation.clock.playing ? simulation.clock.rate : 0,
     });
     simulation.lifeView = lifeView(simulation, markAngle);
