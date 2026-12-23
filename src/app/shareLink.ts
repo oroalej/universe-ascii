@@ -1,8 +1,9 @@
 import { weatherById } from '@/app/weather.ts';
-import { type LookId, LOOKS } from '@/state/settings.ts';
+import { type LookId, LOOKS, type ReachId } from '@/state/settings.ts';
 import { bodyById } from '@/core/bodies/index.ts';
 import { landingById } from '@/core/landings/index.ts';
 import { motionFrames, type MotionFrameId } from '@/core/physics/solarMotion.ts';
+import { isWatcher } from '@/core/reach/watchers.ts';
 import { sizeEntry } from '@/core/sizes/index.ts';
 import { starPlace } from '@/core/stars/catalogue.ts';
 import { lifeById } from '@/core/stars/lives.ts';
@@ -31,6 +32,10 @@ export interface SharedView {
   galaxy: boolean;
   /** The star whose life is told, and its age in years. Null outside such a story. */
   life: { star: LifeId; age: number } | null;
+  /** The part of the story about our light and our radio, and seconds into it. Null outside that. */
+  reach: { part: ReachId; seconds: number } | null;
+  /** The star from which it looks back at the Earth. */
+  seenFrom: string | null;
   /** The black holes of the first gravitational wave. */
   merger: boolean;
   /** Seconds before or after their crash. */
@@ -48,6 +53,12 @@ function finite(value: string | null): number | null {
 function parseLife(params: URLSearchParams): SharedView['life'] {
   const { id, opening } = lifeById(params.get('star'));
   return { star: id, age: finite(params.get('age')) ?? opening };
+}
+
+const REACH_PARTS: readonly ReachId[] = ['flash', 'radio', 'seen'];
+function parseReach(params: URLSearchParams): SharedView['reach'] {
+  const part = REACH_PARTS.find((id) => id === params.get('part')) ?? 'flash';
+  return { part, seconds: Math.max(0, finite(params.get('at')) ?? 0) };
 }
 
 /** An explosion is a matter of days, so its age needs more than whole years. */
@@ -77,6 +88,8 @@ export function parseView(hash: string): SharedView {
     trueLength: params.get('length') === 'true',
     galaxy: params.get('view') === 'galaxy',
     life: params.get('view') === 'life' ? parseLife(params) : null,
+    reach: params.get('view') === 'light' ? parseReach(params) : null,
+    seenFrom: focus === 'earth' && isWatcher(params.get('from') ?? '') ? params.get('from') : null,
     merger: params.get('view') === 'black-holes',
     seconds: finite(params.get('seconds')),
     years: finite(params.get('years')),
@@ -97,6 +110,8 @@ export function formatView(view: {
   trueLength: boolean;
   galaxy: boolean;
   life?: SharedView['life'];
+  reach?: SharedView['reach'];
+  seenFrom?: string | null;
   /** Seconds before or after two black holes collide, while that is in view. */
   mergerSeconds?: number | null;
   years?: number;
@@ -111,15 +126,18 @@ export function formatView(view: {
           ? { view: 'black-holes', seconds: view.mergerSeconds.toFixed(4) }
           : view.life
             ? { view: 'life', star: view.life.star, age: lifeAge(view.life.age) }
-            : view.site
-              ? { site: view.site }
-              : view.weather
-                ? { storm: view.weather }
-                : { focus: view.focus }),
+            : view.reach
+              ? { view: 'light', part: view.reach.part, at: view.reach.seconds.toFixed(1) }
+              : view.site
+                ? { site: view.site }
+                : view.weather
+                  ? { storm: view.weather }
+                  : { focus: view.focus }),
     d: view.distance.toPrecision(5),
     yaw: view.yaw.toFixed(3),
     pitch: view.pitch.toFixed(3),
   });
+  if (view.seenFrom) params.set('from', view.seenFrom);
   if (view.years) params.set('years', view.years.toFixed(0));
   if (view.motion) params.set('motion', view.motion);
   if (view.look) params.set('look', view.look);

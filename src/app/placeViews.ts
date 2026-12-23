@@ -13,6 +13,7 @@ import {
   visitLife,
   visitMerger,
   visitPlumes,
+  visitReach,
   visitShield,
   visitSpiral,
   visitTails,
@@ -87,8 +88,19 @@ export const MERGER_VIEWS: readonly PlaceView[] = [
   { id: 'waves', label: 'Their waves', go: (simulation) => visitMerger(simulation, 'waves') },
 ];
 
+/** The parts of the story of how far our light and our radio get. */
+export const REACH_VIEWS: readonly PlaceView[] = [
+  {
+    id: 'flash',
+    label: 'A flash of light',
+    go: (simulation) => visitReach(simulation, 'flash'),
+  },
+  { id: 'radio', label: 'Our radio', go: (simulation) => visitReach(simulation, 'radio') },
+  { id: 'seen', label: 'What they see', go: (simulation) => visitReach(simulation, 'seen') },
+];
+
 export interface Story {
-  id: 'life' | 'sizes' | 'merger';
+  id: 'life' | 'sizes' | 'merger' | 'reach';
   title: string;
   detail: string;
   /** Other words to find it by, in small letters. */
@@ -117,6 +129,13 @@ export const STORIES: readonly Story[] = [
     detail: 'The first gravitational wave, 14 September 2015',
     words: 'first gravitational wave gw150914 merger ligo',
     go: (simulation) => visitMerger(simulation, 'holes'),
+  },
+  {
+    id: 'reach',
+    title: 'How far our light gets',
+    detail: 'A flash from the Earth, our radio among the stars, and what aliens would see of us',
+    words: 'speed of light bubble radio humanity aliens see earth signals broadcast time travel',
+    go: REACH_VIEWS[0].go,
   },
 ];
 

@@ -30,7 +30,7 @@ export function locateOnScreen(simulation: Simulation, board: LabelBoard, { outs
 export class SunFromOutside extends NameGroup {
   place({ outside, settings, galaxy, cosmos }: View): void {
     const { views, sizeViews, life, rig } = this.simulation;
-    if (!outside || sizeViews.active || life.active) return;
+    if (!outside || sizeViews.active || life.active || settings.reach) return;
     const inGalaxy =
       galaxy.disc > 0.5 && cosmos.milkyWay > 0.5 && !this.simulation.cosmos.place(rig.focusId);
     const amongStars = settings.toggles.labels && galaxy.sky > 0;

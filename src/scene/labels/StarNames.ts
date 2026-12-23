@@ -27,7 +27,7 @@ export class StarNames extends NameGroup {
     const { current } = starViews;
     for (const view of current?.bodies ?? []) view.screen = null;
     if (galaxy.home) return;
-    this.shown = settings.toggles.labels && !settings.galaxy && !settings.merger;
+    this.shown = settings.toggles.labels && !settings.galaxy && !settings.merger && !settings.reach;
     this.count = 0;
     if (current) {
       this.nameSystem(current, settings.star);
@@ -35,7 +35,7 @@ export class StarNames extends NameGroup {
     }
     if (galaxy.neighbours < 0.4) return;
     this.nameMap(current);
-    this.nameRings();
+    if (!settings.reach) this.nameRings();
   }
 
   private name(id: string, x: number, y: number, required = false): void {

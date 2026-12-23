@@ -8,7 +8,9 @@ import { GALAXY_CENTER, galaxyParts } from '@/app/galaxy.ts';
 import { advanceLife, lifeView } from '@/app/life.ts';
 import { guideMerger } from '@/app/merger.ts';
 import { describePaths } from '@/app/paths.ts';
+import { advanceReach, reachView } from '@/app/reach.ts';
 import { FIELD_OF_VIEW } from '@/app/CameraRig.ts';
+import { sceneSettings } from '@/app/sceneSettings.ts';
 import { useSimulation } from '@/app/SimulationContext.ts';
 import { DEG } from '@/core/constants.ts';
 import { cellSize } from '@/render/ascii/glyphAtlas.ts';
@@ -31,13 +33,16 @@ export function SimulationDriver() {
   const pixelRatio = useThree((state) => state.viewport.dpr);
 
   useFrame((_, delta) => {
-    const { life } = useSettings.getState();
+    const { life, reach } = useSettings.getState();
     simulation.aspect = size.width / size.height;
     simulation.life.active = life;
     advanceLife(simulation, Math.min(delta, MAX_STEP_SECONDS));
+    simulation.reach.active = reach !== null;
+    advanceReach(simulation, Math.min(delta, MAX_STEP_SECONDS));
     simulation.tick(Math.min(delta, MAX_STEP_SECONDS));
     followZoom(simulation);
-    const { toggles, motion, trueLength, galaxy, merger, focusId, star } = useSettings.getState();
+    const { toggles, motion, trueLength, galaxy, merger, focusId, star } =
+      sceneSettings(simulation);
 
     // The camera never moves: the world is placed around it, which keeps 32-bit floats accurate.
     const [x, y, z] = simulation.rig.backward;
@@ -53,16 +58,23 @@ export function SimulationDriver() {
     const markAngle = (2 * Math.tan((FIELD_OF_VIEW * DEG) / 2) * markHeight) / size.height;
     simulation.views.updateCamera(simulation.rig.position, markAngle, {
       satellites: toggles.satellites,
-      focusId,
+      // The one spacecraft that the flash of light is followed to.
+      focusId: reach === 'flash' ? 'voyager-1' : focusId,
       clockRate: simulation.clock.playing ? simulation.clock.rate : 0,
     });
     simulation.lifeView = lifeView(simulation, markAngle);
+    simulation.reachView = reachView(simulation);
     const { drift, galaxyTime, mergerTime, rig, clock } = simulation;
     mergerTime.active = merger;
     // The collision waits for the camera.
     if (!rig.flying) mergerTime.advance(Math.min(delta, MAX_STEP_SECONDS));
     if (merger) guideMerger(simulation, Math.min(delta, MAX_STEP_SECONDS));
-    drift.active = !galaxy && !merger && star === null && galaxyParts(simulation).neighbours > 0.5;
+    drift.active =
+      !galaxy &&
+      !merger &&
+      reach === null &&
+      star === null &&
+      galaxyParts(simulation).neighbours > 0.5;
     drift.advance(Math.min(delta, MAX_STEP_SECONDS));
     galaxyTime.active =
       rig.focusId === GALAXY_CENTER &&

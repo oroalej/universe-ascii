@@ -120,6 +120,8 @@ describe('links and dates', () => {
       merger: false,
       seconds: null,
       look: null,
+      reach: null,
+      seenFrom: null,
     });
   });
 

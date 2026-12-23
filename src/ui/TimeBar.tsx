@@ -1,5 +1,5 @@
-import { type FormEvent, useState } from 'react';
-import { visitLife } from '@/app/actions.ts';
+import { type FormEvent, type ReactNode, useState } from 'react';
+import { visitLife, visitReach } from '@/app/actions.ts';
 import { speedIndex } from '@/app/speeds.ts';
 import { DAYS_PER_JULIAN_YEAR } from '@/core/constants.ts';
 import { formatUtc } from '@/core/time/index.ts';
@@ -7,11 +7,13 @@ import { EventsMenu } from '@/ui/EventsMenu.tsx';
 import * as format from '@/ui/format.ts';
 import { momentIn } from '@/ui/lifeFacts.tsx';
 import { parseUtc } from '@/ui/parseUtc.ts';
+import { reachMoment, reachPace } from '@/ui/reachFacts.tsx';
 import { useLive } from '@/ui/useLive.ts';
 
 export function TimeBar() {
   const simulation = useLive();
-  const { clock, drift, galaxyTime, life, mergerTime } = simulation;
+  const { clock, drift, galaxyTime, life, mergerTime, reach } = simulation;
+  const story = life.active || reach.active;
   const { control, speeds } = simulation.time;
   const [draft, setDraft] = useState<string | null>(null);
   const [invalid, setInvalid] = useState(false);
@@ -39,19 +41,24 @@ export function TimeBar() {
   const far = drift.active || galaxyTime.active || mergerTime.active;
   const status = life.active
     ? `${backwards ? 'Back ' : ''}${format.longTime(life.story.yearsPerSecond(life.seconds) * life.rate)} / s`
-    : far
-      ? speed
-      : clock.atLimit
-        ? 'Data ends here (1800 to 2200)'
-        : simulation.store.hasPlanets(clock.tdb)
-          ? speed
-          : 'Loading this date…';
+    : reach.active
+      ? reachPace(simulation)
+      : far
+        ? speed
+        : clock.atLimit
+          ? 'Data ends here (1800 to 2200)'
+          : simulation.store.hasPlanets(clock.tdb)
+            ? speed
+            : 'Loading this date…';
 
   return (
-    <section className={life.active ? 'time-bar time-bar-life' : 'time-bar'} aria-label="Time">
+    <section className={story ? 'time-bar time-bar-life' : 'time-bar'} aria-label="Time">
       {life.active && <LifeScrubber />}
+      {reach.active && <ReachScrubber />}
       {life.active ? (
         <p className="date">{format.capitalised(momentIn(life.story, life.age))}</p>
+      ) : reach.active ? (
+        <p className="date">{reachMoment(simulation)}</p>
       ) : drift.active ? (
         <p className="date">
           {format.farYear(2000 + clock.tdb / DAYS_PER_JULIAN_YEAR + drift.years)}{' '}
@@ -100,7 +107,7 @@ export function TimeBar() {
           )}
         </form>
       )}
-      {!life.active && !mergerTime.active && <EventsMenu />}
+      {!story && !mergerTime.active && <EventsMenu />}
 
       <div className="button-row">
         <button
@@ -119,7 +126,11 @@ export function TimeBar() {
           Reverse
         </button>
         <button type="button" className="button" onClick={() => change(() => control.now())}>
-          {mergerTime.active ? 'Replay' : life.active && !life.story.landmark ? 'Start' : 'Now'}
+          {mergerTime.active
+            ? 'Replay'
+            : (life.active && !life.story.landmark) || (reach.active && reach.id !== 'radio')
+              ? 'Start'
+              : 'Now'}
         </button>
       </div>
 
@@ -149,7 +160,70 @@ function LifeScrubber() {
   const simulation = useLive();
   const { life } = simulation;
   const { story } = life;
-  const current = story.stageAt(life.age).id;
+  const { landmark } = story;
+  return (
+    <StageScrubber
+      label="Place in the life of the star"
+      time={life}
+      story={story}
+      stage={story.stageAt(life.age)}
+      moment={momentIn(story, life.age)}
+      go={(i) => visitLife(simulation, story, story.stages[i].start)}
+    >
+      {landmark && (
+        <button
+          type="button"
+          className="scrubber-today"
+          style={{ left: `${(story.secondsAt(landmark.age) / story.seconds) * 100}%` }}
+          onClick={() => visitLife(simulation, story)}
+        >
+          {landmark.name}
+        </button>
+      )}
+    </StageScrubber>
+  );
+}
+
+/** The same for the light and the radio waves of the Earth. */
+function ReachScrubber() {
+  const simulation = useLive();
+  const { reach } = simulation;
+  const { course } = reach;
+  return (
+    <StageScrubber
+      label="Place in the story"
+      time={reach}
+      story={course}
+      stage={course.stageAt(reach.seconds)}
+      moment={reachMoment(simulation)}
+      go={(i) => visitReach(simulation, reach.id, course.stageStarts[i])}
+    />
+  );
+}
+
+interface Stage {
+  id: string;
+  name: string;
+  /** How long the story takes over it. */
+  seconds: number;
+}
+
+interface StageScrubberProps {
+  label: string;
+  time: { seconds: number; seek: (seconds: number) => void };
+  story: { stages: readonly Stage[]; stageStarts: readonly number[]; seconds: number };
+  /** The one that the story has got to. */
+  stage: Pick<Stage, 'id' | 'name'>;
+  /** When that is, in words. */
+  moment: string;
+  /** Goes to the start of a stage. */
+  go: (stage: number) => void;
+  /** Other marks on it. */
+  children?: ReactNode;
+}
+
+function StageScrubber({ label, time, story, stage, moment, go, children }: StageScrubberProps) {
+  const simulation = useLive();
   const share = (seconds: number) => `${(seconds / story.seconds) * 100}%`;
   return (
     <div className="scrubber">
@@ -158,39 +232,27 @@ function LifeScrubber() {
         min={0}
         max={story.seconds}
         step={0.05}
-        value={life.seconds}
-        aria-label="Place in the life of the star"
-        aria-valuetext={`${story.stageAt(life.age).name}, ${momentIn(story, life.age)}`}
+        value={time.seconds}
+        aria-label={label}
+        aria-valuetext={`${stage.name}, ${moment}`}
         onChange={(event) => {
-          life.seek(Number(event.target.value));
+          time.seek(Number(event.target.value));
           simulation.notify();
         }}
       />
       <div className="scrubber-stages">
-        {story.stages.map((stage, i) => (
+        {story.stages.map(({ id, name, seconds }, i) => (
           <button
-            key={stage.id}
+            key={id}
             type="button"
-            style={{
-              left: share(story.stageStarts[i]),
-              width: `calc(${share(stage.seconds)} + 4px)`,
-            }}
-            aria-current={(current === stage.id && 'step') || undefined}
-            onClick={() => visitLife(simulation, story, stage.start)}
+            style={{ left: share(story.stageStarts[i]), width: `calc(${share(seconds)} + 4px)` }}
+            aria-current={(stage.id === id && 'step') || undefined}
+            onClick={() => go(i)}
           >
-            {stage.name}
+            {name}
           </button>
         ))}
-        {story.landmark && (
-          <button
-            type="button"
-            className="scrubber-today"
-            style={{ left: share(story.secondsAt(story.landmark.age)) }}
-            onClick={() => visitLife(simulation, story)}
-          >
-            {story.landmark.name}
-          </button>
-        )}
+        {children}
       </div>
     </div>
   );

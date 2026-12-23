@@ -20,6 +20,8 @@ const RING_STEPS = 180;
 const STEM_FADES = { from: 15, to: 17 };
 const STEM_LIGHT = { star: 0.7, plane: 0.12 };
 const TRAIL_LIGHT = 0.5;
+/** How bright the stars are while others on top of them light up. */
+const BEHIND_LIGHT = 0.25;
 
 /** Points on the map stand for how much light a star gives off: from brown dwarfs to giants. */
 const sizeOf = ({ luminosity }: NearbyStar): number =>
@@ -131,9 +133,10 @@ export class StarMap extends SceneLayer {
   private readonly trails = new StarTrails(this.simulation.starViews.map);
   private readonly tether = new Tether();
   private readonly stars = new MappedStars(this.simulation.starViews.map);
+  /** Around the Sun in the plane of the Earth's orbit. */
+  private readonly rings = MapLines.circles(RING_RADII, RING_STEPS, [0.12, 0.3, 0.42]);
   private readonly parts = [
-    /** Around the Sun in the plane of the Earth's orbit. */
-    MapLines.circles(RING_RADII, RING_STEPS, [0.12, 0.3, 0.42]),
+    this.rings,
     this.stems,
     this.trails,
     this.tether,
@@ -151,6 +154,10 @@ export class StarMap extends SceneLayer {
     const [x, y, z] = inLightYears(simulation.rig.position);
     object.position.set(-x, -y, -z);
     for (const { material } of parts) material.uniforms.uStrength.value = neighbours;
+    // The story about our light has rings of its own, and stars that light up.
+    const alone = simulation.reachView === null;
+    this.rings.visible = tether.visible = trails.visible = alone;
+    if (!alone) stars.material.uniforms.uStrength.value = neighbours * BEHIND_LIGHT;
     stems.follow();
     trails.follow();
     tether.follow(simulation.starViews);

@@ -5,6 +5,7 @@ import type { SharedView } from '@/app/shareLink.ts';
 import type { Simulation } from '@/app/Simulation.ts';
 import { GALAXY_VIEWS, visitCosmicView, visitCosmos } from '@/app/visits/cosmos.ts';
 import { followPaths } from '@/app/visits/paths.ts';
+import { visitReach } from '@/app/visits/reach.ts';
 import { visitSize } from '@/app/visits/sizes.ts';
 import { visitStar } from '@/app/visits/stars.ts';
 import { visit } from '@/app/visits/visit.ts';
@@ -24,7 +25,10 @@ export function applyView(simulation: Simulation, view: SharedView): void {
   else if (view.galaxy) showGalaxy(simulation, view);
   else if (view.merger) showMerger(simulation, view);
   else if (view.life) showLife(simulation, view, view.life);
-  else if (view.focus) showFocus(simulation, view, view.focus);
+  else if (view.reach) {
+    const { part, seconds } = view.reach;
+    visitReach(simulation, part, seconds, { playing: false, pose: poseOf(view), instant: true });
+  } else if (view.focus) showFocus(simulation, view, view.focus);
   else followPaths(simulation, 'planets', true);
   setLook(view.look);
   simulation.notify();
@@ -106,6 +110,7 @@ function showFocus(simulation: Simulation, view: SharedView, id: string): void {
     clock: { rate: storm?.rate ?? 1 },
     place: {
       ...{ focusId: id, siteId: site?.id ?? null, weatherId: storm?.id ?? null },
+      seenFrom: view.seenFrom,
       motion: view.motion,
     },
     fly: (navigator) => {

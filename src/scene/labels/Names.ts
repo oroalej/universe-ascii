@@ -1,6 +1,7 @@
 import type { Camera } from 'three';
 import { cosmosParts } from '@/app/cosmosParts.ts';
 import { galaxyParts } from '@/app/galaxy.ts';
+import { sceneSettings } from '@/app/sceneSettings.ts';
 import type { Simulation } from '@/app/Simulation.ts';
 import { pickCosmic } from '@/scene/cosmicMarks.ts';
 import { ApexName } from '@/scene/labels/ApexName.ts';
@@ -15,15 +16,15 @@ import { MergerNames } from '@/scene/labels/MergerNames.ts';
 import type { NameGroup, View } from '@/scene/labels/NameGroup.ts';
 import { CometNames, StreamNames, WindNames } from '@/scene/labels/PartNames.ts';
 import { PlumeNames } from '@/scene/labels/PlumeNames.ts';
+import { ReachNames } from '@/scene/labels/ReachNames.ts';
 import { SizeNames } from '@/scene/labels/SizeNames.ts';
 import { StarNames } from '@/scene/labels/StarNames.ts';
-import { useSettings } from '@/state/settings.ts';
 
 /** Those that come first get the room when two names would overlap. */
 const IN_ORDER = [
   // Before the names of satellites, which would take their place.
   ...[EclipseName, FlareName, WeatherName],
-  ...[SunFromOutside, SizeNames, LifeNames, StarNames, GalaxyNames, CosmosNames],
+  ...[ReachNames, SunFromOutside, SizeNames, LifeNames, StarNames, GalaxyNames, CosmosNames],
   ...[LandingNames, PlumeNames, BodyNames],
   ...[CometNames, WindNames, StreamNames, MergerNames, ApexName],
 ];
@@ -45,7 +46,7 @@ export class Names {
   /** Runs in every frame, after everything else has moved. */
   update(camera: Camera, size: { width: number; height: number }, pixelRatio: number): void {
     const { simulation, board } = this;
-    const settings = useSettings.getState();
+    const settings = sceneSettings(simulation);
     const { toggles, motion, merger } = settings;
     const galaxy = galaxyParts(simulation);
     const outside = settings.galaxy || merger || !galaxy.home;

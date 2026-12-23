@@ -3,6 +3,7 @@ import {
   visitCosmos,
   visitLanding,
   visitLife,
+  visitReach,
   visitSize,
   visitWeather,
 } from '@/app/actions.ts';
@@ -10,6 +11,7 @@ import {
   GALAXY_VIEWS,
   MILKY_WAY_VIEWS,
   type PlaceView,
+  REACH_VIEWS,
   SOLAR_SYSTEM_VIEWS,
   STEPS,
   STORIES,
@@ -26,9 +28,14 @@ import type { CosmicPlace } from '@/core/cosmos/places.ts';
 import { landingSites } from '@/core/landings/index.ts';
 import { plumes } from '@/core/plumes/io.ts';
 import { darkPlumes } from '@/core/plumes/triton.ts';
+import { flash } from '@/core/reach/flash.ts';
+import { lookBack } from '@/core/reach/lookBack.ts';
+import { tellRadio } from '@/core/reach/radio.ts';
+import type { Course } from '@/core/stories/course.ts';
 import { sizes } from '@/core/sizes/index.ts';
 import { allStarPlaces, starMatches } from '@/core/stars/catalogue.ts';
 import { lives } from '@/core/stars/lives.ts';
+import type { ReachId } from '@/state/settings.ts';
 import { kindText } from '@/ui/bodyKinds.ts';
 import { pastEvents, upcomingEvents } from '@/ui/events.ts';
 import { timeUntil } from '@/ui/format.ts';
@@ -75,6 +82,13 @@ const LISTED_APART: ReadonlySet<string> = new Set([
   ...landingSites.map(({ id }) => id),
 ]);
 
+/** Every stage of the story about our light and our radio. */
+const reachStages: readonly { id: ReachId; what: string; course: Course }[] = [
+  { id: 'flash', what: 'A flash of light', course: flash },
+  { id: 'radio', what: 'Our radio', course: tellRadio(new Date().getUTCFullYear()) },
+  { id: 'seen', what: 'What others see of the Earth', course: lookBack },
+];
+
 /** All that does not depend on the date, the most wanted first. */
 const FIXED: readonly Entry[] = [
   ...bodies.map((body) =>
@@ -94,6 +108,7 @@ const FIXED: readonly Entry[] = [
   ...viewEntries('Milky Way', MILKY_WAY_VIEWS),
   ...viewEntries('Galaxies', GALAXY_VIEWS),
   ...viewEntries('Universe', UNIVERSE_VIEWS),
+  ...viewEntries('How far our light gets', REACH_VIEWS),
   ...weatherViews.map((storm) =>
     entry(storm.id, {
       title: storm.name,
@@ -115,6 +130,19 @@ const FIXED: readonly Entry[] = [
           title: stage.name,
           what: life.title,
           go: (simulation) => visitLife(simulation, life, stage.start),
+        },
+        stage.also,
+      ),
+    ),
+  ),
+  ...reachStages.flatMap(({ id, what, course }) =>
+    course.stages.map((stage, i) =>
+      entry(
+        `${id} ${stage.id}`,
+        {
+          title: stage.name,
+          what,
+          go: (simulation) => visitReach(simulation, id, course.stageStarts[i]),
         },
         stage.also,
       ),
