@@ -15,9 +15,11 @@ export interface Plasma {
   fast: number;
   /** Lowest and highest speed of the wind, km/s. Null when it is not known, or when there is none. */
   speed: readonly [number, number] | null;
+  /** Share of the surface that dark spots cover, 0 to 1. */
+  spots: number;
 }
 
-const NONE: Plasma = { corona: 0, activity: 0, slow: 0, fast: 0, speed: null };
+const NONE: Plasma = { corona: 0, activity: 0, slow: 0, fast: 0, speed: null, spots: 0 };
 
 /** Speed needed to get away from the Sun, km/s, from its nominal G M and radius (IAU 2015 Resolution B3). */
 const SOLAR_ESCAPE = 617.7;
@@ -84,7 +86,7 @@ function coreWind(kelvin: number): number {
 const embers = (life: StarLife): number =>
   life.id === 'sun' || life.id === 'red-dwarf'
     ? life.whole.reduce((best, state) => (state.temperature > best.temperature ? state : best)).age
-    : (life.collapse ?? Infinity);
+    : Infinity;
 const embersOf = new Map<LifeId, number>();
 
 /** A bare core that has lost its hydrogen, from this warmth on, K, and the wind of such stars: Gräfener et al. 2017, A&A 608, A34. */
@@ -110,6 +112,14 @@ const SUPERGIANT_SPEED = [25, 25] as const;
 /** Solar wind today, from its slow and its fast streams: Vidotto 2021, Living Reviews in Solar Physics 18, 3. */
 const SOLAR_SPEED = [400, 800] as const;
 
+/**
+ * Spots cover about 0.2% of the Sun in busy years. On the coolest stars of the Pleiades, 125 million years old, it is up to
+ * half: Fang et al. 2016, MNRAS 463, 2494. In between, a power of the activity joins the two.
+ */
+const SPOTS_TODAY = 0.002;
+const MOST_SPOTS = 0.45;
+const SPOTS_GROW = Math.log(MOST_SPOTS / SPOTS_TODAY) / Math.log(atMost);
+
 export function plasmaAt(life: StarLife, age: number): Plasma {
   if (life.kindAt(age) !== 'star') return NONE;
   let ends = embersOf.get(life.id);
@@ -132,7 +142,9 @@ export function plasmaAt(life: StarLife, age: number): Plasma {
           life.id === 'sun' && Math.abs(age - TODAY) < 0.5 * GYR
           ? SOLAR_SPEED
           : null;
-  return { corona, activity: corona > 0 ? activity : 0, slow, fast: hot, speed };
+  const covered = Math.min(MOST_SPOTS, SPOTS_TODAY * activity ** SPOTS_GROW);
+  const spots = corona * covered;
+  return { corona, activity: corona > 0 ? activity : 0, slow, fast: hot, speed, spots };
 }
 
 /** Years in which a young neutron star still lights up the wreckage around it: an estimate. */
