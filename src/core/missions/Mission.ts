@@ -24,7 +24,7 @@ export type CraftLook =
   | ('mobile-launcher' | 'sls' | 'sls-core' | 'sls-bare' | 'icps-orion' | 'icps')
   | ('orion' | 'orion-capsule' | 'orion-burnt' | 'orion-drogues' | 'orion-mains' | 'orion-afloat')
   | (
-      | 'cassini-huygens'
+      | 'cassini-huygens' | 'cassini-breaking'
       | 'cassini'
       | 'huygens'
       | 'huygens-parachute'

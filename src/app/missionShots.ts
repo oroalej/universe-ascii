@@ -271,11 +271,25 @@ const SHOTS: Readonly<Record<MissionId, Readonly<Record<string, Shot>>>> = {
       ...{ of: 'saturn', axes: 'ecliptic', yaw: 30, from: 'sun', pitch: 42 },
       ...{ distance: 8e6, turn: 60, path: [5000, 0] },
     },
+    'first-dive': past(0.03, { yaw: 35, from: 'sun', turn: 70, to: 0.024, path: [3, 3] }),
     finale: {
       ...{ of: 'saturn', axes: 'ecliptic', yaw: 35, from: 'sun', pitch: 16 },
       ...{ distance: 2.4e6, to: 1.4e6, turn: 60, path: [150, 0] },
     },
-    end: past(0.032, { to: 0.022, path: [3, 0.1] }),
+    end: past(0.032, {
+      ...{ to: 0.09, path: [3, 0.1], turn: 40 },
+      // Back for whatever comes off.
+      via: [
+        [0.45, 0.022],
+        [0.6, 0.026],
+        [0.8, 0.055],
+      ],
+      // Down to where the craft is in front of the black sky, or its glow would be lost on the bright clouds.
+      tilts: [
+        [0.28, 0],
+        [0.5, -27],
+      ],
+    }),
   },
   rosetta: {
     launch: past(0.085, { to: 0.065 }),

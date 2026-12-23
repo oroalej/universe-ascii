@@ -46,6 +46,7 @@ import {
   upperStage,
 } from '@/scene/slsModel.ts';
 import { launchPad, towerArms } from '@/scene/launchPadModel.ts';
+import { breakingUp } from '@/scene/breakUpModel.ts';
 import { cometRocks, moonRocks } from '@/scene/rockModels.ts';
 import { moonwalk } from '@/scene/moonwalkModels.ts';
 import {
@@ -454,10 +455,13 @@ export interface Fire {
   light: number;
   /** For the air in front of a heat shield: the share of the length in which it is round. */
   nose?: number;
+  /** How much it is torn instead of smooth, 0 to 1. */
+  ragged?: number;
   /** For one that does not go along the axis of the craft: where it starts, and the way it goes, on y and z. */
   aside?: { from: Triple; way: number };
-  /** Seconds after the look began at which it starts. Without this it does so with the first burn. */
+  /** Seconds after the look began at which it starts, and how long it takes to full power. */
   from?: number;
+  grows?: number;
 }
 
 /** Something that came off a craft, and moves away from it by itself. */
@@ -468,6 +472,8 @@ export interface LoosePart {
    * what sways or flutters, however fast the story goes.
    */
   move: (mesh: Mesh, seconds: number, clock: number) => boolean;
+  /** The glow of a part that burns up in the air, which streams away from it along x. */
+  glow?: Fire;
   /** Whether it throws a shadow on the ground, or lies flat on it. */
   casts?: boolean;
   flat?: boolean;
@@ -839,6 +845,7 @@ const LOOKS: Readonly<Record<CraftLook, () => MissionModel>> = {
     origin: 0,
     fires: [{ at: -3.3, width: 0.7, length: 7, color: STORABLE, spread: 2, light: 0.42 }],
   }),
+  'cassini-breaking': breakingUp,
   cassini: () => ({
     geometry: build(cassiniBody()),
     origin: 0,

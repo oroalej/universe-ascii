@@ -140,10 +140,11 @@ def cassini(folder):
     rows = rows_of("cassini-saturn")
     sun = Table.of(rows[0, 0], rows[-1, 0] + 1, 2, [(1, 0, 10), (-1, 0, 6)])
     gravity = Gravity(GM_SATURN, [(GM_MOONS, moons), ([GM_SUN], sun)], 60330.0, SATURN_ZONAL, pole(40.589, 83.537))
-    # From the last position on, to the end in the air 97 seconds later.
+    # From the last position on, to the last signal 97 seconds later. Nothing was measured after that: here it falls on
+    # without the air, until all of it must have burned up.
     last = rows[-1]
-    end = carry(gravity, last[:1], last[:1] + 97 / DAY, last[None, 1:4], last[None, 4:7])[0][-1]
-    path = Joined(np.vstack([rows, end[:7]]), gravity)
+    steps = [carry(gravity, last[:1], last[:1] + after / DAY, last[None, 1:4], last[None, 4:7])[0][-1][:7] for after in (97, 97 + 330)]
+    path = Joined(np.vstack([rows, *steps]), gravity)
     print(f"cassini at saturn: gaps median {np.median(path.gap):.1f} km, 99% below {np.percentile(path.gap, 99):.0f} km")
     p, v = state_at(path, down["released"])
     huygens = to_titan(down, gravity, p, v)

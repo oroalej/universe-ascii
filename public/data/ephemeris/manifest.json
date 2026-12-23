@@ -1908,7 +1908,7 @@
   {
    "file": "cassini.bin",
    "start": -808.0833333330229,
-   "end": 6466.938622685185,
+   "end": 6466.94244212963,
    "tracks": [
     {
      "id": "cassini",
@@ -1923,15 +1923,15 @@
      "id": "cassini",
      "center": "saturn",
      "offset": 4172,
-     "segments": 2978,
+     "segments": 2979,
      "terms": 14,
      "start": 1642.0,
-     "end": 6466.938622685185
+     "end": 6466.94244212963
     },
     {
      "id": "huygens",
      "center": "saturn",
-     "offset": 132227,
+     "offset": 132270,
      "segments": 8,
      "terms": 14,
      "start": 1819.5840762006233,
@@ -1940,7 +1940,7 @@
     {
      "id": "huygens",
      "center": "titan",
-     "offset": 132572,
+     "offset": 132615,
      "segments": 9,
      "terms": 14,
      "start": 1839.8799095407269,

@@ -543,6 +543,7 @@ void main() {
   float smoothed = 0.0;
 #if defined(WEATHER_SATURN)
   surface = polarStorm(p, surface);
+  surface *= smallClouds(p);
 #elif defined(WEATHER_MARS)
   vec2 dust = dustAt(p);
   smoothed = dust.y;

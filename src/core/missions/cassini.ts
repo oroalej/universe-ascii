@@ -6,7 +6,10 @@ const at = (utc: string): number => utcMsToTdb(Date.parse(`${utc}Z`));
 /** TDB days since J2000. Horizons has no positions from before this. */
 const PATH_START = 2450736.916666667 - 2451545;
 /** The last radio signal left Saturn 83 minutes before it reached the Earth at 11:55:46 UTC. */
-const PATH_END = 6466.938622685185;
+const LAST_SIGNAL = 6466.938622685185;
+const later = (seconds: number): number => LAST_SIGNAL + seconds / 86_400;
+/** Engineers expected that nothing is left of it 350 km above the level where the pressure is that of our air. */
+const PATH_END = later(290);
 
 /** Huygens on Titan. */
 const LANDED = at('2005-01-14T11:38:11');
@@ -23,6 +26,7 @@ export const cassini = new Mission({
       phases: [
         { from: PATH_START, look: 'cassini-huygens', name: 'Cassini with Huygens' },
         { from: at('2004-12-25T02:00:00'), look: 'cassini', name: 'Cassini' },
+        { from: LAST_SIGNAL, look: 'cassini-breaking', name: 'Cassini' },
       ],
       // On Earth, the burn began at 02:36 UTC. The signal took 84 minutes.
       burns: [[at('2004-07-01T01:12:00'), at('2004-07-01T02:48:00')]],
@@ -211,23 +215,45 @@ export const cassini = new Mission({
       text: 'Cassini goes on until it has taken 453,048 pictures, sent home 635 GB of data, and found six moons that now have names.',
     },
     {
-      id: 'finale',
-      name: 'Grand Finale',
-      start: at('2017-04-22T06:00:00'),
-      seconds: 18,
-      beats: [[9, at('2017-05-09T00:00:00')]],
+      id: 'first-dive',
+      name: 'Between the rings',
+      start: at('2017-04-26T07:40:00'),
+      seconds: 15,
+      beats: [
+        [4.5, at('2017-04-26T08:46:00')],
+        [11.5, at('2017-04-26T09:14:00')],
+      ],
       craft: 'cassini',
       center: 'saturn',
-      text: 'A last push from Titan changes the path. From 26 April 2017 on, Cassini dives 22 times through the gap of about 2,000 km between Saturn and its rings.',
+      text: 'On 26 April 2017 Cassini is the first craft that flies between Saturn and its rings, 3,000 km above the clouds and at 124,000 km/h. The dish goes first, as a shield against dust from the rings.',
+    },
+    {
+      id: 'finale',
+      name: 'Grand Finale',
+      start: at('2017-04-26T10:40:00'),
+      seconds: 14,
+      beats: [[6, at('2017-05-09T00:00:00')]],
+      craft: 'cassini',
+      center: 'saturn',
+      text: 'A last push from Titan has changed the path. In less than five months Cassini dives 22 times through the gap of about 2,000 km between Saturn and its rings.',
     },
     {
       id: 'end',
       name: 'The end',
       start: at('2017-09-15T07:30:00'),
-      seconds: 12,
+      seconds: 27,
+      beats: [
+        [6, later(-1500)],
+        [10, later(-120)],
+        [12.5, LAST_SIGNAL],
+        [15, later(104)],
+        [18.5, later(143)],
+        [22, later(206)],
+        [25, later(256)],
+      ],
       craft: 'cassini',
       center: 'saturn',
-      text: 'On 15 September 2017 Cassini dives into Saturn on purpose, so that it can never fall on Enceladus or Titan and bring life from Earth there. Its last signal needs 83 minutes to reach us.',
+      text: 'On 15 September 2017 Cassini falls into Saturn on purpose, so that it can never bring life from Earth to its moons. Nobody saw what came after the last signal: here it tumbles, breaks up and burns as engineers predicted.',
     },
   ],
   marks: [

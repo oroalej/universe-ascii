@@ -32,6 +32,7 @@ const GLOW: Partial<Record<CraftLook, { on: string; below: number; from: number 
   'orion-capsule': { on: 'earth', below: 105, from: 3.2 },
   'orion-burnt': { on: 'earth', below: 105, from: 3.2 },
   huygens: { on: 'titan', below: 550, from: 1.5 },
+  'cassini-breaking': { on: 'saturn', below: 2500, from: 5 },
 };
 
 /** One craft at the moment shown. All in km and km/s on ecliptic axes. */
@@ -93,6 +94,7 @@ const RADIUS: Readonly<Record<CraftLook, number>> = {
   'orion-mains': 0.032,
   'orion-afloat': 0.004,
   'cassini-huygens': 0.0055,
+  'cassini-breaking': 0.0055,
   cassini: 0.0055,
   'rosetta-philae': 0.016,
   rosetta: 0.016,

@@ -27,8 +27,8 @@ import {
 
 const BLACK: Triple = [0.07, 0.07, 0.08];
 const DARK: Triple = [0.2, 0.2, 0.23];
-const FOIL: Triple = [0.98, 0.62, 0.2];
-const AMBER: Triple = [0.8, 0.46, 0.12];
+export const FOIL: Triple = [0.98, 0.62, 0.2];
+export const AMBER: Triple = [0.8, 0.46, 0.12];
 const SHADE: Triple = [0.5, 0.52, 0.56];
 /** The blankets of Rosetta, which are black. */
 const SOOT: Triple = [0.19, 0.18, 0.2];
@@ -70,139 +70,157 @@ function lattice(from: Triple, to: Triple, wide: number, color: Triple): BufferG
   ]);
 }
 
-export const cassiniBody = (): BufferGeometry[] => [
-  // The dish of 4 m, with a smaller mirror in front of it on three legs.
-  antenna(4, [0, 0, 0], WHITE)
-    .rotateY(-Math.PI / 2)
-    .translate(2.4, 0, 0),
-  lathe(
-    [
-      [3.66, 0],
-      [3.7, 0.3],
-      [3.78, 0.34],
-      [3.86, 0.2],
-      [4.02, 0.12],
-      [4.05, 0],
-    ],
-    [0.86, 0.87, 0.92],
-  ),
-  tube('x', 0.7, 0.36, [2.85, 0, 0], SHADE),
-  ...[0.4, 2.5, 4.6].map((a) =>
-    beam(
-      [2.85, 1.35 * Math.cos(a), 1.35 * Math.sin(a)],
-      [3.74, 0.25 * Math.cos(a), 0.25 * Math.sin(a)],
-      0.06,
-      SILVER,
-    ),
-  ),
-  // Ribs on the back of the dish, and the ring of twelve bays with the electronics.
-  ...Array.from({ length: 12 }, (_, k) => {
-    const a = (k * Math.PI) / 6;
-    return beam(
-      [2.2, 0.8 * Math.cos(a), 0.8 * Math.sin(a)],
-      [2.82, 1.7 * Math.cos(a), 1.7 * Math.sin(a)],
-      0.05,
-      SHADE,
-    );
-  }),
-  faceted(
-    paint(new CylinderGeometry(1.02, 1.02, 0.55, 12).rotateZ(Math.PI / 2), SILVER, [1.95, 0, 0]),
-  ),
-  ...Array.from({ length: 12 }, (_, k) =>
-    // Every other bay has shutters that open when it gets warm.
-    box([0.4, 0.4, 0.03], [1.95, 0, 0], k % 2 ? DARK : [0.8, 0.82, 0.87])
-      .translate(0, 0, 1)
-      .rotateX(((k + 0.5) * Math.PI) / 6),
-  ),
-  crumpled(
+/** Cassini by the parts into which it may have come apart in the air of Saturn. */
+export const cassiniParts = {
+  dish: (): BufferGeometry[] => [
+    // The dish of 4 m, with a smaller mirror in front of it on three legs.
+    antenna(4, [0, 0, 0], WHITE)
+      .rotateY(-Math.PI / 2)
+      .translate(2.4, 0, 0),
     lathe(
       [
-        [-0.7, 0.86],
-        [0.2, 0.9],
-        [1.1, 0.88],
-        [1.68, 0.78],
+        [3.66, 0],
+        [3.7, 0.3],
+        [3.78, 0.34],
+        [3.86, 0.2],
+        [4.02, 0.12],
+        [4.05, 0],
       ],
-      FOIL,
-      16,
+      [0.86, 0.87, 0.92],
     ),
-  ),
-  // The tanks, in a cylinder with foil around it, down to the shield above the engines.
-  crumpled(
-    lathe(
-      [
-        [-2.45, 0.98],
-        [-2.3, 1.03],
-        [-1.6, 0.92],
-        [-0.7, 0.86],
-      ],
-      GOLD,
-      16,
+    tube('x', 0.7, 0.36, [2.85, 0, 0], SHADE),
+    ...[0.4, 2.5, 4.6].map((a) =>
+      beam(
+        [2.85, 1.35 * Math.cos(a), 1.35 * Math.sin(a)],
+        [3.74, 0.25 * Math.cos(a), 0.25 * Math.sin(a)],
+        0.06,
+        SILVER,
+      ),
     ),
-  ),
-  crumpled(
-    lathe(
-      [
-        [-2.68, 0],
-        [-2.66, 0.86],
-        [-2.45, 0.98],
-      ],
-      AMBER,
-      16,
+  ],
+  bus: (): BufferGeometry[] => [
+    // Ribs on the back of the dish, and the ring of twelve bays with the electronics.
+    ...Array.from({ length: 12 }, (_, k) => {
+      const a = (k * Math.PI) / 6;
+      return beam(
+        [2.2, 0.8 * Math.cos(a), 0.8 * Math.sin(a)],
+        [2.82, 1.7 * Math.cos(a), 1.7 * Math.sin(a)],
+        0.05,
+        SHADE,
+      );
+    }),
+    faceted(
+      paint(new CylinderGeometry(1.02, 1.02, 0.55, 12).rotateZ(Math.PI / 2), SILVER, [1.95, 0, 0]),
     ),
-  ),
-  ...both((side) => [
-    bell(-2.62, -3.3, 0.75, [0.36, 0.33, 0.32]).translate(0, side * 0.42, 0),
-    tube('x', 0.1, 0.42, [-2.7, side * 0.42, 0], SHADE),
-  ]),
-  // A tank of helium on the side, and one with fuel for the small engines.
-  crumpled(paint(new SphereGeometry(0.36, 16, 12), GOLD, [-1.35, 0.95, -0.55])),
-  crumpled(paint(new SphereGeometry(0.33, 16, 12), AMBER, [-1.2, -0.85, -0.75])),
-  // Three power sources at the lower end, where they warm nothing else.
-  ...[0.45, 2.55, 4.65].flatMap(powerSource),
-  // Four arms with small engines.
-  ...[0, 1, 2, 3].flatMap((k) => {
-    const a = ((k + 0.5) * Math.PI) / 2;
-    const [y, z] = [Math.cos(a), Math.sin(a)];
-    const end: Triple = [-2.35, 1.75 * y, 1.75 * z];
-    return [
-      beam([-2.05, 0.9 * y, 0.9 * z], end, 0.08, SILVER),
-      beam([-2.5, 0.9 * y, 0.9 * z], end, 0.06, SILVER),
-      crumpled(box([0.26, 0.24, 0.24], end, GOLD), 0.12),
-      bell(-0.12, -0.3, 0.12, SHADE, 10).translate(...end),
-      bell(-0.12, -0.3, 0.12, SHADE, 10)
-        .rotateZ((-Math.sign(y) * Math.PI) / 2)
-        .translate(...end),
-    ];
-  }),
-  // The cameras look out to one side from their shelf: two telescopes, two boxes and their cold plates.
-  crumpled(box([1.2, 1.25, 0.16], [1, 0, 1], GOLD)),
-  crumpled(box([1.05, 0.5, 0.75], [1.05, 0.35, 1.4], FOIL)),
-  tube('z', 0.5, 0.42, [1.25, 0.35, 1.95], DARK),
-  tube('z', 0.05, 0.46, [1.25, 0.35, 2.2], SILVER),
-  tube('z', 0.4, 0.2, [0.75, 0.42, 1.95], DARK),
-  crumpled(box([0.6, 0.55, 0.6], [1.15, -0.4, 1.35], GOLD)),
-  tube('z', 0.35, 0.36, [1.2, -0.4, 1.8], BLACK),
-  box([0.05, 0.9, 0.7], [1.66, 0, 1.4], WHITE),
-  // Counters of particles and dust on another shelf.
-  crumpled(box([0.9, 0.95, 0.5], [0.5, -0.1, -1.15], GOLD)),
-  crumpled(box([0.4, 0.4, 0.45], [0.9, 0.45, -1.3], AMBER)),
-  tube('z', 0.4, 0.5, [0.35, -0.3, -1.55], [0.75, 0.6, 0.35]),
-  tube('z', 0.05, 0.42, [0.35, -0.3, -1.76], BLACK),
-  // The arm of 11 m with the magnetometer at its end and another in the middle.
-  ...lattice([1.55, -0.62, -0.62], [1.55, -8.4, -8.4], 0.3, [0.98, 0.78, 0.36]),
-  box([0.22, 0.22, 0.22], [1.55, -8.45, -8.45], WHITE),
-  box([0.24, 0.24, 0.24], [1.55, -4.6, -4.6], WHITE),
-  // Three antennas of 10 m that listen to waves.
-  crumpled(box([0.35, 0.4, 0.4], [-0.6, 0, 0.95], GOLD), 0.14),
-  ...[2.2, 3.1, 4.7].map((a) =>
-    beam(
-      [-0.6, 0, 1],
-      [-0.6 + 5 * Math.sin(a), 8.7 * Math.cos(a), 1 + 8.7 * Math.abs(Math.sin(a))],
-      0.045,
-      COPPER,
+    ...Array.from({ length: 12 }, (_, k) =>
+      // Every other bay has shutters that open when it gets warm.
+      box([0.4, 0.4, 0.03], [1.95, 0, 0], k % 2 ? DARK : [0.8, 0.82, 0.87])
+        .translate(0, 0, 1)
+        .rotateX(((k + 0.5) * Math.PI) / 6),
     ),
-  ),
-];
+    crumpled(
+      lathe(
+        [
+          [-0.7, 0.86],
+          [0.2, 0.9],
+          [1.1, 0.88],
+          [1.68, 0.78],
+        ],
+        FOIL,
+        16,
+      ),
+    ),
+  ],
+  tanks: (): BufferGeometry[] => [
+    // The tanks, in a cylinder with foil around it, down to the shield above the engines.
+    crumpled(
+      lathe(
+        [
+          [-2.45, 0.98],
+          [-2.3, 1.03],
+          [-1.6, 0.92],
+          [-0.7, 0.86],
+        ],
+        GOLD,
+        16,
+      ),
+    ),
+    crumpled(
+      lathe(
+        [
+          [-2.68, 0],
+          [-2.66, 0.86],
+          [-2.45, 0.98],
+        ],
+        AMBER,
+        16,
+      ),
+    ),
+    ...both((side) => [
+      bell(-2.62, -3.3, 0.75, [0.36, 0.33, 0.32]).translate(0, side * 0.42, 0),
+      tube('x', 0.1, 0.42, [-2.7, side * 0.42, 0], SHADE),
+    ]),
+    // A tank of helium on the side, and one with fuel for the small engines.
+    crumpled(paint(new SphereGeometry(0.36, 16, 12), GOLD, [-1.35, 0.95, -0.55])),
+    crumpled(paint(new SphereGeometry(0.33, 16, 12), AMBER, [-1.2, -0.85, -0.75])),
+    // Four arms with small engines.
+    ...[0, 1, 2, 3].flatMap((k) => {
+      const a = ((k + 0.5) * Math.PI) / 2;
+      const [y, z] = [Math.cos(a), Math.sin(a)];
+      const end: Triple = [-2.35, 1.75 * y, 1.75 * z];
+      return [
+        beam([-2.05, 0.9 * y, 0.9 * z], end, 0.08, SILVER),
+        beam([-2.5, 0.9 * y, 0.9 * z], end, 0.06, SILVER),
+        crumpled(box([0.26, 0.24, 0.24], end, GOLD), 0.12),
+        bell(-0.12, -0.3, 0.12, SHADE, 10).translate(...end),
+        bell(-0.12, -0.3, 0.12, SHADE, 10)
+          .rotateZ((-Math.sign(y) * Math.PI) / 2)
+          .translate(...end),
+      ];
+    }),
+  ],
+  power: (): BufferGeometry[] => [
+    // Three power sources at the lower end, where they warm nothing else.
+    ...[0.45, 2.55, 4.65].flatMap(powerSource),
+  ],
+  instruments: (): BufferGeometry[] => [
+    // The cameras look out to one side from their shelf: two telescopes, two boxes and their cold plates.
+    crumpled(box([1.2, 1.25, 0.16], [1, 0, 1], GOLD)),
+    crumpled(box([1.05, 0.5, 0.75], [1.05, 0.35, 1.4], FOIL)),
+    tube('z', 0.5, 0.42, [1.25, 0.35, 1.95], DARK),
+    tube('z', 0.05, 0.46, [1.25, 0.35, 2.2], SILVER),
+    tube('z', 0.4, 0.2, [0.75, 0.42, 1.95], DARK),
+    crumpled(box([0.6, 0.55, 0.6], [1.15, -0.4, 1.35], GOLD)),
+    tube('z', 0.35, 0.36, [1.2, -0.4, 1.8], BLACK),
+    box([0.05, 0.9, 0.7], [1.66, 0, 1.4], WHITE),
+    // Counters of particles and dust on another shelf.
+    crumpled(box([0.9, 0.95, 0.5], [0.5, -0.1, -1.15], GOLD)),
+    crumpled(box([0.4, 0.4, 0.45], [0.9, 0.45, -1.3], AMBER)),
+    tube('z', 0.4, 0.5, [0.35, -0.3, -1.55], [0.75, 0.6, 0.35]),
+    tube('z', 0.05, 0.42, [0.35, -0.3, -1.76], BLACK),
+  ],
+  arm: (): BufferGeometry[] => [
+    // The arm of 11 m with the magnetometer at its end and another in the middle.
+    ...lattice([1.55, -0.62, -0.62], [1.55, -8.4, -8.4], 0.3, [0.98, 0.78, 0.36]),
+    box([0.22, 0.22, 0.22], [1.55, -8.45, -8.45], WHITE),
+    box([0.24, 0.24, 0.24], [1.55, -4.6, -4.6], WHITE),
+  ],
+  antennas: (): BufferGeometry[] => [
+    // Three antennas of 10 m that listen to waves.
+    crumpled(box([0.35, 0.4, 0.4], [-0.6, 0, 0.95], GOLD), 0.14),
+    ...[2.2, 3.1, 4.7].map((a) =>
+      beam(
+        [-0.6, 0, 1],
+        [-0.6 + 5 * Math.sin(a), 8.7 * Math.cos(a), 1 + 8.7 * Math.abs(Math.sin(a))],
+        0.045,
+        COPPER,
+      ),
+    ),
+  ],
+};
+
+export const cassiniBody = (): BufferGeometry[] =>
+  Object.values(cassiniParts).flatMap((parts) => parts());
 
 /** The lander for Titan behind its heat shield, 2.7 m wide. It looks to the side of Cassini. */
 export function huygensBody([x, y, z]: Triple): BufferGeometry[] {

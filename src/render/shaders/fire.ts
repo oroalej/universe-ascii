@@ -13,6 +13,8 @@ uniform float uLength;
 uniform float uSpread;
 uniform float uNose;
 uniform float uTime;
+/** Pieces that tumble as they burn have no smooth bow in front of them. */
+uniform float uRagged;
 varying float vAlong;
 varying float vAround;
 varying vec3 vNormalWorld;
@@ -25,6 +27,7 @@ void main() {
   vAround = atan(position.z, position.y);
   float beat = valueNoise(vec3(x * 5.0 - uTime * 9.0, 2.0 * position.y, 2.0 * position.z));
   float radius = 0.5 * uWidth * (1.0 + uSpread * pow(x, 0.7)) * (0.86 + 0.28 * beat);
+  radius *= 1.0 + uRagged * (1.9 * valueNoise(vec3(x * 7.0 - uTime * 4.0, 1.7 * position.yz + uAt)) - 0.95);
   // Air that piles up in front of a heat shield is round there, and glows most.
   if (uNose > 0.0) {
     float ahead = 1.0 - min(x / uNose, 1.0);
@@ -48,6 +51,7 @@ uniform vec3 uColor;
 uniform float uNose;
 uniform float uPower;
 uniform float uTime;
+uniform float uRagged;
 /** Glowing soot hides what is behind it, and clear gas does not. */
 uniform float uSoot;
 varying float vAlong;
@@ -68,6 +72,10 @@ void main() {
     float tongues = smoothstep(0.3, 0.75, streaks);
     light = 0.5 * bow * (0.2 + 0.8 * (1.0 - deep)) + 0.75 * deep * fade * mix(0.3, tongues, smoothstep(0.5 * uNose, 3.0 * uNose, vAlong));
     hot = mix(uColor, vec3(1.0, 0.86, 0.68), 0.75 * bow);
+    // Brightest in the middle, without an edge, and torn into tongues.
+    float torn = deep * deep * (1.3 * bow + 0.9 * fade * smoothstep(0.35, 0.7, streaks)) * smoothstep(0.2, 0.62, streaks + 0.3 * bow);
+    light = mix(light, 3.2 * torn, uRagged);
+    hot = mix(hot, mix(uColor, vec3(1.0, 0.93, 0.8), deep * bow), uRagged);
   }
   vec3 color = hot * light * uPower * 1.25;
   float hides = uSoot * (1.0 - exp(-5.0 * deep * uPower * (1.0 - smoothstep(0.35, 1.0, vAlong))));

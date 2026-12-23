@@ -32,6 +32,8 @@ const ROLLS = [8, 26] as const;
 /** Seconds after it was let go: Orion turns to its upper stage, and later that shows its side. */
 const TURNS_AROUND = 290;
 const SHOWS_SIDE = 2150;
+/** Stages in which Cassini flies through the plane of the rings, with its dish as a shield. */
+const SHIELDED: ReadonlySet<string> = new Set(['arrival', 'first-dive']);
 /** How fast a drawn craft turns to a new direction, per second. */
 const TURN_PACE = 3;
 
@@ -142,6 +144,7 @@ export function attitude(simulation: Simulation, view: CraftView): Mat3 | null {
       // Between Earth and Moon it lies across the sunlight and turns slowly, like meat on a spit.
       return axesAlong(NORTH, up);
     }
+    case 'cassini-breaking':
     case 'orion-capsule':
     case 'orion-burnt':
     case 'capsule': {
@@ -182,7 +185,7 @@ export function attitude(simulation: Simulation, view: CraftView): Mat3 | null {
     case 'cassini-huygens': {
       if (burning) return axesAlong(minus(own.velocity), up);
       // The dish goes first through the plane of the rings, as a shield.
-      if (simulation.mission.stage.id === 'arrival') return axesAlong(own.velocity, up);
+      if (SHIELDED.has(simulation.mission.stage.id)) return axesAlong(own.velocity, up);
       const earth = relativeTo(simulation, view, 'earth');
       if (!earth) return null;
       const home = minus(unit(earth.position));

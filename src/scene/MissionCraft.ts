@@ -85,7 +85,7 @@ const createFireMaterial = () =>
     side: DoubleSide,
     uniforms: {
       ...{ uAt: 0, uWidth: 1, uLength: 1, uSpread: 1 },
-      ...{ uColor: new Vector3(), uNose: 0, uPower: 0, uTime: 0, uSoot: 0 },
+      ...{ uColor: new Vector3(), uNose: 0, uPower: 0, uTime: 0, uSoot: 0, uRagged: 0 },
     },
   });
 
@@ -111,9 +111,15 @@ class Figure {
   private readonly fires: readonly Mesh<BufferGeometry, ReturnType<typeof createFireMaterial>>[];
   /** How wide each fire gets on the ground, and how much wider without air around it. */
   private readonly spreads: readonly (readonly [number, number])[];
-  /** Seconds after the look began at which each of them starts. */
-  private readonly starts: readonly number[];
-  private readonly loose: readonly { mesh: Mesh; move: LoosePart['move']; shadow: Mesh | null }[];
+  /** Seconds after the look began at which each of them starts, and how long it takes to full power. */
+  private readonly starts: readonly (readonly [from: number, grows: number])[];
+  private readonly loose: readonly {
+    mesh: Mesh;
+    move: LoosePart['move'];
+    shadow: Mesh | null;
+    /** Its place among the fires. */
+    glow: number;
+  }[];
   private readonly shadow: Mesh<BufferGeometry, ReturnType<typeof createShadowMaterial>>;
   private readonly flat = new Matrix4();
   private power = 0;
@@ -122,25 +128,29 @@ class Figure {
   private readonly dust: LandingDust | null;
 
   constructor(look: CraftLook) {
-    const { geometry, fires = [], loose = [], ground } = missionModel(look);
+    const { geometry, fires: own = [], loose = [], ground } = missionModel(look);
+    const fires = [...own, ...loose.flatMap(({ glow }) => glow ?? [])];
     this.ground = ground;
     this.craft = new CraftModel(geometry, [1, 0.95, 0.85], FILL);
-    this.loose = loose.map(({ geometry: part, move, casts, flat }) => {
+    let glows = own.length;
+    this.loose = loose.map(({ geometry: part, move, casts, flat, glow }) => {
       const mesh = this.craft.attach(part);
       // Before the shadows that fall on it.
       if (flat) mesh.renderOrder = -1;
-      return { mesh, move, shadow: casts ? handPlaced(new Mesh(part, shadowMaterial), 1) : null };
+      const shadow = casts ? handPlaced(new Mesh(part, shadowMaterial), 1) : null;
+      return { mesh, move, shadow, glow: glow ? glows++ : -1 };
     });
     this.spreads = fires.map(({ spread, unbound = 0 }) => [spread, unbound]);
-    this.starts = fires.map(({ from = 0 }) => from);
+    this.starts = fires.map(({ from = 0, grows = 0.3 }) => [from, grows]);
     this.fires = fires.map(
-      ({ at, width, length: far, spread, color, light, nose, aside, soot }) => {
+      ({ at, width, length: far, spread, color, light, nose, aside, soot, ragged }) => {
         const mesh = alwaysDrawn(new Mesh(fireGeometry, createFireMaterial()), 3);
         mesh.material.set({
           ...{ uAt: at, uWidth: width, uLength: far, uSpread: spread },
           uColor: scale([0, 0, 0], color, light),
           uNose: nose ?? 0,
           uSoot: soot ?? 0,
+          uRagged: ragged ?? 0,
         });
         if (aside) {
           mesh.position.set(...aside.from);
@@ -211,6 +221,14 @@ class Figure {
     for (const { mesh, move } of this.loose) mesh.visible = move(mesh, view.age, elapsed);
     const height = away * near.body.radius.mean - near.body.radius.mean;
     this.burn(view, 1 - Math.exp(-Math.max(0, height) / AIR_KM), { delta, elapsed });
+    // The glow goes along with a part that burns up, and gets smaller with it, but does not turn.
+    for (const { mesh, glow } of this.loose) {
+      if (glow < 0) continue;
+      const fire = this.fires[glow];
+      fire.visible &&= mesh.visible;
+      fire.position.copy(mesh.position);
+      fire.scale.setScalar(Math.sqrt(mesh.scale.x));
+    }
     this.cast(simulation, view, { toSun, sunlight, delta });
   }
 
@@ -223,7 +241,8 @@ class Figure {
     this.power += ((burning ? 1 : 0) - this.power) * (1 - Math.exp(-FIRE_PACE * delta));
     this.fires.forEach((fire, i) => {
       const [spread, unbound] = this.spreads[i];
-      const power = this.power * ramp(age - this.starts[i], -0.05, 0.25);
+      const [from, grows] = this.starts[i];
+      const power = this.power * ramp(age, from - 0.05, from + grows);
       fire.visible = power > 0.01;
       fire.material.set({
         ...{ uPower: power, uTime: elapsed },
