@@ -159,7 +159,7 @@ export function cometSpots(view: CollisionView): { marks: MarkSpot[]; scales: Sc
     const wave = 586 + 0.454 * (moment - G.hit) * SECONDS_PER_DAY;
     marks.push({ id: 'crash-spot', at: site(G), radius: 1300 });
     marks.push({ id: 'crash-dust', at: site(G, 6200, -7600), radius: 400 });
-    marks.push({ id: 'crash-wave', at: site(G, -0.5 * wave, 0.866 * wave), radius: 200 });
+    marks.push({ id: 'crash-wave', at: site(G, -0.97 * wave, 0.24 * wave), radius: 200 });
     const [from, to] = [site(G, -EARTH_WIDE / 2, 10_500), site(G, EARTH_WIDE / 2, 10_500)];
     scales.push({
       ...{ from, to, strength: Math.min(1, (bullseye - 3) / 1.5) },

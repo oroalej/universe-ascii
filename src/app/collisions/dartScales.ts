@@ -139,8 +139,8 @@ export function dartSpots(view: CollisionView): { marks: MarkSpot[]; scales: Sca
       if (into < 13.5) {
         mark('dart-camera', onDart(0.05, 0.12, -1.2), 0.0005);
         mark('dart-engine', onDart(0, 0, 1.05), 0.0005);
-        if (moment > -0.17) mark('dart-target', pair);
       }
+      if (moment > -0.17) mark('dart-target', pair);
       break;
     case 'last-pictures':
       if (away.pair > 12 && into < 6) mark('dart-target', pair);
