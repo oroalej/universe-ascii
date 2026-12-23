@@ -7,6 +7,7 @@ import {
   showStarMap,
   visitCosmicView,
   visitEruptions,
+  visitFall,
   visitField,
   visitGalaxy,
   visitLanding,
@@ -87,8 +88,15 @@ export const MERGER_VIEWS: readonly PlaceView[] = [
   { id: 'waves', label: 'Their waves', go: (simulation) => visitMerger(simulation, 'waves') },
 ];
 
+/** From where to watch the fall. */
+export const FALL_VIEWS: readonly PlaceView[] = [
+  { id: 'eyes', label: 'Your own eyes', go: (simulation) => visitFall(simulation, 'eyes') },
+  { id: 'tides', label: 'Next to you', go: (simulation) => visitFall(simulation, 'tides') },
+  { id: 'far', label: 'From far away', go: (simulation) => visitFall(simulation, 'far') },
+];
+
 export interface Story {
-  id: 'life' | 'sizes' | 'merger';
+  id: 'life' | 'sizes' | 'merger' | 'fall';
   title: string;
   detail: string;
   /** Other words to find it by, in small letters. */
@@ -117,6 +125,14 @@ export const STORIES: readonly Story[] = [
     detail: 'The first gravitational wave, 14 September 2015',
     words: 'first gravitational wave gw150914 merger ligo',
     go: (simulation) => visitMerger(simulation, 'holes'),
+  },
+  {
+    id: 'fall',
+    title: 'Fall into a black hole',
+    detail: 'Sagittarius A*, through your own eyes and from far away',
+    words:
+      'falling spaghettification event horizon singularity time dilation gravitational lensing inside sagittarius a* journey plunge',
+    go: (simulation) => visitFall(simulation),
   },
 ];
 

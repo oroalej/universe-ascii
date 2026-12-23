@@ -1,12 +1,14 @@
 import {
   focusBody,
   visitCosmos,
+  visitFall,
   visitLanding,
   visitLife,
   visitSize,
   visitWeather,
 } from '@/app/actions.ts';
 import {
+  FALL_VIEWS,
   GALAXY_VIEWS,
   MILKY_WAY_VIEWS,
   type PlaceView,
@@ -24,6 +26,7 @@ import { bodies, bodyById } from '@/core/bodies/index.ts';
 import { bodyNotes } from '@/core/bodies/stories/index.ts';
 import type { CosmicPlace } from '@/core/cosmos/places.ts';
 import { landingSites } from '@/core/landings/index.ts';
+import { theirs, yours } from '@/core/gravity/fallStory.ts';
 import { plumes } from '@/core/plumes/io.ts';
 import { darkPlumes } from '@/core/plumes/triton.ts';
 import { sizes } from '@/core/sizes/index.ts';
@@ -120,6 +123,21 @@ const FIXED: readonly Entry[] = [
       ),
     ),
   ),
+  ...[yours, theirs].flatMap((story) =>
+    story.stages.map((stage, i) =>
+      entry(
+        `fall ${stage.id}`,
+        {
+          title: stage.name,
+          what: 'Fall into a black hole',
+          go: (simulation) =>
+            visitFall(simulation, story === yours ? 'eyes' : 'far', story.stageStarts[i]),
+        },
+        stage.also,
+      ),
+    ),
+  ),
+  ...viewEntries('Fall into a black hole', FALL_VIEWS),
   ...landingSites.map((site) =>
     entry(
       site.id,

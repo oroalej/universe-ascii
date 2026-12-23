@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import type { FallViewId } from '@/app/FallTime.ts';
 import type { MotionFrameId } from '@/core/physics/solarMotion.ts';
 
 export type ToggleId =
@@ -45,6 +46,8 @@ export interface Place {
   galaxy: boolean;
   /** Shows two black holes that collide, far outside the Milky Way. */
   merger: boolean;
+  /** Shows your fall into the black hole of the Milky Way, and from where. */
+  fall: FallViewId | null;
   /** Shows the Sun at any age, from its birth to its end, instead of the solar system today. */
   life: boolean;
   /** Shows how the Sun's field winds up between the planets. It hides the streams of meteors. */
@@ -103,6 +106,7 @@ const START: Place = {
   look: null,
   galaxy: false,
   merger: false,
+  fall: null,
   life: false,
   spiral: false,
   eruptions: false,

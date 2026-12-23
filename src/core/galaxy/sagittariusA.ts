@@ -1,7 +1,7 @@
 import { AU_KM, DAYS_PER_JULIAN_YEAR, DEG, SPEED_OF_LIGHT_KMS, TAU } from '@/core/constants.ts';
 import { GALACTIC_TO_ICRF, ICRF_TO_ECLIPTIC } from '@/core/math/frames.ts';
 import { apply } from '@/core/math/mat3.ts';
-import { cross, normalize, type Vec3 } from '@/core/math/vec3.ts';
+import { addScaled, cross, normalize, type Vec3 } from '@/core/math/vec3.ts';
 
 /**
  * Sagittarius A*, the black hole at the centre of the Milky Way, and the stars that orbit it.
@@ -129,6 +129,19 @@ const [AWAY, EAST, NORTH] = (() => {
 
 /** Direction from the black hole to the Sun, on ecliptic axes. */
 export const TOWARDS_SUN: Readonly<Vec3> = AWAY.map((value) => -value) as Vec3;
+
+/**
+ * Tilt of the glowing gas against our line of sight, degrees. Not measured: the Event Horizon
+ * Telescope only found that more than 50 is unlikely. Flares go around clockwise as seen from here.
+ */
+const GAS_TILT = 30;
+/** The axis of the gas, which points away from us, turned by the tilt, and a direction in its plane. On ecliptic axes. */
+export const [GAS_AXIS, GAS_SIDE]: readonly [Readonly<Vec3>, Readonly<Vec3>] = (() => {
+  const side = normalize([0, 0, 0], cross([0, 0, 0], [0, 0, 1], TOWARDS_SUN));
+  const up = cross([0, 0, 0], TOWARDS_SUN, side);
+  const away = AWAY.map((value) => value * Math.cos(GAS_TILT * DEG)) as Vec3;
+  return [addScaled([0, 0, 0], away, up, Math.sin(GAS_TILT * DEG)), side];
+})();
 
 /** Share of its orbit that a star has covered since its closest approach, 0 to 1. */
 export function phaseAt(orbiting: SStar, tdb: number): number {

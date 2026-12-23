@@ -37,7 +37,13 @@ export function SimulationDriver() {
     advanceLife(simulation, Math.min(delta, MAX_STEP_SECONDS));
     simulation.tick(Math.min(delta, MAX_STEP_SECONDS));
     followZoom(simulation);
-    const { toggles, motion, trueLength, galaxy, merger, focusId, star } = useSettings.getState();
+    const { toggles, motion, trueLength, galaxy, merger, fall, focusId, star } =
+      useSettings.getState();
+    simulation.fallTime.active = fall !== null;
+    simulation.fallPicture = simulation.fallStage.update(
+      simulation,
+      Math.min(delta, MAX_STEP_SECONDS),
+    );
 
     // The camera never moves: the world is placed around it, which keeps 32-bit floats accurate.
     const [x, y, z] = simulation.rig.backward;
@@ -62,7 +68,8 @@ export function SimulationDriver() {
     // The collision waits for the camera.
     if (!rig.flying) mergerTime.advance(Math.min(delta, MAX_STEP_SECONDS));
     if (merger) guideMerger(simulation, Math.min(delta, MAX_STEP_SECONDS));
-    drift.active = !galaxy && !merger && star === null && galaxyParts(simulation).neighbours > 0.5;
+    drift.active =
+      !galaxy && !merger && !fall && star === null && galaxyParts(simulation).neighbours > 0.5;
     drift.advance(Math.min(delta, MAX_STEP_SECONDS));
     galaxyTime.active =
       rig.focusId === GALAXY_CENTER &&
@@ -75,7 +82,7 @@ export function SimulationDriver() {
     simulation.sizeViews.update(rig.position, markAngle, life);
     advanceTour(simulation, Math.min(delta, MAX_STEP_SECONDS));
     simulation.starViews.update(rig.position, markAngle, clock.tdb, drift);
-    const outside = galaxy || merger || !galaxyParts(simulation).home;
+    const outside = galaxy || merger || fall !== null || !galaxyParts(simulation).home;
     simulation.paths = outside ? null : describePaths(simulation, motion, trueLength);
   }, FRAME.simulate);
 

@@ -1030,6 +1030,44 @@ summary {
   stroke: var(--sun);
 }
 
+/* Where light can go near a black hole. */
+.fall-chart rect {
+  fill: var(--rule);
+  opacity: 0.35;
+}
+
+.fall-chart polygon {
+  fill: rgb(143 233 245 / 25%);
+  stroke: #8fe9f5;
+}
+
+.fall-chart .fall-inside {
+  fill: rgb(255 130 90 / 25%);
+  stroke: #ff825a;
+}
+
+.fall-chart text {
+  fill: var(--muted);
+  font-size: 10px;
+}
+
+.fall-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.fall-table th {
+  color: var(--muted);
+  font-weight: normal;
+}
+
+.fall-table :is(th, td) {
+  padding: 3px 8px 3px 0;
+  border-bottom: 1px solid var(--rule);
+  vertical-align: top;
+}
+
 .wave-stretch {
   color: #ff6ad5;
 }

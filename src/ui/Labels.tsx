@@ -8,6 +8,7 @@ import { landingSites } from '@/core/landings/index.ts';
 import { sizes } from '@/core/sizes/index.ts';
 import { cometMarks } from '@/scene/cometMarks.ts';
 import { cosmicLabels, MILKY_WAY_LABEL, VISITED_LABEL } from '@/scene/cosmicMarks.ts';
+import { fallMarks } from '@/scene/fallMarks.ts';
 import { galaxyMarks } from '@/scene/galaxyMarks.ts';
 import { APEX_LABEL } from '@/scene/labels/ApexName.ts';
 import { ECLIPSE_LABEL, FLARE_LABEL, WEATHER_LABEL } from '@/scene/labels/EventNames.ts';
@@ -121,6 +122,7 @@ export const Labels = memo(function Labels() {
         ...streamMarks,
         ...plumeMarks,
         ...lifeMarks,
+        ...fallMarks,
       ].map(({ id, label }) => (
         <span key={id} ref={register(id)} hidden className="label label-apex">
           {label}

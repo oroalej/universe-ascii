@@ -64,9 +64,14 @@ const ONLY_SKY: GalaxyParts = {
   ...{ disc: 0, crowd: 0, stars: 0, hole: 0 },
 };
 
-export function galaxyParts({ rig, cosmos, life }: Simulation): GalaxyParts {
+const NOTHING: GalaxyParts = { ...ONLY_SKY, sky: 0 };
+
+export function galaxyParts({ rig, cosmos, life, fallPicture }: Simulation): GalaxyParts {
   // The dying Sun throws its gas out over light-years, where a map of today's stars would only confuse.
   if (life.active) return ONLY_SKY;
+  // The fall into the black hole has a sky of its own.
+  if (fallPicture?.strength === 1) return NOTHING;
+  const open = 1 - (fallPicture?.strength ?? 0);
   const fromSun = length(rig.position);
   const home = fromSun < HOME_REACH_KM;
   const outside = ramp(fromSun, NEIGHBOURHOOD_FADES);
@@ -82,9 +87,9 @@ export function galaxyParts({ rig, cosmos, life }: Simulation): GalaxyParts {
   return {
     ...{ home, sky, neighbours },
     disc: ramp(away, DISC_FADES) * outside,
-    crowd: between(away, CROWD_FADES),
-    stars: between(away, STARS),
-    hole: 1 - ramp(away, HOLE_FADES),
+    crowd: open * between(away, CROWD_FADES),
+    stars: open * between(away, STARS),
+    hole: open * (1 - ramp(away, HOLE_FADES)),
   };
 }
 

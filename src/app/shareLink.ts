@@ -1,3 +1,4 @@
+import type { FallViewId } from '@/app/FallTime.ts';
 import { weatherById } from '@/app/weather.ts';
 import { type LookId, LOOKS } from '@/state/settings.ts';
 import { bodyById } from '@/core/bodies/index.ts';
@@ -31,6 +32,8 @@ export interface SharedView {
   galaxy: boolean;
   /** The star whose life is told, and its age in years. Null outside such a story. */
   life: { star: LifeId; age: number } | null;
+  /** Your fall into a black hole: from where it is seen, and the second of that story. */
+  fall: { view: FallViewId; seconds: number } | null;
   /** The black holes of the first gravitational wave. */
   merger: boolean;
   /** Seconds before or after their crash. */
@@ -48,6 +51,13 @@ function finite(value: string | null): number | null {
 function parseLife(params: URLSearchParams): SharedView['life'] {
   const { id, opening } = lifeById(params.get('star'));
   return { star: id, age: finite(params.get('age')) ?? opening };
+}
+
+const FALL_VIEW = 'fall-';
+const FALL_IDS: readonly FallViewId[] = ['eyes', 'tides', 'far'];
+function parseFall(params: URLSearchParams): SharedView['fall'] {
+  const view = FALL_IDS.find((id) => params.get('view') === FALL_VIEW + id);
+  return view ? { view, seconds: finite(params.get('seconds')) ?? 0 } : null;
 }
 
 /** An explosion is a matter of days, so its age needs more than whole years. */
@@ -77,6 +87,7 @@ export function parseView(hash: string): SharedView {
     trueLength: params.get('length') === 'true',
     galaxy: params.get('view') === 'galaxy',
     life: params.get('view') === 'life' ? parseLife(params) : null,
+    fall: parseFall(params),
     merger: params.get('view') === 'black-holes',
     seconds: finite(params.get('seconds')),
     years: finite(params.get('years')),
@@ -97,6 +108,7 @@ export function formatView(view: {
   trueLength: boolean;
   galaxy: boolean;
   life?: SharedView['life'];
+  fall?: SharedView['fall'];
   /** Seconds before or after two black holes collide, while that is in view. */
   mergerSeconds?: number | null;
   years?: number;
@@ -111,11 +123,13 @@ export function formatView(view: {
           ? { view: 'black-holes', seconds: view.mergerSeconds.toFixed(4) }
           : view.life
             ? { view: 'life', star: view.life.star, age: lifeAge(view.life.age) }
-            : view.site
-              ? { site: view.site }
-              : view.weather
-                ? { storm: view.weather }
-                : { focus: view.focus }),
+            : view.fall
+              ? { view: FALL_VIEW + view.fall.view, seconds: view.fall.seconds.toFixed(2) }
+              : view.site
+                ? { site: view.site }
+                : view.weather
+                  ? { storm: view.weather }
+                  : { focus: view.focus }),
     d: view.distance.toPrecision(5),
     yaw: view.yaw.toFixed(3),
     pitch: view.pitch.toFixed(3),
