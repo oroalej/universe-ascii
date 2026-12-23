@@ -180,15 +180,28 @@ const FIXED: readonly Entry[] = [
       ),
     ),
   ),
-  ...missions.flatMap((story) =>
-    story.stages.map((stage) =>
+  ...missions.flatMap((story) => [
+    ...(story.planned
+      ? [
+          entry(
+            story.name,
+            {
+              title: story.title,
+              what: 'Upcoming, planned',
+              go: (simulation) => visitMission(simulation, story),
+            },
+            `space mission spacex nasa future ${story.name}`,
+          ),
+        ]
+      : []),
+    ...story.stages.map((stage) =>
       entry(`${story.id} ${stage.id}`, {
         title: stage.name,
-        what: story.title,
+        what: story.planned ? `${story.name}, planned` : story.title,
         go: (simulation) => visitMission(simulation, story, stage.id),
       }),
     ),
-  ),
+  ]),
   ...Object.values(outcomes).flatMap((outcome) =>
     outcome.stages.map((stage) =>
       entry(`meeting ${outcome.id} ${stage.id}`, {

@@ -95,6 +95,8 @@ export interface BodyAppearance {
     /** The land around it is this much lower than the map says, km. */
     lower?: number;
   };
+  /** The mission that lands among hills, which are then drawn as well: see `core/missions/southPole.ts`. */
+  hills?: 'starship-moon';
   /** Clouds and water: red = cloud cover, green = open water, which reflects the Sun. */
   cloudTexture?: string;
   /** Surface slopes, for shading mountains and craters: red = east, green = north, 0.5 = flat. */

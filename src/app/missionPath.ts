@@ -9,7 +9,7 @@ import { createState, type StateVector } from '@/core/ephemeris/types.ts';
 import { ICRF_TO_ECLIPTIC } from '@/core/math/frames.ts';
 import { apply, applyTranspose, type Mat3 } from '@/core/math/mat3.ts';
 import { add, addScaled, length, sub, type Vec3 } from '@/core/math/vec3.ts';
-import type { Craft, Mission, MissionStage } from '@/core/missions/index.ts';
+import { type Craft, type Mission, type MissionStage, standsAt } from '@/core/missions/index.ts';
 import { bodyAxes } from '@/core/orientation/index.ts';
 import { ramp } from '@/core/stories/stages.ts';
 
@@ -111,8 +111,8 @@ export class MissionTrack {
     for (const mark of this.named) {
       marks.set(mark.label, sub([0, 0, 0], placeOf(mark), rig.position));
     }
-    const { rest } = craft;
-    const stands = rest && tdb < rest.to && !bodyById(rest.on)?.appearance.shape;
+    const rest = standsAt(craft, tdb);
+    const stands = rest && !bodyById(rest.on)?.appearance.shape;
     this.left = stands ? 1 - ramp((tdb - rest.from) * SECONDS_PER_DAY, 0, FADES_SECONDS) : 1;
     this.fresh = (FRESH_SECONDS * Math.abs(mission.pace || 1)) / SECONDS_PER_DAY;
     return points.count > 1;

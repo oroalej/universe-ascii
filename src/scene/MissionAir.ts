@@ -2,6 +2,7 @@ import {
   BackSide,
   CustomBlending,
   type Data3DTexture,
+  Group,
   Matrix3,
   Mesh,
   OneFactor,
@@ -12,14 +13,18 @@ import {
   Vector4,
 } from 'three';
 
+import type { BodyView } from '@/app/BodyViews.ts';
+import type { Simulation } from '@/app/Simulation.ts';
 import { bodyById } from '@/core/bodies/index.ts';
 import { semiAxes } from '@/core/bodies/shape.ts';
 import { DEG } from '@/core/constants.ts';
 import { apply, applyTranspose, type Mat3, multiply, transpose } from '@/core/math/mat3.ts';
 import { dot, normalize, scale, sub, type Vec3 } from '@/core/math/vec3.ts';
+import type { MissionId } from '@/core/missions/index.ts';
 import { ramp } from '@/core/stories/stages.ts';
 import { bodyAxes } from '@/core/orientation/index.ts';
 import { airFragment, airVertex } from '@/render/shaders/air.ts';
+import { marsSkyFragment } from '@/render/shaders/marsAir.ts';
 import { uprightAt } from '@/scene/GroundPatch.ts';
 import { SceneMaterial } from '@/scene/parts/materials.ts';
 import { handPlaced } from '@/scene/parts/placement.ts';
@@ -54,6 +59,13 @@ interface Air {
   exposure: readonly [day: number, dusk: number];
 }
 
+/** What a craft inside of the air needs to know of it. */
+interface Light extends Pick<Air, 'skylight'> {
+  fall: readonly number[];
+  /** Shares of the green and the blue that a low Sun loses on its way through it. */
+  lost?: readonly [green: number, blue: number];
+}
+
 const AIRS: Readonly<Record<string, Air>> = {
   // Bruneton and Neyret 2008, "Precomputed atmospheric scattering".
   earth: {
@@ -71,6 +83,16 @@ const AIRS: Readonly<Record<string, Air>> = {
     skylight: [0.4, 0.24, 0.1],
   },
 };
+
+/**
+ * Mars has a shader of its own, which also draws the haze in front of its ground: see `shaders/marsAir.ts`. Its dust
+ * takes about as much from each colour, so a low Sun stays white.
+ */
+const LIGHTS: Readonly<Record<string, Light>> = {
+  ...AIRS,
+  mars: { fall: [11.1], skylight: [0.36, 0.26, 0.16], lost: [0.06, 0.12] },
+};
+const REDDENED = [0.36, 0.62] as const;
 
 /** Clouds at the launch: NASA SP-4029, "Launch weather". Over the splashdown they were not written down. */
 const LAUNCH_WEATHER: Weather = {
@@ -109,21 +131,69 @@ const FADES = [0.35, 0.8] as const;
 /** How much of the air is drawn at a height, radii. */
 export const airStrength = (height: number): number => 1 - ramp(height, ...FADES);
 
+/** The only story that comes down to the ground of Mars. In all others Mars is seen from space. */
+const MARS_STORY: MissionId = 'starship-mars';
+
+/** Height of the camera above the flattened ground right below it, km. `inside` is its place on the axes of the body. */
+function heightAbove(inside: Readonly<Vec3>, radii: Readonly<Vec3>): number {
+  const away = Math.hypot(...inside);
+  return away - away / Math.hypot(...inside.map((value, k) => value / radii[k]));
+}
+
+interface MarsCloseUp {
+  /** How much of its air and of its ground close up is drawn, 0 to 1, and the height of the camera, km. */
+  uMars: [strength: number, height: number];
+  /** The place of the camera on the axes of Mars, in its radii. */
+  uMarsEye: Vec3;
+}
+
+/** What the shaders of Mars need to know of a camera that comes close to it. */
+export function marsCloseUp({ mission, views, snapshot }: Simulation): MarsCloseUp {
+  const view = views.get('mars');
+  const near = mission.active && mission.story.id === MARS_STORY;
+  if (!near || !view?.available || view.enlargement !== 1) {
+    return { uMars: [0, 0], uMarsEye: [0, 0, 0] };
+  }
+  const axes = bodyAxes(view.body, snapshot.tdb);
+  const inside = scale([0, 0, 0], applyTranspose([0, 0, 0], axes, view.local), -1);
+  const radii = semiAxes(view.body.radius);
+  const height = Math.max(1e-4, heightAbove(inside, radii));
+  return {
+    uMars: [airStrength(height / view.body.radius.mean), height],
+    uMarsEye: inside.map((value, k) => value / radii[k]) as Vec3,
+  };
+}
+
+/** Heights of the camera between which the day sky of Mars gets so dark that the planets come out, km. */
+const DARK_SKY = [25, 60] as const;
+
+/** How well a planet can be seen through the sky of Mars, 0 to 1. What glows is drawn after the sky, and not hidden by it. */
+export function seenFromMars(simulation: Simulation): number {
+  const [strength, height] = marsCloseUp(simulation).uMars;
+  const mars = simulation.views.get('mars');
+  const sun = simulation.views.get('sun');
+  if (strength <= 0 || !mars || !sun) return 1;
+  const up = normalize([0, 0, 0], scale([0, 0, 0], mars.local, -1));
+  const high = dot(up, normalize([0, 0, 0], sub([0, 0, 0], sun.position, mars.position)));
+  return 1 - strength * ramp(high, -0.12, 0) * (1 - ramp(height, ...DARK_SKY));
+}
+
 /** Light on something inside of the air: from the sky, and what is left of that of the Sun. Heights in km. */
 export function airLight(
   center: string,
   height: number,
   high: number,
 ): { sky: Vec3; sunTint: Vec3 } | null {
-  const air = AIRS[center];
+  const air = LIGHTS[center];
   if (!air) return null;
+  const [green, blue] = air.lost ?? REDDENED;
   const thick = Math.exp(-Math.max(0, height) / air.fall[0]);
   // The eye gets used to the twilight here too.
   const day = ramp(high, -0.2, 0.05);
   const low = (1 - ramp(high, 0, 0.3)) * thick;
   return {
     sky: scale([0, 0, 0], air.skylight, thick * day),
-    sunTint: [1, 1 - 0.36 * low, 1 - 0.62 * low],
+    sunTint: [1, 1 - green * low, 1 - blue * low],
   };
 }
 
@@ -148,13 +218,77 @@ const material = () =>
     },
   });
 
-/** The sky of the Earth and of Titan, as seen from inside of it: blue, or orange, and dark above. */
+const marsMaterial = () =>
+  new SceneMaterial({
+    vertexShader: airVertex,
+    fragmentShader: marsSkyFragment,
+    side: BackSide,
+    transparent: true,
+    depthWrite: false,
+    blending: CustomBlending,
+    blendSrc: OneFactor,
+    blendDst: OneMinusSrcAlphaFactor,
+    uniforms: {
+      ...{ uUp: new Vector3(), uSun: new Vector3(), uHeight: 1, uStrength: 1, uSunEdge: 1 },
+      ...{ uSite: new Matrix3(), uFromSite: new Vector2() },
+    },
+  });
+
+const ball = new SphereGeometry(1, 24, 16);
+/** The sky of Mars is further away than any ground in view, and closer than its moons, km. */
+const MARS_SKY_KM = 5000;
+
+/** The sky of the Earth, of Titan and of Mars, as seen from inside of it: blue, orange or butterscotch, and dark above. */
 export class MissionAir extends SceneLayer {
   // After the stars, and before the lines and whatever glows.
-  readonly object = handPlaced(new Mesh(new SphereGeometry(1, 24, 16), material()), -5);
+  private readonly air = handPlaced(new Mesh(ball, material()), -5);
+  private readonly mars = handPlaced(new Mesh(ball, marsMaterial()), -5);
+  readonly object = new Group().add(this.air, this.mars);
 
   update(): void {
-    const { object, simulation } = this;
+    this.updateMars();
+    this.updateAir();
+  }
+
+  private updateMars(): void {
+    const { mars, simulation } = this;
+    const [uStrength, uHeight] = marsCloseUp(simulation).uMars;
+    const view = simulation.views.get('mars');
+    const sun = simulation.views.get('sun');
+    mars.visible = uStrength > 0 && view !== undefined && sun !== undefined;
+    if (!mars.visible || !view || !sun) return;
+    mars.material.set({
+      ...{ uStrength, uHeight },
+      uUp: normalize([0, 0, 0], scale([0, 0, 0], view.local, -1)),
+      uSun: normalize([0, 0, 0], sub([0, 0, 0], sun.position, view.position)),
+      uSunEdge: Math.cos((1.02 * sun.drawRadius) / Math.hypot(...sun.local)),
+    });
+    this.placeHills(view);
+    mars.matrix.makeScale(MARS_SKY_KM, MARS_SKY_KM, MARS_SKY_KM);
+    mars.matrixWorldNeedsUpdate = true;
+  }
+
+  /** Tells the sky of Mars where the camera is, for the hills on the horizon around the site. */
+  private placeHills({ body, local }: BodyView): void {
+    const { mars, simulation } = this;
+    const { site } = body.appearance;
+    if (!site) return;
+    const axes = bodyAxes(body, simulation.snapshot.tdb);
+    const radii = semiAxes(body.radius);
+    // On the ball from which the flattened body is made, as in GroundPatch.
+    const upright = uprightAt(
+      Math.atan((radii[2] / radii[0]) * Math.tan(site.latitude * DEG)),
+      site.longitude * DEG,
+    );
+    const inside = applyTranspose([0, 0, 0], axes, local).map((value, k) => -value / radii[k]);
+    const [east, north] = applyTranspose([0, 0, 0], upright, inside as Vec3);
+    const reach = radii[0] / Math.hypot(...inside);
+    mars.material.uniforms.uSite.value.set(...multiply(transpose(upright), transpose(axes)));
+    mars.material.set({ uFromSite: [east * reach, north * reach] });
+  }
+
+  private updateAir(): void {
+    const { air: object, simulation } = this;
     object.visible = false;
     const { mission, views, snapshot, rig } = simulation;
     if (!mission.active) return;
@@ -205,7 +339,7 @@ export class MissionAir extends SceneLayer {
     axes: Mat3,
     radii: Readonly<Vec3>,
   ): void {
-    const { material } = this.object;
+    const { material } = this.air;
     material.set({ uClouds: weather && this.settings.toggles.clouds ? 1 : 0 });
     if (!weather) return;
     const site = uprightAt(

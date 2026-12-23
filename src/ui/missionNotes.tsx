@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react';
 import type { MissionId } from '@/core/missions/index.ts';
 import type { Fact } from '@/ui/Facts.tsx';
+import { starshipNotes } from '@/ui/starshipNotes.tsx';
 
-interface MissionNotes {
+export interface MissionNotes {
   craft: readonly { name: string; text: string; facts: readonly Fact[] }[];
   /** What was measured, what was worked out and what was made up. */
   real: ReactNode;
@@ -297,4 +298,5 @@ export const missionNotes: Readonly<Record<MissionId, MissionNotes>> = {
       'Ships and helicopters: Wikipedia, “USS John P. Murtha” and “Sikorsky SH-60 Seahawk”',
     ],
   },
+  ...starshipNotes,
 };

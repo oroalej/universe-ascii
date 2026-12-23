@@ -1,4 +1,4 @@
-"""Build the paths of Apollo 11, Cassini, Rosetta and Artemis II, from launch to end.
+"""Build the paths of Apollo 11, Cassini, Rosetta and Artemis II, from launch to end, and the example flights of Starship.
 
 Usage: node app_values.mjs <folder>, then python build_missions.py <folder>. See README.md.
 """
@@ -20,6 +20,7 @@ from artemis import Artemis  # noqa: E402
 from build_spacecraft import Coast, load_states  # noqa: E402
 from common import J2000, de440, fit_adaptive, sb441, update_section, write_pack  # noqa: E402
 from paths import DAY, GM_SUN, Gravity, Joined, Table, aim, along, carry, pole  # noqa: E402
+from starship import ToMars, ToMoon, utc_of  # noqa: E402
 
 STATES = HERE / "states"
 GM_SATURN = 37931206.23436167
@@ -196,7 +197,7 @@ def tolerance(centre, start, sample):
     if centre == "ssb":
         return 5.0
     distance = np.linalg.norm(sample(np.array([start]))[0])
-    return {"saturn": 3.0, "moon": 0.0002, "titan": 0.002, "earth": min(3.0, max(0.0005, 2e-5 * (distance - 6378)))}.get(centre, 0.01)
+    return {"saturn": 3.0, "moon": 0.0002, "titan": 0.002, "mars": min(3.0, max(0.0002, 2e-5 * (distance - 3396))), "earth": min(3.0, max(0.0005, 2e-5 * (distance - 6378)))}.get(centre, 0.01)
 
 
 def fit(craft, pieces, terms):
@@ -221,6 +222,8 @@ SOURCES = {
     "rosetta": "JPL Horizons, joined by gravity",
     "apollo-11": "NASA's records, joined by gravity",
     "artemis-2": "JPL Horizons and NASA's records, joined by gravity",
+    "starship-moon": "an example, worked out from the plans of SpaceX and NASA",
+    "starship-mars": "an example, worked out from the plans of SpaceX",
 }
 
 
@@ -235,6 +238,14 @@ def main():
             for key, value in flight.report.items():
                 print(f"artemis-2: {key}: {np.round(value, 2)}")
             tracks = fit("artemis-2", flight.craft, 12)
+        elif name in ("starship-moon", "starship-mars"):
+            where = name.removeprefix("starship-")
+            flight = {"moon": ToMoon, "mars": ToMars}[where](json.loads((args.folder / "app.json").read_text())["starship"][where])
+            tracks = [track for craft, pieces in flight.fly().items() for track in fit(craft, pieces, 12)]
+            for key, value in flight.report.items():
+                print(f"{name}: {key}: {np.round(value, 2)}")
+            for key, day in flight.times.items():
+                print(f"{name}: {key}: {utc_of(day)}")
         elif name == "apollo-11":
             flight = Apollo(json.loads((args.folder / "app.json").read_text()))
             for key, value in flight.report.items():

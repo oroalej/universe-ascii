@@ -2299,6 +2299,78 @@
    ],
    "id": "artemis-2",
    "source": "JPL Horizons and NASA's records, joined by gravity"
+  },
+  {
+   "file": "starship-mars.bin",
+   "start": 11358.825800740742,
+   "end": 11573.087246165034,
+   "tracks": [
+    {
+     "id": "mars-starship",
+     "center": "earth",
+     "offset": 0,
+     "segments": 14,
+     "terms": 12,
+     "start": 11358.825800740742,
+     "end": 11362.000800740741
+    },
+    {
+     "id": "mars-starship",
+     "center": "ssb",
+     "offset": 519,
+     "segments": 5,
+     "terms": 12,
+     "start": 11362.000800740741,
+     "end": 11569.081963005681
+    },
+    {
+     "id": "mars-starship",
+     "center": "mars",
+     "offset": 705,
+     "segments": 18,
+     "terms": 12,
+     "start": 11569.081963005681,
+     "end": 11573.087246165034
+    }
+   ],
+   "id": "starship-mars",
+   "source": "an example, worked out from the plans of SpaceX"
+  },
+  {
+   "file": "starship-moon.bin",
+   "start": 10474.104182430257,
+   "end": 10480.750800740741,
+   "tracks": [
+    {
+     "id": "moon-starship",
+     "center": "earth",
+     "offset": 0,
+     "segments": 59,
+     "terms": 12,
+     "start": 10474.104182430257,
+     "end": 10478.984033751896
+    },
+    {
+     "id": "moon-starship",
+     "center": "moon",
+     "offset": 2184,
+     "segments": 24,
+     "terms": 12,
+     "start": 10478.984033751896,
+     "end": 10480.750800740741
+    },
+    {
+     "id": "super-heavy",
+     "center": "earth",
+     "offset": 3073,
+     "segments": 22,
+     "terms": 12,
+     "start": 10474.105802800628,
+     "end": 10474.108684745072
+    }
+   ],
+   "id": "starship-moon",
+   "source": "an example, worked out from the plans of SpaceX and NASA"
   }
  ]
 }

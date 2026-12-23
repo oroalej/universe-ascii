@@ -16,8 +16,9 @@ import { handPlaced, place } from '@/scene/parts/placement.ts';
 import { type FrameState, SceneLayer } from '@/scene/parts/SceneLayer.ts';
 import { PlanetRings } from '@/scene/PlanetRings.ts';
 import { shapeGeometry } from '@/scene/shapes.ts';
+import { SiteGround } from '@/scene/SiteGround.ts';
 import { sphereFor, unitSphere } from '@/scene/spheres.ts';
-import { airStrength } from '@/scene/MissionAir.ts';
+import { airStrength, marsCloseUp, seenFromMars } from '@/scene/MissionAir.ts';
 import { stirredSea } from '@/scene/stirredSea.ts';
 import { approach, createWeather, type Weather } from '@/scene/weather.ts';
 
@@ -82,6 +83,10 @@ export class BodyMesh extends SceneLayer {
   private axes = identity();
   /** Made when the camera first comes close to the ground. */
   private patch: GroundPatch | null = null;
+  /** For the Moon: the hills around the landing place of Starship. Made when its story is first shown. */
+  private hills: SiteGround | null = null;
+  /** For Mars close up: see `marsCloseUp`. */
+  private readonly mars = { uMars: { value: [0, 0] }, uMarsEye: { value: [0, 0, 0] } };
   private visited = false;
 
   constructor(simulation: Simulation, id: string) {
@@ -93,6 +98,7 @@ export class BodyMesh extends SceneLayer {
     this.weather = createWeather(id);
     const umbra = id === 'moon' ? COPPER : undefined;
     const material = new BodyMaterial(appearance, umbra, this.weather);
+    if (id === 'mars') Object.assign(material.uniforms, this.mars);
     this.ground = handPlaced(new Mesh<BufferGeometry, BodyMaterial>(unitSphere, material));
     this.object.add(this.ground);
     this.rings = appearance.rings ? new PlanetRings(appearance.rings) : null;
@@ -104,8 +110,23 @@ export class BodyMesh extends SceneLayer {
     const sun = simulation.views.get('sun');
     if (!sun) return;
     ground.visible = view.presence > 0;
+    this.hills?.hide();
     if (ground.visible) this.updateGround(sun, delta, elapsed);
     rings?.show(view, this.axes, sun);
+    if (rings?.visible) rings.material.set({ uPresence: view.presence * seenFromMars(simulation) });
+  }
+
+  /** Whether the hills are in view, so that the ball is not needed. */
+  private showHills(mission: string): boolean {
+    const { axes, ground, simulation, view } = this;
+    const { active, story } = simulation.mission;
+    if (!this.hills) {
+      // Without its story no camera gets low enough to tell them from the ball.
+      if (!active || story.id !== mission) return false;
+      this.hills = new SiteGround(view.body, ground.material);
+      this.object.add(this.hills.object);
+    }
+    return this.hills.show(view.local, axes);
   }
 
   private isNear(): boolean {
@@ -117,7 +138,11 @@ export class BodyMesh extends SceneLayer {
   private closeLook(near: boolean) {
     const { simulation, view } = this;
     const { appearance, radius } = view.body;
-    const beside = simulation.missionCamera.fromAfar < 0.5;
+    // All that comes with the ground of Mars close up goes by the height of the camera, however far away the craft is.
+    const closeUp = this.mars.uMars.value[0];
+    const { fromAfar } = simulation.missionCamera;
+    const beside = closeUp > 0 || fromAfar < 0.5;
+    const byCraft = Math.min(1, Math.max(0, (0.7 - fromAfar) / 0.4));
     const place = applyTranspose([0, 0, 0], this.axes, view.local);
     const radii = semiAxes(radius);
     // In radii, above the flattened ground.
@@ -129,7 +154,7 @@ export class BodyMesh extends SceneLayer {
         : 0;
     return {
       // Over the night side there is not much else to see.
-      uNightLight: beside ? 0.2 : 0.022,
+      uNightLight: 0.022 + 0.178 * (closeUp > 0 ? Math.max(closeUp, byCraft) : beside ? 1 : 0),
       uPlain: appearance.site?.texture ? 0 : 0.85 * plain,
       uMoon: beside && view.body.id === 'moon' ? 1 : 0,
       // Close to a craft the air is drawn by itself.
@@ -166,7 +191,10 @@ export class BodyMesh extends SceneLayer {
     // A dot needs no shape of its own, so that is only loaded for whoever comes closer.
     if (view.pixels >= DETAIL_PIXELS || this.settings.focusId === id) this.visited = true;
     const shape = this.visited && appearance.shape ? shapeGeometry(appearance.shape) : null;
-    const near = !shape && this.isNear();
+    // Only one ground is drawn: the hills where they are, or else the patch or the ball.
+    const hilly = appearance.hills !== undefined && this.showHills(appearance.hills);
+    ground.visible = !hilly;
+    const near = !shape && !hilly && this.isNear();
     if (near) {
       this.patch ??= new GroundPatch(semiAxes(radius), appearance.site);
       material.show('site', appearance.site?.texture);
@@ -178,6 +206,11 @@ export class BodyMesh extends SceneLayer {
       ground.geometry = shape;
       material.defines.MEASURED_SHAPE = '';
       material.needsUpdate = true;
+    }
+    if (id === 'mars') {
+      const { uMars, uMarsEye } = marsCloseUp(simulation);
+      this.mars.uMars.value = uMars;
+      this.mars.uMarsEye.value = uMarsEye;
     }
     // A measured shape is in km already, the sphere has a radius of 1.
     const size = scale([0, 0, 0], shape ? [1, 1, 1] : semiAxes(radius), view.enlargement);

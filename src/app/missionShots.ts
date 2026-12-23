@@ -255,6 +255,246 @@ const SHOTS: Readonly<Record<MissionId, Readonly<Record<string, Shot>>>> = {
       ],
     },
   },
+  'starship-moon': {
+    // From the south-east, where the sea is, with the tower behind the rocket.
+    launch: {
+      ...{ axes: 'ground', yaw: -38, pitch: 6, lift: 9, distance: 0.4, to: 0.16, turn: -40 },
+      path: [1, 0.1],
+      via: [
+        [0.2, 0.36],
+        [0.36, 0.6],
+        [0.62, 1.2],
+        [0.8, 0.5],
+      ],
+    },
+    catch: {
+      ...{ axes: 'ground', yaw: -70, pitch: 4, distance: 0.16, to: 0.3, turn: 44 },
+      path: [0.05, 0.02],
+      via: [
+        [0.2, 0.13],
+        [0.45, 0.3],
+        [0.6, 0.42],
+        [0.82, 0.24],
+      ],
+    },
+    // From above, where the Sun is, with the Earth behind the ships.
+    refill: {
+      ...{ axes: 'flight', yaw: 112, pitch: 24, distance: 0.13, to: 0.15, turn: -46 },
+      ...{ beside: 'depot', path: [0.02, 0.02] },
+      via: [
+        [0.1, 0.13],
+        [0.5, 0.088],
+        [0.78, 0.085],
+      ],
+    },
+    higher: {
+      ...{ axes: 'flight', yaw: -128, pitch: 30, distance: 0.08, to: 0.12, turn: 44 },
+      ...{ beside: 'depot-again', path: [0.02, 0.3] },
+      via: [
+        [0.3, 0.075],
+        [0.42, 0.3],
+        [0.7, 0.1],
+      ],
+    },
+    orion: {
+      ...{ axes: 'flight', yaw: -52, pitch: 34, distance: 0.3, to: 0.09, turn: -44 },
+      ...{ beside: 'orion', path: [0.3, 0.3] },
+      via: [
+        [0.2, 0.24],
+        [0.33, 0.16],
+        [0.5, 0.11],
+        [0.75, 0.08],
+      ],
+    },
+    departure: past(0.1, { yaw: 130, turn: 30, path: [0.1, 0.5] }),
+    outward: backsOff('earth', 0.1, 1e6),
+    orbit: past(0.1, { yaw: 60, turn: 50, to: 0.1, path: [0.08, 0.08] }),
+    // With the Earth low over the hills behind the ship.
+    landing: {
+      ...{ axes: 'ground', yaw: 150, pitch: 5, lift: 6, distance: 0.11, to: 0.13, turn: -35 },
+      path: [0.02, 0.01],
+      via: [[0.4, 0.09]],
+    },
+    // Up to the door from which the lift hangs, and down with the two who ride in it.
+    steps: {
+      ...{ axes: 'ground', yaw: 44, pitch: 5, distance: 0.12, to: 0.022, turn: 30 },
+      ...{ path: [0, 0] },
+      via: [
+        [0.18, 0.045],
+        [0.34, 0.03],
+        [0.72, 0.024],
+      ],
+      aims: [
+        [0, [0, 0, 0]],
+        [0.18, [6, 5, 1]],
+        [0.34, [6.5, 6, 1]],
+        [0.73, [-26.5, 6, 1]],
+        [0.85, [-27.2, 7.5, 1.5]],
+        [1, [-27.2, 9, 2.5]],
+      ],
+    },
+    // From the flag to the landers, to the lift of the ship with the cargo, and back to the masts that rise.
+    outpost: {
+      ...{ axes: 'ground', yaw: -50, pitch: 6, lift: 7, distance: 0.022, to: 0.24, turn: 34 },
+      ...{ path: [0, 0] },
+      swings: [
+        [0, 124],
+        [0.1, 118],
+        [0.36, 0],
+      ],
+      via: [
+        [0.15, 0.026],
+        [0.36, 0.17],
+        [0.5, 0.19],
+        [0.63, 0.075],
+        [0.82, 0.13],
+      ],
+      aims: [
+        [0, [-27.2, 9, 2.5]],
+        [0.06, [-27, 11, 6]],
+        [0.15, [-27, 11, 6]],
+        [0.36, [-14, -45, 54]],
+        [0.5, [0, -84, 209]],
+        [0.63, [-20, -84, 209]],
+        [0.82, [-14, -27, 95]],
+        [1, [-14, 4, 42]],
+      ],
+    },
+    // To the second ship with cargo, along to the module, and to the house that fills with air.
+    living: {
+      ...{ axes: 'ground', yaw: -16, pitch: 13, distance: 0.24, to: 0.32, turn: -26 },
+      ...{ path: [0, 0] },
+      via: [
+        [0.2, 0.17],
+        [0.35, 0.075],
+        [0.56, 0.08],
+        [0.72, 0.06],
+        [0.86, 0.075],
+      ],
+      aims: [
+        [0, [-14, 4, 42]],
+        [0.2, [0, 131, 42]],
+        [0.35, [-20, 125, 37]],
+        [0.56, [-23, 1, -57]],
+        [0.72, [-23, 1, -64]],
+        [0.86, [-23, 10, -86]],
+        [1, [-14, 28, -2]],
+      ],
+    },
+    // To the factories, the tall tower and the long track, and then up over all of it.
+    goal: {
+      ...{ axes: 'ground', yaw: -42, pitch: 14, distance: 0.32, to: 1, turn: 8 },
+      ...{ path: [0, 0] },
+      via: [
+        [0.22, 0.14],
+        [0.38, 0.32],
+        [0.56, 0.11],
+        [0.72, 0.45],
+      ],
+      aims: [
+        [0, [-14, 28, -2]],
+        [0.22, [-18, 207, 17]],
+        [0.38, [10, 128, 81]],
+        [0.56, [-20, 314, 15]],
+        [0.72, [0, 153, 50]],
+        [1, [-10, 217, 130]],
+      ],
+    },
+  },
+  'starship-mars': {
+    fleet: {
+      ...{ axes: 'flight', yaw: -42, pitch: 16, distance: 0.085, to: 0.34, turn: -58 },
+      ...{ path: [0.01, 0.01] },
+      via: [[0.35, 0.09]],
+    },
+    // Against the black sky, or the pale fire of the engines would be lost on the bright Earth.
+    departure: {
+      ...{ axes: 'flight', yaw: -100, pitch: 5, lift: -3, distance: 0.34, to: 0.1, turn: -34 },
+      ...{ path: [0.05, 0.3], via: [[0.42, 0.3]] },
+    },
+    cruise: backsOff('sun', 0.09, 5e8),
+    arrival: past(0.09, { yaw: -20, turn: -70, path: [2, 1] }),
+    entry: past(0.085, { yaw: -92, turn: -40, path: [0.1, 0.01] }),
+    landing: {
+      ...{ axes: 'ground', yaw: -128, pitch: 6, lift: 4, distance: 0.12, to: 0.14, turn: 18 },
+      path: [0.02, 0],
+      via: [[0.4, 0.1]],
+    },
+    // To the drill, the rolled out cells and the dish, and back to where the second ship lands.
+    robots: {
+      ...{ axes: 'ground', yaw: -110, pitch: 12, distance: 0.14, to: 0.26, turn: -30 },
+      ...{ path: [0, 0] },
+      via: [
+        [0.16, 0.07],
+        [0.3, 0.075],
+        [0.48, 0.045],
+        [0.72, 0.12],
+      ],
+      aims: [
+        [0, [0, 0, 0]],
+        [0.16, [-20, -12, 2]],
+        [0.3, [-20, -14, 12]],
+        [0.48, [-24, 27, 72]],
+        [0.72, [-24, -30, -42]],
+        [1, [-16, 0, 0]],
+      ],
+    },
+    // Over the field of cells to the pit in the ice, and then to the plant.
+    fuel: {
+      ...{ axes: 'ground', yaw: -140, pitch: 14, distance: 0.26, to: 0.32, turn: 40 },
+      ...{ path: [0, 0] },
+      via: [
+        [0.24, 0.15],
+        [0.5, 0.1],
+        [0.72, 0.085],
+        [0.84, 0.085],
+      ],
+      aims: [
+        [0, [-16, 0, 0]],
+        [0.24, [-26, -120, -90]],
+        [0.5, [-26, 84, 128]],
+        [0.72, [-23, 96, 36]],
+        [0.84, [-23, 96, 30]],
+        [1, [-14, 0, 0]],
+      ],
+    },
+    // To the ship with the crew, half a kilometre away, and then to their homes.
+    crew: {
+      ...{ axes: 'ground', yaw: -100, pitch: 14, distance: 0.32, to: 0.45, turn: -30 },
+      ...{ path: [0, 0] },
+      via: [
+        [0.14, 0.17],
+        [0.34, 0.075],
+        [0.58, 0.08],
+        [0.72, 0.08],
+      ],
+      aims: [
+        [0, [-14, 0, 0]],
+        [0.14, [6, 452, -28]],
+        [0.34, [-14, 446, -40]],
+        [0.58, [-24, 4, -106]],
+        [0.72, [-24, -10, -122]],
+        [1, [-14, 0, 0]],
+      ],
+    },
+    // Along the domes, and up over all of the city.
+    city: {
+      ...{ axes: 'ground', yaw: -130, pitch: 18, distance: 0.45, to: 1.1, turn: 40 },
+      ...{ path: [0, 0] },
+      via: [
+        [0.3, 0.22],
+        [0.42, 0.24],
+        [0.62, 0.34],
+      ],
+      aims: [
+        [0, [-14, 0, 0]],
+        [0.3, [-12, -10, -310]],
+        [0.42, [-8, 10, -300]],
+        [0.62, [32, 300, 270]],
+        [1, [-18, 120, -60]],
+      ],
+    },
+  },
   cassini: {
     launch: past(0.034, { to: 0.026 }),
     inwards: lap(2.7),

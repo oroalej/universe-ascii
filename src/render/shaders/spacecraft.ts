@@ -81,12 +81,12 @@ precision highp float;
 #include <logdepthbuf_pars_fragment>
 /** Height of the ground, m. What is below it, such as a probe, has no shadow. */
 uniform float uGround;
-/** The light that is left. */
-uniform float uLeft;
+/** What is left of the light, with the colour of the ground. */
+uniform vec3 uLeft;
 varying float vHigh;
 void main() {
   if (vHigh < uGround) discard;
-  gl_FragColor = vec4(vec3(1.02, 1.0, 0.97) * uLeft, 1.0);
+  gl_FragColor = vec4(uLeft, 1.0);
   #include <logdepthbuf_fragment>
 }
 `;

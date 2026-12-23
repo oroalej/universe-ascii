@@ -45,7 +45,12 @@ import { launchPad, towerArms } from '@/scene/launchPadModel.ts';
 import { asteroidGeometry } from '@/scene/asteroidModel.ts';
 import { breakingUp } from '@/scene/breakUpModel.ts';
 import { cometRocks, moonRocks } from '@/scene/rockModels.ts';
+import { marsBaseLooks, marsBaseSteps } from '@/scene/marsBaseModel.ts';
+import { moonBaseLooks, moonBaseSteps } from '@/scene/moonBaseModel.ts';
+import { moonLanderLooks } from '@/scene/moonLanderModel.ts';
 import { moonwalk } from '@/scene/moonwalkModels.ts';
+import { starshipLooks } from '@/scene/starshipModel.ts';
+import { starshipTowerLooks } from '@/scene/starshipTowerModel.ts';
 import {
   antenna,
   aroundHull,
@@ -401,8 +406,9 @@ export interface Fire {
   ragged?: number;
   /** For one that does not go along the axis of the craft: where it starts, and the way it goes, on y and z. */
   aside?: { from: Triple; way: number };
-  /** Seconds after the look began at which it starts, and how long it takes to full power. */
+  /** Seconds after the look began at which it starts and ends, and how long it takes to full power. */
   from?: number;
+  until?: number;
   grows?: number;
 }
 
@@ -555,6 +561,12 @@ const fallingCover = (which: 0 | 1 | 2): LoosePart => ({
 });
 
 const LOOKS: Readonly<Record<CraftLook, () => MissionModel>> = {
+  ...starshipLooks,
+  ...moonLanderLooks,
+  ...starshipTowerLooks,
+  ...moonBaseLooks,
+  ...marsBaseLooks,
+
   'mobile-launcher': () => ({
     geometry: build(launchPadB()),
     origin: 0,
@@ -880,6 +892,12 @@ export function missionModel(look: CraftLook): MissionModel {
   return model;
 }
 
+/** The largest models are made in steps of their own. */
+const BEFORE: Partial<Record<CraftLook, readonly (() => void)[]>> = {
+  'moon-base': moonBaseSteps,
+  'mars-base': marsBaseSteps,
+};
+
 /**
  * All that a mission will show, in the order in which it is needed, in steps that each take a small part of the time. To
  * make a model only when it comes into view would stop the picture for a moment.
@@ -887,7 +905,7 @@ export function missionModel(look: CraftLook): MissionModel {
 export function preparations({ craft }: Mission): (() => void)[] {
   const phases = craft.flatMap(({ phases }) => phases).sort((a, b) => a.from - b.from);
   const looks = [...new Set(phases.map(({ look }) => look))];
-  const steps = looks.map((look) => () => void missionModel(look));
+  const steps = looks.flatMap((look) => [...(BEFORE[look] ?? []), () => void missionModel(look)]);
   if (!looks.includes('eagle')) return steps;
   const halves = [
     ...(['folded', 'flying', 'landed'] as const).map((state) => () => void landerBase(state)),

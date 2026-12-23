@@ -3,6 +3,8 @@ import { crawlerway, crawlerwayB, PAD_B } from '@/core/missions/launchPad.ts';
 import { craters as measured, LEVEL } from '@/core/missions/tranquility.ts';
 import { RIVER_MAP, shoreGlsl } from '@/core/missions/titanGround.ts';
 import { noiseGlsl, shadowGlsl } from '@/render/shaders/common.ts';
+import { poleGlsl } from '@/render/shaders/poleGround.ts';
+import { marsGroundGlsl } from '@/render/shaders/marsGround.ts';
 import { stirGlsl } from '@/render/shaders/splashdown.ts';
 import { weatherGlsl } from '@/render/shaders/weather.ts';
 
@@ -498,6 +500,10 @@ vec3 riverLand(vec3 surface, float span, out vec2 slope) {
 }
 #endif
 
+#ifdef WEATHER_MARS
+${marsGroundGlsl}
+#endif
+
 /** Slope of the waves at a place: a swell, and smaller ones on top of it, down to the width of a sample. */
 vec2 waves(vec2 at, float span) {
   vec2 slope = vec2(0.0);
@@ -554,12 +560,19 @@ vec3 sea(vec3 up, vec3 toSun, vec3 toCamera, float span) {
   return color + foam * 0.5 * (0.25 + 0.75 * day) * (1.0 - smoothstep(0.004, 0.02, span));
 }
 
+${poleGlsl}
 void main() {
   vec3 p = normalize(vSurface);
+#ifdef WEATHER_MARS
+  if (uMars.x > 0.0) p = normalize(marsTrue(vSurface));
+#endif
   vec2 uv = vec2(atan(p.y, p.x) / 6.28318530718 + 0.5, 0.5 + asin(clamp(p.z, -1.0, 1.0)) / 3.14159265359);
   vec3 surface;
   if (uHasMap) {
     vec3 map = surfaceMap(p, uv);
+#ifdef POLE_GROUND
+    map = poleMap(map, uv);
+#endif
     // Keep the overall colour of the body and spread the differences around it.
     float grey = dot(map, vec3(0.3333));
     vec3 shade = uMapTint * grey;
@@ -604,6 +617,10 @@ void main() {
       float fine = 1.0 - smoothstep(0.00004, 0.00016, span);
       if (fine > 0.0) surface *= 1.0 + fine * (0.75 * stains(vGround, 2600.0) - 0.35);
     } else {
+#ifdef WEATHER_MARS
+      // It has a ground of its own below.
+      if (uMars.x <= 0.0)
+#endif
       surface *= 0.8 + 0.25 * stains(vGround, 1.0) + 0.15 * stains(vGround, 14.0);
 #ifdef SITE_RIVERS
       vec2 rise;
@@ -618,6 +635,12 @@ void main() {
     }
   }
   float hidden = 0.0;
+#ifdef POLE_GROUND
+  vec3 own = surface;
+  // Once the hills are up, nothing is left of the ball.
+  float hills = poleShare();
+  if (hills < 1.0)
+#endif
   if (uMoon > 0.5) {
     vec3 east = normalize(vec3(-p.y, p.x, 1e-6));
     mat3 axes = mat3(east, cross(p, east), p);
@@ -632,6 +655,14 @@ void main() {
     hidden = 0.93 * ground.shadow;
     surface *= 1.0 + (uClose > 0.5 ? 0.5 : 0.75) * min(ground.pale, 1.0);
   }
+#ifdef WEATHER_MARS
+  if (uMars.x > 0.0) {
+    vec3 east = normalize(vec3(-p.y, p.x, 1e-6));
+    vec2 marks = marsCloseUp(surface, p, sun * mat3(east, cross(p, east), p));
+    slopes += marks.x;
+    hidden = 0.62 * marks.y;
+  }
+#endif
 #ifdef MEASURED_SHAPE
   if (uRough > 0.5) {
     vec3 level = normalize(vUp);
@@ -703,6 +734,9 @@ void main() {
   if (uHasRingMap) light *= ringShadow(p * uRadii, sun);
 
   vec3 color = surface * (light * tint * 1.08 + uNightLight);
+#ifdef POLE_GROUND
+  if (hills > 0.0) color = mix(color, poleGround(own, tint), hills);
+#endif
   if (uClose > 0.5 && uSea > 0.0 && water > 0.0) {
     color = mix(color, sea(normal, toSun, toCamera, length(fwidth(vWater))), water * uSea * (1.0 - cloud));
     glint = 0.0;
@@ -722,6 +756,10 @@ void main() {
   }
   float limb = pow(1.0 - facing, 3.0);
   color += uAtmosphere * limb * uAtmosphereStrength * smoothstep(-0.25, 0.35, sunHeight) * tint;
+
+#ifdef WEATHER_MARS
+  if (uMars.x > 0.0) color = throughDust(color, -vToCamera, normalize(vRelative + vToCamera), toSun);
+#endif
 
   gl_FragColor = vec4(color * uPresence, 1.0);
   #include <logdepthbuf_fragment>

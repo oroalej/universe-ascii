@@ -1,20 +1,35 @@
+import type { BodyView } from '@/app/BodyViews.ts';
 import type { Simulation } from '@/app/Simulation.ts';
 import { attitude } from '@/app/missionAttitude.ts';
-import { Turning } from '@/app/Turning.ts';
+import { axesAlong, column, Turning } from '@/app/Turning.ts';
 import { bodyById } from '@/core/bodies/index.ts';
 import { SECONDS_PER_DAY } from '@/core/constants.ts';
-import { longestRadius, semiAxes } from '@/core/bodies/shape.ts';
+import { groundRadius, longestRadius, semiAxes } from '@/core/bodies/shape.ts';
 import { createState, type StateVector } from '@/core/ephemeris/types.ts';
 import { ICRF_TO_ECLIPTIC } from '@/core/math/frames.ts';
 import { apply, applyTranspose, type Mat3 } from '@/core/math/mat3.ts';
-import { add, addScaled, copy, distance, length, scale, sub, type Vec3 } from '@/core/math/vec3.ts';
+import {
+  add,
+  addScaled,
+  copy,
+  cross,
+  distance,
+  length,
+  lerp,
+  normalize,
+  scale,
+  sub,
+  type Vec3,
+} from '@/core/math/vec3.ts';
 import {
   burnAt,
   type Craft,
   type CraftLook,
   type Mission,
   phaseAt,
+  standsAt,
 } from '@/core/missions/index.ts';
+import type { Rest } from '@/core/missions/Mission.ts';
 import { bodyAxes } from '@/core/orientation/index.ts';
 import { sunlitFraction } from '@/core/physics/sunlight.ts';
 
@@ -34,6 +49,7 @@ const GLOW: Partial<Record<CraftLook, { on: string; below: number; from: number 
   'orion-burnt': { on: 'earth', below: 105, from: 3.2 },
   huygens: { on: 'titan', below: 550, from: 1.5 },
   'cassini-breaking': { on: 'saturn', below: 2500, from: 5 },
+  'starship-entry': { on: 'mars', below: 95, from: 2.2 },
 };
 
 /** One craft at the moment shown. All in km and km/s on ecliptic axes. */
@@ -111,6 +127,22 @@ const RADIUS: Readonly<Record<CraftLook, number>> = {
   sais: 0.095,
   steins: 3.4,
   lutetia: 61,
+  'starship-tower': 0.09,
+  'moon-stack': 0.0622,
+  'super-heavy': 0.0362,
+  'super-heavy-landing': 0.0362,
+  'moon-starship': 0.0261,
+  'moon-starship-landing': 0.0261,
+  'moon-starship-landed': 0.0261,
+  depot: 0.0261,
+  tanker: 0.0261,
+  starship: 0.0261,
+  'starship-entry': 0.0261,
+  'starship-landing': 0.0261,
+  'starship-landed': 0.0261,
+  // As far as most of what stands there.
+  'moon-base': 0.35,
+  'mars-base': 0.5,
 };
 
 /** A model with this look is measured from the other end of the craft than the one before it. */
@@ -127,13 +159,25 @@ const STANDING: ReadonlySet<CraftLook> = new Set<CraftLook>([
   ...(['launch-tower', 'eagle-base', 'tranquility'] as const),
   ...(['huygens-landed', 'afloat', 'abydos', 'sais'] as const),
   ...(['mobile-launcher', 'orion-afloat', 'steins', 'lutetia'] as const),
+  ...(['starship-tower', 'moon-starship-landed', 'moon-base'] as const),
+  ...(['starship-landed', 'mars-base'] as const),
 ]);
 
-/** Rocks around a craft. They have no name, and are no dots from afar. */
-export const ROCKS: ReadonlySet<CraftLook> = new Set<CraftLook>(['tranquility', 'abydos', 'sais']);
+/** What lies or stands around a craft. It has no name as a whole, and is no dot from afar. */
+export const ROCKS: ReadonlySet<CraftLook> = new Set<CraftLook>([
+  ...(['tranquility', 'abydos', 'sais'] as const),
+  ...(['moon-base', 'mars-base'] as const),
+]);
 
 /** Launch pads, with all that stands on them. */
-export const PADS: ReadonlySet<CraftLook> = new Set<CraftLook>(['launch-tower', 'mobile-launcher']);
+export const PADS: ReadonlySet<CraftLook> = new Set<CraftLook>([
+  'launch-tower',
+  'mobile-launcher',
+  'starship-tower',
+]);
+
+/** So many mean radii from the middle of a body, and closer, its own shape counts. */
+const AT_GROUND = 1.01;
 
 const NOWHERE_ELSE: Readonly<Vec3> = [0, 0, 0];
 /** Two craft this close are docking. */
@@ -203,10 +247,7 @@ export class MissionFlight {
     const sun = views.get('sun');
     const near = views.get(mission.stage.center);
     if (!main?.available || !sun?.available || !near?.available || near === sun) return 1;
-    return sunlitFraction(
-      ...([main.position, sun.position, sun.body.radius.mean] as const),
-      ...([near.position, near.body.radius.mean] as const),
-    );
+    return sunlightOn(this.simulation, main.position, sun, near);
   }
 
   /** Brings the craft to the date of the last snapshot. */
@@ -236,7 +277,7 @@ export class MissionFlight {
       }
       view.look = phase.look;
       view.name = phase.name;
-      view.age = (tdb - phase.from) * SECONDS_PER_DAY;
+      view.age = (tdb - (phase.since ?? phase.from)) * SECONDS_PER_DAY;
       view.radius = RADIUS[phase.look];
       if (craft.lowers) this.lower(view, craft.lowers, tdb);
       if (craft.docks) this.dock(view, craft.docks, tdb);
@@ -299,11 +340,12 @@ export class MissionFlight {
     for (const view of this.list) {
       if (!view.available || jumped) view.turning.reset();
       if (!view.available) continue;
+      const held = view.craft.beside && this.hold(view, view.craft.beside);
       sub(view.local, view.position, camera);
       const away = Math.max(1e-6, length(view.local));
       view.drawRadius = Math.max(view.radius, LEAST_MARKS * markAngle * away);
       view.pixels = view.drawRadius / (away * markAngle);
-      const wanted = attitude(this.simulation, view);
+      const wanted = held ? null : attitude(this.simulation, view);
       if (!wanted) continue;
       if (STANDING.has(view.look)) view.turning.reset();
       view.turning.follow(wanted, seconds);
@@ -321,21 +363,67 @@ export class MissionFlight {
     }
   }
 
+  /**
+   * Two craft that are docked turn as one, nose to nose. The other one is in the list before this one.
+   * @returns whether they are, and not only close to it
+   */
+  private hold(view: CraftView, { of, places, docked }: NonNullable<Craft['beside']>): boolean {
+    const other = this.get(of);
+    const { tdb } = this.simulation.snapshot;
+    if (!docked || !other?.available || !other.axes) return false;
+    const [close, held, off, apart] = docked;
+    const share = tdb < held ? (tdb - close) / (held - close) : (apart - tdb) / (apart - off);
+    if (share <= 0) return false;
+    const place = apply([0, 0, 0], other.axes, placeAt(places, tdb));
+    add(place, place, other.position);
+    lerp(view.position, view.position, place, eased(Math.min(1, share)));
+    if (share < 1) return false;
+    const [nose, back] = [column(other.axes, 0), column(other.axes, 2)];
+    view.turning.reset();
+    view.turning.follow(axesAlong(scale(nose, nose, -1), scale(back, back, -1)), 0);
+    return true;
+  }
+
+  /** Next to another craft, on axes that point ahead, to the left and away from the body below them. */
+  private besideAt(
+    { of, places }: NonNullable<Craft['beside']>,
+    tdb: number,
+    out: StateVector,
+  ): boolean {
+    const other = this.get(of);
+    const middle = this.simulation.snapshot.get(this.simulation.mission.stage.center);
+    if (!other || !middle || tdb > places.at(-1)![0] || !this.stateAt(other.craft, tdb, out)) {
+      return false;
+    }
+    const [ahead, left, up] = placeAt(places, tdb);
+    const place = sub([0, 0, 0], out.position, middle.position);
+    const x = normalize([0, 0, 0], sub([0, 0, 0], out.velocity, middle.velocity));
+    const y = normalize([0, 0, 0], cross([0, 0, 0], place, x));
+    const z = cross([0, 0, 0], x, y);
+    addScaled(out.position, out.position, x, ahead);
+    addScaled(out.position, out.position, y, left);
+    addScaled(out.position, out.position, z, up);
+    return true;
+  }
+
   /** Position and speed of a craft on ICRF axes, seen from the solar system barycentre. */
-  private stateAt({ id, rest, trails, passes }: Craft, tdb: number, out: StateVector): boolean {
+  private stateAt(craft: Craft, tdb: number, out: StateVector): boolean {
+    const { id, trails, passes, beside } = craft;
+    if (beside) return this.besideAt(beside, tdb, out);
     if (passes) {
-      const { craft } = this.get(passes.by)!;
+      const other = this.get(passes.by)!.craft;
       const since = (tdb - passes.at) * SECONDS_PER_DAY;
-      if (Math.abs(since) > passes.within || !this.stateAt(craft, tdb, out)) return false;
+      if (Math.abs(since) > passes.within || !this.stateAt(other, tdb, out)) return false;
       addScaled(out.position, add(out.position, out.position, passes.from), passes.speed, since);
       add(out.velocity, out.velocity, passes.speed);
       return true;
     }
     if (trails) {
-      const { craft } = this.get(trails.of)!;
-      return tdb <= trails.gaps.at(-1)![0] && this.stateAt(craft, tdb, out);
+      const other = this.get(trails.of)!.craft;
+      return tdb <= trails.gaps.at(-1)![0] && this.stateAt(other, tdb, out);
     }
-    if (rest && tdb >= rest.from && tdb < rest.to) return this.standing(rest, tdb, out);
+    const rest = standsAt(craft, tdb);
+    if (rest) return this.standing(rest, tdb, out);
     const { store, snapshot, mission } = this.simulation;
     const legs = store.flight(mission.story.id, id);
     const leg = legs.find(({ track }) => tdb >= track.start && tdb <= track.end);
@@ -349,7 +437,7 @@ export class MissionFlight {
   }
 
   /** It turns with the ground on which it stands. */
-  private standing(rest: NonNullable<Craft['rest']>, tdb: number, out: StateVector): boolean {
+  private standing(rest: Rest, tdb: number, out: StateVector): boolean {
     const { store, snapshot, mission } = this.simulation;
     const body = bodyById(rest.on);
     const from = snapshot.get(rest.on);
@@ -376,6 +464,18 @@ export class MissionFlight {
   }
 }
 
+const eased = (share: number): number => share ** 2 * (3 - 2 * share);
+
+/** Where a craft is next to another one, on the axes of that. It rests at each place for a moment. */
+function placeAt(places: NonNullable<Craft['beside']>['places'], tdb: number): Vec3 {
+  const next = Math.max(
+    1,
+    places.findIndex(([date]) => date >= tdb),
+  );
+  const [[from, before], [to, after]] = [places[next - 1], places[next]];
+  return lerp([0, 0, 0], before, after, eased((tdb - from) / (to - from)));
+}
+
 const createView = (craft: Craft): CraftView => ({
   craft,
   turning: new Turning(),
@@ -395,6 +495,25 @@ const createView = (craft: Craft): CraftView => ({
   drawRadius: 1,
   pixels: 0,
 });
+
+/** How much of the Sun a body leaves in view of a craft, 0 to 1. */
+export function sunlightOn(
+  { snapshot }: Simulation,
+  position: Readonly<Vec3>,
+  sun: BodyView,
+  { body, position: middle }: BodyView,
+): number {
+  let radius = body.radius.mean;
+  const own = sub([0, 0, 0], position, middle);
+  // A planet is flattened: far from its equator the ground lies inside of a ball with its mean radius.
+  if (length(own) < AT_GROUND * radius) {
+    applyTranspose(own, bodyAxes(body, snapshot.tdb), own);
+    radius = Math.min(radius, groundRadius(body.radius, own));
+  }
+  // Whoever stands on the ground is not inside of it.
+  radius *= 0.99999;
+  return sunlitFraction(position, sun.position, sun.body.radius.mean, middle, radius);
+}
 
 /** Position and speed of a craft from the centre of a body, km and km/s on ecliptic axes. */
 export function relativeTo(
