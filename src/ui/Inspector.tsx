@@ -37,6 +37,7 @@ import {
   SatelliteAccuracy,
 } from '@/ui/satelliteFacts.tsx';
 import { CometSection } from '@/ui/cometFacts.tsx';
+import { KilonovaInspector } from '@/ui/kilonovaFacts.tsx';
 import { MergerInspector } from '@/ui/mergerFacts.tsx';
 import { MotionSection } from '@/ui/motionFacts.tsx';
 import { ProbeAccuracy, probeLiveFacts, probePathFacts } from '@/ui/probeFacts.tsx';
@@ -60,8 +61,10 @@ import { WeatherSection } from '@/ui/weatherFacts.tsx';
 /** The card about what is in view. */
 export function Inspector() {
   const simulation = useLive();
-  const { galaxy, merger, life, moonStory, tide, star, size: sizeId, cosmos } = useSettings();
+  const { galaxy, merger, kilonova, life, moonStory, tide } = useSettings();
+  const { star, size: sizeId, cosmos } = useSettings();
   if (merger) return <MergerInspector />;
+  if (kilonova) return <KilonovaInspector />;
   if (galaxy) return <GalaxyInspector />;
   const size = sizeId && sizeEntry(sizeId);
   if (size) return <SizeInspector entry={size} />;

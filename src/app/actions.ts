@@ -2,6 +2,7 @@
 export * from '@/app/visits/bodies.ts';
 export * from '@/app/visits/cosmos.ts';
 export * from '@/app/visits/events.ts';
+export * from '@/app/visits/kilonova.ts';
 export * from '@/app/visits/paths.ts';
 export { applyView } from '@/app/visits/sharedView.ts';
 export { visitMoonStory } from '@/app/visits/moonStory.ts';
