@@ -2003,6 +2003,42 @@
    ],
    "id": "apollo-11",
    "source": "NASA's records, joined by gravity"
+  },
+  {
+   "file": "artemis-2.bin",
+   "start": 9587.441911851853,
+   "end": 9596.505974351852,
+   "tracks": [
+    {
+     "id": "artemis-2",
+     "center": "earth",
+     "offset": 0,
+     "segments": 78,
+     "terms": 12,
+     "start": 9587.441911851853,
+     "end": 9591.750800740741
+    },
+    {
+     "id": "artemis-2",
+     "center": "moon",
+     "offset": 2887,
+     "segments": 53,
+     "terms": 12,
+     "start": 9591.750800740741,
+     "end": 9593.167467407407
+    },
+    {
+     "id": "artemis-2",
+     "center": "earth",
+     "offset": 4849,
+     "segments": 33,
+     "terms": 12,
+     "start": 9593.167467407407,
+     "end": 9596.505974351852
+    }
+   ],
+   "id": "artemis-2",
+   "source": "JPL Horizons and NASA's records, joined by gravity"
   }
  ]
 }

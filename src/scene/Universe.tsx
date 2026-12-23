@@ -24,6 +24,7 @@ import { MeteorStreams } from '@/scene/MeteorStreams.ts';
 import { Meteors } from '@/scene/Meteors.ts';
 import { MoonPlumes } from '@/scene/MoonPlumes.ts';
 import { MissionAir } from '@/scene/MissionAir.ts';
+import { MissionHalo } from '@/scene/MissionHalo.ts';
 import { MissionCraft } from '@/scene/MissionCraft.ts';
 import { MissionSmoke } from '@/scene/MissionSmoke.ts';
 import { MissionPath } from '@/scene/MissionPath.ts';
@@ -101,6 +102,7 @@ export function Universe({ onReady, onError }: UniverseProps) {
         <Layer of={CometJets} />
         <Layer of={MissionPath} />
         <Layer of={MissionAir} />
+        <Layer of={MissionHalo} />
         <Layer of={MissionCraft} />
         <Layer of={MissionSmoke} />
         <Layer of={AsteroidCloud} />

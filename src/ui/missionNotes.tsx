@@ -192,4 +192,61 @@ export const missionNotes: Readonly<Record<MissionId, MissionNotes>> = {
       'Sizes, and what is on which side: ESA, “Rosetta factsheet” and “The Rosetta orbiter”; NASA Planetary Data System, description of the Rosetta orbiter; Wikipedia, “Rosetta (spacecraft)”',
     ],
   },
+  'artemis-2': {
+    craft: [
+      {
+        name: 'Space Launch System',
+        text: 'An orange core stage with four engines that had flown on Space Shuttles, and two boosters with solid fuel. The boosters give three quarters of the push at the start.',
+        facts: [
+          ['Height', '98 m'],
+          ['Core stage', '8.4 m wide, 65 m high'],
+          ['Mass', 'about 2.6 million kg'],
+          ['Push at the start', '39 million N'],
+        ],
+      },
+      {
+        name: 'Orion, called Integrity',
+        text: 'A capsule for four from the USA, and behind it the service module of the European Space Agency with engine, air, water and four solar wings. Only the capsule comes back.',
+        facts: [
+          ['Capsule', '5 m wide, 3.3 m high'],
+          ['Wings', '19 m from tip to tip'],
+          ['Main engine', '26.7 kN'],
+          ['Parachutes', 'two of 7 m, and three of 35 m'],
+        ],
+      },
+    ],
+    real: (
+      <>
+        <p>
+          <strong>Measured:</strong> the path from three and a half hours after the launch until
+          shortly before the air of the Earth, from JPL Horizons. The app has 78 of its positions,
+          and works out the way in between with the pull of the Earth, the Moon and the Sun. The
+          Earth sets behind the Moon, and rises again, within a minute of the times that NASA wrote
+          down.
+        </p>
+        <p>
+          <strong>Worked out:</strong> the climb, the first orbits and the way through the air, from
+          heights, speeds and times that NASA published. How far the upper stage is from Orion while
+          the crew flies by hand follows the plan for that flight, and the moments in between are
+          estimated.
+        </p>
+        <p>
+          <strong>Made up:</strong> which way the ships were turned at each moment, how boosters,
+          covers and stages tumble away, and where boats, divers and helicopters were. The launch
+          tower, the pad and the ship are sketches with their real sizes. {FLAMES}
+        </p>
+        <p>The coast around the launch pad is real, and what grows on it is a sketch. {GROUND}</p>
+      </>
+    ),
+    sources: [
+      'Path: NASA/JPL Horizons, target -1024',
+      'Launch and climb: NASA, IAC-26-111000 (NTRS 20260008921); NASA, “SLS Reference Guide for Artemis II”, 2025, and “Artemis I Reference Guide”, 2022',
+      'Plan of the flight: NASA, “Artemis II Press Kit”, 2026. Flying by hand: NASA, “Key test drive of Orion on Artemis II”; Astronomy magazine',
+      'Behind the Moon, eclipse and course corrections: NASA, Artemis blog, April 2026; Scientific American; Wikipedia, “Artemis II”',
+      'Return: Astronomy magazine, “As it happened: Artemis 2 splashes down”; NASA, “Splashdown 101” and “Tests ensure Orion spacecraft is upright”',
+      'Orion: NASA, “Orion components”; Wikipedia, “Orion (spacecraft)” and “European Service Module”',
+      'Launch pad 39B: NASA, “Launch Complex 39B”, “Mobile launcher” and “Mobile launcher umbilicals”; Wikipedia, “Launch Complex 39B”',
+      'Ships and helicopters: Wikipedia, “USS John P. Murtha” and “Sikorsky SH-60 Seahawk”',
+    ],
+  },
 };

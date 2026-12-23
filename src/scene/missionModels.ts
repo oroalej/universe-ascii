@@ -23,11 +23,34 @@ import {
 } from '@/scene/probeModels.ts';
 import { recovery } from '@/scene/recoveryModel.ts';
 import { CABIN, landerBase, landerCabin } from '@/scene/eagleModel.ts';
+import { launcherArms, launchPadB } from '@/scene/mobileLauncherModel.ts';
+import {
+  crewModule,
+  drogues,
+  mainParachutes,
+  openWings,
+  serviceModule,
+  unfoldingWings,
+} from '@/scene/orionModel.ts';
+import { pickedUp } from '@/scene/pickedUpModel.ts';
+import {
+  BESIDE,
+  booster,
+  boosters,
+  coreStage,
+  cover,
+  escapeSystem,
+  holder,
+  SLS,
+  stageAdapter,
+  upperStage,
+} from '@/scene/slsModel.ts';
 import { launchPad, towerArms } from '@/scene/launchPadModel.ts';
 import { cometRocks, moonRocks } from '@/scene/rockModels.ts';
 import { moonwalk } from '@/scene/moonwalkModels.ts';
 import {
   antenna,
+  aroundHull,
   beam,
   bell,
   both,
@@ -201,10 +224,6 @@ function thirdStage(): BufferGeometry[] {
 }
 
 const adapter = () => [stage([HEIGHTS.adapter, HEIGHTS.service], [THIRD, APOLLO], WHITE)];
-
-/** Something that points along x, moved out to the hull and turned around the axis of a rocket. */
-const aroundHull = (geometry: BufferGeometry, away: number, angle: number) =>
-  geometry.translate(0, 0, away).rotateX(angle);
 
 /** Four small thrusters on a plate: two along the hull, and two that make it roll. */
 function thrusterSet(x: number, angle: number): BufferGeometry[] {
@@ -437,6 +456,8 @@ export interface Fire {
   nose?: number;
   /** For one that does not go along the axis of the craft: where it starts, and the way it goes, on y and z. */
   aside?: { from: Triple; way: number };
+  /** Seconds after the look began at which it starts. Without this it does so with the first burn. */
+  from?: number;
 }
 
 /** Something that came off a craft, and moves away from it by itself. */
@@ -531,7 +552,159 @@ const turnaround = (mesh: Mesh, seconds: number): boolean => {
 const lander = (at: number): BufferGeometry[] =>
   [...landerBase('folded'), ...landerCabin(CABIN)].map((part) => part.translate(at, 0, 0));
 
+/** The replay of Artemis II begins 60 seconds before the lift-off, and its boosters light at that moment. */
+const LIGHTS = 60;
+/** What is left of the rocket stays where it is on the axis when something falls off. */
+const [FULL, LEFT] = [49.4, 83.2];
+/** Hydrogen in the four engines of the core stage burns with little light. */
+const CORE_FIRE: Fire = {
+  ...{ at: 0.4, width: 6.6, length: 62, color: HYDROGEN, spread: 0.5, unbound: 5, light: 0.75 },
+};
+const boosterFires = (): Fire[] =>
+  [-1, 1].map((side) => ({
+    ...{ at: -0.8, width: 4.2, length: 165, color: RP1, spread: 1.5, unbound: 3, light: 1.25 },
+    ...{ soot: 0.97, from: LIGHTS, aside: { from: [0, side * BESIDE, 0] as const, way: 0 } },
+  }));
+/** All of the rocket above its core stage. */
+const orionOnTop = (): BufferGeometry[] => [...upperStage(), ...holder()];
+const orion = (state: 'folded' | 'open'): BufferGeometry[] => [
+  ...crewModule(SLS.capsule),
+  ...serviceModule(SLS.capsule),
+  ...(state === 'open' ? openWings(SLS.capsule) : []),
+];
+/** The air glows in front of its heat shield, and streams past it. */
+const ORION_GLOW: Fire = {
+  ...{ at: -0.55, width: 6.2, length: -38, color: RP1, spread: 0.55, light: 0.6, nose: 0.07 },
+};
+/** An empty booster is pushed to the side by small engines, and falls back. */
+const fallingBooster = (side: number): LoosePart => ({
+  geometry: build(booster()).hull,
+  move: (mesh, seconds) => {
+    const out = 7 * ease(seconds / 1.2) * Math.max(0.4, seconds) + 0.4 * seconds;
+    mesh.position.set(-4 * seconds - 6 * seconds ** 2, side * (BESIDE + out), 0.6 * seconds);
+    mesh.rotation.set(0.05 * seconds, 0, side * -0.045 * seconds);
+    return seconds < 60;
+  },
+});
+/** The covers around the service module fall to three sides. */
+const fallingCover = (which: 0 | 1 | 2): LoosePart => ({
+  geometry: build(cover(which)).hull,
+  move: (mesh, seconds) => {
+    const angle = ((which + 0.5) * 2 * Math.PI) / 3;
+    const out = 3.2 * seconds;
+    const back = -0.8 * seconds - 3.2 * seconds ** 2;
+    mesh.position.set(back, out * Math.cos(angle), out * Math.sin(angle));
+    mesh.rotation.set(0, 0.03 * seconds * Math.sin(angle), -0.03 * seconds * Math.cos(angle));
+    return seconds < 40;
+  },
+});
+
 const LOOKS: Readonly<Record<CraftLook, () => MissionModel>> = {
+  'mobile-launcher': () => ({
+    geometry: build(launchPadB()),
+    origin: 0,
+    loose: launcherArms(LIGHTS),
+    // Its trench leads all of the fire to the north.
+    fires: [
+      {
+        ...{ at: 0, width: 13, length: 95, color: [1, 0.72, 0.45], spread: 1, light: 0.9 },
+        ...{ soot: 0.6, from: LIGHTS, aside: { from: [-4, 0, 4], way: Math.PI / 2 } },
+      },
+    ],
+  }),
+  // x counts from the foot of the boosters, and stays so for all that comes later.
+  sls: () => ({
+    geometry: build(
+      [coreStage(), stageAdapter(), orionOnTop(), orion('folded'), boosters()]
+        .concat([escapeSystem()], ([0, 1, 2] as const).map(cover))
+        .flat(),
+    ),
+    origin: FULL,
+    fires: [CORE_FIRE, ...boosterFires()],
+  }),
+  'sls-core': () => ({
+    geometry: build(
+      [coreStage(), stageAdapter(), orionOnTop(), orion('folded')]
+        .concat([escapeSystem()], ([0, 1, 2] as const).map(cover))
+        .flat(),
+    ),
+    origin: FULL,
+    fires: [CORE_FIRE],
+    loose: [-1, 1].map(fallingBooster),
+  }),
+  'sls-bare': () => ({
+    geometry: build([coreStage(), stageAdapter(), orionOnTop(), orion('folded')].flat()),
+    origin: FULL,
+    fires: [CORE_FIRE],
+    loose: [
+      ...([0, 1, 2] as const).map(fallingCover),
+      {
+        // Its engine pulls the tower and the cover of the capsule away.
+        geometry: build(escapeSystem()).hull,
+        move: (mesh, seconds) => {
+          const s = Math.max(0, seconds - 5);
+          mesh.position.set(16 * s + 9 * s ** 2, 0, 3 * s + 2.4 * s ** 2);
+          return seconds < 30;
+        },
+      },
+    ],
+  }),
+  'icps-orion': () => ({
+    geometry: build([...orionOnTop(), ...orion('folded')]),
+    origin: LEFT - 3,
+    fires: [{ at: SLS.bell, width: 2.1, length: 34, color: HYDROGEN, spread: 5, light: 0.8 }],
+    loose: [
+      { geometry: build([...coreStage(), ...stageAdapter()]).hull, move: dropped(0.02, 0.0015) },
+      // They unfold after 20 minutes, and this look begins at 8 minutes 13 seconds.
+      ...unfoldingWings(SLS.capsule, 707, 720),
+    ],
+  }),
+  icps: () => ({ geometry: build(orionOnTop()), origin: 70.4 }),
+  orion: () => ({
+    geometry: build(orion('open')),
+    origin: LEFT,
+    fires: [
+      {
+        ...{ at: SLS.capsule - 4.6, width: 1.1, length: 13, color: STORABLE, spread: 2.4 },
+        light: 0.5,
+      },
+    ],
+  }),
+  'orion-burnt': () => ({
+    geometry: build(crewModule(0, true)),
+    ...{ origin: 1.2, fires: [ORION_GLOW] },
+  }),
+  'orion-capsule': () => ({
+    geometry: build(crewModule(0)),
+    ...{ origin: 1.2, fires: [ORION_GLOW] },
+    loose: [
+      {
+        geometry: build([...serviceModule(0), ...openWings(0)]).hull,
+        move: (mesh, seconds) => {
+          mesh.position.set(-0.9 * seconds - 0.004 * seconds ** 2, 0.25 * seconds, 0);
+          mesh.rotation.set(0, 0.004 * seconds, 0.006 * seconds);
+          return seconds < 700;
+        },
+      },
+    ],
+  }),
+  'orion-drogues': () => ({
+    geometry: build(crewModule(0, true)),
+    origin: 12,
+    loose: drogues(),
+  }),
+  'orion-mains': () => ({
+    geometry: build(crewModule(0, true)),
+    origin: 26,
+    loose: mainParachutes(),
+  }),
+  'orion-afloat': () => ({
+    // All of it moves with the waves.
+    geometry: build([box([0.02, 0.02, 0.02], [-1, 0, 0], BLACK)]),
+    origin: 0,
+    loose: pickedUp(() => crewModule(0, true)),
+  }),
+
   'launch-tower': () => ({
     geometry: build(launchPad()),
     origin: 0,

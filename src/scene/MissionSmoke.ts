@@ -1,24 +1,28 @@
 import { Group } from 'three';
-import { type CraftView, relativeTo } from '@/app/MissionFlight.ts';
+import { type CraftView, PADS, relativeTo } from '@/app/MissionFlight.ts';
 import { bodyById } from '@/core/bodies/index.ts';
 import { SECONDS_PER_DAY } from '@/core/constants.ts';
 import { createState } from '@/core/ephemeris/types.ts';
 import { ICRF_TO_ECLIPTIC } from '@/core/math/frames.ts';
 import { apply, applyTranspose, type Mat3 } from '@/core/math/mat3.ts';
 import { dot, normalize, scale, sub, type Vec3 } from '@/core/math/vec3.ts';
-import type { Mission } from '@/core/missions/index.ts';
+import type { CraftLook, Mission } from '@/core/missions/index.ts';
 import { PAD_HEIGHT } from '@/core/missions/launchPad.ts';
 import {
   type AddPuff,
+  ARTEMIS,
   type Climb,
   fallingIce,
   padSmoke,
   rotorWash,
+  SATURN,
   type Shade,
   splash,
   trailSmoke,
 } from '@/core/missions/smoke.ts';
+import { PICKED_UP } from '@/core/missions/pickedUp.ts';
 import { RECOVERY } from '@/core/missions/recovery.ts';
+import { hawkAt } from '@/scene/pickedUpModel.ts';
 import { helicopterAt } from '@/scene/recoveryModel.ts';
 import { bodyAxes } from '@/core/orientation/index.ts';
 import { ramp } from '@/core/stories/stages.ts';
@@ -38,6 +42,12 @@ const TONES: Readonly<Record<Shade, Readonly<Vec3>>> = {
 const MOST = 1100;
 /** The climb is worked out once for so many moments, seconds. */
 const CLIMB = { from: 0.65, every: 0.5, until: 170 };
+
+/** Capsules in the sea, and the helicopters above them. */
+const AFLOAT: Partial<Record<CraftLook, { lead: number; helicopterAt: typeof helicopterAt }>> = {
+  afloat: { lead: RECOVERY.lead, helicopterAt },
+  'orion-afloat': { lead: PICKED_UP.lead, helicopterAt: hawkAt },
+};
 
 /** Whatever billows, sprays or crumbles around the craft of a mission. */
 export class MissionSmoke extends SceneLayer {
@@ -62,16 +72,16 @@ export class MissionSmoke extends SceneLayer {
       return;
     }
     const t = (mission.tdb - mission.story.launch) * SECONDS_PER_DAY;
-    const tower = flight.get('launch-tower');
-    if (tower?.available && tower.axes) this.launch(mission.story, tower, t);
-
-    const sea = flight.get('columbia-afloat');
-    if (sea?.available && sea.axes) {
-      const add = this.adderFor(sea);
-      const since = sea.age - RECOVERY.lead;
+    for (const view of flight.list) {
+      if (!view.available || !view.axes) continue;
+      if (PADS.has(view.look)) this.launch(mission.story, view, t);
+      const sea = AFLOAT[view.look];
+      if (!sea) continue;
+      const add = this.adderFor(view);
+      const since = view.age - sea.lead;
       splash(since, add);
       for (const which of [0, 1] as const) {
-        rotorWash(elapsed, helicopterAt(which, since, elapsed), add);
+        rotorWash(elapsed, sea.helicopterAt(which, since, elapsed), add);
       }
     }
 
@@ -96,15 +106,16 @@ export class MissionSmoke extends SceneLayer {
       return available && rest && !rest.aloft && tdb >= rest.from && tdb < rest.to;
     });
     if (!stands) return 1e9;
-    return (stands.look === 'launch-tower' ? PAD_HEIGHT * 1e-3 : 0) - dot(stands.local, up);
+    return (PADS.has(stands.look) ? PAD_HEIGHT * 1e-3 : 0) - dot(stands.local, up);
   }
 
   private launch(story: Mission, tower: CraftView, t: number): void {
     const add = this.adderFor(tower);
-    padSmoke(t, add);
+    const start = tower.look === 'launch-tower' ? SATURN : ARTEMIS;
+    padSmoke(t, start, add);
     const climb = this.climbOf(story, tower);
     if (!climb) return;
-    trailSmoke(t, climb, add);
+    trailSmoke(t, climb, start, add);
     fallingIce(t, climb, add);
   }
 
@@ -142,7 +153,7 @@ export class MissionSmoke extends SceneLayer {
       return applyTranspose([0, 0, 0], axes, column);
     });
     const site = [0, 1, 2].flatMap((row) => inside.map((column) => column[row])) as unknown as Mat3;
-    const track = store.flight(story.id, 'apollo-11')[0]?.track;
+    const track = store.flight(story.id, story.craft[0].id)[0]?.track;
     if (!track) return null;
     const state = createState();
     const places: Vec3[] = [];

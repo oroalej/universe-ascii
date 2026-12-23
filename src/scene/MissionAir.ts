@@ -89,14 +89,20 @@ const SEA_WEATHER: Weather = {
     [9, 0.7, 0.05, 1],
   ],
 };
-const WEATHERS: Partial<Record<string, Weather>> = {
-  launch: LAUNCH_WEATHER,
-  splashdown: SEA_WEATHER,
-  recovery: SEA_WEATHER,
+/** For Artemis II the clouds are made up, here and at the splashdown. */
+const WEATHERS: Readonly<Record<string, Partial<Record<string, Weather>>>> = {
+  'apollo-11': { launch: LAUNCH_WEATHER, splashdown: SEA_WEATHER, recovery: SEA_WEATHER },
+  'artemis-2': {
+    launch: { ...LAUNCH_WEATHER, latitude: 28.627, longitude: -80.621 },
+    splashdown: { ...SEA_WEATHER, latitude: 32.3, longitude: -117.8 },
+    recovery: { ...SEA_WEATHER, latitude: 32.3, longitude: -117.8 },
+  },
 };
 
 /** All of a craft and its smoke is inside, and the ground further away is not, in distances of the camera. */
 const INSIDE = 2.2;
+/** Whoever floats in the sea also sees a ship at this distance, km. */
+const SHIP_KM = 2;
 /** Heights of the camera between which it fades out, in radii of the body. */
 const FADES = [0.35, 0.8] as const;
 
@@ -185,9 +191,10 @@ export class MissionAir extends SceneLayer {
       uThrown: air.thrown,
       ...{ uUp: up, uSun: toSun, uAir: air.air, uHaze: air.haze, uFall: air.fall },
     });
-    this.layClouds(WEATHERS[stage.id], camera, axes, radii);
+    this.layClouds(WEATHERS[mission.story.id]?.[stage.id], camera, axes, radii);
     // The nearest part of the ground is not hazy anyway.
-    const size = Math.min(INSIDE * Math.max(rig.distance, 0.15), 5000);
+    const least = stage.id === 'recovery' ? SHIP_KM : 0.33;
+    const size = Math.min(Math.max(INSIDE * rig.distance, least), 5000);
     object.matrix.makeScale(size, size, size);
     object.matrixWorldNeedsUpdate = true;
   }

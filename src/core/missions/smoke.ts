@@ -21,9 +21,38 @@ export const MIST = -1;
 
 export type Shade = 'smoke' | 'steam' | 'ice' | 'exhaust' | 'dust' | 'spray';
 
-/** Seconds from the start of the first engines: NASA SP-4029, "Apollo 11 timeline". */
-export const IGNITION = -6.4;
-export const LIFTOFF = 0.63;
+/** How a rocket starts. Times are in s after the moment from which its mission time counts. */
+export interface Start {
+  /** The first engines run, the largest ones are at full power, and it rises. */
+  ignition: number;
+  power: readonly [from: number, to: number];
+  /** How much of the clouds the first engines make, 0 to 1. */
+  first: number;
+  liftoff: number;
+  /** Heights from which cold vapour comes, m above the pad, and how far to the west of the middle. */
+  vents: readonly number[];
+  side: number;
+  /** Where the trench leads the clouds: to the north, and maybe to the south too. */
+  ways: readonly (1 | -1)[];
+  /** Its trail: until when, how long each part of it is seen, how dense it is, and how far below the middle it begins. */
+  trail: { until: number; lives: number; density: number; back: number };
+}
+
+/** Times: NASA SP-4029, "Apollo 11 timeline". */
+export const SATURN: Start = {
+  ...{ ignition: -6.4, power: [-5.9, -0.9], first: 0.45, liftoff: 0.63 },
+  ...{ vents: [41, 58, 79, 86], side: 5.5, ways: [1, -1] },
+  trail: { until: 161.6, lives: 26, density: 0.75, back: 62 },
+};
+/**
+ * Its two boosters burn a solid fuel that leaves much more smoke. They light when the rocket leaves. NASA, "Launch
+ * Complex 39B": the trench now leads all of it to the north.
+ */
+export const ARTEMIS: Start = {
+  ...{ ignition: -6.4, power: [-0.05, 0.5], first: 0.3, liftoff: 0.05 },
+  ...{ vents: [58, 63, 78, 88], side: 4.6, ways: [1] },
+  trail: { until: 127, lives: 34, density: 1, back: 78 },
+};
 
 const fade = (value: number, from: number, to: number): number => {
   const s = Math.min(1, Math.max(0, (value - from) / (to - from)));
@@ -39,17 +68,17 @@ const WIND = [-2.6, 1.6] as const;
 const TRENCH = { every: 0.042, until: 11, lives: 46 };
 
 /** The clouds that the fire drives out of the trench below the rocket, to the north and to the south. */
-function fromTrench(t: number, add: AddPuff): void {
+function fromTrench(t: number, { ignition, power: grows, first, ways }: Start, add: AddPuff): void {
   const { every, until, lives } = TRENCH;
-  const count = Math.floor((until - IGNITION) / every);
+  const count = Math.floor((until - ignition) / every);
   for (let i = 0; i < count; i++) {
-    const age = t - (IGNITION + 0.35 + i * every);
+    const age = t - (ignition + 0.35 + i * every);
     if (age < 0) break;
     if (age > lives) continue;
     const [a, b, c] = [chanceAt(i, 1), chanceAt(i, 2), chanceAt(i, 3)];
     // The engines take some seconds to full power.
-    const power = 0.45 + 0.55 * fade(i * every, 0.5, 5.5);
-    const way = i % 2 ? 1 : -1;
+    const power = first + (1 - first) * fade(ignition + i * every, ...grows);
+    const way = ways[i % ways.length];
     const out = 40 + slowed((14 + 100 * a ** 1.6) * power, 0.3, age);
     const radius = 7 + 11 * b + slowed(4 + 6 * c, 0.2, age);
     const side = (chanceAt(i, 15) - 0.5) * (16 + 0.7 * (out - 40)) + WIND[0] * age;
@@ -65,8 +94,8 @@ function fromTrench(t: number, add: AddPuff): void {
 }
 
 /** Fire that strikes the platform while the rocket climbs past it, and spreads to all sides. */
-function overPlatform(t: number, add: AddPuff): void {
-  const [every, from, until, lives] = [0.11, LIFTOFF + 0.8, 10.5, 24];
+function overPlatform(t: number, { liftoff }: Start, add: AddPuff): void {
+  const [every, from, until, lives] = [0.11, liftoff + 0.8, 10.5, 24];
   for (let i = 0; i < (until - from) / every; i++) {
     const age = t - (from + i * every);
     if (age < 0) break;
@@ -86,8 +115,7 @@ function overPlatform(t: number, add: AddPuff): void {
 }
 
 /** Cold vapour from the tanks before the start, m above the hardstand: it sinks and drifts away. */
-function vapour(t: number, add: AddPuff): void {
-  const vents = [41, 58, 79, 86] as const;
+function vapour(t: number, { vents, side }: Start, add: AddPuff): void {
   const [every, lives] = [0.11, 6];
   const last = Math.floor((Math.min(t, 1) + 30) / every);
   for (let i = Math.max(0, last - Math.ceil((lives + 2) / every)); i <= last; i++) {
@@ -96,38 +124,39 @@ function vapour(t: number, add: AddPuff): void {
     const [a, b] = [chanceAt(i, 7), chanceAt(i, 8)];
     const vent = vents[i % vents.length];
     const radius = 0.9 + 0.8 * a + 0.6 * age;
-    add(2000 + i, vent - 1.1 * age, -5.5 - (2.5 + 2 * b) * age, (b - 0.5) * 3 + 1.6 * age, {
+    add(2000 + i, vent - 1.1 * age, -side - (2.5 + 2 * b) * age, (b - 0.5) * 3 + 1.6 * age, {
       ...{ radius, shade: 'steam' as const },
       density: 0.5 * fade(age, 0, 0.5) * (1 - fade(age, 0.3 * lives, lives)),
     });
   }
 }
 
-/** Smoke and steam at the launch pad, some seconds after 13:32:00 UTC. */
-export function padSmoke(t: number, add: AddPuff): void {
+/** Smoke and steam at the launch pad. */
+export function padSmoke(t: number, start: Start, add: AddPuff): void {
   if (t < 90) {
-    vapour(t, add);
-    if (t > IGNITION) fromTrench(t, add);
-    if (t > LIFTOFF) overPlatform(t, add);
+    vapour(t, start, add);
+    if (t > start.ignition) fromTrench(t, start, add);
+    if (t > start.liftoff) overPlatform(t, start, add);
   }
 }
 
 /** Where the rocket was at a moment, on the axes of the launch pad, m, and its speed there. */
 export type Climb = (t: number) => { place: Readonly<Vec3>; velocity: Readonly<Vec3> } | null;
 
-/** Seconds between two balls of the trail, how long each is seen, and until when there is one. */
-const TRAIL = { every: 0.16, lives: 26, until: 161.6 };
+/** Seconds between two balls of the trail. */
+const TRAIL_EVERY = 0.16;
 
 /** The trail in the air behind the first stage. The higher, the wider and thinner it gets. */
-export function trailSmoke(t: number, climb: Climb, add: AddPuff): void {
-  const { every, lives, until } = TRAIL;
-  const from = LIFTOFF + 2.6;
+export function trailSmoke(t: number, climb: Climb, start: Start, add: AddPuff): void {
+  const { lives, until, density: dense, back: behind } = start.trail;
+  const every = TRAIL_EVERY;
+  const from = start.liftoff + 2.6;
   const last = Math.floor((Math.min(t, until) - from) / every);
   for (let i = Math.max(0, last - Math.ceil(lives / every)); i <= last; i++) {
-    const start = from + i * every;
-    const age = t - start;
+    const left = from + i * every;
+    const age = t - left;
     if (age < 0 || age > lives) continue;
-    const at = climb(start);
+    const at = climb(left);
     if (!at) continue;
     const [a, b, c] = [chanceAt(i, 9), chanceAt(i, 10), chanceAt(i, 11)];
     const speed = Math.hypot(...at.velocity) || 1;
@@ -135,13 +164,13 @@ export function trailSmoke(t: number, climb: Climb, add: AddPuff): void {
     const thin = 1 - Math.exp(-Math.max(0, at.place[0]) / 16000);
     const radius = (7 + 5 * a + slowed(7 + 5 * b, 0.35, age)) * (1 + 5 * thin);
     // Behind the flame, which drives it further back.
-    const back = 62 + slowed(260, 1.6, age);
+    const back = behind + slowed(260, 1.6, age);
     const [x, y, z] = at.place.map((value, k) => value - (at.velocity[k] / speed) * back);
     const aside = 0.35 * radius;
     add(3000 + i, x, y + (b - 0.5) * aside + WIND[0] * age, z + (c - 0.5) * aside, {
       ...{ radius, shade: 'exhaust' as const },
       density:
-        0.75 *
+        dense *
         (1 - thin) ** 1.6 *
         fade(age, 0.05, 0.7) *
         (1 - fade(age, 0.3, 1) * 0.35) *

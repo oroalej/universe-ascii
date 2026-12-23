@@ -7,7 +7,7 @@ import { bodyById } from '@/core/bodies/index.ts';
 import { longestRadius } from '@/core/bodies/shape.ts';
 import { DEG } from '@/core/constants.ts';
 import { apply, applyTranspose, identity, type Mat3 } from '@/core/math/mat3.ts';
-import { length, scale, sub, type Vec3 } from '@/core/math/vec3.ts';
+import { addScaled, length, scale, sub, type Vec3 } from '@/core/math/vec3.ts';
 import { bodyAxes } from '@/core/orientation/index.ts';
 import { ramp } from '@/core/stories/stages.ts';
 import { useSettings } from '@/state/settings.ts';
@@ -19,6 +19,9 @@ const TRIP = { least: 2.2, perFold: 0.16, most: 4.5 };
 
 /** The craft stays this far above the middle of a small body, or below the horizon of a large one, degrees. */
 const FACING = { below: 13, above: 13, soft: 8, odd: 46, near: 1.5, far: 3.2 };
+
+/** While two craft are closer than this, the camera looks at the middle between them. */
+const BESIDE_KM = [0.12, 0.4] as const;
 
 /** Films a mission: every stage has a view of its own, and the camera moves on from one to the next. */
 export class MissionCamera {
@@ -111,7 +114,7 @@ export class MissionCamera {
       pose: {
         yaw:
           (shot.yaw + this.share * (shot.turn ?? 0)) * DEG +
-          (shot.fromSun ? this.sunYaw(axes, at) : 0),
+          (shot.from ? this.yawOf(shot.from, axes, at) : 0),
         pitch: (this.pitch + this.share * (shot.lift ?? 0)) * DEG,
         distance: simulation.fitDistance(this.distance),
         ...this.shared,
@@ -164,8 +167,14 @@ export class MissionCamera {
   /** Points the camera at something next to the craft, on axes that point east, north and up. */
   private aim(axes: Mat3 | null): void {
     const { mission, flight } = this.simulation;
-    const [up, north, west] = shotAim(shotOf(mission.story, mission.stage), this.progress);
+    const shot = shotOf(mission.story, mission.stage);
+    const [up, north, west] = shotAim(shot, this.progress);
     if (axes) apply(flight.aim, axes, [-west * 1e-3, north * 1e-3, up * 1e-3]);
+    const { craft } = this;
+    const other = shot.beside && flight.get(shot.beside);
+    if (!other || !other.available || !craft) return;
+    const way = sub([0, 0, 0], other.position, craft.position);
+    addScaled(flight.aim, flight.aim, way, 0.5 * (1 - ramp(length(way), ...BESIDE_KM)));
   }
 
   private get craft(): CraftView | undefined {
@@ -224,11 +233,11 @@ export class MissionCamera {
     return [flat[1], flat[2], flat[0], flat[4], flat[5], flat[3], flat[7], flat[8], flat[6]];
   }
 
-  /** The direction of the Sun, as a yaw. */
-  private sunYaw(axes: Mat3, place: Readonly<Vec3>): number {
-    const sun = this.simulation.views.get('sun');
-    if (!sun?.available) return 0;
-    const towards = sub([0, 0, 0], sun.position, place);
+  /** The direction of a body, as a yaw. */
+  private yawOf(id: string, axes: Mat3, place: Readonly<Vec3>): number {
+    const body = this.simulation.views.get(id);
+    if (!body?.available) return 0;
+    const towards = sub([0, 0, 0], body.position, place);
     // Views of the whole path around the Sun have no lit side.
     if (Math.hypot(...towards) < 1) return 0;
     const [x, y] = applyTranspose([0, 0, 0], axes, scale(towards, towards, 1e-6));

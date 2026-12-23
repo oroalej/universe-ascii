@@ -1,12 +1,14 @@
-import { type CraftView, ROCKS } from '@/app/MissionFlight.ts';
+import { type CraftView, PADS, ROCKS } from '@/app/MissionFlight.ts';
 import { followed } from '@/app/missionPath.ts';
-import { apply } from '@/core/math/mat3.ts';
+import { apply, type Mat3 } from '@/core/math/mat3.ts';
 import { add, addScaled, distance, dot, length, scale, type Vec3 } from '@/core/math/vec3.ts';
 import type { CraftLook } from '@/core/missions/index.ts';
-import { landmarks, PAD_HEIGHT } from '@/core/missions/launchPad.ts';
+import { landmarks, landmarksB, PAD_HEIGHT } from '@/core/missions/launchPad.ts';
 import { LEAVES, paceAt, things, walkers } from '@/core/missions/moonwalk.ts';
+import { PICKED_UP, porchAt, seenPickedUp, SHIP } from '@/core/missions/pickedUp.ts';
 import { RECOVERY, seenAfloat } from '@/core/missions/recovery.ts';
 import { craters } from '@/core/missions/tranquility.ts';
+import { hawkAt } from '@/scene/pickedUpModel.ts';
 import { helicopterAt } from '@/scene/recoveryModel.ts';
 import {
   afloatMark,
@@ -26,6 +28,7 @@ const CARD = 322;
 
 /** The land around the launch pad has names for a camera this close to it, km. */
 const NEAR_PAD_KM = 0.8;
+const SMOKE_M = 500;
 
 /** Radius of Eagle in marks from which there is room for the names of what stands next to it. */
 const MOONWALK_PIXELS = 9;
@@ -35,6 +38,7 @@ const TALL = { walker: 2.35, thing: 1.2, flag: 2.6 };
 /** Looks that are much longer than they are wide. */
 const SLIM: ReadonlySet<CraftLook> = new Set<CraftLook>([
   ...(['saturn-v', 'saturn-v-upper', 'saturn-v-bare', 'third-stage', 'turnaround'] as const),
+  ...(['sls', 'sls-core', 'sls-bare', 'icps-orion', 'icps'] as const),
   ...(['apollo-stack', 'apollo-docked', 'apollo-reunited', 'columbia'] as const),
 ]);
 
@@ -52,8 +56,9 @@ export class MissionNames extends NameGroup {
       const at = view.available ? this.placeCraft(view, placed) : null;
       if (at) placed.push(at);
       if (view.available && view.pixels > MOONWALK_PIXELS) this.placeMoonwalk(view, at);
-      if (view.available && view.look === 'launch-tower') this.placeLandmarks(view);
+      if (view.available && PADS.has(view.look)) this.placeLandmarks(view);
       if (view.available && view.look === 'afloat') this.placeAfloat(view);
+      if (view.available && view.look === 'orion-afloat') this.placePickedUp(view);
       if (view.available && view.look === 'tranquility') this.placeCraters(view);
     }
     for (const [label, place] of missionMarks ?? []) {
@@ -63,14 +68,16 @@ export class MissionNames extends NameGroup {
   }
 
   /** What stands around the launch pad, while the rocket is still low. */
-  private placeLandmarks({ local, axes }: CraftView): void {
+  private placeLandmarks({ look, local, axes, burning }: CraftView): void {
     const { rig } = this.simulation;
     if (!axes || length(local) > NEAR_PAD_KM || rig.distance > NEAR_PAD_KM) return;
-    for (const { id, place, height } of landmarks) {
+    for (const { id, place, height } of look === 'launch-tower' ? landmarks : landmarksB) {
       const from = apply([0, 0, 0], axes, [
         (height - PAD_HEIGHT + 8) * 1e-3,
         ...([place[0] * 1e-3, place[1] * 1e-3] as const),
       ]);
+      // What is close to the pad ends up in the smoke.
+      if (burning && Math.hypot(...place) < SMOKE_M) continue;
       const at = this.board.project(...add(from, from, local));
       if (at) this.board.place(landmarkMark(id), at.x + 6, at.y - 10);
     }
@@ -100,11 +107,34 @@ export class MissionNames extends NameGroup {
         const { up, east, north } = helicopterAt(1, now, 0);
         at = [up, east, north];
       }
-      const [x, y, z] = at;
-      const there = apply([0, 0, 0], axes, [x * 1e-3, y * 1e-3, z * 1e-3]);
-      const seen = this.board.project(...add(there, there, local));
-      if (seen) this.board.place(afloatMark(id), seen.x + 10, seen.y);
+      this.placeAtSea(id, at, { local, axes });
     }
+  }
+
+  /** What is around Integrity in the Pacific. */
+  private placePickedUp({ local, axes, age }: CraftView): void {
+    if (!axes) return;
+    const now = age - PICKED_UP.lead;
+    for (const { id, place, from, to } of seenPickedUp) {
+      if (now < from || now >= to) continue;
+      const hawk = hawkAt(0, now, 0);
+      const places = {
+        porch: [1.4, ...porchAt(now)],
+        helicopter: [hawk.up, hawk.east, hawk.north],
+        ship: [40, ...SHIP],
+      } as const;
+      this.placeAtSea(id, typeof place === 'string' ? places[place] : place, { local, axes });
+    }
+  }
+
+  private placeAtSea(
+    id: string,
+    [up, east, north]: Readonly<Vec3>,
+    { local, axes }: { local: Readonly<Vec3>; axes: Readonly<Mat3> },
+  ): void {
+    const there = apply([0, 0, 0], axes, [up * 1e-3, east * 1e-3, north * 1e-3]);
+    const seen = this.board.project(...add(there, there, local));
+    if (seen) this.board.place(afloatMark(id), seen.x + 10, seen.y);
   }
 
   /** Who and what is next to Eagle on the Moon. */
@@ -162,10 +192,11 @@ export class MissionNames extends NameGroup {
     const at = board.project(...view.local);
     if (!at || ROCKS.has(view.look)) return null;
     if (followed(simulation, view) < 0.5 || this.isBehind(view.local)) return null;
-    if (view.look === 'launch-tower' && length(view.local) > NEAR_PAD_KM) return null;
+    if (PADS.has(view.look) && length(view.local) > NEAR_PAD_KM) return null;
     if (others.some(({ x, y }) => Math.hypot(x - at.x, y - at.y) < TOGETHER)) return null;
     // Only the place where Columbia will come down.
     if (view.look === 'afloat' && view.age < RECOVERY.lead) return null;
+    if (view.look === 'orion-afloat' && view.age < PICKED_UP.lead) return null;
     const id = craftMark(view.craft.id);
     board.write(id, view.name);
     const aside = this.aside(view, at.x) + 14;

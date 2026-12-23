@@ -1,4 +1,6 @@
 /**
+ * What stands around the launch pads of Apollo 11 and Artemis II, 39A and 39B, which were built alike.
+ *
  * What stood around the launch pad of Apollo 11, in m from the middle of the rocket: up from the pad, east and north.
  * Sizes: NASA SP-4204, "Moonport", with its appendix B; NASA, "Launch Complex 39, Pads A and B"; apollomaniacs.com. The
  * buildings are where maps show them, and what is inside the fence is a sketch.
@@ -31,20 +33,60 @@ export const crawlerway: readonly (readonly [east: number, north: number])[] = [
   [0, -299],
 ];
 
-export type LandmarkId = 'assembly' | 'service' | 'pad-b' | 'oxygen' | 'hydrogen';
+/** The one to pad 39B, seen from there. */
+export const crawlerwayB: readonly (readonly [east: number, north: number])[] = [
+  [-2810, -4560],
+  [-1700, -4350],
+  [-1300, -3750],
+  [-420, -900],
+  [-60, -460],
+  [0, -299],
+];
+/** Pad 39B, seen from 39A: from their coordinates. */
+export const PAD_B: readonly [east: number, north: number] = [-1610, 2090];
 
-export const landmarks: readonly {
-  id: LandmarkId;
+export interface Landmark {
+  id: 'assembly' | 'service' | 'pad-a' | 'pad-b' | 'oxygen' | 'hydrogen' | 'lightning';
   name: string;
   /** Of its foot. */
   place: readonly [east: number, north: number];
   height: number;
-}[] = [
+}
+
+export const landmarks: readonly Landmark[] = [
   { id: 'assembly', name: 'Vehicle Assembly Building', place: [-4545, -2470], height: 160 },
   { id: 'service', name: 'Service structure', place: [-1830, -1300], height: 125 },
-  { id: 'pad-b', name: 'Launch pad B', place: [-1610, 2090], height: 14 },
+  { id: 'pad-b', name: 'Launch pad B', place: PAD_B, height: 14 },
   { id: 'oxygen', name: 'Liquid oxygen', place: [-290, 285], height: 22 },
   { id: 'hydrogen', name: 'Liquid hydrogen', place: [290, 285], height: 22 },
+];
+
+/** Around pad 39B in 2026. */
+export const landmarksB: readonly Landmark[] = [
+  { id: 'assembly', name: 'Vehicle Assembly Building', place: [-2935, -4560], height: 160 },
+  { id: 'pad-a', name: 'Launch pad A', place: [1610, -2090], height: 80 },
+  { id: 'oxygen', name: 'Liquid oxygen', place: [-290, 285], height: 22 },
+  { id: 'hydrogen', name: 'Liquid hydrogen', place: [290, 285], height: 27 },
+  { id: 'lightning', name: 'Lightning tower', place: [92, -38], height: 181 },
+];
+/** Three towers of about 181 m carry wires that catch lightning: NASA, "Launch Complex 39B". Their places are a sketch. */
+export const lightningTowers: readonly (readonly [east: number, north: number])[] = [
+  [92, -38],
+  [-92, -38],
+  [-6, 104],
+];
+
+/**
+ * The arms of the launch tower of Artemis, m above its deck: NASA, "Mobile launcher umbilicals". They let go when the
+ * rocket lifts off, except for the one through which the crew went in, which was moved away minutes before.
+ */
+export const armsB: readonly { height: number; wide: number; swings: number | null }[] = [
+  { height: 42.7, wide: 1.8, swings: 0.05 },
+  { height: 54.9, wide: 1.6, swings: 0.05 },
+  { height: 61, wide: 2.2, swings: 0.05 },
+  { height: 73.2, wide: 2.2, swings: 0.05 },
+  { height: 83.5, wide: 2.8, swings: null },
+  { height: 85.3, wide: 1.6, swings: 0.05 },
 ];
 
 /**

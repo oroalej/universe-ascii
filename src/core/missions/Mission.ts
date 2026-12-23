@@ -1,5 +1,5 @@
 /** Ids are used in links. */
-export type MissionId = 'apollo-11' | 'cassini' | 'rosetta';
+export type MissionId = 'apollo-11' | 'cassini' | 'rosetta' | 'artemis-2';
 
 /** What a craft looks like in one part of its flight. */
 export type CraftLook =
@@ -21,6 +21,8 @@ export type CraftLook =
       | 'afloat'
     )
   | ('eagle' | 'eagle-landed' | 'eagle-upper' | 'eagle-base' | 'tranquility')
+  | ('mobile-launcher' | 'sls' | 'sls-core' | 'sls-bare' | 'icps-orion' | 'icps')
+  | ('orion' | 'orion-capsule' | 'orion-burnt' | 'orion-drogues' | 'orion-mains' | 'orion-afloat')
   | (
       | 'cassini-huygens'
       | 'cassini'
@@ -59,6 +61,11 @@ export interface Craft {
    * they are when they have docked.
    */
   docks?: { with: string; at: number; over: number; apart: number };
+  /**
+   * It has no path of its own, but follows another craft on the same way, this many km behind it at these dates. In
+   * between it closes in or falls back evenly.
+   */
+  trails?: { of: string; gaps: readonly (readonly [tdb: number, km: number])[] };
   /** When it stood on the ground of a body, at the place that a craft had reached by a date. */
   rest?: {
     from: number;

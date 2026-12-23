@@ -1,6 +1,13 @@
 import { type BufferGeometry, SphereGeometry } from 'three';
 import { chanceAt } from '@/core/math/noise.ts';
-import { arms, ARM_SECONDS, landmarks, pad, PAD_HEIGHT } from '@/core/missions/launchPad.ts';
+import {
+  arms,
+  ARM_SECONDS,
+  type Landmark,
+  landmarks,
+  pad,
+  PAD_HEIGHT,
+} from '@/core/missions/launchPad.ts';
 import type { LoosePart } from '@/scene/missionModels.ts';
 import {
   beam,
@@ -30,7 +37,7 @@ const [FOOT, DECK, TOP] = [6.7, 14.3, 130.1];
 const [NORTH, HALF] = [21, 6];
 
 /** A block on the ground whose sides slope outwards by some m. */
-function mound(
+export function mound(
   [east0, east1]: readonly [number, number],
   [north0, north1]: readonly [number, number],
   slopes: readonly [west: number, east: number, south: number, north: number],
@@ -50,7 +57,7 @@ function mound(
 }
 
 /** The raised pad, open in the middle for the fire, and the ramp up to it. */
-function hardstand(): BufferGeometry[] {
+export function hardstand(): BufferGeometry[] {
   const [wide, long] = pad.half;
   const { trench, deflector, lanes, ramp } = pad;
   const edge = trench.wide / 2;
@@ -208,10 +215,10 @@ export const towerArms = (countdown: number): LoosePart[] =>
   });
 
 /** Round tanks on legs, and the pipes from there. */
-function tanks(): BufferGeometry[] {
-  return landmarks
+export function tanks(from: readonly Landmark[] = landmarks): BufferGeometry[] {
+  return from
     .filter(({ id }) => id === 'oxygen' || id === 'hydrogen')
-    .flatMap(({ place: [east, north] }) => {
+    .flatMap(({ place: [east, north], height }) => {
       const middle = -PAD_HEIGHT + 13;
       const legs = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => {
         const [y, z] = [8.6 * Math.cos((i * Math.PI) / 4), 8.6 * Math.sin((i * Math.PI) / 4)];
@@ -219,7 +226,7 @@ function tanks(): BufferGeometry[] {
       });
       const side = Math.sign(east);
       return [
-        paint(new SphereGeometry(10, 28, 18), WHITE, [middle, east, north]),
+        paint(new SphereGeometry(height / 2 - 1, 28, 18), WHITE, [middle, east, north]),
         ...legs,
         beam([-PAD_HEIGHT + 1.5, east, north - 12], [-PAD_HEIGHT + 1.5, side * 72, 90], 1, WHITE),
         beam([-PAD_HEIGHT + 1.5, side * 72, 90], [1, side * 34, 58], 1, WHITE),
@@ -229,7 +236,7 @@ function tanks(): BufferGeometry[] {
 }
 
 /** Water that caught fuel and fire, and small buildings along the fence. */
-function grounds(): BufferGeometry[] {
+export function grounds(): BufferGeometry[] {
   const flat = (wide: number, long: number, east: number, north: number, color: Triple) =>
     box([0.3, wide, long], [-PAD_HEIGHT + 0.1, east, north], color);
   const parts = [
@@ -257,8 +264,7 @@ function grounds(): BufferGeometry[] {
 const placeOf = (id: string) => landmarks.find((one) => one.id === id)!.place;
 
 /** The hall in which the rocket was put together, with its tall doors, and the control centre next to it. */
-function assemblyBuilding(): BufferGeometry[] {
-  const [east, north] = placeOf('assembly');
+export function assemblyBuilding([east, north]: Landmark['place']): BufferGeometry[] {
   const block = (size: Triple, y: number, z: number, color: Triple, up = 0) =>
     box(size, [-PAD_HEIGHT + up + size[0] / 2, east + y, north + z], color);
   return [
@@ -312,8 +318,7 @@ function serviceStructure(): BufferGeometry[] {
   return parts;
 }
 
-function otherPad(): BufferGeometry[] {
-  const [east, north] = placeOf('pad-b');
+export function otherPad([east, north]: Landmark['place']): BufferGeometry[] {
   return [
     mound([-50, 50], [-60, 60], [24, 24, 24, 24], CONCRETE, [2, -PAD_HEIGHT]).translate(
       0,
@@ -339,9 +344,9 @@ export const launchPad = (): BufferGeometry[] => [
   ...tower(),
   ...tanks(),
   ...grounds(),
-  ...assemblyBuilding(),
+  ...assemblyBuilding(placeOf('assembly')),
   ...serviceStructure(),
-  ...otherPad(),
+  ...otherPad(placeOf('pad-b')),
   // A mast for the weather.
   tube('x', 60, 1.2, [30 - PAD_HEIGHT, 260, -230], STEEL),
 ];

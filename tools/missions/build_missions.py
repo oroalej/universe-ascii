@@ -1,4 +1,4 @@
-"""Build the paths of Apollo 11, Cassini and Rosetta, from launch to end.
+"""Build the paths of Apollo 11, Cassini, Rosetta and Artemis II, from launch to end.
 
 Usage: node app_values.mjs <folder>, then python build_missions.py <folder>. See README.md.
 """
@@ -16,6 +16,7 @@ sys.path.insert(0, str(HERE.parent / "ephemeris"))
 import assist  # noqa: E402
 
 from apollo import Apollo, downhill  # noqa: E402
+from artemis import Artemis  # noqa: E402
 from build_spacecraft import Coast, load_states  # noqa: E402
 from common import J2000, de440, fit_adaptive, sb441, update_section, write_pack  # noqa: E402
 from paths import DAY, GM_SUN, Gravity, Joined, Table, aim, along, carry, pole  # noqa: E402
@@ -32,6 +33,14 @@ GM_COMET = 666.2e-9
 
 def rows_of(name):
     rows = np.loadtxt(STATES / f"{name}.csv", delimiter=",")
+    rows[:, 0] -= J2000
+    return rows
+
+
+def moon_rows(name):
+    """States with a last column that is 1 for those from the centre of the Moon."""
+    lines = [line.split(",") for line in (STATES / f"{name}.csv").read_text().split()]
+    rows = np.array([[*map(float, line[:7]), line[7:] == ["moon"]] for line in lines])
     rows[:, 0] -= J2000
     return rows
 
@@ -210,6 +219,7 @@ SOURCES = {
     "cassini": "JPL Horizons, joined by gravity",
     "rosetta": "JPL Horizons, joined by gravity",
     "apollo-11": "NASA's records, joined by gravity",
+    "artemis-2": "JPL Horizons and NASA's records, joined by gravity",
 }
 
 
@@ -219,7 +229,12 @@ def main():
     parser.add_argument("--only", nargs="*", default=list(SOURCES))
     args = parser.parse_args()
     for name in args.only:
-        if name == "apollo-11":
+        if name == "artemis-2":
+            flight = Artemis(json.loads((args.folder / "app.json").read_text()), moon_rows("artemis-2"))
+            for key, value in flight.report.items():
+                print(f"artemis-2: {key}: {np.round(value, 2)}")
+            tracks = fit("artemis-2", flight.craft, 12)
+        elif name == "apollo-11":
             flight = Apollo(json.loads((args.folder / "app.json").read_text()))
             for key, value in flight.report.items():
                 print(f"apollo-11: {key}: {np.round(value, 2)}")

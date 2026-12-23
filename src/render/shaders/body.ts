@@ -1,5 +1,5 @@
 import { HORIZON_DIRECTIONS } from '@/core/bodies/shapeModel.ts';
-import { crawlerway } from '@/core/missions/launchPad.ts';
+import { crawlerway, crawlerwayB, PAD_B } from '@/core/missions/launchPad.ts';
 import { craters as measured, LEVEL } from '@/core/missions/tranquility.ts';
 import { RIVER_MAP, shoreGlsl } from '@/core/missions/titanGround.ts';
 import { noiseGlsl, shadowGlsl } from '@/render/shaders/common.ts';
@@ -80,6 +80,23 @@ void main() {
   #include <logdepthbuf_vertex>
 }
 `;
+
+/** Declares a function for how far a place is from the middle of a road between these corners, in km. */
+const crawlerRoad = (name: string, corners: readonly (readonly [number, number])[]): string => {
+  const places = corners.map((corner) => {
+    return `vec2(${corner.map((value) => (value / 1000).toFixed(3)).join(', ')})`;
+  });
+  return /* glsl */ `float ${name}(vec2 at) {
+  vec2 corners[${places.length}] = vec2[${places.length}](${places.join(', ')});
+  float near = 1e3;
+  for (int i = 1; i < ${places.length}; i++) {
+    vec2 way = corners[i] - corners[i - 1];
+    vec2 from = at - corners[i - 1];
+    near = min(near, length(from - way * clamp(dot(from, way) / dot(way, way), 0.0, 1.0)));
+  }
+  return near;
+}`;
+};
 
 export const bodyFragment = /* glsl */ `
 precision highp float;
@@ -372,22 +389,16 @@ float stains(vec3 at, float perKm) {
   return sum;
 }
 
-/** How far a place is from the middle of the crawler's road, km. */
-float crawlerRoad(vec2 at) {
-  vec2 corners[${crawlerway.length}] = vec2[${crawlerway.length}](${crawlerway.map((corner) => `vec2(${corner.map((value) => (value / 1000).toFixed(3)).join(', ')})`).join(', ')});
-  float near = 1e3;
-  for (int i = 1; i < ${crawlerway.length}; i++) {
-    vec2 way = corners[i] - corners[i - 1];
-    vec2 from = at - corners[i - 1];
-    near = min(near, length(from - way * clamp(dot(from, way) / dot(way, way), 0.0, 1.0)));
-  }
-  return near;
-}
+${crawlerRoad('crawlerRoadA', crawlerway)}
+${crawlerRoad('crawlerRoadB', crawlerwayB)}
 
-/** Land, water and roads around the launch pad of Apollo 11. The coast is measured, the rest is a sketch. */
+/** Land, water and roads around launch pads 39A and 39B. The coast is measured, the rest is a sketch. */
 vec3 launchSite(vec3 surface, float span, inout float water) {
-  float away = length(vSite);
-  float known = 1.0 - smoothstep(80.0, 112.0, away);
+  // Seen from the nearer of the two pads, which look alike.
+  vec2 fromB = vSite.xy - vec2(${PAD_B.map((value) => (value / 1000).toFixed(3)).join(', ')});
+  vec2 at = length(fromB) < length(vSite.xy) ? fromB : vSite.xy;
+  float away = length(vec3(at, vSite.z));
+  float known = 1.0 - smoothstep(80.0, 112.0, length(vSite));
   if (known <= 0.0) return surface;
   float inland = (texture2D(uSiteMap, vSite.xy / 240.0 + 0.5).g - 0.502) * 8.0;
   float rough = fractalNoise(vec3(vSite.xy * 1.7, 3.0));
@@ -400,17 +411,17 @@ vec3 launchSite(vec3 surface, float span, inout float water) {
   scrub = mix(scrub, vec3(0.08, 0.2, 0.26), smoothstep(0.6, 0.66, fractalNoise(vec3(vSite.xy * 0.9, 11.0))) * smoothstep(1.0, 1.6, away));
   vec3 land = mix(vec3(0.78, 0.7, 0.52), scrub, smoothstep(0.05, 0.2, inland));
   // Two lanes for the crawler, with grass in between, from the Vehicle Assembly Building up to the pad.
-  float road = crawlerRoad(vSite.xy);
+  float road = min(crawlerRoadA(vSite.xy), crawlerRoadB(fromB));
   float gravel = 1.0 - smoothstep(0.0195, 0.0205 + span, road);
   float between = 1.0 - smoothstep(0.0065, 0.0075 + span, road);
   vec3 stones = vec3(0.68, 0.61, 0.47) * (0.85 + 0.3 * fine);
-  vec2 corner = abs(vSite.xy);
+  vec2 corner = abs(at);
   float fence = max(max(corner.x, corner.y), (corner.x + corner.y) * 0.7071);
   // Mown grass inside the fence, a road along that, roads to the tanks, and paved ground around the pad.
   land = mix(land, vec3(0.25, 0.28, 0.15) * (0.7 + 0.6 * fine), 1.0 - smoothstep(0.45, 0.455 + span, fence));
   vec3 tar = vec3(0.43, 0.41, 0.36) * (0.9 + 0.2 * fine);
-  float path = min(abs(fence - 0.4), min(abs(vSite.y - 0.25), abs(corner.x - 0.235)) + step(0.4, fence));
-  path = min(path, abs(length(vSite.xy) - 0.14));
+  float path = min(abs(fence - 0.4), min(abs(at.y - 0.25), abs(corner.x - 0.235)) + step(0.4, fence));
+  path = min(path, abs(length(at) - 0.14));
   land = mix(land, tar, 1.0 - smoothstep(0.003, 0.004 + span, path));
   land = mix(land, vec3(0.62, 0.59, 0.51) * (0.85 + 0.3 * fine), 1.0 - smoothstep(0.115, 0.12 + span, fence));
   land = mix(land, mix(stones, scrub * 1.15, between), gravel);
@@ -502,6 +513,10 @@ vec3 sea(vec3 up, vec3 toSun, vec3 toCamera, float span) {
   color += mix(vec3(1.0, 0.6, 0.3), vec3(1.0, 0.97, 0.9), smoothstep(0.05, 0.3, dot(up, toSun))) * glitter * 1.5;
   // A few crests break in this wind.
   float foam = smoothstep(0.74, 0.86, valueNoise(vec3(vWater * 55.0 + 0.05 * uTime, 3.0)) * 0.6 + 0.5 * valueNoise(vec3(vWater * 420.0, 0.35 * uTime)));
+  // From close by it is a lace of bubbles, drawn out along the crests.
+  vec2 crest = vec2(vWater.x + vWater.y, 0.45 * (vWater.x - vWater.y));
+  float lace = valueNoise(vec3(crest * 1500.0, 0.5 * uTime)) * 0.6 + valueNoise(vec3(crest * 4200.0, 0.8 * uTime)) * 0.55;
+  foam *= mix(1.0, 1.25 * smoothstep(0.46, 0.8, lace), 1.0 - smoothstep(0.0002, 0.0007, span));
   return color + foam * 0.5 * (0.25 + 0.75 * day) * (1.0 - smoothstep(0.004, 0.02, span));
 }
 

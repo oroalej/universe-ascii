@@ -11,7 +11,7 @@ import {
   OneMinusSrcAlphaFactor,
   Vector3,
 } from 'three';
-import { type CraftView, relativeTo, ROCKS } from '@/app/MissionFlight.ts';
+import { type CraftView, PADS, relativeTo, ROCKS } from '@/app/MissionFlight.ts';
 import { followed } from '@/app/missionPath.ts';
 import type { Simulation } from '@/app/Simulation.ts';
 import { bodyById } from '@/core/bodies/index.ts';
@@ -21,6 +21,7 @@ import { bodyAxes } from '@/core/orientation/index.ts';
 import type { CraftLook } from '@/core/missions/index.ts';
 import { addScaled, dot, length, normalize, scale, sub, type Vec3 } from '@/core/math/vec3.ts';
 import { sunlitFraction } from '@/core/physics/sunlight.ts';
+import { ramp } from '@/core/stories/stages.ts';
 import { fireFragment, fireVertex } from '@/render/shaders/fire.ts';
 import { shadowFragment, shadowVertex } from '@/render/shaders/spacecraft.ts';
 import { CraftModel } from '@/scene/CraftModel.ts';
@@ -43,8 +44,15 @@ const SETTLES = 1.1;
 /** Heights above the mean ground up to which the craft is in the middle of the view, and from which its parachute is, km. */
 const PARACHUTE_KM: Partial<Record<CraftLook, { craft: number; parachute: number }>> = {
   parachutes: { craft: 2, parachute: 8 },
+  'orion-mains': { craft: 0.25, parachute: 1 },
   'huygens-parachute': { craft: 15, parachute: 60 },
 };
+/** They must not rise out of the ground, or sink into it. */
+const AT_REST: ReadonlySet<CraftLook> = new Set<CraftLook>([
+  'huygens-landed',
+  'afloat',
+  'orion-afloat',
+]);
 /** The air thins out over this height, km. */
 const AIR_KM = 16;
 /** A craft that comes to rest in the shade gets dark at this pace, per second. */
@@ -103,6 +111,8 @@ class Figure {
   private readonly fires: readonly Mesh<BufferGeometry, ReturnType<typeof createFireMaterial>>[];
   /** How wide each fire gets on the ground, and how much wider without air around it. */
   private readonly spreads: readonly (readonly [number, number])[];
+  /** Seconds after the look began at which each of them starts. */
+  private readonly starts: readonly number[];
   private readonly loose: readonly { mesh: Mesh; move: LoosePart['move']; shadow: Mesh | null }[];
   private readonly shadow: Mesh<BufferGeometry, ReturnType<typeof createShadowMaterial>>;
   private readonly flat = new Matrix4();
@@ -122,6 +132,7 @@ class Figure {
       return { mesh, move, shadow: casts ? handPlaced(new Mesh(part, shadowMaterial), 1) : null };
     });
     this.spreads = fires.map(({ spread, unbound = 0 }) => [spread, unbound]);
+    this.starts = fires.map(({ from = 0 }) => from);
     this.fires = fires.map(
       ({ at, width, length: far, spread, color, light, nose, aside, soot }) => {
         const mesh = alwaysDrawn(new Mesh(fireGeometry, createFireMaterial()), 3);
@@ -193,7 +204,7 @@ class Figure {
       earthlight: glow,
       ...airLight(near.body.id, (away - 1) * near.body.radius.mean, dot(up, toSun)),
       strength:
-        pixels < 3 && (ROCKS.has(view.look) || view.look === 'launch-tower')
+        pixels < 3 && (ROCKS.has(view.look) || PADS.has(view.look))
           ? 0
           : followed(simulation, view),
     });
@@ -205,16 +216,17 @@ class Figure {
 
   /** @param empty how little air is around it, 0 to 1 */
   private burn(
-    { burning }: CraftView,
+    { burning, age }: CraftView,
     empty: number,
     { delta, elapsed }: Pick<FrameState, 'delta' | 'elapsed'>,
   ): void {
     this.power += ((burning ? 1 : 0) - this.power) * (1 - Math.exp(-FIRE_PACE * delta));
     this.fires.forEach((fire, i) => {
       const [spread, unbound] = this.spreads[i];
-      fire.visible = this.power > 0.01;
+      const power = this.power * ramp(age - this.starts[i], -0.05, 0.25);
+      fire.visible = power > 0.01;
       fire.material.set({
-        ...{ uPower: this.power, uTime: elapsed },
+        ...{ uPower: power, uTime: elapsed },
         uSpread: spread + unbound * empty ** 2,
       });
     });
@@ -332,8 +344,7 @@ export class MissionCraft extends SceneLayer {
     const wanted = missionModel(look).origin * this.roomBelow(view);
     const same =
       before && (before.look === look || (FAMILY[look] && FAMILY[look] === FAMILY[before.look]));
-    // Whatever stands on the ground must not rise out of it.
-    const from = same && look !== 'huygens-landed' && look !== 'afloat' ? before.middle : wanted;
+    const from = same && !AT_REST.has(look) ? before.middle : wanted;
     const middle = from + (wanted - from) * (1 - Math.exp(-SETTLES * delta));
     this.last.set(craft.id, { look, middle });
     return middle;
@@ -370,6 +381,15 @@ const FAMILY: Partial<Record<CraftLook, string>> = {
   eagle: 'eagle',
   'eagle-landed': 'eagle',
   'eagle-upper': 'eagle',
+  sls: 'sls',
+  'sls-core': 'sls',
+  'sls-bare': 'sls',
+  'icps-orion': 'sls',
+  orion: 'sls',
+  'orion-capsule': 'orion',
+  'orion-burnt': 'orion',
+  'orion-drogues': 'orion',
+  'orion-mains': 'orion',
   capsule: 'capsule',
   parachutes: 'capsule',
   huygens: 'huygens',

@@ -15,6 +15,7 @@ import {
   phaseAt,
 } from '@/core/missions/index.ts';
 import { bodyAxes } from '@/core/orientation/index.ts';
+import { sunlitFraction } from '@/core/physics/sunlight.ts';
 
 type Docking = NonNullable<Craft['docks']>;
 
@@ -28,6 +29,8 @@ const LEAST_MARKS = 1.5;
 /** Where the air glows around something that falls into it: height in km, and speed in km/s. */
 const GLOW: Partial<Record<CraftLook, { on: string; below: number; from: number }>> = {
   capsule: { on: 'earth', below: 105, from: 3.2 },
+  'orion-capsule': { on: 'earth', below: 105, from: 3.2 },
+  'orion-burnt': { on: 'earth', below: 105, from: 3.2 },
   huygens: { on: 'titan', below: 550, from: 1.5 },
 };
 
@@ -77,6 +80,18 @@ const RADIUS: Readonly<Record<CraftLook, number>> = {
   'eagle-base': 0.0047,
   // As far as its rocks go.
   tranquility: 0.8,
+  'mobile-launcher': 0.095,
+  sls: 0.05,
+  'sls-core': 0.05,
+  'sls-bare': 0.044,
+  'icps-orion': 0.0125,
+  icps: 0.008,
+  orion: 0.0095,
+  'orion-capsule': 0.0026,
+  'orion-burnt': 0.0026,
+  'orion-drogues': 0.016,
+  'orion-mains': 0.032,
+  'orion-afloat': 0.004,
   'cassini-huygens': 0.0055,
   cassini: 0.0055,
   'rosetta-philae': 0.016,
@@ -93,10 +108,14 @@ const RADIUS: Readonly<Record<CraftLook, number>> = {
 const STANDING: ReadonlySet<CraftLook> = new Set<CraftLook>([
   ...(['launch-tower', 'eagle-landed', 'eagle-base', 'tranquility'] as const),
   ...(['huygens-landed', 'afloat', 'abydos', 'sais'] as const),
+  ...(['mobile-launcher', 'orion-afloat'] as const),
 ]);
 
 /** Rocks around a craft. They have no name, and are no dots from afar. */
 export const ROCKS: ReadonlySet<CraftLook> = new Set<CraftLook>(['tranquility', 'abydos', 'sais']);
+
+/** Launch pads, with all that stands on them. */
+export const PADS: ReadonlySet<CraftLook> = new Set<CraftLook>(['launch-tower', 'mobile-launcher']);
 
 /** Two craft this close are docking. */
 const DOCKING_KM = 0.05;
@@ -156,6 +175,19 @@ export class MissionFlight {
     return store.flight(mission.story.id, mission.story.craft[0].id).length > 0;
   }
 
+  /** How much of the Sun the body of this stage leaves in view, as seen from the main craft: 0 to 1. */
+  get sunSeen(): number {
+    const { views, mission } = this.simulation;
+    const [main] = this.list;
+    const sun = views.get('sun');
+    const near = views.get(mission.stage.center);
+    if (!main?.available || !sun?.available || !near?.available || near === sun) return 1;
+    return sunlitFraction(
+      ...([main.position, sun.position, sun.body.radius.mean] as const),
+      ...([near.position, near.body.radius.mean] as const),
+    );
+  }
+
   /** Brings the craft to the date of the last snapshot. */
   updatePositions(): void {
     const { mission, snapshot } = this.simulation;
@@ -184,6 +216,7 @@ export class MissionFlight {
       view.radius = RADIUS[phase.look];
       if (craft.lowers) this.lower(view, craft.lowers, tdb);
       if (craft.docks) this.dock(view, craft.docks, tdb);
+      if (craft.trails) this.trail(view, craft.trails, tdb);
       view.burning = GLOW[phase.look] ? this.glows(view) : burnAt(craft, tdb) !== undefined;
     }
   }
@@ -197,6 +230,18 @@ export class MissionFlight {
     const wanted = away + (apart - away) * share ** 2 * (3 - 2 * share);
     const way = sub([0, 0, 0], view.position, other.position);
     addScaled(view.position, other.position, way, wanted / away);
+  }
+
+  /** So far it has the place of the other craft. */
+  private trail(view: CraftView, { gaps }: NonNullable<Craft['trails']>, tdb: number): void {
+    const own = relativeTo(this.simulation, view, this.simulation.mission.stage.center);
+    if (!own) return;
+    const next = gaps.findIndex(([date]) => date > tdb);
+    const [from, before] = gaps[Math.max(0, next - 1)];
+    const [to, after] = gaps.at(next)!;
+    const share = to > from ? (tdb - from) / (to - from) : 0;
+    const gap = before + (after - before) * share ** 2 * (3 - 2 * share);
+    addScaled(view.position, view.position, own.velocity, -gap / length(own.velocity));
   }
 
   private lower(view: CraftView, lowers: NonNullable<Craft['lowers']>, tdb: number): void {
@@ -247,7 +292,11 @@ export class MissionFlight {
   }
 
   /** Position and speed of a craft on ICRF axes, seen from the solar system barycentre. */
-  private stateAt({ id, rest }: Craft, tdb: number, out: StateVector): boolean {
+  private stateAt({ id, rest, trails }: Craft, tdb: number, out: StateVector): boolean {
+    if (trails) {
+      const { craft } = this.get(trails.of)!;
+      return tdb <= trails.gaps.at(-1)![0] && this.stateAt(craft, tdb, out);
+    }
     if (rest && tdb >= rest.from && tdb < rest.to) return this.standing(rest, tdb, out);
     const { store, snapshot, mission } = this.simulation;
     const legs = store.flight(mission.story.id, id);

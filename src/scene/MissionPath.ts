@@ -10,6 +10,7 @@ const COLORS: Readonly<Record<MissionId, Readonly<Vec3>>> = {
   'apollo-11': [0.55, 0.85, 1],
   cassini: [1, 0.8, 0.42],
   rosetta: [0.5, 0.86, 1],
+  'artemis-2': [0.55, 0.85, 1],
 };
 /** For the landers, so that two paths next to each other can be told apart. */
 const LANDER: Readonly<Vec3> = [1, 0.6, 0.35];

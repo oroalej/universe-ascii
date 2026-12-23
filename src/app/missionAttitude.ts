@@ -18,6 +18,7 @@ import {
 } from '@/core/math/vec3.ts';
 import { abydos } from '@/core/missions/cometSites.ts';
 import { bodyAxes } from '@/core/orientation/index.ts';
+import { ramp } from '@/core/stories/stages.ts';
 
 const NORTH: Readonly<Vec3> = [0, 0, 1];
 /** Two craft this close turn towards each other to dock, km. */
@@ -26,6 +27,11 @@ const MEETING_KM = 3;
 const AT_COMET_KM = 5000;
 /** Speed over the ground from which a rocket leans into its flight, km/s. */
 const LEANS_FROM = 0.1;
+/** Seconds after the lift-off over which the Space Launch System rolls. */
+const ROLLS = [8, 26] as const;
+/** Seconds after it was let go: Orion turns to its upper stage, and later that shows its side. */
+const TURNS_AROUND = 290;
+const SHOWS_SIDE = 2150;
 /** How fast a drawn craft turns to a new direction, per second. */
 const TURN_PACE = 3;
 
@@ -90,6 +96,28 @@ export function attitude(simulation: Simulation, view: CraftView): Mat3 | null {
       const over = groundSpeed(center, simulation.snapshot.tdb, own.position, own.velocity);
       return axesAlong(addScaled(over, over, up, LEANS_FROM), up);
     }
+    case 'sls':
+    case 'sls-core':
+    case 'sls-bare':
+      return boosterAxes(simulation, own.position, own.velocity, up);
+    case 'icps-orion':
+      return axesAlong(own.velocity, up);
+    case 'icps': {
+      // Later it shows its side to Orion.
+      const back = minus(own.velocity);
+      return view.age < SHOWS_SIDE ? axesAlong(own.velocity, up) : axesAlong(up, back);
+    }
+    case 'orion': {
+      const stage = simulation.flight.get('icps');
+      const near = stage?.available ? craftDistance(stage, view) : Infinity;
+      if (!burning && near < MEETING_KM && view.age > TURNS_AROUND) {
+        return axesAlong(sub([0, 0, 0], stage!.position, view.position), up);
+      }
+      if (burning || near < MEETING_KM) return axesAlong(own.velocity, up);
+      // Its engine points at the Sun, and with that the cells of its wings.
+      const sun = relativeTo(simulation, view, 'sun');
+      return sun && axesAlong(sun.position, up);
+    }
     case 'apollo-stack': {
       // Columbia now looks back at the third stage.
       const over = groundSpeed(center, simulation.snapshot.tdb, own.position, own.velocity);
@@ -114,12 +142,18 @@ export function attitude(simulation: Simulation, view: CraftView): Mat3 | null {
       // Between Earth and Moon it lies across the sunlight and turns slowly, like meat on a spit.
       return axesAlong(NORTH, up);
     }
+    case 'orion-capsule':
+    case 'orion-burnt':
     case 'capsule': {
       const over = groundSpeed(center, simulation.snapshot.tdb, own.position, own.velocity);
       return axesAlong(minus(over), up);
     }
     case 'launch-tower':
+    case 'mobile-launcher':
     case 'parachutes':
+    case 'orion-drogues':
+    case 'orion-mains':
+    case 'orion-afloat':
     case 'afloat':
       return axesAlong(up, NORTH);
     case 'eagle':
@@ -166,6 +200,24 @@ export function attitude(simulation: Simulation, view: CraftView): Mat3 | null {
       return axesAlong(ahead as Vec3, minus(sun.position));
     }
   }
+}
+
+/** The boosters stand to the east and west of the core stage, and later fly at its left and its right. */
+function boosterAxes(
+  { mission, snapshot }: Simulation,
+  place: Readonly<Vec3>,
+  velocity: Readonly<Vec3>,
+  up: Readonly<Vec3>,
+): Mat3 {
+  const over = groundSpeed(mission.stage.center, snapshot.tdb, place, velocity);
+  const ahead = addScaled([0, 0, 0], over, up, LEANS_FROM);
+  const since = (snapshot.tdb - mission.story.launch) * SECONDS_PER_DAY;
+  const share = ramp(since, ROLLS[0], ROLLS[1]);
+  if (share === 1) return axesAlong(ahead, up);
+  const north = column(bodyAxes(bodyById(mission.stage.center)!, snapshot.tdb), 2);
+  const level = addScaled([0, 0, 0], over, up, -dot(over, up));
+  const back = length(level) > 1e-6 ? minus(unit(level)) : cross([0, 0, 0], up, unit(north));
+  return axesAlong(ahead, lerp([0, 0, 0], unit(north), back, share * share * (3 - 2 * share)));
 }
 
 /** Philae falls with its feet ahead. At Abydos it lies on its side, with its lid away from the cliff. */

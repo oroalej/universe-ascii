@@ -2,7 +2,7 @@ import type { BodyView } from '@/app/BodyViews.ts';
 import { locateInGalaxy } from '@/app/galaxy.ts';
 import type { Simulation } from '@/app/Simulation.ts';
 import { isSatellite } from '@/core/bodies/index.ts';
-import { distance, dot, scale, sub } from '@/core/math/vec3.ts';
+import { distance, dot, length, scale, sub } from '@/core/math/vec3.ts';
 import { galaxyMoment, sunPlaceAt } from '@/scene/galaxyMarks.ts';
 import type { LabelBoard } from '@/scene/labels/LabelBoard.ts';
 import { NameGroup, type View } from '@/scene/labels/NameGroup.ts';
@@ -56,9 +56,17 @@ export class BodyNames extends NameGroup {
     }
   }
 
-  /** True when another body lies across the line of sight. */
+  /** True when another body or the craft of a mission lies across the line of sight. */
   private isCovered(view: BodyView): boolean {
     const { local, cameraDistance } = view;
+    const inFront = this.simulation.flight.list.some((craft) => {
+      if (!craft.available || craft.pixels < COVERING_PIXELS) return false;
+      const away = length(craft.local);
+      const along = dot(craft.local, local) / (cameraDistance * away);
+      // Its hull is slimmer than its wings.
+      return along > 0 && Math.sqrt(1 - Math.min(1, along) ** 2) < (0.4 * craft.drawRadius) / away;
+    });
+    if (inFront) return true;
     return this.simulation.views.list.some((other) => {
       if (other === view || other.presence === 0 || other.pixels < COVERING_PIXELS) return false;
       const along = dot(other.local, local) / cameraDistance ** 2;

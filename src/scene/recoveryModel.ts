@@ -28,7 +28,7 @@ const GARMENT: Triple = [0.5, 0.55, 0.47];
 const GREY: Triple = [0.8, 0.82, 0.85];
 const DARK: Triple = [0.22, 0.23, 0.26];
 
-const ball = (size: Triple, at: Triple, color: Triple) =>
+export const ball = (size: Triple, at: Triple, color: Triple) =>
   paint(new SphereGeometry(0.5, 16, 12).scale(...size), color, at);
 
 /** The middle of the capsule, around which it turns, m above its heat shield. */
@@ -75,7 +75,7 @@ const onCapsule = (
 });
 
 /** Something that floats by itself, from a moment on. */
-const afloat = (
+export const afloat = (
   parts: BufferGeometry[],
   [from, until]: readonly [number, number],
   place: (t: number) => readonly [up: number, east: number, north: number],
@@ -110,7 +110,7 @@ function raft(): BufferGeometry[] {
 }
 
 /** Head and shoulders of a diver in the water. */
-const swimmer = (): BufferGeometry[] => [
+export const swimmer = (): BufferGeometry[] => [
   ball([0.3, 0.26, 0.26], [0.42, 0, 0], BLACK),
   ball([0.2, 0.2, 0.12], [0.41, 0, 0.1], SKIN),
   ball([0.42, 0.62, 0.34], [0.06, 0, 0], BLACK),
@@ -119,21 +119,21 @@ const swimmer = (): BufferGeometry[] => [
 ];
 
 /** Somebody who sits in the raft, in a suit with a hood and a mask. */
-const guest = (): BufferGeometry[] => [
-  crumpled(ball([0.78, 0.52, 0.4], [0.5, 0, 0], GARMENT), 0.16, 0.3, 0.1),
-  ball([0.34, 0.3, 0.32], [1.02, 0, 0], GARMENT),
+export const guest = (suit: Triple = GARMENT, hood = suit): BufferGeometry[] => [
+  crumpled(ball([0.78, 0.52, 0.4], [0.5, 0, 0], suit), 0.16, 0.3, 0.1),
+  ball([0.34, 0.3, 0.32], [1.02, 0, 0], hood),
   ball([0.18, 0.2, 0.1], [1.0, 0, 0.14], BLACK),
   ...both((side) => [
-    beam([0.24, side * 0.14, 0.05], [0.42, side * 0.18, 0.5], 0.22, GARMENT),
-    beam([0.42, side * 0.18, 0.5], [0.12, side * 0.18, 0.72], 0.18, GARMENT),
-    beam([0.72, side * 0.27, 0], [0.42, side * 0.26, 0.34], 0.15, GARMENT),
+    beam([0.24, side * 0.14, 0.05], [0.42, side * 0.18, 0.5], 0.22, suit),
+    beam([0.42, side * 0.18, 0.5], [0.12, side * 0.18, 0.72], 0.18, suit),
+    beam([0.72, side * 0.27, 0], [0.42, side * 0.26, 0.34], 0.15, suit),
   ]),
   // Life vest.
   paint(new TorusGeometry(0.19, 0.075, 8, 16), [0.95, 0.75, 0.15], [0.78, 0, 0.12]),
 ];
 
 /** A parachute that lies on the water, and slowly goes down. */
-function fallen(seed: number): BufferGeometry[] {
+export function fallen(seed: number): BufferGeometry[] {
   const cloth = new SphereGeometry(5.4, 48, 8, 0, Math.PI * 2, 0, Math.PI / 2);
   const at = cloth.getAttribute('position');
   for (let i = 0; i < at.count; i++) {
@@ -220,7 +220,7 @@ const tailRotor = (): BufferGeometry[] =>
     box([1.55, 0.05, 0.2], [0.8, 0, 0], DARK).rotateY((i * 2 * Math.PI) / 5),
   );
 
-interface Hover {
+export interface Hover {
   up: number;
   east: number;
   north: number;
@@ -229,14 +229,14 @@ interface Hover {
 }
 
 /** They fly circles, and now and then one of them comes close and stands still in the air. */
-function circling(clock: number, far: number, up: number, phase: number): Hover {
+export function circling(clock: number, far: number, up: number, phase: number): Hover {
   const a = phase + 0.11 * clock;
   return {
     ...{ up: up + 3 * Math.sin(0.4 * clock), east: far * Math.cos(a), north: far * Math.sin(a) },
     heading: a,
   };
 }
-function blend(a: Hover, b: Hover, s: number): Hover {
+export function blend(a: Hover, b: Hover, s: number): Hover {
   const mix = (x: number, y: number) => x + (y - x) * s;
   const turn = Math.atan2(Math.sin(b.heading - a.heading), Math.cos(b.heading - a.heading));
   return {
@@ -267,21 +267,27 @@ export function helicopterAt(which: 0 | 1, t: number, clock: number): Hover {
   return blend(circling(clock, 170, 34, 3.4), hover, share(t, [2150, 2390]));
 }
 
-const flying = (which: 0 | 1): LoosePart[] => {
+/** A part of a helicopter: its place on that, and how it turns by itself. */
+export interface HelicopterPart {
+  parts: () => BufferGeometry[];
+  at: Triple;
+  spin: (clock: number) => Triple;
+}
+
+export const flying = (
+  place: (t: number, clock: number) => Hover,
+  all: readonly HelicopterPart[],
+): LoosePart[] => {
   const body = new Object3D();
   const follow = (t: number, clock: number) => {
-    const { up, east, north, heading } = helicopterAt(which, t, clock);
+    const { up, east, north, heading } = place(t, clock);
     body.position.set(up, east, north);
     body.rotation.set(heading, 0, 0);
     body.updateMatrixWorld();
     return body;
   };
-  const part = (
-    parts: BufferGeometry[],
-    at: Triple,
-    spin: (clock: number) => Triple,
-  ): LoosePart => ({
-    geometry: build(parts).hull,
+  return all.map(({ parts, at, spin }) => ({
+    geometry: build(parts()).hull,
     move: (mesh, t, clock) => {
       const { matrixWorld, quaternion } = follow(t, clock);
       mesh.position.set(...at).applyMatrix4(matrixWorld);
@@ -289,14 +295,15 @@ const flying = (which: 0 | 1): LoosePart[] => {
       mesh.quaternion.premultiply(quaternion);
       return true;
     },
-  });
-  return [
-    part(helicopter(), [0, 0, 0], () => [0, 0, 0]),
-    // It would stand still or go backwards on the screen at its real 3.4 turns per second.
-    part(rotor(), [2.95, 0, 0.9], (clock) => [9.5 * clock, 0, 0]),
-    part(tailRotor(), [2.9, -0.5, -9.8], (clock) => [0, 17 * clock, 0]),
-  ];
+  }));
 };
+
+const SEA_KING: readonly HelicopterPart[] = [
+  { parts: helicopter, at: [0, 0, 0], spin: () => [0, 0, 0] },
+  // It would stand still or go backwards on the screen at its real 3.4 turns per second.
+  { parts: rotor, at: [2.95, 0, 0.9], spin: (clock) => [9.5 * clock, 0, 0] },
+  { parts: tailRotor, at: [2.9, -0.5, -9.8], spin: (clock) => [0, 17 * clock, 0] },
+];
 
 /** The net in which each of them was pulled up. */
 const net = (): LoosePart => ({
@@ -357,8 +364,9 @@ export function recovery(shell: () => BufferGeometry[]): LoosePart[] {
         return [0.12 + 1.5 * (1 - there), 1.9 + (east - 1.9) * there, north * there];
       }),
     ),
-    ...flying(0),
-    ...flying(1),
+    ...([0, 1] as const).flatMap((which) =>
+      flying((t, clock) => helicopterAt(which, t, clock), SEA_KING),
+    ),
     net(),
   ];
   // The helicopters are there before Columbia is.
