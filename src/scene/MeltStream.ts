@@ -46,7 +46,9 @@ export class MeltStream extends Mesh<PlaneGeometry, ReturnType<typeof MeltStream
     magFilter: NearestFilter,
     depthBuffer: true,
   });
-  private readonly blobs = {
+  /** Shared by both passes. `uVeil` is for others to set. */
+  readonly blobs = {
+    uVeil: { value: 0 },
     uHeight: { value: 1 },
     uAway: { value: 1 },
     uDeepest: { value: 1 },
@@ -64,7 +66,15 @@ export class MeltStream extends Mesh<PlaneGeometry, ReturnType<typeof MeltStream
       transparent: true,
       uniforms: {
         ...{ uShape: null as unknown, uOne: null as unknown, uTwo: null as unknown },
-        ...{ uRandom: randomVolume(), uAway: 1, uShare: 0, uTime: 0, uStrength: 0, uOrigins: 0 },
+        ...{
+          uRandom: randomVolume(),
+          uAway: 1,
+          uShare: 0,
+          uTime: 0,
+          uStrength: 0,
+          uOrigins: 0,
+          uCooled: 0,
+        },
         ...{ uSunView: new Vector3(), uLens: new Vector2(1, 1) },
       },
     });

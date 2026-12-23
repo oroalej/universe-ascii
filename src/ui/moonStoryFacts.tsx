@@ -170,8 +170,9 @@ export function MoonStoryInspector() {
           Computed: the collision, as {format.magnitude(birth.pieces)} pieces of rock and iron that
           press on each other and pull on each other, for {Math.round(birth.end)} hours. Then the
           debris as solid balls until one Moon was left, after {Math.round(birth.gathered / 24)}{' '}
-          days. It has {percent(birth.moon.mass)} of the mass of the real one. The way it goes
-          depends on small details, so this is one example of how it may have been.
+          days. The way it goes depends on small details. In eight tries, the largest moon had 32%
+          to 95% of the mass of the real one. This is the closest of them, with{' '}
+          {percent(birth.moon.mass)}.
         </p>
         <p>
           Not settled: whether it was one collision like this. In most computations the Moon is

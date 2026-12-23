@@ -130,6 +130,9 @@ const MOON = {
   ]),
 };
 
+/** The glow of what is seen fades within some hours after the second blow. */
+const cooledAt = (hours: number): number => ramp(hours, 6.5, 12);
+
 /** When each basin is struck, seconds of the story. */
 export const STRUCK = basins.map(({ ago }) => at(ago));
 const RAYS = { copernicus: at(0.8e9), tycho: at(0.108e9) };
@@ -276,7 +279,12 @@ export class MoonStory extends SceneLayer {
         uComputed: computed,
         uRadius: 6.6 + (6.371 - 6.6) * ramp(seconds, GATHERING, MOLTEN + 5),
       },
-      ...{ uWarm: EARTH.warm(seconds), uVapour: vapour, uSteam: EARTH.steam(seconds) },
+      ...{
+        uWarm: EARTH.warm(seconds),
+        uCooled: cooledAt(hours),
+        uVapour: vapour,
+        uSteam: EARTH.steam(seconds),
+      },
       ...{ uSea: sea, uLand: EARTH.land(seconds), uToday: today },
       ...{ uTime: seconds, uSun: view.sun, uSunRadius: sunRadius },
       uSunPosition: scale([0, 0, 0], view.sun, sunAway),
@@ -321,10 +329,12 @@ export class MoonStory extends SceneLayer {
     const look = {
       uStrength: strength * ramp(hours, -0.12, -0.04),
       uOrigins: this.settings.origins ? 1 : 0,
+      uCooled: cooledAt(hours),
     };
-    const uThick = 1 - 0.45 * ramp(hours, 0.4, 1.2) - 0.49 * ramp(hours, 3, 10);
+    const uThick = 1 - 0.45 * ramp(hours, 0.4, 1.2) - 0.53 * ramp(hours, 3, 10);
     for (const part of [stream, spray, haze]) place(part, axes, THOUSAND, view.earth);
     for (const points of [spray, haze]) points.material.set({ uSun: view.sun, uThick, ...look });
+    stream.blobs.uVeil.value = Math.min(1, 1.3 * EARTH.vapour(seconds));
     stream.material.set({ uTime: seconds, ...look });
   }
 

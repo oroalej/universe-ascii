@@ -63,6 +63,11 @@ uniform float uMapGain;
 /** How much the warmth comes from the computed collision, and what it is without that, thousands of kelvin. */
 uniform float uComputed;
 uniform float uWarm;
+/**
+ * What is seen cools by giving off light, which the computation leaves out: 0 as computed, 1 for clouds of rock that
+ * hide what is hotter.
+ */
+uniform float uCooled;
 /** Shares: rock that has a crust, hot rock vapour, steam, water, land, and the Earth of today. */
 uniform float uCrust;
 uniform float uVapour;
@@ -116,6 +121,7 @@ void main() {
   float hidden = max(uVapour, uSea);
   if (hidden < 1.0) {
     float warm = mix(uWarm, texture2D(uSurface, uv - vec2(0.5 - 0.5 / 96.0, 0.0)).g, uComputed);
+    warm = mix(warm, min(warm, 2.35), uCooled);
     vec3 spot = vWay * length(vRelative) / 1000.0;
     vec4 look = meltAt(turned(spot, uNames.x) + uNamedAt, turned(spot, uNames.y) + uNamedAt, uNames.z, uTime);
     shine = meltShine(look, warm, uCrust, facing);
@@ -523,9 +529,9 @@ void main() {
   float slant = abs(normalize(vToCamera).z);
   // Tides wind the melt up into arms.
   float arms = 0.5 + 0.5 * cos(2.0 * (angle - uLap) + 7.5 * log(r) + 5.0 * (sum - 0.5));
-  sum += 0.2 * (arms - 0.5);
-  float body = edge * (0.03 + 1.35 * smoothstep(0.4, 0.72, sum)) * mix(1.0, 0.6, slant);
-  vec3 tone = glowOf(uWarm * (1.25 - 0.62 * across) * (0.7 + 0.6 * sum));
+  sum += 0.3 * (arms - 0.5);
+  float body = edge * (0.02 + 1.3 * smoothstep(0.43, 0.8, sum)) * mix(1.0, 0.6, slant);
+  vec3 tone = glowOf(uWarm * (1.5 * pow(1.0 - across, 1.3) + 0.38) * (0.55 + 0.9 * sum));
   gl_FragColor = vec4(tone * body * uStrength, 1.0);
   #include <logdepthbuf_fragment>
 }

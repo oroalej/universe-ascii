@@ -8,8 +8,8 @@ cd tools/moon
 g++ -O3 -march=native -mprefer-vector-width=512 -ffast-math -fopenmp -o /tmp/impact impact.cpp
 g++ -O3 -march=native -ffast-math -fopenmp -o /tmp/gather gather.cpp
 mkdir -p /tmp/collision /tmp/debris
-/tmp/impact 80000 0.887 0.133 0.73 1.0 19.3 /tmp/collision
-OMP_NUM_THREADS=1 /tmp/gather /tmp/collision/084.bin 120 /tmp/debris
+/tmp/impact 80000 0.887 0.133 0.73 1.0 16.8 /tmp/collision
+OMP_NUM_THREADS=1 /tmp/gather /tmp/collision/136.bin 120 /tmp/debris
 pip install numpy scipy pillow
 python pack.py /tmp/collision /tmp/debris
 python build_past.py
@@ -18,7 +18,8 @@ npm run format
 
 On four cores the collision takes about an hour with 80,000 pieces and two minutes with 8,000. The rest takes a few
 minutes. The number of threads changes the last digits, and with them where single clumps end up and how large the Moon
-gets.
+gets. The debris was followed from eight moments between 15.2 and 19.3 hours. The largest moon then had 0.32 to 0.95
+Moons, and the app shows the one closest to ours.
 
 ## The collision
 

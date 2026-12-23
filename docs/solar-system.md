@@ -186,9 +186,9 @@ the Sun.
   Where its basins are and how large (Neumann et al. 2015), and in which order they came (Fassett et al. 2012).
 - **Published computation:** distance, length of the day and tilt over the past 4.4 billion years, from AstroGeo22 (Farhat et
   al. 2022).
-- **Computed here:** the collision, as 80,000 pieces of rock and iron over 19 hours, and then how the debris
-  gathers into one Moon within 121 days. It has 97% of the mass of the real one. This is one example: other
-  computations need 100 years for it, or only hours.
+- **Computed here:** the collision, as 80,000 pieces of rock and iron over 17 hours, and then how the debris
+  gathers into one Moon within 121 days. It has 95% of the mass of the real one. That is the closest of eight tries from
+  slightly different moments, whose largest moon had 32% to 95%. Other computations need 100 years for it, or only hours.
 - **Not settled:** when it happened (4.35 to 4.53 billion years ago are argued for), and why the rocks of the Moon and the
   Earth are so alike.
 - **Our own simple sums:** the first few million years of the drift, and the future, which keeps today's pace. The Moon's full

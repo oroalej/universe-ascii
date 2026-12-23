@@ -128,6 +128,8 @@ uniform float uHeight;
 /** Of the middle of the scene from the camera, and the farthest there is, km. */
 uniform float uAway;
 uniform float uDeepest;
+/** How far clouds hide what is close to the Earth. */
+uniform float uVeil;
 varying float vDeep;
 varying float vWide;
 /** The way on the screen, and by how much it is longer than wide. */
@@ -140,6 +142,7 @@ void main() {
   float apart = min(aState.y, 1.5);
   // Where grains are far from each other they are spray and not a surface.
   vShare = 1.0 - smoothstep(0.42, 1.1, aState.y);
+  vShare *= 1.0 - uVeil * smoothstep(9.2, 7.8, length(position));
   vWide = 1.45 * apart;
   vec4 at = projectionMatrix * viewMatrix * modelMatrix * vec4(position, 1.0);
   float size = 1000.0 * vWide * uHeight * projectionMatrix[1][1] / at.w;
@@ -211,6 +214,12 @@ uniform float uAway;
 /** Share of the second name of each spot. */
 uniform float uShare;
 uniform float uTime;
+/**
+ * What is seen cools by giving off light, which the computation leaves out: 0 as computed, 1 for clouds of rock that
+ * hide what is hotter.
+ */
+uniform float uCooled;
+
 uniform float uStrength;
 uniform float uOrigins;
 /** Towards the Sun, and the lens, on the axes of the camera. */
@@ -254,6 +263,7 @@ void main() {
   float facing = clamp(dot(normal, toCamera), 0.0, 1.0);
   float thin = smoothstep(2.2, 0.5, shape.x);
   float warm = shape.z / shape.x * (1.0 - 0.22 * thin);
+  warm = mix(warm, min(warm, 2.35), uCooled);
   vec3 color = meltShine(look, warm, 1.0, facing);
   float light = pow(max(0.0, dot(normal, uSunView)), 0.8);
   color += crustRock(look, vec3(0.4, 0.33, 0.29)) * light * smoothstep(3.4, 2.0, warm);
@@ -285,6 +295,12 @@ uniform float uLeast;
 uniform float uOrigins;
 /** How much vapour there still is. */
 uniform float uThick;
+/**
+ * What is seen cools by giving off light, which the computation leaves out: 0 as computed, 1 for clouds of rock that
+ * hide what is hotter.
+ */
+uniform float uCooled;
+
 uniform vec3 uSun;
 varying vec3 vColor;
 ${glowGlsl}
@@ -292,7 +308,7 @@ float chance(float n) {
   return fract(sin(n * 91.3458 + float(gl_InstanceID) * 47.853) * 47453.5453);
 }
 void main() {
-  float warm = aState.x;
+  float warm = mix(aState.x, min(aState.x, 3.0), uCooled);
   float apart = aState.y;
   float n = float(gl_VertexID % 4096);
   float loose = smoothstep(0.3, 0.85, apart);
@@ -382,7 +398,7 @@ void main() {
   float large = pow(aOrbit.w, 12.0);
   float t = uWarm * (0.55 + 0.6 * fract(aOrbit.w * 13.7) + 0.3 * large) * mix(1.15, 0.8, smoothstep(9.0, 45.0, r));
   float size = (0.03 + 0.13 * large) * 1000.0 * uHeight * projectionMatrix[1][1] / length(world.xyz);
-  vColor = glowOf(t) * (0.22 + 0.9 * large + 0.35 * fract(aOrbit.w * 29.3));
+  vColor = glowOf(t) * (0.08 + 0.9 * large + 0.3 * fract(aOrbit.w * 29.3)) * mix(0.55, 1.1, smoothstep(9.0, 24.0, r));
   gl_PointSize = clamp(size, uLeast, 3.0);
   gl_Position = projectionMatrix * viewMatrix * world;
   #include <logdepthbuf_vertex>

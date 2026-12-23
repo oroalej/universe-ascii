@@ -115,7 +115,14 @@ export class YoungWorld extends Mesh<BufferGeometry, ReturnType<typeof YoungWorl
       vertexShader: worldVertex,
       fragmentShader: earthFragment,
       uniforms: {
-        ...{ uSurface: flat as Texture, uBent: 0, uRadius: radius, uComputed: 0, uWarm: 2 },
+        ...{
+          uSurface: flat as Texture,
+          uBent: 0,
+          uRadius: radius,
+          uComputed: 0,
+          uWarm: 2,
+          uCooled: 0,
+        },
         ...{ uMap: null as Texture | null, uCloudMap: null as Texture | null },
         ...{ uHasMap: false, uHasCloudMap: false, uMapGain: 1 },
         ...{ uCrust: 1, uVapour: 0, uSteam: 0, uSea: 0, uLand: 0, uToday: 0 },
@@ -188,6 +195,7 @@ const sprayUniforms = () => ({
   uStrength: 1,
   uOrigins: 0,
   uThick: 1,
+  uCooled: 0,
   uSun: new Vector3(1, 0, 0),
 });
 const DROPS = 16;
