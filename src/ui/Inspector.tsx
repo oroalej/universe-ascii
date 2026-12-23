@@ -38,6 +38,7 @@ import {
   SatelliteAccuracy,
 } from '@/ui/satelliteFacts.tsx';
 import { CometSection } from '@/ui/cometFacts.tsx';
+import { KilonovaInspector } from '@/ui/kilonovaFacts.tsx';
 import { ReachInspector, WatcherInspector } from '@/ui/reachFacts.tsx';
 import { MergerInspector } from '@/ui/mergerFacts.tsx';
 import { MotionSection } from '@/ui/motionFacts.tsx';
@@ -46,6 +47,7 @@ import { GalaxyInspector } from '@/ui/galaxyFacts.tsx';
 import { LandingInspector, LandingList } from '@/ui/landingFacts.tsx';
 import { LifeInspector } from '@/ui/lifeFacts.tsx';
 import { MagneticSection } from '@/ui/magneticFacts.tsx';
+import { MoonStoryInspector } from '@/ui/moonStoryFacts.tsx';
 import { SizeInspector } from '@/ui/sizeFacts.tsx';
 import { StarInspector, StarMapInspector } from '@/ui/starFacts.tsx';
 import { TideInspector } from '@/ui/tideFacts.tsx';
@@ -61,9 +63,10 @@ import { WeatherSection } from '@/ui/weatherFacts.tsx';
 /** The card about what is in view. */
 export function Inspector() {
   const simulation = useLive();
-  const { galaxy, merger, life, reach, tide } = useSettings();
+  const { galaxy, merger, kilonova, life, moonStory, tide, reach } = useSettings();
   const { star, size: sizeId, cosmos, seenFrom } = useSettings();
   if (merger) return <MergerInspector />;
+  if (kilonova) return <KilonovaInspector />;
   if (reach) return <ReachInspector />;
   const watcher = seenFrom && watcherAt(seenFrom, simulation.reach.todayTdb);
   if (watcher) return <WatcherInspector watcher={watcher} />;
@@ -73,6 +76,7 @@ export function Inspector() {
   const distant = cosmos && simulation.cosmos.place(cosmos);
   if (distant) return <CosmosInspector place={distant} />;
   if (life) return <LifeInspector />;
+  if (moonStory) return <MoonStoryInspector />;
   if (tide) return <TideInspector />;
   const place = star && starPlace(star);
   if (place) return <StarInspector place={place} />;

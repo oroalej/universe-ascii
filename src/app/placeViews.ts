@@ -9,10 +9,12 @@ import {
   visitEruptions,
   visitField,
   visitGalaxy,
+  visitKilonova,
   visitLanding,
   visitLife,
   visitMerger,
   visitPlumes,
+  visitMoonStory,
   visitReach,
   visitShield,
   visitSpiral,
@@ -100,8 +102,21 @@ export const REACH_VIEWS: readonly PlaceView[] = [
   { id: 'seen', label: 'What they see', go: (simulation) => visitReach(simulation, 'seen') },
 ];
 
+export const KILONOVA_VIEWS: readonly PlaceView[] = [
+  {
+    id: 'crash',
+    label: 'The collision',
+    go: (simulation) => visitKilonova(simulation, 'crash'),
+  },
+  {
+    id: 'telescopes',
+    label: 'As telescopes saw it',
+    go: (simulation) => visitKilonova(simulation, 'telescopes'),
+  },
+];
+
 export interface Story {
-  id: 'life' | 'sizes' | 'merger' | 'reach' | 'torn-star' | 'torn-moon';
+  id: 'life' | 'sizes' | 'merger' | 'kilonova' | 'reach' | 'moon' | 'torn-star' | 'torn-moon';
   title: string;
   detail: string;
   /** Other words to find it by, in small letters. */
@@ -110,6 +125,13 @@ export interface Story {
 }
 /** Views that tell something from start to end, most with a bar of their own at the bottom. */
 export const STORIES: readonly Story[] = [
+  {
+    id: 'moon',
+    title: 'Story of the Moon',
+    detail: 'A collision, a slow drift away, and days that get longer',
+    words: 'theia giant impact birth of the moon formation tides day length recession moving away',
+    go: (simulation) => visitMoonStory(simulation),
+  },
   {
     id: 'life',
     title: 'Life of a star',
@@ -130,6 +152,14 @@ export const STORIES: readonly Story[] = [
     detail: 'The first gravitational wave, 14 September 2015',
     words: 'first gravitational wave gw150914 merger ligo',
     go: (simulation) => visitMerger(simulation, 'holes'),
+  },
+  {
+    id: 'kilonova',
+    title: 'Two neutron stars collide',
+    detail: 'A kilonova that made gold, 17 August 2017',
+    words:
+      'kilonova gw170817 at2017gfo neutron star merger gold heavy elements gamma ray burst ligo',
+    go: (simulation) => visitKilonova(simulation, 'crash', 0),
   },
   {
     id: 'reach',

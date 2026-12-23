@@ -40,7 +40,7 @@ The shared parts in `src/scene/parts`:
 - `placement.ts`: where an object is, how it is turned and when it is drawn.
 
 Next to them in `src/scene` are whole objects to reuse: `Star`, `StarPlasma`, `PlanetRings`, `BodyMaterial`, `Grains`,
-`Threads`, `EllipseLine`, `TrailLine`, `GlowingPoints`, `PlaceMark` and `MapLines`.
+`Threads`, `EllipseLine`, `TrailLine`, `GlowingPoints`, `PlaceMark` and `MapLines`. `MeltStream` draws grains of melt as one flowing surface.
 
 ## A new kind of name
 

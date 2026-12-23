@@ -120,8 +120,8 @@ export function Hud() {
   const copyLink = () => {
     const { rig, clock, drift, galaxyTime, mergerTime } = simulation;
     const { focusId, siteId, weatherId, star, size, cosmos } = useSettings.getState();
-    const { reach, seenFrom } = useSettings.getState();
-    const { motion, trueLength, galaxy, merger, life, tide, look } = useSettings.getState();
+    const { motion, trueLength, galaxy, merger, kilonova } = useSettings.getState();
+    const { life, moonStory, tide, reach, seenFrom, look } = useSettings.getState();
     const hash = formatView({
       // While a flash of light is on its way, the clock is ahead of the moment when it left.
       tdb: simulation.reach.held?.tdb ?? clock.tdb,
@@ -139,6 +139,8 @@ export function Hud() {
       life: life ? { star: simulation.life.story.id, age: simulation.life.age } : null,
       reach: reach && { part: reach, seconds: simulation.reach.seconds },
       seenFrom,
+      moonStory: moonStory ? simulation.moonTime.moment : null,
+      kilonovaSeconds: kilonova ? simulation.kilonova.moment : null,
       tide: tide && { id: tide, day: simulation.tides.moment },
       mergerSeconds: merger ? mergerTime.seconds : null,
       years: [drift, galaxyTime].find(({ active }) => active)?.years ?? 0,

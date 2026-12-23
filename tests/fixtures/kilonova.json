@@ -1,0 +1,49 @@
+{
+  "about": "Published measurements of GW170817 that tests/kilonova.test.ts checks the story against.",
+  "wave": {
+    "source": "Abbott et al. 2017, Phys. Rev. Lett. 119, 161101",
+    "seconds": 100,
+    "fromHertz": 24
+  },
+  "light": {
+    "source": "Drout et al. 2017, Science 358, 1570: power in erg/s half a day after the crash, and warmth in K",
+    "power": 1e+42,
+    "day": 0.5,
+    "warmth": [
+      [
+        0.5,
+        11000
+      ],
+      [
+        5.5,
+        3000
+      ]
+    ]
+  },
+  "jet": {
+    "source": "Mooley et al. 2022, Nature 610, 273: offset of the glow on the sky from the place of the light, milliarcseconds, by days",
+    "offsets": [
+      {
+        "day": 75,
+        "value": 2.41,
+        "error": 0.38
+      },
+      {
+        "day": 230,
+        "value": 5.07,
+        "error": 0.4
+      }
+    ],
+    "speed": 5.2
+  },
+  "afterglow": {
+    "source": "Katira et al. 2025, arXiv 2504.12241: at 3 GHz",
+    "day": 150.5,
+    "microjansky": 102
+  },
+  "peak": {
+    "source": "Bernuzzi et al. 2014, Phys. Rev. Lett. 112, 201101: waves per second when they are strongest, from their fit for 2.73 Suns and a pull factor of 56. The computation of this app has weaker gravity and stays below that",
+    "hertz": 1980,
+    "least": 0.6
+  }
+}

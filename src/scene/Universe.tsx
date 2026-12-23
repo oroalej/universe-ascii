@@ -15,6 +15,7 @@ import { Eruptions } from '@/scene/Eruptions.ts';
 import { FieldLines } from '@/scene/FieldLines.ts';
 import { Galaxies } from '@/scene/Galaxies.ts';
 import { GalaxyView } from '@/scene/GalaxyView.ts';
+import { Kilonova } from '@/scene/Kilonova.ts';
 import { LabelProjector } from '@/scene/labels/LabelProjector.tsx';
 import { LandingMarks } from '@/scene/LandingMarks.ts';
 import { Merger } from '@/scene/Merger.ts';
@@ -36,6 +37,7 @@ import { SizeLine } from '@/scene/SizeLine.ts';
 import { Sky } from '@/scene/Sky.ts';
 import { SolarSpiral } from '@/scene/SolarSpiral.ts';
 import { SpacecraftMesh } from '@/scene/SpacecraftMesh.ts';
+import { MoonStory } from '@/scene/MoonStory.ts';
 import { StarMap } from '@/scene/StarMap.ts';
 import { StarSystem } from '@/scene/StarSystem.ts';
 import { StarLife } from '@/scene/StarLife.ts';
@@ -111,7 +113,9 @@ export function Universe({ onReady, onError }: UniverseProps) {
         </OneByOne>
       </Nearby>
       <OneByOne atOnce={elsewhere}>
+        <Layer of={Kilonova} />
         <Layer of={StarLife} />
+        <Layer of={MoonStory} />
         <Layer of={TornStar} />
         <Layer of={TornMoon} />
         <Layer of={StarSystem} />
