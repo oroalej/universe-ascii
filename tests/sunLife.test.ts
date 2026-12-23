@@ -64,11 +64,13 @@ describe('life of the Sun', () => {
   });
 
   it('never jumps: every quantity changes step by step', () => {
-    let last = sunAt(ageAt(0));
-    for (let s = 0.02; s <= STORY_SECONDS; s += 0.02) {
+    // Before that a cloud falls in, and only then there is a star.
+    const born = sunLife.stageStarts[1];
+    let last = sunAt(ageAt(born));
+    for (let s = born + 0.02; s <= STORY_SECONDS; s += 0.02) {
       const next = sunAt(ageAt(s));
       expect(next.age).toBeGreaterThan(last.age);
-      expect(next.mass).toBeLessThanOrEqual(last.mass);
+      expect(next.mass).toBeLessThanOrEqual(next.age < 0 ? 1 : last.mass);
       expect(Math.abs(Math.log(next.radius / last.radius))).toBeLessThan(0.35);
       last = next;
     }
@@ -81,7 +83,8 @@ describe('life of the Sun', () => {
   });
 
   it('counts the first years from birth', () => {
-    expect(sinceBirth(wholeLife[0].age)).toBeCloseTo(1e6, -1);
+    expect(sinceBirth(wholeLife[0].age)).toBe(-100_000);
+    expect(sinceBirth(-49e6)).toBe(1e6);
     expect(sinceBirth(TODAY)).toBe(TODAY);
   });
 

@@ -6,6 +6,7 @@ import { dot, length, scale, type Vec3 } from '@/core/math/vec3.ts';
 import { chance } from '@/core/physics/solarField.ts';
 import type { Plasma } from '@/core/stars/plasma.ts';
 import { ramp } from '@/core/stars/starLife.ts';
+import { randomVolume } from '@/render/noiseVolume.ts';
 import { shellVertex, windFragment } from '@/render/shaders/life.ts';
 import { OverlayMaterial } from '@/scene/parts/materials.ts';
 import { alwaysDrawn, place } from '@/scene/parts/placement.ts';
@@ -68,6 +69,7 @@ const createWindMaterial = () =>
       uThrown: 0,
       uTime: 0,
       uTint: new Vector3(),
+      uRandom: randomVolume(),
       uClouds: [0, 1, 2].map(() => new Vector4()),
     },
   });

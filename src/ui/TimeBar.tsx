@@ -8,6 +8,7 @@ import { formatUtc } from '@/core/time/index.ts';
 import { EventsMenu } from '@/ui/EventsMenu.tsx';
 import { fallMoment, fallPace } from '@/ui/fallFacts.tsx';
 import * as format from '@/ui/format.ts';
+import { eventAt, type LifeEvent } from '@/core/stars/lifeEvents.ts';
 import { momentIn } from '@/ui/lifeFacts.tsx';
 import { parseUtc } from '@/ui/parseUtc.ts';
 import { tideMoment } from '@/ui/tideFacts.tsx';
@@ -203,6 +204,7 @@ function Scrubber() {
       story={story}
       stage={story.stageAt(age)}
       moment={momentIn(story, age)}
+      step={eventAt(story.id, age)}
       go={(i) => visitLife(simulation, story, story.stages[i].start)}
     >
       {story.landmark && (
@@ -227,17 +229,33 @@ interface StageScrubberProps {
   stage: PacedStage;
   /** When that is, in words. */
   moment: string;
+  /** What has just happened. */
+  step?: Pick<LifeEvent, 'title' | 'text'>;
   /** Goes to the start of a stage. */
   go: (stage: number) => void;
   /** Other marks on it. */
   children?: ReactNode;
 }
 
-function StageScrubber({ label, time, story, stage, moment, go, children }: StageScrubberProps) {
+function StageScrubber({
+  label,
+  time,
+  story,
+  stage,
+  moment,
+  step,
+  go,
+  children,
+}: StageScrubberProps) {
   const simulation = useLive();
   const share = (seconds: number) => `${(seconds / story.seconds) * 100}%`;
   return (
     <div className="scrubber">
+      {step && (
+        <p className="scrubber-step">
+          <b>{step.title}.</b> {step.text}
+        </p>
+      )}
       <input
         type="range"
         min={0}

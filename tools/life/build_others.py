@@ -17,6 +17,10 @@ SUN_GM = 1.32712440018e11
 """km^3/s^2"""
 HOLE_KM_PER_SUN = 2 * SUN_GM / 299_792.458**2
 
+PAIR = 10.8 * MYR
+GROWS = 3e5
+"""Years for which a heavy star grows inside its cloud: Motte, Bontemps & Louvet 2018, section 2.3.1."""
+
 COOLEST_SUPERGIANT = 3450
 """Levesque et al. 2005: type M5 I. The tracks of Hurley et al. go 500 degrees below any that is seen."""
 
@@ -64,7 +68,18 @@ def red_dwarf():
     core = 5740 * GYR
     hottest = core + erg / (mean * SUN_ERG_PER_SECOND) / 86_400 * DAY
     print(f"red dwarf: hottest after {hottest / 1e12:.2f} trillion years")
+    # Before that it shrinks. Measured: a pair of such stars in Upper Scorpius, 0.11 solar masses each and 10.8 million years
+    # old (David et al. 2016, arXiv 1510.08087). From there a power of time leads to the first model of the paper. Going
+    # back to one million years, it is close to the law of Hayashi: light falls with time to the power of -2/3.
+    first, young, young_size = 2 * GYR, 0.01215, 0.4335
+    small = radius(10**-3.38, 2228)
+    dims = math.log(10**-3.38 / young) / math.log(first / PAIR)
+    shrinks = math.log(small / young_size) / math.log(first / PAIR)
     points = [
+        (age, young * (age / PAIR) ** dims, young_size * (age / PAIR) ** (shrinks if age > PAIR else -1 / 3), mass)
+        for age in map(float, np.geomspace(1 * MYR, first, 28)[:-1])
+    ]
+    points += [
         (age, light, radius(light, kelvin), mass)
         for age, light, kelvin in (
             (2 * GYR, 10**-3.38, 2228),
@@ -98,6 +113,14 @@ def massive(born, myr):
     return age, kind, light, size, mass
 
 
+def growing(*rows):
+    """
+    A heavy star before its hydrogen burns: share of its time, mass, light, radius. Estimated, and out of sight in the cloud.
+    Only that it swells on the way, between 5 and 9 solar masses, is from models (Hosokawa, Yorke & Omukai 2010).
+    """
+    return [(-GROWS * (1 - share), light, size, mass) for share, mass, light, size in rows]
+
+
 def heavy():
     """15 solar masses, up to the neutron star."""
     age, kind, light, size, mass = massive(15.0, 20.0)
@@ -109,7 +132,8 @@ def heavy():
     mass = 15 - (15 - mass) * (15 - 13.25) / (15 - mass[-1])
     fuels = float(age[-1])
     collapse = fuels + last_fuels
-    points = thinned(list(zip(age, light, size, mass)))
+    points = growing((0, 0.5, 10, 4), (0.27, 4, 600, 9), (0.5, 8, 4000, 15), (0.75, 12, 11_000, 8))
+    points += thinned(list(zip(age, light, size, mass)))
     _, glow, wide, left = points[-1]
     breakout = collapse + 1.47 * DAY
     points.append((collapse, glow, wide, left))
@@ -163,7 +187,8 @@ def heaviest():
     bare = float(age[(kind >= 4) & (size < 5)][0])
     # Carbon to silicon: Hirschi, Meynet & Maeder 2004, table 1, without spin.
     fuels = collapse - (41.7 + 0.0445 + 0.0598 + 0.00193)
-    points = thinned(list(zip(age, light, size, mass)))
+    points = growing((0, 0.5, 10, 4), (0.2, 8, 4000, 18), (0.45, 18, 40_000, 9), (0.75, 30, 120_000, 8.5))
+    points += thinned(list(zip(age, light, size, mass)))
     _, glow, wide, left = points[-1]
     # Nothing holds the star up any more, so it falls freely: the path of a stone thrown up, run backwards.
     fall = math.pi / 2 * math.sqrt((wide * SUN_RADIUS_KM) ** 3 / (2 * SUN_GM * left)) / 86_400 * DAY
