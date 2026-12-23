@@ -45,7 +45,7 @@ const HEAVY_BIRTH_NOTE =
   'The birth is an estimate: nobody can see into such clouds well. The bubble grows as wide and as fast as the one called RCW 120. Its shape is a sketch.';
 /** For stars that become giants. */
 const GIANT_NOTE =
-  'While a star swells or shrinks, the camera stands still and the orbits keep their size, so that only the star changes. The gas that rises from it, the fronts that run ahead and the streams that sink back are sketches: they show which way the gas goes, thicker and much faster than in reality. Large giants also pulse, about once a year. Here a beat takes seconds, and how far it goes is an example.';
+  'While a star swells or shrinks, the camera stands still, so that the orbits show how large it is. They only widen where the star loses mass. The gas that rises from it, the fronts that run ahead and the streams that sink back are sketches: they show which way the gas goes, thicker and much faster than in reality. Large giants also pulse, about once a year. Here a beat takes seconds, and how far it goes is an example.';
 const GIANT_SOURCES = [
   'Cells, shocks and falling gas on giants: Freytag, Liljegren & Höfner 2017, A&A 600, A137. Bubbles on R Doradus: Vlemmings et al. 2024, Nature 633, 323; ESO press release 2412',
   'Cells on a giant star: Paladini et al. 2018, Nature 553, 310',
