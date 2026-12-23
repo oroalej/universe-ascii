@@ -34,11 +34,13 @@ export function StepList({ onClose }: { onClose: () => void }) {
 
 function Stories() {
   const simulation = useSimulation();
-  const { life, birthday, merger, tide, size } = useSettings();
+  const { life, birthday, merger, moonStory, kilonova, tide, size } = useSettings();
   const current =
     (life && 'life') ||
     (birthday && 'birthday') ||
     (merger && 'merger') ||
+    (moonStory && 'moon') ||
+    (kilonova && 'kilonova') ||
     (tide && `torn-${tide}`) ||
     (size ? 'sizes' : null);
   return (

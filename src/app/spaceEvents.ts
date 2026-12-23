@@ -28,6 +28,7 @@ const HISTORIC: Readonly<Record<string, readonly [title: string, tdb: number]>> 
   'hale-bopp-1997': ['Hale-Bopp passes the Sun', calendarToTdb(1997, 4, 1, 3)],
   'voyager-1-2012': ['Voyager 1 leaves the solar wind', calendarToTdb(2012, 8, 25, 12)],
   'first-wave-2015': ['The first gravitational wave', calendarToTdb(2015, 9, 14, 10)],
+  'kilonova-2017': ['Two neutron stars are seen colliding', calendarToTdb(2017, 8, 17, 12, 41)],
   'conjunction-2020': ['Jupiter and Saturn align', calendarToTdb(2020, 12, 21, 18)],
   'storm-2024': ['The great aurora', calendarToTdb(2024, 5, 11, 4)],
   'parker-2024': ['Closest flight past the Sun', calendarToTdb(2024, 12, 24, 12)],

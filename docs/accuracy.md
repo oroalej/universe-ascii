@@ -33,10 +33,14 @@ Horizons has no stars or galaxies. The tests compare them with other published m
 | Places and distances of six stars                 | Values quoted from Gaia                | 3 arcseconds, 1.5%           |
 | Transits of the seven TRAPPIST-1 planets          | Agol et al. 2021                       | 2.1 hours                    |
 | Directions of 12 galaxies and 6 nebulae           | Published galactic coordinates         | under 0.6 degrees            |
+| Two neutron stars, from 24 waves per second on    | Abbott et al. 2017, about 100 s        | 4 seconds                    |
+| Jet of GW170817 on the sky, days 75 and 230       | Mooley et al. 2022                     | 0.7 thousandths of an arcsec |
 | Age of the universe, distance of the oldest light | Planck 2020                            | 0.1%                         |
 | Light of the torn star AT2019qiz, all of it       | Nicholl et al. 2020                    | 7%                           |
 | Share of its gas that the star loses              | Fit by Nicholl et al. 2020             | 89% instead of 75%           |
 | Distance at which Phobos breaks up                | Agrusa & Michel 2026                   | 2.14 radii instead of 2.09   |
+| Distance of the Moon 2.46 billion years ago       | Lantink et al. 2022                    | 0.2%                         |
+| When total solar eclipses begin to fail           | Meeus, 620 million years from now      | under 5%                     |
 
 ## Known limits
 

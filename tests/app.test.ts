@@ -118,9 +118,11 @@ describe('links and dates', () => {
       years: null,
       galaxy: false,
       merger: false,
+      kilonova: false,
       seconds: null,
       tide: null,
       birthday: null,
+      moonStory: null,
       look: null,
     });
   });

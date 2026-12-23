@@ -737,6 +737,11 @@ summary {
   color: var(--ink);
 }
 
+.scrubber-step-short {
+  height: 16px;
+  text-align: center;
+}
+
 .scrubber input {
   display: block;
   width: 100%;
@@ -792,6 +797,11 @@ summary {
 .hud:has(.time-bar-life) .panel {
   bottom: 174px;
   max-height: calc(100dvh - 56px - 174px);
+}
+
+.hud:has(.scrubber-step-short) .panel {
+  bottom: 142px;
+  max-height: calc(100dvh - 56px - 142px);
 }
 
 /* When and where somebody was born. */
@@ -912,6 +922,40 @@ summary {
 .life-chart text {
   fill: var(--muted);
   font-size: 11px;
+}
+
+.moon-chart {
+  stroke: #2a2d3a;
+}
+
+.moon-chart text {
+  stroke: none;
+}
+
+.moon-chart .grid {
+  stroke-dasharray: 2 4;
+}
+
+.moon-chart polyline {
+  fill: none;
+  stroke: #e4ddcb;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.moon-chart .rock {
+  fill: #ffb454;
+  stroke: #ffb454;
+}
+
+.moon-chart .now {
+  fill: #e4ddcb;
+  stroke: #070910;
+  stroke-width: 2;
+}
+
+.moon-rock {
+  color: #ffb454;
 }
 
 .toast {
@@ -1101,6 +1145,7 @@ summary {
   stroke: var(--sun);
 }
 
+.kilonova-chart text,
 .tide-chart text {
   fill: var(--muted);
   font-size: 11px;
@@ -1121,6 +1166,63 @@ summary {
 
 .tide-gas {
   color: #ff9a4d;
+}
+
+.kilonova-chart .kilonova-warmth {
+  stroke: #ff9a4d;
+}
+
+.kilonova-warmth {
+  color: #ff9a4d;
+}
+
+/* The heat of matter, in the colours of render/shaders/kilonova.ts. */
+.heat-scale {
+  height: 10px;
+  margin: 8px 0 2px;
+  background: linear-gradient(
+    to right,
+    #1a80f2 6%,
+    #b81a0f 30%,
+    #ff6b12 52%,
+    #ffd973 68%,
+    #dbf0ff 82%
+  );
+}
+
+.heat-marks {
+  display: flex;
+  justify-content: space-between;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.elements {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 5px 14px;
+  margin: 8px 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+}
+
+.elements li {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  padding-bottom: 5px;
+}
+
+/* As long as the share that was made this way. */
+.elements li::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: calc(var(--share) * 1%);
+  height: 2px;
+  background: var(--sun);
 }
 
 .wave-stretch {
