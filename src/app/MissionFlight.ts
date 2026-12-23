@@ -16,6 +16,8 @@ import {
 } from '@/core/missions/index.ts';
 import { bodyAxes } from '@/core/orientation/index.ts';
 
+type Docking = NonNullable<Craft['docks']>;
+
 const PREFIX = 'mission-';
 /** What the camera calls a craft, so that it is never mistaken for a landing site. */
 export const craftPlace = (id: string): string => PREFIX + id;
@@ -178,8 +180,20 @@ export class MissionFlight {
       const { lowers } = craft;
       if (lowers?.look === phase.look)
         this.lower(view, lowers.by * Math.min(1, view.age / lowers.over));
+      if (craft.docks) this.dock(view, craft.docks, tdb);
       view.burning = GLOW[phase.look] ? this.glows(view) : burnAt(craft, tdb) !== undefined;
     }
+  }
+
+  /** The other craft is in the list before this one. */
+  private dock(view: CraftView, { with: id, at, over, apart }: Docking, tdb: number): void {
+    const other = this.get(id);
+    const share = Math.min(1, 1 - ((at - tdb) * SECONDS_PER_DAY) / over);
+    if (!other?.available || share <= 0) return;
+    const away = distance(view.position, other.position);
+    const wanted = away + (apart - away) * share ** 2 * (3 - 2 * share);
+    const way = sub([0, 0, 0], view.position, other.position);
+    addScaled(view.position, other.position, way, wanted / away);
   }
 
   private lower(view: CraftView, by: number): void {

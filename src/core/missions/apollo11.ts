@@ -78,6 +78,7 @@ export const apollo11 = new Mission({
         [LIFTOFF, at('124:29:15.67')],
       ],
       rest: { ...LANDED, from: at('102:45:39.9'), to: LIFTOFF },
+      docks: { with: 'apollo-11', at: at('128:03:00'), over: 330, apart: 0.0055 },
     },
     {
       id: 'launch-tower',

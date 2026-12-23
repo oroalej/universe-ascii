@@ -49,6 +49,11 @@ export interface Craft {
   burns: readonly (readonly [from: number, to: number])[];
   /** Its path ends this far above the ground on which it came down, km. That is taken off while it looks like this. */
   lowers?: { look: CraftLook; by: number; over: number };
+  /**
+   * Its path ends next to another craft. It comes closer over the last s, until their middles are this many km apart, as
+   * they are when they have docked.
+   */
+  docks?: { with: string; at: number; over: number; apart: number };
   /** When it stood on the ground of a body, at the place that a craft had reached by a date. */
   rest?: {
     from: number;
