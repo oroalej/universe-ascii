@@ -1,8 +1,8 @@
 import { Group } from 'three';
-import { orbitStrength } from '@/app/birthday.ts';
+import { orbitStrength } from '@/app/subjects.ts';
 import { guestOf, isAside } from '@/app/lagrange.ts';
 import { journeyOf, loopOf, type ProbePath } from '@/app/ProbePath.ts';
-import { orbitInTrip, trackInTrip } from '@/app/tripView.ts';
+import { trackInTrip } from '@/app/tripView.ts';
 import type { Simulation } from '@/app/Simulation.ts';
 import { AU_KM } from '@/core/constants.ts';
 import { pathFragment } from '@/render/shaders/lines.ts';
@@ -31,7 +31,7 @@ export class ProbeLine extends SceneLayer {
     object.visible = false;
     if (!view || isAside(this.settings, view.body)) return;
     if (!view.available || !toggles.orbits || motion !== null || view.presence === 0) return;
-    const told = orbitStrength(simulation, view.body.kind) * orbitInTrip(simulation, view.body);
+    const told = orbitStrength(simulation, view.body);
     if (told === 0) return;
     const looping = view.body.spacecraft?.lagrangePoint !== undefined;
     const focused =

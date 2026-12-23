@@ -1,5 +1,6 @@
 import {
   focusBody,
+  visitApophis,
   visitBirthday,
   visitCosmos,
   visitFall,
@@ -34,6 +35,7 @@ import type { ActiveMoon } from '@/app/plumes.ts';
 import type { Simulation } from '@/app/Simulation.ts';
 import { weatherViews } from '@/app/weather.ts';
 import { CLOSE_UP } from '@/app/whereabouts.ts';
+import { apophisStory } from '@/core/apophis/story.ts';
 import { bodies, bodyById } from '@/core/bodies/index.ts';
 import { bodyNotes } from '@/core/bodies/stories/index.ts';
 import { tellBirthday } from '@/core/birthday/story.ts';
@@ -234,6 +236,17 @@ const FIXED: readonly Entry[] = [
         },
         stage.also,
       ),
+    ),
+  ),
+  ...apophisStory.stages.map(({ id, name, also }) =>
+    entry(
+      `apophis ${id}`,
+      {
+        title: name,
+        what: 'Apophis passes the Earth',
+        go: (simulation) => visitApophis(simulation, id),
+      },
+      also,
     ),
   ),
   ...birthdayStages.map(({ id, name, also }) =>

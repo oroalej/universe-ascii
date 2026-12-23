@@ -1,4 +1,5 @@
 import { type CameraPose, type CameraRig, farSeconds, MAX_DISTANCE_KM } from '@/app/CameraRig.ts';
+import { APOPHIS_PATH } from '@/app/apophis.ts';
 import { stepAround } from '@/app/clearance.ts';
 import { EARTH_AXES, EARTH_PLACE, earthZoom } from '@/app/earthPast.ts';
 import { axesFor, FALL_PLACE, FALL_POSES, FALL_ZOOM } from '@/app/fall.ts';
@@ -58,6 +59,8 @@ const FAR_TRIP_KM = 1e12;
 
 /** Seconds between two parts of the story of a birthday. */
 const BIRTHDAY_FLIGHT = { seconds: 3.8, far: true, even: true };
+/** Seconds to the story of Apophis. */
+const APOPHIS_FLIGHT = { seconds: 4.4, far: true, even: true };
 
 /** What a camera turns with: a place on a body that it stays above, or the way of a probe. */
 export interface Anchor {
@@ -308,6 +311,17 @@ export class Navigator {
   standAtTrip(axes: Mat3, distance: number): void {
     const zoom = { min: 0, max: Infinity };
     this.leave({ id: TRIP_PLACE, axes, zoom, pose: { yaw: 0, pitch: 0, distance }, instant: true });
+  }
+
+  /** Flies to the story of Apophis, which then moves the camera by itself. The axes are as for a birthday. */
+  flyToApophis(
+    axes: Mat3,
+    distance: number,
+    zoom: Flight['zoom'],
+    instant = prefersReducedMotion(),
+  ): void {
+    const pose = { yaw: 0, pitch: 0, distance };
+    this.leave({ id: APOPHIS_PATH, axes, zoom, pose, pace: APOPHIS_FLIGHT, instant });
   }
 
   /** Flies to the place that our light and our radio waves left from. Yaw and pitch are on ecliptic axes. */

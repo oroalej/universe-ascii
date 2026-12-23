@@ -6,6 +6,7 @@ import {
   showSizes,
   showStarMap,
   visitBelts,
+  visitApophis,
   visitBirthday,
   visitCosmicView,
   visitEruptions,
@@ -143,6 +144,7 @@ export interface Story {
   id:
     | 'life'
     | 'birthday'
+    | 'apophis'
     | 'sizes'
     | 'trip'
     | 'merger'
@@ -182,6 +184,13 @@ export const STORIES: readonly Story[] = [
     detail: 'The sky on that day, and how far you have come since',
     words: 'born birth date age day of birth how old distance travelled traveled my birthday',
     go: (simulation) => visitBirthday(simulation),
+  },
+  {
+    id: 'apophis',
+    title: 'Apophis passes the Earth',
+    detail: 'An asteroid comes closer than TV satellites, 13 April 2029',
+    words: 'asteroid flyby 2029 99942 near miss impact scare ramses osiris-apex close approach',
+    go: (simulation) => visitApophis(simulation),
   },
   {
     id: 'sizes',
@@ -331,6 +340,13 @@ export function viewsOf({ id, kind }: BodyDefinition): PlaceView[] {
     views.push({
       ...{ id: 'paths', label: id === 'earth' ? 'Moon path' : 'Moon paths' },
       go: (simulation) => followPaths(simulation, { system: id }),
+    });
+  }
+  if (id === 'apophis') {
+    views.push({
+      id: 'flyby',
+      label: 'Flyby of 2029',
+      go: (simulation) => visitApophis(simulation),
     });
   }
   if (hasPoints(id)) {

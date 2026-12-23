@@ -34,23 +34,13 @@ export function StepList({ onClose }: { onClose: () => void }) {
 
 function Stories() {
   const simulation = useSimulation();
-  const {
-    life,
-    birthday,
-    moonStory,
-    merger,
-    kilonova,
-    meeting,
-    fall,
-    tide,
-    earth,
-    reach,
-    trip,
-    size,
-  } = useSettings();
+  const { life, birthday, moonStory, merger, kilonova, meeting, fall, tide, earth, reach, size } =
+    useSettings();
+  const { apophis, trip } = useSettings();
   const told = [
     life && 'life',
     birthday && 'birthday',
+    apophis && 'apophis',
     moonStory && 'moon',
     merger && 'merger',
     kilonova && 'kilonova',

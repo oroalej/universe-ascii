@@ -10,6 +10,7 @@ const PATTERNS: Record<NonNullable<BodyAppearance['pattern']>, number> = {
   smooth: 0,
   cratered: 1,
   banded: 2,
+  rubble: 3,
 };
 
 /** The published maps are more colourful than what an eye would see. */

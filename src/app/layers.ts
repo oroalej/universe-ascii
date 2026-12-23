@@ -31,6 +31,7 @@ export function layersInView(simulation: Simulation): ToggleId[] {
     const edge = simulation.rig.distance > EDGE_VIEW ? (['solarWind'] as const) : [];
     return ['orbits', 'labels', 'asteroids', 'clouds', ...edge, 'constellations', 'strongColors'];
   }
+  if (settings.apophis) return ['orbits', 'labels', 'clouds', 'strongColors'];
   if (fall) return ['labels', 'strongColors'];
   if (merger || step !== 'solar') {
     return star ? ['orbits', 'labels', 'strongColors'] : ['labels', 'strongColors'];

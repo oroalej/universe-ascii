@@ -1,9 +1,9 @@
 import type { BodyView } from '@/app/BodyViews.ts';
-import { orbitStrength } from '@/app/birthday.ts';
 import { isAside } from '@/app/lagrange.ts';
 import { currentOrbit } from '@/app/orbits.ts';
-import { orbitInTrip, trackInTrip } from '@/app/tripView.ts';
+import { trackInTrip } from '@/app/tripView.ts';
 import type { Simulation } from '@/app/Simulation.ts';
+import { orbitStrength } from '@/app/subjects.ts';
 import { bodyById, isSatellite } from '@/core/bodies/index.ts';
 import { ICRF_TO_ECLIPTIC } from '@/core/math/frames.ts';
 import { apply } from '@/core/math/mat3.ts';
@@ -69,7 +69,7 @@ export class OrbitLine extends SceneLayer {
       (belts && id === focusId);
     line.visible = false;
     if (!view?.available || hidden || view.presence === 0) return;
-    const told = orbitStrength(simulation, view.body.kind) * orbitInTrip(simulation, view.body);
+    const told = orbitStrength(simulation, view.body);
     const orbit = told > 0 && currentOrbit(simulation, view.body);
     if (!orbit) return;
     line.visible = true;

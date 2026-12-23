@@ -1,7 +1,7 @@
 import type { CameraPose } from '@/app/CameraRig.ts';
-import { holdClock, REACH_PLACE, reachAngles, reachShot, releaseClock } from '@/app/reach.ts';
+import { holdClock, REACH_PLACE, reachAngles, reachShot } from '@/app/reach.ts';
 import type { Simulation } from '@/app/Simulation.ts';
-import { leaveTrip } from '@/app/trip.ts';
+import { freeClock } from '@/app/visits/freeClock.ts';
 import { visit } from '@/app/visits/visit.ts';
 import { copy, length } from '@/core/math/vec3.ts';
 import { seenDate, type Watcher } from '@/core/reach/watchers.ts';
@@ -36,9 +36,7 @@ export function visitReach(
   reach.playing = playing;
   if (same) return simulation.notify();
   // The light leaves on the date that was on the clock, before any other story took it over.
-  simulation.birthday.giveClockBack(simulation.clock);
-  leaveTrip(simulation);
-  releaseClock(simulation);
+  freeClock(simulation);
   drift.now();
   simulation.refresh();
   const earth = simulation.views.get('earth');

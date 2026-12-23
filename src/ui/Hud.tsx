@@ -130,11 +130,13 @@ export function Hud() {
     const { motion, trueLength, galaxy, merger, meeting, kilonova } = useSettings.getState();
     const { life, moonStory, fall, tide, earth, birthday, reach, seenFrom, look } =
       useSettings.getState();
-    const { points, trip } = useSettings.getState();
-    const { reach: reachTime, trip: tripTime, birthday: birthdayTime } = simulation;
+    const { points, trip, apophis } = useSettings.getState();
+    const lent = [simulation.trip, simulation.apophis, simulation.birthday].map(
+      ({ loan }) => loan.date,
+    );
     const hash = formatView({
       // Some stories move the clock. The link has the date that it goes back to.
-      tdb: reachTime.held?.tdb ?? tripTime.loan.date ?? birthdayTime.loan.date ?? clock.tdb,
+      tdb: simulation.reach.held?.tdb ?? lent.find((date) => date !== null) ?? clock.tdb,
       focus: size ?? star ?? focusId,
       place: cosmos,
       site: siteId,
@@ -157,6 +159,7 @@ export function Hud() {
       earth: earth ? simulation.earth.shared : null,
       birthday: birthday ? sharedBirthday(simulation) : null,
       trip: trip && { machine: trip, seconds: simulation.trip.seconds },
+      apophis: apophis ? simulation.apophis.seconds : null,
       mergerSeconds: merger ? mergerTime.seconds : null,
       meeting: meeting ? meetingTime.outcome.id : null,
       years: meeting

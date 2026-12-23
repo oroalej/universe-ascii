@@ -68,6 +68,8 @@ export interface Place {
   birthday: boolean;
   /** Travels past the planets and on, to show how large space is, with this vehicle. */
   trip: MachineId | null;
+  /** Tells how the asteroid Apophis passes the Earth in 2029. */
+  apophis: boolean;
   /** Follows a flash of light, our radio waves, or what others see of us, from the Earth outwards. */
   reach: ReachId | null;
   /** Id of the star from which the camera looks back at the Earth, while it does. */
@@ -151,6 +153,7 @@ const START: Place = {
   life: false,
   birthday: false,
   trip: null,
+  apophis: false,
   reach: null,
   seenFrom: null,
   moonStory: false,

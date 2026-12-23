@@ -5,7 +5,8 @@ import { MARKS_PER_CHARACTER } from '@/app/BodyViews.ts';
 import { cosmosParts } from '@/app/cosmosParts.ts';
 import { characterPx, detailNow } from '@/app/detail.ts';
 import { GALAXY_CENTER, galaxyParts } from '@/app/galaxy.ts';
-import { advanceBirthday, showsCraft } from '@/app/birthday.ts';
+import { advanceApophis } from '@/app/apophis.ts';
+import { advanceBirthday } from '@/app/birthday.ts';
 import { advanceLife, lifeView } from '@/app/life.ts';
 import { advanceKilonova } from '@/app/kilonova.ts';
 import { guideMeeting } from '@/app/meeting.ts';
@@ -18,6 +19,7 @@ import { advanceReach, reachView } from '@/app/reach.ts';
 import { FIELD_OF_VIEW } from '@/app/CameraRig.ts';
 import { advanceEarth, earthView } from '@/app/earthPast.ts';
 import { sceneSettings } from '@/app/sceneSettings.ts';
+import { showsCraft } from '@/app/subjects.ts';
 import { advanceTides, tideView } from '@/app/tides.ts';
 import { useSimulation } from '@/app/SimulationContext.ts';
 import { DEG } from '@/core/constants.ts';
@@ -42,7 +44,7 @@ export function SimulationDriver() {
   const pixelRatio = useThree((state) => state.viewport.dpr);
 
   useFrame((_, delta) => {
-    const { life, reach, moonStory, kilonova, tide, birthday, earth, trip } =
+    const { life, reach, moonStory, kilonova, tide, birthday, apophis, earth, trip } =
       useSettings.getState();
     simulation.aspect = size.width / size.height;
     simulation.life.active = life;
@@ -52,7 +54,9 @@ export function SimulationDriver() {
     simulation.earth.active = earth;
     simulation.birthday.active = birthday;
     simulation.trip.active = trip !== null;
+    simulation.apophis.active = apophis;
     advanceBirthday(simulation, Math.min(delta, MAX_STEP_SECONDS));
+    advanceApophis(simulation, Math.min(delta, MAX_STEP_SECONDS));
     advanceKilonova(simulation, Math.min(delta, MAX_STEP_SECONDS));
     advanceLife(simulation, Math.min(delta, MAX_STEP_SECONDS));
     simulation.reach.active = reach !== null;
@@ -91,9 +95,11 @@ export function SimulationDriver() {
       guest: trackInTrip(simulation) ?? guestOf(useSettings.getState()),
       clockRate: birthday
         ? simulation.birthday.clockRate
-        : simulation.clock.playing && !trip
-          ? simulation.clock.rate
-          : 0,
+        : apophis
+          ? simulation.apophis.clockRate
+          : simulation.clock.playing && !trip
+            ? simulation.clock.rate
+            : 0,
       shown: shownInTrip(simulation),
     });
     simulation.lifeView = lifeView(simulation, markAngle);

@@ -53,6 +53,8 @@ export interface SharedView {
   tide: { id: TideId; day: number } | null;
   /** Years from today in the story of the Earth, or hours since the great impact. Null outside that story. */
   earth: { years: number; hours: number | null } | null;
+  /** Seconds into the story of Apophis. Null outside it. */
+  apophis: number | null;
   /** Whose birthday it is, or null outside its story. Without `born`, the story shows an example. */
   birthday: {
     /** UTC, milliseconds. */
@@ -177,6 +179,7 @@ export function parseView(hash: string): SharedView {
         : null,
     tide: parseTide(params),
     earth: parseEarth(params),
+    apophis: params.get('view') === 'apophis' ? Math.max(0, finite(params.get('at')) ?? 0) : null,
     birthday: parseBirthday(params),
     trip: parseTrip(params),
     merger: params.get('view') === 'black-holes',
@@ -223,6 +226,7 @@ export function formatView(view: {
   moonStory?: SharedView['moonStory'];
   tide?: SharedView['tide'];
   earth?: SharedView['earth'];
+  apophis?: SharedView['apophis'];
   birthday?: SharedView['birthday'];
   trip?: { machine: MachineId; seconds: number } | null;
   /** Seconds before or after two black holes collide, while that is in view. */
@@ -258,16 +262,18 @@ export function formatView(view: {
                           ? { view: EARTH_VIEW, ...sharedYears(view.earth) }
                           : view.birthday
                             ? birthdayParams(view.birthday)
-                            : view.trip
-                              ? {
-                                  ...{ view: 'trip', machine: view.trip.machine },
-                                  at: view.trip.seconds.toFixed(1),
-                                }
-                              : view.site
-                                ? { site: view.site }
-                                : view.weather
-                                  ? { storm: view.weather }
-                                  : { focus: view.focus }),
+                            : typeof view.apophis === 'number'
+                              ? { view: 'apophis', at: view.apophis.toFixed(1) }
+                              : view.trip
+                                ? {
+                                    ...{ view: 'trip', machine: view.trip.machine },
+                                    at: view.trip.seconds.toFixed(1),
+                                  }
+                                : view.site
+                                  ? { site: view.site }
+                                  : view.weather
+                                    ? { storm: view.weather }
+                                    : { focus: view.focus }),
     d: view.distance.toPrecision(5),
     yaw: view.yaw.toFixed(3),
     pitch: view.pitch.toFixed(3),
