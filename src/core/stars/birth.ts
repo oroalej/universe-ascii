@@ -116,3 +116,18 @@ export function bubble(years: number): GasShell | null {
     glow: 1,
   };
 }
+
+/** Around a young star as bright as the Sun, dust evaporates at 1,500 K, near 0.1 au: Dullemond & Monnier 2010, ARA&A 48, 205. */
+const DUST_EVAPORATES = 0.1 * AU_KM;
+/** Water froze from about 2.7 au on, as asteroids show: Lecar et al. 2006, ApJ 640, 1115. */
+const WATER_FREEZES = 2.7 * AU_KM;
+
+/**
+ * Where dust begins in the disc around a young star, and where ice does, km. Light thins out with the square of the
+ * distance.
+ * @param light of the star, compared with the Sun today
+ */
+export const discEdges = (light: number) => ({
+  dust: DUST_EVAPORATES * Math.sqrt(light),
+  ice: WATER_FREEZES * Math.sqrt(light),
+});

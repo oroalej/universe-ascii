@@ -9,6 +9,7 @@ import {
 } from 'three';
 import { detailNow } from '@/app/detail.ts';
 import type { LifeView } from '@/app/life.ts';
+import { discEdges } from '@/core/stars/birth.ts';
 import { AU_KM } from '@/core/constants.ts';
 import { scale } from '@/core/math/vec3.ts';
 import { SUN_RADIUS_KM } from '@/core/stars/position.ts';
@@ -29,11 +30,6 @@ const STEPS = 26;
  * 2007, Protostars and Planets V, 479.
  */
 const EDGE = 5;
-
-/** Around a young star as bright as the Sun, dust evaporates at 1,500 K, near 0.1 au: Dullemond & Monnier 2010, ARA&A 48, 205. */
-const DUST_MELTS = 0.1 * AU_KM;
-/** Water froze from about 2.7 au on, as asteroids show: Lecar et al. 2006, ApJ 640, 1115. */
-const SNOW_LINE = 2.7 * AU_KM;
 
 const createMaterial = () =>
   new OverlayMaterial({
@@ -83,8 +79,7 @@ export class StarNursery extends Mesh<SphereGeometry, ReturnType<typeof createMa
     this.scale.setScalar(0.5 * deepest);
     const born = state.light > 0 ? 1 : 0;
     const radius = born * state.radius * SUN_RADIUS_KM;
-    /** Light thins out with the square of the distance. */
-    const warmth = Math.sqrt(state.light);
+    const edges = discEdges(state.light);
     this.material.set({
       uCenter: scale([0, 0, 0], local, 1 / UNIT),
       uStar: born * (drawRadius / UNIT),
@@ -96,8 +91,8 @@ export class StarNursery extends Mesh<SphereGeometry, ReturnType<typeof createMa
       uDisc: disc.radius / UNIT,
       uEdge: (disc.inner ?? EDGE * radius) / UNIT,
       // A disc of crumbs has neither.
-      uRim: disc.inner ? 0 : (DUST_MELTS * warmth) / UNIT,
-      uSnow: disc.inner ? 1e6 : (SNOW_LINE * warmth) / UNIT,
+      uRim: disc.inner ? 0 : edges.dust / UNIT,
+      uSnow: disc.inner ? 1e6 : edges.ice / UNIT,
       uGas: disc.strength,
       uGaps: disc.gaps,
       uReach: Math.max(jets.length / UNIT, 1e-3),

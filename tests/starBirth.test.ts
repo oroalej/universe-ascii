@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { AU_KM } from '@/core/constants.ts';
-import { bubble, CLOUD_FALLS, heavyNursery, sunNursery } from '@/core/stars/birth.ts';
+import { bubble, CLOUD_FALLS, discEdges, heavyNursery, sunNursery } from '@/core/stars/birth.ts';
 import { insideAt, deepInside, MOST_LAYERS } from '@/core/stars/inside.ts';
 import { eventAt, lifeEvents, likenesses } from '@/core/stars/lifeEvents.ts';
 import { lives } from '@/core/stars/lives.ts';
@@ -126,5 +126,15 @@ describe('steps', () => {
     const [now, tip] = [TODAY, TIP].map((age) => habitableZone(sunLife.stateAt(age))!);
     zone.today.forEach((au, i) => expect(now[i]).toBeCloseTo(au, 2));
     zone.tip.forEach((au, i) => expect(Math.abs(tip[i] / au - 1)).toBeLessThan(0.02));
+  });
+});
+
+describe('edges in the disc', () => {
+  it('are where they were measured for the Sun, and further out around brighter stars', () => {
+    const sun = discEdges(1);
+    // Dullemond & Monnier 2010; Lecar et al. 2006.
+    expect(sun.dust / AU_KM).toBeCloseTo(0.1, 6);
+    expect(sun.ice / AU_KM).toBeCloseTo(2.7, 6);
+    expect(discEdges(4).ice / sun.ice).toBeCloseTo(2, 6);
   });
 });
