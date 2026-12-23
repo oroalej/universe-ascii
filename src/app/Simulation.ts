@@ -14,6 +14,8 @@ import { prefersReducedMotion } from '@/app/reducedMotion.ts';
 import { MergerTime } from '@/app/MergerTime.ts';
 import type { LifeView } from '@/app/life.ts';
 import { LifeTime } from '@/app/LifeTime.ts';
+import { locateMoonStory, MOON_PLACE, type MoonView } from '@/app/moonStory.ts';
+import { MoonTime } from '@/app/MoonTime.ts';
 import { locateTide, TIDE_PLACE, type TideView } from '@/app/tides.ts';
 import { TideTime } from '@/app/TideTime.ts';
 import type { PathView } from '@/app/paths.ts';
@@ -71,6 +73,10 @@ export class Simulation {
   readonly life = new LifeTime(!prefersReducedMotion());
   /** What that looks like from the camera. Kept current by the scene, and null outside the story. */
   lifeView: LifeView | null = null;
+  /** The story of the Moon. */
+  readonly moonTime = new MoonTime(!prefersReducedMotion());
+  /** What that looks like from the camera, kept current by the scene. Null from elsewhere. */
+  moonView: MoonView | null = null;
   /** The story of a star or a moon that is torn apart. */
   readonly tides = new TideTime(!prefersReducedMotion());
   /** What that looks like from the camera, kept current by the scene. Null from elsewhere. */
@@ -119,6 +125,7 @@ export class Simulation {
    */
   get time(): { control: TimeControl; speeds: readonly Speed[] } {
     if (this.life.active) return { control: this.life, speeds: LIFE_SPEEDS };
+    if (this.moonTime.active) return { control: this.moonTime, speeds: LIFE_SPEEDS };
     if (this.kilonova.active) return { control: this.kilonova, speeds: LIFE_SPEEDS };
     if (this.tides.active) return { control: this.tides, speeds: LIFE_SPEEDS };
     if (this.drift.active) return { control: this.drift, speeds: DRIFT_SPEEDS };
@@ -142,6 +149,10 @@ export class Simulation {
     }
     if (id === TIDE_PLACE) {
       locateTide(this.tides, this.rig.yaw, out);
+      return true;
+    }
+    if (id === MOON_PLACE) {
+      locateMoonStory(this.moonTime, out);
       return true;
     }
     const place = starPlace(id);

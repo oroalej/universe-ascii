@@ -121,6 +121,7 @@ describe('links and dates', () => {
       kilonova: false,
       seconds: null,
       tide: null,
+      moonStory: null,
       look: null,
     });
   });
