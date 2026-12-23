@@ -1,6 +1,14 @@
 import { type CameraPose, type CameraRig, farSeconds, MAX_DISTANCE_KM } from '@/app/CameraRig.ts';
 import { stepAround } from '@/app/clearance.ts';
 import { GALACTIC_TO_ECLIPTIC, GALAXY_CENTER } from '@/app/galaxy.ts';
+import {
+  HOST_AXES,
+  HOST_PLACE,
+  HOST_ZOOM,
+  KILONOVA_PLACE,
+  kilonovaAxes,
+  kilonovaZoom,
+} from '@/app/kilonova.ts';
 import { MERGER_AXES, MERGER_PLACE, MERGER_ZOOM } from '@/app/merger.ts';
 import { TIDE_PLACE, tideAxes, tideZoom } from '@/app/tides.ts';
 import { orbitalAxes } from '@/app/orbits.ts';
@@ -258,6 +266,22 @@ export class Navigator {
   }): void {
     const zoom = { min: least, max: MAX_DISTANCE_KM };
     this.leave({ id, axes, zoom, pose, pace: { seconds }, instant });
+  }
+
+  /** Flies to the two neutron stars, as far as their story has got, or to the galaxy around them. */
+  flyToKilonova(
+    look: 'crash' | 'telescopes',
+    pose: CameraPose,
+    instant = prefersReducedMotion(),
+  ): void {
+    const { seconds, shot } = this.simulation.kilonova;
+    const id = look === 'crash' ? KILONOVA_PLACE : HOST_PLACE;
+    this.leave({
+      ...{ id, pose, pace: this.pace(id, pose.distance), instant },
+      ...(look === 'crash'
+        ? { axes: kilonovaAxes(seconds), zoom: kilonovaZoom(seconds, shot) }
+        : { axes: HOST_AXES, zoom: HOST_ZOOM }),
+    });
   }
 
   /** Flies to the star or the moon that is torn apart, as far as its story has got. */

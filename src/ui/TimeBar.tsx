@@ -1,13 +1,15 @@
 import { type FormEvent, type ReactNode, useState } from 'react';
-import { visitLife, visitMission, visitTide } from '@/app/actions.ts';
+import { visitKilonovaStage, visitLife, visitMission, visitTide } from '@/app/actions.ts';
 import { speedIndex } from '@/app/speeds.ts';
 import type { StagedTime } from '@/app/TimeControl.ts';
-import { DAYS_PER_JULIAN_YEAR } from '@/core/constants.ts';
+import { DAYS_PER_JULIAN_YEAR, SECONDS_PER_DAY } from '@/core/constants.ts';
+import { kilonovaStory } from '@/core/kilonova/story.ts';
 import type { PacedStage } from '@/core/stories/stages.ts';
+import { eventAt } from '@/core/stars/lifeEvents.ts';
 import { formatUtc } from '@/core/time/index.ts';
 import { EventsMenu } from '@/ui/EventsMenu.tsx';
 import * as format from '@/ui/format.ts';
-import { eventAt, type LifeEvent } from '@/core/stars/lifeEvents.ts';
+import { kilonovaMoment, KilonovaStepLine } from '@/ui/kilonovaFacts.tsx';
 import { momentIn } from '@/ui/lifeFacts.tsx';
 import { parseUtc } from '@/ui/parseUtc.ts';
 import { tideMoment } from '@/ui/tideFacts.tsx';
@@ -15,7 +17,7 @@ import { useLive } from '@/ui/useLive.ts';
 
 export function TimeBar() {
   const simulation = useLive();
-  const { clock, drift, galaxyTime, life, mergerTime, mission, tides } = simulation;
+  const { clock, drift, galaxyTime, life, mergerTime, mission, kilonova, tides } = simulation;
   const { control, speeds } = simulation.time;
   const [draft, setDraft] = useState<string | null>(null);
   const [invalid, setInvalid] = useState(false);
@@ -41,17 +43,19 @@ export function TimeBar() {
   };
 
   const far = drift.active || galaxyTime.active || mergerTime.active;
-  const staged = life.active || tides.active || mission.active;
-  const yearsPerSecond = tides.active
-    ? tides.story.perSecond(tides.seconds) / DAYS_PER_JULIAN_YEAR
-    : life.active
-      ? life.story.yearsPerSecond(life.seconds)
-      : 0;
+  const staged = life.active || kilonova.active || tides.active || mission.active;
+  const yearsPerSecond = kilonova.active
+    ? kilonovaStory.perSecond(kilonova.seconds) / (DAYS_PER_JULIAN_YEAR * SECONDS_PER_DAY)
+    : tides.active
+      ? tides.story.perSecond(tides.seconds) / DAYS_PER_JULIAN_YEAR
+      : life.active
+        ? life.story.yearsPerSecond(life.seconds)
+        : 0;
   const back = backwards ? 'Back ' : '';
   const status = mission.active
     ? `${back}${format.filmPace(mission.pace)}`
     : staged
-      ? `${back}${format.longTime(yearsPerSecond * control.rate)} / s`
+      ? `${back}${format.anyTime(yearsPerSecond * control.rate)} / s`
       : far
         ? speed
         : clock.atLimit
@@ -66,7 +70,9 @@ export function TimeBar() {
       aria-label="Time"
     >
       {staged && <Scrubber />}
-      {tides.active ? (
+      {kilonova.active ? (
+        <p className="date">{format.capitalised(kilonovaMoment(kilonova.moment))}</p>
+      ) : tides.active ? (
         <p className="date">{format.capitalised(tideMoment(tides.story, tides.moment))}</p>
       ) : life.active ? (
         <p className="date">{format.capitalised(momentIn(life.story, life.age))}</p>
@@ -139,7 +145,10 @@ export function TimeBar() {
         <button type="button" className="button" onClick={() => change(() => control.now())}>
           {mergerTime.active
             ? 'Replay'
-            : mission.active || tides.active || (life.active && !life.story.landmark)
+            : mission.active ||
+                kilonova.active ||
+                tides.active ||
+                (life.active && !life.story.landmark)
               ? 'Start'
               : 'Now'}
         </button>
@@ -169,7 +178,7 @@ export function TimeBar() {
 /** Any point in the story, with the name of each stage where it begins. */
 function Scrubber() {
   const simulation = useLive();
-  const { life, tides, mission } = simulation;
+  const { life, kilonova, tides, mission } = simulation;
   if (mission.active) {
     const { story, stage } = mission;
     return (
@@ -180,6 +189,20 @@ function Scrubber() {
         stage={stage}
         moment={format.date(mission.tdb)}
         go={(i) => visitMission(simulation, story, story.stages[i].id)}
+      />
+    );
+  }
+  if (kilonova.active) {
+    const { moment } = kilonova;
+    return (
+      <StageScrubber
+        label={kilonovaStory.title}
+        time={kilonova}
+        story={kilonovaStory}
+        stage={kilonovaStory.stageAt(moment)}
+        moment={kilonovaMoment(moment)}
+        step={<KilonovaStepLine time={moment} />}
+        go={(i) => visitKilonovaStage(simulation, i)}
       />
     );
   }
@@ -197,6 +220,7 @@ function Scrubber() {
     );
   }
   const { story, age } = life;
+  const step = eventAt(story.id, age);
   return (
     <StageScrubber
       label="Place in the life of the star"
@@ -204,7 +228,13 @@ function Scrubber() {
       story={story}
       stage={story.stageAt(age)}
       moment={momentIn(story, age)}
-      step={eventAt(story.id, age)}
+      step={
+        step && (
+          <p className="scrubber-step">
+            <b>{step.title}.</b> {step.text}
+          </p>
+        )
+      }
       go={(i) => visitLife(simulation, story, story.stages[i].start)}
     >
       {story.landmark && (
@@ -231,8 +261,8 @@ interface StageScrubberProps {
   stage: StageName;
   /** When that is, in words. */
   moment: string;
-  /** What has just happened. */
-  step?: Pick<LifeEvent, 'title' | 'text'>;
+  /** What just happened, above the bar. */
+  step?: ReactNode;
   /** Goes to the start of a stage. */
   go: (stage: number) => void;
   /** Other marks on it. */
@@ -253,11 +283,7 @@ function StageScrubber({
   const share = (seconds: number) => `${(seconds / story.seconds) * 100}%`;
   return (
     <div className="scrubber">
-      {step && (
-        <p className="scrubber-step">
-          <b>{step.title}.</b> {step.text}
-        </p>
-      )}
+      {step}
       <input
         type="range"
         min={0}

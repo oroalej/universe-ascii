@@ -48,7 +48,7 @@ Each menu answers one question, so a new feature has one place to go:
   four facts, then chapters to open. Choosing a view opens the chapter about it.
 - **When?** "Events" stands next to the date.
 - **Stories** play from start to end: the life of a star, space missions, the biggest stars and black holes, two black holes
-  that collide, a star and a moon that are torn apart.
+  that collide, two neutron stars that collide, a star and a moon that are torn apart.
 
 "Find anything" (`/`) also finds views, stories and events. "Display" only has the switches that change something in the
 view of the moment (`src/app/layers.ts`).
