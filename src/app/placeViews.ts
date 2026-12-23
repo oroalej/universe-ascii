@@ -9,6 +9,7 @@ import {
   visitEruptions,
   visitField,
   visitGalaxy,
+  visitKilonova,
   visitLanding,
   visitLife,
   visitMerger,
@@ -88,8 +89,21 @@ export const MERGER_VIEWS: readonly PlaceView[] = [
   { id: 'waves', label: 'Their waves', go: (simulation) => visitMerger(simulation, 'waves') },
 ];
 
+export const KILONOVA_VIEWS: readonly PlaceView[] = [
+  {
+    id: 'crash',
+    label: 'The collision',
+    go: (simulation) => visitKilonova(simulation, 'crash'),
+  },
+  {
+    id: 'telescopes',
+    label: 'As telescopes saw it',
+    go: (simulation) => visitKilonova(simulation, 'telescopes'),
+  },
+];
+
 export interface Story {
-  id: 'life' | 'sizes' | 'merger' | 'torn-star' | 'torn-moon';
+  id: 'life' | 'sizes' | 'merger' | 'kilonova' | 'torn-star' | 'torn-moon';
   title: string;
   detail: string;
   /** Other words to find it by, in small letters. */
@@ -118,6 +132,14 @@ export const STORIES: readonly Story[] = [
     detail: 'The first gravitational wave, 14 September 2015',
     words: 'first gravitational wave gw150914 merger ligo',
     go: (simulation) => visitMerger(simulation, 'holes'),
+  },
+  {
+    id: 'kilonova',
+    title: 'Two neutron stars collide',
+    detail: 'A kilonova that made gold, 17 August 2017',
+    words:
+      'kilonova gw170817 at2017gfo neutron star merger gold heavy elements gamma ray burst ligo',
+    go: (simulation) => visitKilonova(simulation, 'crash', 0),
   },
   {
     id: 'torn-star',

@@ -12,6 +12,7 @@ import { galaxyMarks } from '@/scene/galaxyMarks.ts';
 import { APEX_LABEL } from '@/scene/labels/ApexName.ts';
 import { ECLIPSE_LABEL, FLARE_LABEL, WEATHER_LABEL } from '@/scene/labels/EventNames.ts';
 import { mergerMarks } from '@/scene/mergerMarks.ts';
+import { kilonovaMarks } from '@/scene/kilonovaMarks.ts';
 import { lifeMarks } from '@/scene/lifeMarks.ts';
 import { plumeMarks } from '@/scene/plumeMarks.ts';
 import { streamMarks } from '@/scene/streamMarks.ts';
@@ -122,6 +123,7 @@ export const Labels = memo(function Labels() {
         ...streamMarks,
         ...plumeMarks,
         ...lifeMarks,
+        ...kilonovaMarks,
         ...tideMarks,
       ].map(({ id, label }) => (
         <span key={id} ref={register(id)} hidden className="label label-apex">

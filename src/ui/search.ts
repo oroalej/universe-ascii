@@ -1,6 +1,7 @@
 import {
   focusBody,
   visitCosmos,
+  visitKilonovaStage,
   visitLanding,
   visitLife,
   visitSize,
@@ -9,6 +10,7 @@ import {
 } from '@/app/actions.ts';
 import {
   GALAXY_VIEWS,
+  KILONOVA_VIEWS,
   MILKY_WAY_VIEWS,
   type PlaceView,
   SOLAR_SYSTEM_VIEWS,
@@ -24,6 +26,7 @@ import { CLOSE_UP } from '@/app/whereabouts.ts';
 import { bodies, bodyById } from '@/core/bodies/index.ts';
 import { bodyNotes } from '@/core/bodies/stories/index.ts';
 import type { CosmicPlace } from '@/core/cosmos/places.ts';
+import { kilonovaStory } from '@/core/kilonova/story.ts';
 import { landingSites } from '@/core/landings/index.ts';
 import { plumes } from '@/core/plumes/io.ts';
 import { darkPlumes } from '@/core/plumes/triton.ts';
@@ -132,6 +135,18 @@ const FIXED: readonly Entry[] = [
       ),
     ),
   ),
+  ...kilonovaStory.stages.map((stage, i) =>
+    entry(
+      `kilonova ${stage.id}`,
+      {
+        title: stage.name,
+        what: kilonovaStory.title,
+        go: (simulation) => visitKilonovaStage(simulation, i),
+      },
+      stage.also,
+    ),
+  ),
+  ...viewEntries(kilonovaStory.title, KILONOVA_VIEWS.slice(1)),
   ...Object.values(tideStories).flatMap(({ id, title, stages, stageStarts }) =>
     stages.map((stage, i) =>
       entry(
