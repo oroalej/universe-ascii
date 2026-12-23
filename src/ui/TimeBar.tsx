@@ -34,10 +34,12 @@ import { fallMoment, fallPace } from '@/ui/fallFacts.tsx';
 import * as format from '@/ui/format.ts';
 import { kilonovaMoment, KilonovaStepLine } from '@/ui/kilonovaFacts.tsx';
 import { momentIn } from '@/ui/lifeFacts.tsx';
+import { missionMoment } from '@/ui/missionFacts.tsx';
 import { moonMoment } from '@/ui/moonStoryFacts.tsx';
 import { parseUtc } from '@/ui/parseUtc.ts';
 import { reachMoment, reachPace } from '@/ui/reachFacts.tsx';
 import { tideMoment } from '@/ui/tideFacts.tsx';
+import { Upcoming } from '@/ui/Upcoming.tsx';
 import { useLive } from '@/ui/useLive.ts';
 import { visitorMoment } from '@/ui/visitorFacts.tsx';
 
@@ -151,6 +153,10 @@ export function TimeBar() {
         <p className="date">
           {format.toCrash(mergerTime.seconds)} <span className="muted">on arrival</span>
         </p>
+      ) : mission.active && mission.stage.when ? (
+        <p className="date">
+          {mission.stage.when} <Upcoming />
+        </p>
       ) : draft === null ? (
         <button
           type="button"
@@ -162,6 +168,12 @@ export function TimeBar() {
           }}
         >
           {formatUtc(clock.tdb)} <span className="muted">UTC</span>
+          {mission.active && mission.story.planned && (
+            <>
+              {' '}
+              <Upcoming />
+            </>
+          )}
         </button>
       ) : (
         <form className="date-form" onSubmit={submit}>
@@ -251,7 +263,7 @@ function Scrubber() {
         time={mission}
         story={story}
         stage={stage}
-        moment={format.date(mission.tdb)}
+        moment={missionMoment(mission)}
         go={(i) => visitMission(simulation, story, story.stages[i].id)}
       />
     );

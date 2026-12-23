@@ -1,7 +1,9 @@
+import type { Vec3 } from '@/core/math/vec3.ts';
 import type { Pass } from '@/core/missions/asteroids.ts';
 
 /** Ids are used in links. */
-export type MissionId = 'apollo-11' | 'cassini' | 'rosetta' | 'artemis-2';
+export type MissionId =
+  'apollo-11' | 'cassini' | 'rosetta' | 'artemis-2' | 'starship-moon' | 'starship-mars';
 
 /** What a craft looks like in one part of its flight. */
 export type CraftLook =
@@ -40,11 +42,17 @@ export type CraftLook =
       | 'sais'
       | 'steins'
       | 'lutetia'
-    );
+    )
+  | ('starship-tower' | 'moon-stack' | 'super-heavy' | 'super-heavy-landing')
+  | ('moon-starship' | 'moon-starship-landing' | 'moon-starship-landed' | 'depot' | 'tanker')
+  | ('starship' | 'starship-entry' | 'starship-landing' | 'starship-landed')
+  | ('moon-base' | 'mars-base');
 
 /** From one moment on. All dates are TDB days since J2000. */
 interface Phase {
   from: number;
+  /** When the clock of its look starts, if that is not when it begins. */
+  since?: number;
   look: CraftLook;
   name: string;
 }
@@ -72,21 +80,38 @@ export interface Craft {
    * between it closes in or falls back evenly.
    */
   trails?: { of: string; gaps: readonly (readonly [tdb: number, km: number])[] };
+  /**
+   * It has no path of its own, but flies next to another craft: so many km ahead of it, to its left and above it at these
+   * dates, as seen from the body of the stage. It rests at each of these places for a moment. Docked nose to nose, from the
+   * second to the third of four dates, it turns with the other one. Between the others it slides into and out of that.
+   */
+  beside?: {
+    of: string;
+    places: readonly (readonly [tdb: number, place: Readonly<Vec3>])[];
+    docked?: readonly [close: number, docked: number, off: number, apart: number];
+  };
   /** An asteroid that goes by another craft, on a straight line for as long as it is in view. */
   passes?: Pass;
-  /** When it stood on the ground of a body, at the place that a craft had reached by a date. */
-  rest?: {
-    from: number;
-    to: number;
-    on: string;
-    of: string;
-    at: number;
-    /** Stays as high as that craft was, such as on a platform, and not on the ground itself. */
-    aloft?: boolean;
-    /** How much of the sunlight gets past what stands there, 0 to 1. */
-    shade?: number;
-  };
+  /** When it stood somewhere, in the order of time if there is more than one place. */
+  rest?: Rest | readonly Rest[];
 }
+
+/** Stands on the ground of a body, at the place that a craft had reached by a date. */
+export interface Rest {
+  from: number;
+  to: number;
+  on: string;
+  of: string;
+  at: number;
+  /** Stays as high as that craft was, such as on a platform, and not on the ground itself. */
+  aloft?: boolean;
+  /** How much of the sunlight gets past what stands there, 0 to 1. */
+  shade?: number;
+}
+
+/** Where a craft stands at a date, if it does. */
+export const standsAt = ({ rest = [] }: Craft, tdb: number): Rest | undefined =>
+  [rest].flat().find(({ from, to }) => tdb >= from && tdb < to);
 
 /** One chapter of the story, up to the start of the next. */
 export interface MissionStage {
@@ -102,7 +127,19 @@ export interface MissionStage {
   craft: string;
   /** The body from which distance and speed are counted, and around which the path is drawn. */
   center: string;
+  /** Shown instead of the date, where years of building go by in minutes. */
+  when?: string;
+  /** What is published about a stage without a date. The card shows this instead of heights and speeds. */
+  facts?: readonly [name: string, value: string][];
   text: string;
+}
+
+/** A mission that has not flown yet. Its dates are examples, and all of it may still change. */
+export interface Plan {
+  /** The day of the plans that are shown, such as "December 2026". */
+  asOf: string;
+  /** When this may happen, as those who plan it say: a whole sentence. */
+  hoped: string;
 }
 
 /** A place on the way that gets a name on the path. */
@@ -123,6 +160,8 @@ export interface MissionStory {
   craft: readonly Craft[];
   stages: readonly MissionStage[];
   marks: readonly MissionMark[];
+  /** Only for a mission that has not flown yet. */
+  planned?: Plan;
 }
 
 /**
@@ -138,6 +177,7 @@ export class Mission {
   readonly craft: readonly Craft[];
   readonly stages: readonly MissionStage[];
   readonly marks: readonly MissionMark[];
+  readonly planned: Plan | undefined;
   /** Length of the replay, seconds. */
   readonly seconds: number;
   /** Seconds at which each stage starts, and the end. */
@@ -147,7 +187,7 @@ export class Mission {
   private readonly dates: readonly number[];
   private readonly speeds: readonly number[];
 
-  constructor({ id, name, title, launch, end, craft, stages, marks }: MissionStory) {
+  constructor({ id, name, title, launch, end, craft, stages, marks, planned }: MissionStory) {
     this.id = id;
     this.name = name;
     this.title = title;
@@ -156,6 +196,7 @@ export class Mission {
     this.craft = craft;
     this.stages = stages;
     this.marks = marks;
+    this.planned = planned;
     const starts = [0];
     for (const stage of stages) starts.push(starts[starts.length - 1] + stage.seconds);
     this.stageStarts = starts;

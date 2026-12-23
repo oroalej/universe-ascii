@@ -28,11 +28,11 @@ function turnOf(from: Readonly<Mat3>, to: Readonly<Mat3>): number {
 
 describe('the rockets', () => {
   it('climb straight up until they have cleared the tower, and lean only after that', async () => {
-    for (const [id, pad] of [
-      ['apollo-11', 'launch-tower'],
-      ['artemis-2', 'mobile-launcher'],
+    for (const [id, pad, story] of [
+      ['apollo-11', 'launch-tower', mission('apollo-11')],
+      ['artemis-2', 'mobile-launcher', mission('artemis-2')],
+      ['moon-starship', 'starship-tower', mission('starship-moon')],
     ] as const) {
-      const story = mission(id);
       const tilts: number[] = [];
       const heights: number[] = [];
       for (const t of [0, 1, 2, 3, 4, 5, 6, 7, 8, 60, 120]) {
@@ -148,42 +148,40 @@ describe('a craft that turns', () => {
     expect(column(turning.axes!, 2)[2]).toBeCloseTo(1);
   });
 
-  it('never spins on the screen, in any mission', { timeout: 60_000 }, async () => {
+  it.each(missions)('never spins on the screen in $id', { timeout: 60_000 }, async (story) => {
     const step = 1 / 20;
     // These stand on ground that turns, or are the ground.
-    const still = /launch|abydos|sais|steins|lutetia|afloat|base|landed|tranquility/;
-    for (const story of missions) {
-      await goTo(story, story.launch);
-      visitMission(simulation, story);
-      const { mission: time, missionCamera, flight, rig, store } = simulation;
-      time.seek(0);
-      time.playing = true;
-      const last = new Map<string, { look: string; axes: Mat3; inside: Mat3 }>();
-      for (let n = 0; time.seconds < story.seconds - 0.1 && n < 10_000; n++) {
-        if (!store.hasPlanets(time.tdb)) await store.loadPlanets(time.tdb);
-        missionCamera.advance(step);
-        simulation.tick(step);
-        if (n % 40 === 0) await new Promise((resolve) => setTimeout(resolve));
-        flight.updateCamera(rig.position, 0.004, step);
-        for (const view of flight.list) {
-          const { craft, look, axes } = view;
-          const own = view.available && relativeTo(simulation, view, time.stage.center);
-          if (!own || !axes || still.test(look)) {
-            last.delete(craft.id);
-            continue;
-          }
-          // Seen from its own path, which bends with it.
-          const inside = multiply(transpose(axesAlong(own.velocity, own.position)), axes);
-          const before = last.get(craft.id);
-          last.set(craft.id, { look, axes, inside });
-          if (before?.look !== look || view.pixels < 4) continue;
-          const turns = [turnOf(before.axes, axes), turnOf(before.inside, inside)];
-          const speed = Math.min(...turns) / step;
-          expect(speed, `${story.id}, ${look} at ${time.seconds.toFixed(1)} s`).toBeLessThan(120);
+    const still = /launch|tower|abydos|sais|steins|lutetia|afloat|base|landed|tranquility/;
+    await goTo(story, story.launch);
+    visitMission(simulation, story);
+    const { mission: time, missionCamera, flight, rig, store } = simulation;
+    time.seek(0);
+    time.playing = true;
+    const last = new Map<string, { look: string; axes: Mat3; inside: Mat3 }>();
+    for (let n = 0; time.seconds < story.seconds - 0.1 && n < 10_000; n++) {
+      if (!store.hasPlanets(time.tdb)) await store.loadPlanets(time.tdb);
+      missionCamera.advance(step);
+      simulation.tick(step);
+      if (n % 40 === 0) await new Promise((resolve) => setTimeout(resolve));
+      flight.updateCamera(rig.position, 0.004, step);
+      for (const view of flight.list) {
+        const { craft, look, axes } = view;
+        const own = view.available && relativeTo(simulation, view, time.stage.center);
+        if (!own || !axes || still.test(look)) {
+          last.delete(craft.id);
+          continue;
         }
+        // Seen from its own path, which bends with it.
+        const inside = multiply(transpose(axesAlong(own.velocity, own.position)), axes);
+        const before = last.get(craft.id);
+        last.set(craft.id, { look, axes, inside });
+        if (before?.look !== look || view.pixels < 4) continue;
+        const turns = [turnOf(before.axes, axes), turnOf(before.inside, inside)];
+        const speed = Math.min(...turns) / step;
+        expect(speed, `${story.id}, ${look} at ${time.seconds.toFixed(1)} s`).toBeLessThan(120);
       }
-      expect(time.seconds).toBeGreaterThan(story.seconds - 1);
     }
+    expect(time.seconds).toBeGreaterThan(story.seconds - 1);
   });
 });
 

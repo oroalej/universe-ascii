@@ -72,6 +72,28 @@ way. The stories are in `src/core/missions`, and [tools/missions](../tools/missi
 
 Winds, magnetic fields and meteors are hidden during a replay, because nobody could see them.
 
+### Upcoming: Starship to the Moon and to Mars
+
+Two more entries under "Space missions" show what SpaceX and NASA plan: Starship to a Moon base, and Starship to a Mars base.
+Nobody has flown them. The list has them under a heading of their own, the card opens with a notice, the time bar keeps the words
+"Upcoming: not flown yet" next to the date, and the search says "planned". What was planned is as of December 2026, and will age.
+
+- **Published:** the sizes of Starship and Super Heavy, the speeds and heights of a climb (flight 15), the times planned for a launch
+  (flight 16), the steps of the flight to the Moon in NASA's plan of October 2026, orbits of 281 km, 281 by 34,534 km, and 120 km above the
+  Moon (an older paper of SpaceX), a trip to Mars of about six months, and a landing burn of about 40 seconds.
+- **Worked out:** the dates and the paths, with the gravity of the Earth, the Moon, the Sun and the planets at their real places. The
+  way through the air of Mars follows its density, for a ship of 250 t with 0.4 times as much lift as drag, which are assumptions.
+- **An example:** the landing place on the Moon, on the sunny ridge next to the crater Shackleton, and the one on Mars, which is site
+  AP-9 of a study with SpaceX (Golombek et al. 2021). Neither NASA nor SpaceX has chosen one.
+  The hills around the one on the Moon are a model too: the large craters are where maps have them, the small ones are made up.
+- **Made up:** where things stand in the bases, how most of them look, and the small craters, rocks and cracks in the ground. The kinds
+  of things come from the plans: rovers, a reactor and houses from NASA, landing pads from its ideas, plants for fuel, domes and the
+  city from SpaceX.
+- **Time:** the bases grow over years in about two minutes. Those stages show rough years or none, and the Sun stays where it was on the day of the
+  landing.
+- **Doubts:** NASA has not decided whether Starship or Blue Moon lands the first crew of Artemis, no Starship has filled another one yet, and a
+  study of 2024 found no way to make a flight to Mars and back work with the published numbers. The texts say so.
+
 ## Your birthday in space
 
 "Your birthday in space" under Stories asks for a date, a city and, if known, the local time. It then shows the Earth,

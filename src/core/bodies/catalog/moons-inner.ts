@@ -44,6 +44,7 @@ export const innerMoons: readonly BodyDefinition[] = [
       reliefTexture: 'moon-relief.webp',
       // Eagle, the lander of Apollo 11, as measured by the Lunar Reconnaissance Orbiter.
       site: { latitude: 0.67416, longitude: 23.47314 },
+      hills: 'starship-moon',
     },
     sources: [
       SOURCE.gm,
@@ -51,6 +52,7 @@ export const innerMoons: readonly BodyDefinition[] = [
       SOURCE.rotation,
       SOURCE.albedo,
       SOURCE.factSheet,
+      'Ground at the south pole: a model. Places and widths of its craters: IAU Gazetteer of Planetary Nomenclature; Shackleton: Zuber et al. 2012 (NTRS 20120009640); slopes: Tye et al. 2015 (NTRS 20150006822) and Rosenburg et al. 2011; usual shape and number of craters: Pike 1977 and Gault 1970; height of the ridge: Boazman et al. 2022, Planet. Sci. J. 3, 275. Hills and small craters are made up',
     ],
   },
   {

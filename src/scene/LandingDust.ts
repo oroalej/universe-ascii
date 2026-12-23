@@ -6,21 +6,29 @@ import { dustFragment, dustVertex } from '@/render/shaders/dust.ts';
 import { SceneMaterial } from '@/scene/parts/materials.ts';
 import { handPlaced, place } from '@/scene/parts/placement.ts';
 
-/** How far out it is drawn, m. */
-const REACH = 60;
 /**
  * It leaves the ground at 2.6 degrees: Immer et al., "Apollo video photogrammetry estimation of plume impingement
  * effects". How dense it looks, and its streaks, are drawn after the film of the landing.
  */
 const SLOPE = 2.6 * DEG;
-/** Armstrong first saw it from about 100 feet, and more and more of it further down, m. */
-const SEEN = { from: 30, full: 9 };
+export interface Dusty {
+  /** How much of it there is, as a share of that of the landing of Eagle. */
+  most: number;
+  /** How far out it is drawn, m. */
+  reach: number;
+  /** Heights of the craft at which the first of it flies, and all of it, m. */
+  from: number;
+  full: number;
+}
+
+/** Armstrong first saw it from about 100 feet, and more and more of it further down. */
+export const EAGLE_DUST = { reach: 60, from: 30, full: 9 } as const;
 /** Drawn this far above the ground, so that both do not flicker, m. */
 const ABOVE = 0.09;
 /** Widths of the sheet on its way out, per second. It flies off as fast as an eye can still follow. */
 const PACE = 2.4;
 
-/** The dust that the engine of Eagle blows away over the ground. */
+/** The dust that the engines of a lander blow away over the ground of the Moon. */
 export class LandingDust {
   readonly object = new Group();
   private readonly material = new SceneMaterial({
@@ -29,11 +37,11 @@ export class LandingDust {
     side: DoubleSide,
     transparent: true,
     depthWrite: false,
-    uniforms: { uReach: REACH, uSlope: Math.tan(SLOPE), uFlown: 0, uPower: 0, uSunlight: 1 },
+    uniforms: { uReach: 1, uSlope: Math.tan(SLOPE), uFlown: 0, uPower: 0, uSunlight: 1 },
   });
 
-  /** @param most dust, as a share of that of the landing */
-  constructor(private readonly most: number) {
+  constructor(private readonly dusty: Dusty) {
+    this.material.set({ uReach: dusty.reach });
     // Two sheets, one above the other, give it some depth.
     for (const height of [0, 0.5]) {
       const ring = new RingGeometry(0.01, 1, 72, 20).rotateY(Math.PI / 2).translate(height, 0, 0);
@@ -55,8 +63,9 @@ export class LandingDust {
     up: Readonly<Vec3>,
     { height, power, sunlight, delta }: Record<'height' | 'power' | 'sunlight' | 'delta', number>,
   ): void {
-    const share = Math.min(1, Math.max(0, (SEEN.from - height) / (SEEN.from - SEEN.full)));
-    const strength = this.most * power * share * share * (3 - 2 * share);
+    const { most, from, full } = this.dusty;
+    const share = Math.min(1, Math.max(0, (from - height) / (from - full)));
+    const strength = most * power * share * share * (3 - 2 * share);
     this.object.visible = strength > 0.01;
     if (!this.object.visible) return;
     const { uFlown } = this.material.uniforms;

@@ -221,6 +221,27 @@ button {
   gap: 6px;
 }
 
+.row-heading {
+  flex: 0 0 100%;
+}
+
+/* Something that has not happened yet, or may never happen. */
+.notice {
+  padding: 6px 9px;
+  border-left: 3px solid var(--sun);
+  background: rgb(255 180 84 / 0.1);
+}
+
+.badge {
+  padding: 1px 6px;
+  border: 1px solid var(--sun);
+  color: var(--sun);
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  vertical-align: 2px;
+}
+
 .masthead {
   position: fixed;
   top: max(12px, env(safe-area-inset-top));
@@ -1028,6 +1049,14 @@ summary {
   opacity: 1;
 }
 
+.upcoming-alone {
+  position: fixed;
+  bottom: 12px;
+  left: 12px;
+  margin: 0;
+  background: var(--panel);
+}
+
 .splash {
   position: fixed;
   inset: 0;
@@ -1105,6 +1134,7 @@ summary {
 }
 
 @media (max-width: 1179px) {
+  .date .badge-more,
   .size-title {
     display: none;
   }

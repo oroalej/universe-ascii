@@ -1,5 +1,6 @@
 import { type CraftView, craftDistance, relativeTo } from '@/app/MissionFlight.ts';
 import type { Simulation } from '@/app/Simulation.ts';
+import { starshipAxes } from '@/app/starshipAttitude.ts';
 import { axesAlong, column } from '@/app/Turning.ts';
 import { bodyById, gmOf } from '@/core/bodies/index.ts';
 import { SECONDS_PER_DAY } from '@/core/constants.ts';
@@ -19,6 +20,7 @@ import {
 } from '@/core/math/vec3.ts';
 import { asteroids } from '@/core/missions/asteroids.ts';
 import { abydos } from '@/core/missions/cometSites.ts';
+import { standsAt } from '@/core/missions/index.ts';
 import { bodyAxes } from '@/core/orientation/index.ts';
 import { ramp } from '@/core/stories/stages.ts';
 
@@ -98,9 +100,9 @@ export function attitude(simulation: Simulation, view: CraftView): Mat3 | null {
       return view.age < SHOWS_SIDE ? axesAlong(own.velocity, up) : axesAlong(up, back);
     }
     case 'orion': {
-      const stage = simulation.flight.get('icps');
+      const stage = simulation.flight.get('icps') ?? simulation.flight.get('moon-starship');
       const near = stage?.available ? craftDistance(stage, view) : Infinity;
-      if (!aims && near < MEETING_KM && view.age > TURNS_AROUND) {
+      if (!aims && near < MEETING_KM && (view.craft.beside || view.age > TURNS_AROUND)) {
         return inOrbit(sub([0, 0, 0], stage!.position, view.position), own);
       }
       if (aims || near < MEETING_KM) return inOrbit(own.velocity, own);
@@ -194,6 +196,8 @@ export function attitude(simulation: Simulation, view: CraftView): Mat3 | null {
       // The axis of the wings lies across the sunlight, so that they can face it.
       return axesAlong(ahead as Vec3, minus(sun.position));
     }
+    default:
+      return starshipAxes(simulation, view);
   }
 }
 
@@ -228,7 +232,7 @@ function lookingBack(
 /** Philae falls with its feet ahead. At Abydos it lies on its side, with its lid away from the cliff. */
 function philaeAxes({ snapshot }: Simulation, { craft }: CraftView, up: Readonly<Vec3>): Mat3 {
   const comet = bodyById('churyumov-gerasimenko')!;
-  if (!craft.rest || snapshot.tdb < craft.rest.from) return axesAlong(up, NORTH);
+  if (!standsAt(craft, snapshot.tdb)) return axesAlong(up, NORTH);
   const { normal, sun } = abydos;
   const top = addScaled([0, 0, 0], scale([0, 0, 0], normal, 0.45 + dot(normal, sun)), sun, -1);
   const axes = bodyAxes(comet, snapshot.tdb);

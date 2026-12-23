@@ -98,7 +98,8 @@ void main() {
   float root = sqrt(inAir);
   float from = under > 0.0 ? 0.0 : -half_ - root;
   float to = min(ground, -half_ + root);
-  if (to <= from) discard;
+  // Not the air behind somebody above it who looks away.
+  if (to <= max(from, 0.0)) discard;
 
   float mu = dot(way, uSun);
   float rayleigh = 0.0596831 * (1.0 + mu * mu);

@@ -27,6 +27,8 @@ interface CardProps {
   title: string;
   /** What kind of thing it is, in a few words. */
   kind?: ReactNode;
+  /** What everybody has to know before they believe what they see, such as that it is only planned. */
+  notice?: ReactNode;
   views?: readonly PlaceView[];
   /** Which view is chosen, if it does not follow from the settings. */
   view?: string;
@@ -36,7 +38,7 @@ interface CardProps {
 }
 
 /** All about the place in view: the ways to look at it, the main facts, and folded chapters. */
-export function Card({ title, kind, views = [], view, chapter, children }: CardProps) {
+export function Card({ title, kind, notice, views = [], view, chapter, children }: CardProps) {
   const simulation = useSimulation();
   const close = use(CardFrame);
   const body = useRef<HTMLDivElement>(null);
@@ -72,21 +74,25 @@ export function Card({ title, kind, views = [], view, chapter, children }: CardP
       </header>
       <div className="panel-body" ref={body}>
         {kind && <p className="muted">{kind}</p>}
-        {views.length > 0 && (
-          <div className="button-row" role="group" aria-label="Views">
-            {views.map(({ id, label, go }) => (
-              <button
-                key={id}
-                type="button"
-                className="button"
-                aria-pressed={id === current}
-                onClick={() => go(simulation)}
-              >
-                {label}
-              </button>
-            ))}
+        {notice && <p className="notice">{notice}</p>}
+        {[...new Set(views.map(({ group }) => group))].map((group = 'Views') => (
+          <div key={group} className="button-row" role="group" aria-label={group}>
+            {group !== 'Views' && <span className="row-heading muted">{group}</span>}
+            {views
+              .filter((one) => (one.group ?? 'Views') === group)
+              .map(({ id, label, go }) => (
+                <button
+                  key={id}
+                  type="button"
+                  className="button"
+                  aria-pressed={id === current}
+                  onClick={() => go(simulation)}
+                >
+                  {label}
+                </button>
+              ))}
           </div>
-        )}
+        ))}
         <ChaptersContext value={chapters}>{children}</ChaptersContext>
       </div>
     </section>

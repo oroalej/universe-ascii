@@ -52,6 +52,8 @@ export interface PlaceView {
   /** The card also opens the chapter with this id. */
   id: string;
   label: string;
+  /** The heading of a row of its own that it is in. */
+  group?: string;
   go: (simulation: Simulation) => void;
 }
 
@@ -193,8 +195,9 @@ export const STORIES: readonly Story[] = [
   {
     id: 'missions',
     title: 'Space missions',
-    detail: 'Apollo 11, Cassini, Rosetta and Artemis II, from launch to end',
-    words: 'mission replay flight moon landing saturn comet spacecraft history',
+    detail: 'Four that flew, and Starship’s planned Moon and Mars bases',
+    words:
+      'mission replay flight moon landing saturn comet spacecraft history apollo cassini rosetta artemis spacex starship moon base mars base colony upcoming planned future',
     go: (simulation) => visitMission(simulation),
   },
   {

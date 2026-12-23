@@ -149,6 +149,8 @@ export const planets: readonly BodyDefinition[] = [
       color: [0.76, 0.42, 0.26],
       texture: 'mars.webp',
       reliefTexture: 'mars-relief.webp',
+      // Arcadia Planitia, where the first Starships may land.
+      site: { latitude: 40.02, longitude: 203.35 },
       atmosphere: { color: [0.85, 0.62, 0.47], height: 60 },
     },
     sources: [
@@ -160,6 +162,9 @@ export const planets: readonly BodyDefinition[] = [
       'Dust storm of 2001: Strausberg et al. 2005, JGR 110, E02006, and the British Astronomical Association; of 2007: Wang & Richardson 2015, Icarus 251, 112, and the rover Opportunity',
       'Dust over Viking 1 in 1977: Fernández 1998, Earth, Moon, and Planets 77, 19',
       'Storms of ordinary years: Kass et al. 2016, GRL 43, 6111; seasons: Allison & McEwen 2000, Planet. Space Sci. 48, 215',
+      'Landing place of Starship: HiRISE ESP_060811_2205, "Candidate Landing Site for SpaceX Starship East of Arcadia Planitia"',
+      'Its ground: Mellon et al. 2008, JGR 113 (polygons), Golombek et al. 2008, JGR 113 (stones), Viola et al. 2015, Icarus 248, 190 (craters). Where each of them lies is made up',
+      'Dust in its air: NASA Mars Fact Sheet; arXiv 2010.03534, 1905.01073 and 1905.01074; Schneegans et al. 2024, Computer Graphics Forum; Ehlers et al. 2014, Applied Optics 53, 1808',
     ],
   },
   {
