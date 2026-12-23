@@ -22,18 +22,30 @@ export interface StarState {
   temperature: number;
 }
 
-/** What there is to see: a star, the ball of gas of an explosion, or what is left of a star. */
-export type StarKind = 'star' | 'fireball' | 'neutron-star' | 'black-hole';
+/** What there is to see: a cloud with no star yet, a star, the ball of gas of an explosion, or what is left. */
+export type StarKind = 'cloud' | 'star' | 'fireball' | 'neutron-star' | 'black-hole';
 
-/** Gas around a star that has thrown it off. */
+/** Gas around a star: thrown off by it, or pushed away and lit by a hot one. */
 export interface GasShell {
-  kind: 'planetary' | 'wreck';
+  kind: 'planetary' | 'wreck' | 'bubble' | 'swept';
   /** km */
   radius: number;
   /** 0 to 1, for both. */
   strength: number;
   /** Whether the gas glows itself, rather than only scatters the light of the star. */
   glow: number;
+}
+
+/** What a star is born in, or what is left of its planets in the end. Lengths in km, shares from 0 to 1. */
+export interface Nursery {
+  /** Radius of the falling cloud, how much of it is left, and how far its middle has fallen in. */
+  cloud: { radius: number; strength: number; packed: number };
+  /** The disc around the star, how deep planets have cut their gaps into it, and its inner edge if the star does not set it. */
+  disc: { radius: number; inner?: number; strength: number; gaps: number };
+  /** The two jets along the axis of the disc, each this long. */
+  jets: { length: number; strength: number };
+  /** How much gas falls from the disc onto the star, along its magnetic field. */
+  streams: number;
 }
 
 export interface Stage extends PacedStage {
@@ -52,15 +64,17 @@ interface LifeRecord {
   landmark?: { name: string; age: number };
   /** When the core falls in. Ages near it are told as time before and after it. */
   collapse?: number;
+  /** Years since the star was born, less than 0 before that. */
   sinceBirth?: (age: number) => number;
   kindAt?: (age: number) => StarKind;
   gas?: (age: number) => GasShell | null;
+  nursery?: (age: number) => Nursery | null;
   stages: readonly Omit<Stage, 'start'>[];
 }
 
-/** Even steps in the logarithm. A black hole gives no light at all. */
+/** Even steps in the logarithm. A black hole gives no light at all, and neither does a cloud. */
 const between = (from: number, to: number, share: number): number =>
-  from === to ? from : from * (to / from) ** share;
+  from === to || from === 0 ? from : from * (to / from) ** share;
 
 export function tellLife(record: LifeRecord) {
   const { track, restarts } = record;
@@ -113,6 +127,7 @@ export function tellLife(record: LifeRecord) {
     yearsPerSecond: pacing.perSecond,
     kindAt: record.kindAt ?? ((): StarKind => 'star'),
     gas: record.gas ?? ((): GasShell | null => null),
+    nursery: record.nursery ?? ((): Nursery | null => null),
     sinceBirth: record.sinceBirth ?? ((age: number) => age),
   };
 }

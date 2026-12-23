@@ -1,5 +1,5 @@
 import type { CameraPose } from '@/app/CameraRig.ts';
-import { LIFE_POSES, shotDistance } from '@/app/life.ts';
+import { LIFE_POSES, shotNow } from '@/app/life.ts';
 import { MERGER_VIEWS } from '@/app/merger.ts';
 import type { SharedView } from '@/app/shareLink.ts';
 import type { Simulation } from '@/app/Simulation.ts';
@@ -86,12 +86,14 @@ function showLife(
   life.story = lifeById(star);
   life.setAge(age);
   life.playing = false;
-  life.shot = shotDistance(life.story, life.seconds);
+  // The cut through a star has a distance of its own.
+  useSettings.getState().setLook(view.look);
+  life.shot = shotNow(simulation);
   life.active = true;
   const { distance = simulation.fitDistance(life.shot), ...angles } = poseOf(view);
   const { yaw, pitch } = LIFE_POSES[life.story.id];
   visit(simulation, {
-    place: { life: true, motion: view.motion },
+    place: { life: true, look: view.look, motion: view.motion },
     fly: (navigator) => navigator.flyTo('sun', { yaw, pitch, ...angles }, true),
   });
   // A white dwarf is seen from closer than the Sun of today allows.

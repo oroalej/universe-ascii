@@ -33,7 +33,7 @@ browser, in real time, from public astronomical data.
 
 **Stories** that play from start to end
 
-- The life of the Sun and of three other stars, from birth to end
+- The life of the Sun and of three other stars, from the falling cloud to the end, step by step and cut open
 - The biggest stars and black holes next to the Sun, at their true size
 - Two black holes that collide, in slow motion and with sound
 - How far a flash of light, our radio and our messages to the stars get, and what anybody out there sees of the Earth
@@ -87,7 +87,8 @@ npm run build    # static site in dist/
 ```
 
 There is no backend, no API and no key. The build is a folder of static files with relative addresses, so any static host
-works. Vercel publishes `main` on every push. For GitHub Pages instead, open Settings, Pages and set the source to "GitHub Actions".
+works. Vercel publishes `main` on every push, and a preview of a pull request once it is marked ready for review. For GitHub
+Pages instead, open Settings, Pages and set the source to "GitHub Actions".
 
 ## Work on it
 

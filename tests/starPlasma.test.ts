@@ -19,7 +19,7 @@ describe('plasma of the Sun', () => {
     const young = plasmaAt(sunLife, 50e6).activity;
     expect(Math.abs(young / atHundredMillionYears - 1)).toBeLessThan(0.15);
     // The law starts there, and does not run off to infinity before.
-    expect(plasmaAt(sunLife, sunLife.firstAge).activity).toBeCloseTo(young, 5);
+    expect(plasmaAt(sunLife, -49e6).activity).toBeCloseTo(young, 5);
   });
 
   it('has a corona until it is about as wide as in the published model', () => {
