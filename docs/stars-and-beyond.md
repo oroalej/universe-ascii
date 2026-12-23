@@ -80,10 +80,10 @@ the Sun is.
   as the point of no return, because the hole bends light. Those two agree with the rings that the Event Horizon Telescope
   photographed.
 - **Which one is the biggest is not settled.** The mass of TON 618 is an estimate from the light of its gas and can be off by a
-  factor of two or more. That of the Cosmic Horseshoe was measured from its pull. Phoenix A is left out: its 100 billion Suns come from
+  factor of two or more. Those of the Cosmic Horseshoe and of Holmberg 15A, which is not in the line, were measured from their pull. Phoenix A is left out: its 100 billion Suns come from
   a model.
 - **Looks follow what was measured** where something is known: the size of the bubbles on the Sun and on red supergiants, clumps
-  around Antares, lumps in the wind of R136a1, one arm in that of Rigel, the jet of M87\* and how it is tilted, and the flat disc
+  around Antares, lumps in the wind of R136a1, something like an arm in that of Rigel, the jet of M87\* and how it is tilted, and the flat disc
   of a quasar for TON 618.
 - **Examples:** where exactly the patterns on the stars are, and the gas around the other black holes with its colours and tilt. It
   moves at the same pace around all of them; the card has the real time for one lap. Light from the stars behind is not bent here. The gas of

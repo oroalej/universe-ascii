@@ -73,7 +73,7 @@ at the true speed of the wind for the date on the clock, up to a limit where the
   without a record, another cycle stands in as an example.
 - **Unknown:** the tail beyond about 350 au, where IBEX loses sight of it. The edge fades out there.
 - **Debated:** the bow shock of the Sun. It was expected about 230 au out until the IBEX satellite found in 2012
-  that the Sun moves too slowly for one. The app draws a dim bow wave there and says so.
+  that the Sun moves too slowly for one. Others still expect it (Scherer & Fichtner 2014). The app draws a dim bow wave there and says so.
 
 The Earth has a real bow shock. "Magnetic shield" on its card shows it, with the published formulas
 (`src/core/physics/magnetosphere.ts`) in a wind that changes from hour to hour. Those hours are real: 27 days from
@@ -90,9 +90,9 @@ field to hold off the wind. Each follows its own published formula (`src/core/ph
   out, and it thins out with the square of the distance. The averages agree with what probes found near Mercury,
   Jupiter and Uranus.
 - **Mercury:** shrinks and grows once per orbit, and has waves on its evening side (MESSENGER).
-- **Venus and Mars:** gusts hardly matter. The shock of Mars stands 11% further out when it is closest to the Sun (Mars
+- **Venus and Mars:** sunlight matters more than gusts. The shock of Mars stands 11% further out when it is closest to the Sun (Mars
   Express), and that of Venus 12% further out when the Sun is active (Pioneer Venus).
-- **Jupiter:** needs about three hours to follow the wind. The pressure inside moves its edge as well, which is not shown.
+- **Jupiter:** needs about three hours to follow the wind. What goes on inside moves its edge as well, which is not shown.
 - **Saturn:** also beats once per turn, by a tenth of its distance (Cassini). When in each turn is an example.
 - **Uranus:** its sides open and close as the tilted field turns. How far comes from a computer model.
 - **Neptune:** dips when a magnetic pole turns towards the Sun, as Voyager 2 saw. A later computer model finds the opposite.
@@ -107,7 +107,8 @@ needle points. They turn with the body.
   Neptune (Voyager 2). The lines are traced through the published models (`src/core/physics/planetFields.ts`), as far
   out as the planet's own field rules. The edge and the bow shock follow the wind, see above.
 - **Not certain:** which side the fields of Uranus and Neptune are turned to today. Voyager 2 measured them once, and
-  the length of a day was not known well enough to keep count since.
+  the length of a day was not known well enough to keep count since. Hubble settled that of Uranus in 2025, but the app
+  still turns it with the older value, which is 28 seconds shorter.
 - **No global field:** Venus and Mars. The Sun's field drapes around them, in a simple model of the flow, and how the
   lines close behind the planet is a sketch. In the south of Mars, small loops stand on old magnetic ground: the
   region is measured, each loop is an example.
@@ -164,7 +165,7 @@ together with auroras and meteors.
 - **Io, example:** which plumes are active on all other dates. Nobody watches them all the time. Each is active as often as
   the visiting spacecraft found it so, which makes about nine at once. The brightness of the lava lake Loki Patera
   repeats the round of 481 days that Juno watched from 2022 to 2024.
-- **Enceladus, measured:** the place and lean of 100 geysers, from Cassini's pictures. About four times as much comes out
+- **Enceladus, measured:** the place and lean of 100 geysers, from Cassini's pictures. The spray is three to four times as bright
   on the far side of the orbit as on the near side. The curve in between is drawn by hand, and changes over years are left out.
 - **Triton, measured:** two dark columns, 8 km high, with clouds that drift over 100 km to the west, as Voyager 2 saw them in 1989. Nobody has been there since. They are drawn on other dates while the Sun stands far enough south, as an example.
 - **Physics:** the grains fly as gravity asks, in true time up to 2, 10 and 20 minutes per second. On Io the calculated speeds
