@@ -9,6 +9,7 @@ import { columnsOf, discToPicture } from '@/core/cosmos/pictures.ts';
 import { type BarMap, drawBarMap, drawGalaxyMap, type GalaxyMap } from '@/core/galaxy/structure.ts';
 import { drawGravityMap } from '@/core/gravity/lagrange.ts';
 import { halfFloats } from '@/core/math/halfFloat.ts';
+import { type BirthRecord, parseBirth } from '@/core/moon/record.ts';
 import { drawGrain, drawNoise } from '@/core/math/noiseVolumes.ts';
 
 /**
@@ -72,12 +73,19 @@ const galaxyPicture = ({
 
 const gravityMap = ({ mu }: { mu: number }) => drawGravityMap(mu);
 
+/** The computed birth of the Moon, unpacked. */
+function* moonBirth({ data }: { data: ArrayBuffer }): Generator<void, BirthRecord, void> {
+  yield;
+  return parseBirth(data);
+}
+
 export const jobs = {
   gravityMap,
   nebula,
   milkyWay,
   galaxy,
   galaxyPicture,
+  moonBirth,
   noise: drawNoise as (order: null) => ReturnType<typeof drawNoise>,
   grain: drawGrain as (order: null) => ReturnType<typeof drawGrain>,
 };

@@ -38,6 +38,7 @@ import {
   SatelliteAccuracy,
 } from '@/ui/satelliteFacts.tsx';
 import { CometSection } from '@/ui/cometFacts.tsx';
+import { KilonovaInspector } from '@/ui/kilonovaFacts.tsx';
 import { MergerInspector } from '@/ui/mergerFacts.tsx';
 import { MotionSection } from '@/ui/motionFacts.tsx';
 import { ProbeAccuracy, probeLiveFacts, probePathFacts } from '@/ui/probeFacts.tsx';
@@ -45,6 +46,7 @@ import { GalaxyInspector } from '@/ui/galaxyFacts.tsx';
 import { LandingInspector, LandingList } from '@/ui/landingFacts.tsx';
 import { LifeInspector } from '@/ui/lifeFacts.tsx';
 import { MagneticSection } from '@/ui/magneticFacts.tsx';
+import { MoonStoryInspector } from '@/ui/moonStoryFacts.tsx';
 import { SizeInspector } from '@/ui/sizeFacts.tsx';
 import { StarInspector, StarMapInspector } from '@/ui/starFacts.tsx';
 import { TideInspector } from '@/ui/tideFacts.tsx';
@@ -61,14 +63,17 @@ import { WeatherSection } from '@/ui/weatherFacts.tsx';
 /** The card about what is in view. */
 export function Inspector() {
   const simulation = useLive();
-  const { galaxy, merger, life, tide, star, size: sizeId, cosmos } = useSettings();
+  const { galaxy, merger, kilonova, life, moonStory, tide } = useSettings();
+  const { star, size: sizeId, cosmos } = useSettings();
   if (merger) return <MergerInspector />;
+  if (kilonova) return <KilonovaInspector />;
   if (galaxy) return <GalaxyInspector />;
   const size = sizeId && sizeEntry(sizeId);
   if (size) return <SizeInspector entry={size} />;
   const distant = cosmos && simulation.cosmos.place(cosmos);
   if (distant) return <CosmosInspector place={distant} />;
   if (life) return <LifeInspector />;
+  if (moonStory) return <MoonStoryInspector />;
   if (tide) return <TideInspector />;
   const place = star && starPlace(star);
   if (place) return <StarInspector place={place} />;

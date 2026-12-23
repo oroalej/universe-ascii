@@ -6,7 +6,9 @@ import { cosmosParts } from '@/app/cosmosParts.ts';
 import { characterPx, detailNow } from '@/app/detail.ts';
 import { GALAXY_CENTER, galaxyParts } from '@/app/galaxy.ts';
 import { advanceLife, lifeView } from '@/app/life.ts';
+import { advanceKilonova } from '@/app/kilonova.ts';
 import { guideMerger } from '@/app/merger.ts';
+import { advanceMoonStory, moonStoryView } from '@/app/moonStory.ts';
 import { describePaths } from '@/app/paths.ts';
 import { FIELD_OF_VIEW } from '@/app/CameraRig.ts';
 import { advanceTides, tideView } from '@/app/tides.ts';
@@ -33,12 +35,16 @@ export function SimulationDriver() {
   const pixelRatio = useThree((state) => state.viewport.dpr);
 
   useFrame((_, delta) => {
-    const { life, tide } = useSettings.getState();
+    const { life, moonStory, kilonova, tide } = useSettings.getState();
     simulation.aspect = size.width / size.height;
     simulation.life.active = life;
+    simulation.moonTime.active = moonStory;
+    simulation.kilonova.active = kilonova;
     simulation.tides.active = tide !== null;
+    advanceKilonova(simulation, Math.min(delta, MAX_STEP_SECONDS));
     advanceLife(simulation, Math.min(delta, MAX_STEP_SECONDS));
     advanceTides(simulation, Math.min(delta, MAX_STEP_SECONDS));
+    advanceMoonStory(simulation, Math.min(delta, MAX_STEP_SECONDS));
     simulation.tick(Math.min(delta, MAX_STEP_SECONDS));
     followZoom(simulation);
     const { toggles, motion, trueLength, galaxy, merger, focusId, star } = useSettings.getState();
@@ -62,6 +68,7 @@ export function SimulationDriver() {
       clockRate: simulation.clock.playing ? simulation.clock.rate : 0,
     });
     simulation.lifeView = lifeView(simulation, markAngle);
+    simulation.moonView = moonStoryView(simulation, markAngle);
     simulation.tideView = tideView(simulation, markAngle);
     const { drift, galaxyTime, mergerTime, rig, clock } = simulation;
     mergerTime.active = merger;
@@ -69,7 +76,13 @@ export function SimulationDriver() {
     if (!rig.flying) mergerTime.advance(Math.min(delta, MAX_STEP_SECONDS));
     if (merger) guideMerger(simulation, Math.min(delta, MAX_STEP_SECONDS));
     drift.active =
-      !galaxy && !merger && !tide && star === null && galaxyParts(simulation).neighbours > 0.5;
+      !galaxy &&
+      !merger &&
+      !moonStory &&
+      !kilonova &&
+      !tide &&
+      star === null &&
+      galaxyParts(simulation).neighbours > 0.5;
     drift.advance(Math.min(delta, MAX_STEP_SECONDS));
     galaxyTime.active =
       rig.focusId === GALAXY_CENTER &&
@@ -82,7 +95,8 @@ export function SimulationDriver() {
     simulation.sizeViews.update(rig.position, markAngle, life);
     advanceTour(simulation, Math.min(delta, MAX_STEP_SECONDS));
     simulation.starViews.update(rig.position, markAngle, clock.tdb, drift);
-    const outside = galaxy || merger || tide !== null || !galaxyParts(simulation).home;
+    const story = merger || moonStory || kilonova || tide !== null;
+    const outside = galaxy || story || !galaxyParts(simulation).home;
     simulation.paths = outside ? null : describePaths(simulation, motion, trueLength);
   }, FRAME.simulate);
 
