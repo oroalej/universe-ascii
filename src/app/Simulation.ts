@@ -5,6 +5,8 @@ import { GALAXY_CENTER, GALAXY_POSITION } from '@/app/galaxy.ts';
 import { BodyViews } from '@/app/BodyViews.ts';
 import { CameraRig } from '@/app/CameraRig.ts';
 import { FarTime } from '@/app/FarTime.ts';
+import { HOST_PLACE, KILONOVA_PLACE, locateKilonova } from '@/app/kilonova.ts';
+import { KilonovaTime } from '@/app/KilonovaTime.ts';
 import { MERGER_PLACE } from '@/app/merger.ts';
 import { Navigator } from '@/app/Navigator.ts';
 import { OVERVIEW } from '@/app/poses.ts';
@@ -14,6 +16,8 @@ import type { LifeView } from '@/app/life.ts';
 import { LifeTime } from '@/app/LifeTime.ts';
 import { EARTH_PLACE, type EarthView, locateEarth } from '@/app/earthPast.ts';
 import { EarthTime } from '@/app/EarthTime.ts';
+import { locateMoonStory, MOON_PLACE, type MoonView } from '@/app/moonStory.ts';
+import { MoonTime } from '@/app/MoonTime.ts';
 import { locateTide, TIDE_PLACE, type TideView } from '@/app/tides.ts';
 import { TideTime } from '@/app/TideTime.ts';
 import type { PathView } from '@/app/paths.ts';
@@ -65,10 +69,16 @@ export class Simulation {
   readonly galaxyTime = FarTime.galaxy(!prefersReducedMotion());
   /** Time while the two black holes of the first gravitational wave collide. */
   readonly mergerTime = new MergerTime(!prefersReducedMotion());
+  /** The story of two neutron stars that collide. */
+  readonly kilonova = new KilonovaTime(!prefersReducedMotion());
   /** Where the story of the Sun's life has got to. */
   readonly life = new LifeTime(!prefersReducedMotion());
   /** What that looks like from the camera. Kept current by the scene, and null outside the story. */
   lifeView: LifeView | null = null;
+  /** The story of the Moon. */
+  readonly moonTime = new MoonTime(!prefersReducedMotion());
+  /** What that looks like from the camera, kept current by the scene. Null from elsewhere. */
+  moonView: MoonView | null = null;
   /** The story of a star or a moon that is torn apart. */
   readonly tides = new TideTime(!prefersReducedMotion());
   /** What that looks like from the camera, kept current by the scene. Null from elsewhere. */
@@ -117,10 +127,12 @@ export class Simulation {
   /**
    * What the time bar controls: the clock, the thousands of years on the map of stars, the millions of
    * years in which the Galaxy turns, the billions that the Sun lives, the last second before two
-   * black holes collide, or the story of the Earth or of something that is torn apart.
+   * black holes collide, the story of two neutron stars, of the Earth, or of something that is torn apart.
    */
   get time(): { control: TimeControl; speeds: readonly Speed[] } {
     if (this.life.active) return { control: this.life, speeds: LIFE_SPEEDS };
+    if (this.moonTime.active) return { control: this.moonTime, speeds: LIFE_SPEEDS };
+    if (this.kilonova.active) return { control: this.kilonova, speeds: LIFE_SPEEDS };
     if (this.tides.active) return { control: this.tides, speeds: LIFE_SPEEDS };
     if (this.earth.active) return { control: this.earth, speeds: LIFE_SPEEDS };
     if (this.drift.active) return { control: this.drift, speeds: DRIFT_SPEEDS };
@@ -138,12 +150,20 @@ export class Simulation {
       copy(out, FIRST_WAVE_POSITION);
       return true;
     }
+    if (id === KILONOVA_PLACE || id === HOST_PLACE) {
+      locateKilonova(this, id, out);
+      return true;
+    }
     if (id === TIDE_PLACE) {
       locateTide(this.tides, this.rig.yaw, out);
       return true;
     }
     if (id === EARTH_PLACE) {
       locateEarth(this.earth, out);
+      return true;
+    }
+    if (id === MOON_PLACE) {
+      locateMoonStory(this.moonTime, out);
       return true;
     }
     const place = starPlace(id);

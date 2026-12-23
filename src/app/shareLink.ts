@@ -8,6 +8,7 @@ import { starPlace } from '@/core/stars/catalogue.ts';
 import { lifeById } from '@/core/stars/lives.ts';
 import type { LifeId } from '@/core/stars/starLife.ts';
 import { earthStory } from '@/core/earth/story.ts';
+import { moonStory } from '@/core/moon/story.ts';
 import { type TideId, tideStories } from '@/core/tides/index.ts';
 import { formatUtc, utcMsToTdb } from '@/core/time/index.ts';
 
@@ -33,13 +34,17 @@ export interface SharedView {
   galaxy: boolean;
   /** The star whose life is told, and its age in years. Null outside such a story. */
   life: { star: LifeId; age: number } | null;
+  /** Days since the collision, in the story of the Moon. Null outside it. */
+  moonStory: number | null;
   /** What is torn apart, and the day in that story. Null outside such a story. */
   tide: { id: TideId; day: number } | null;
   /** Years from today in the story of the Earth, or hours since the great impact. Null outside that story. */
   earth: { years: number; hours: number | null } | null;
   /** The black holes of the first gravitational wave. */
   merger: boolean;
-  /** Seconds before or after their crash. */
+  /** Two neutron stars that collide. */
+  kilonova: boolean;
+  /** Seconds before or after either crash. */
   seconds: number | null;
   /** Time on the map of nearby stars, in years from the date. */
   years: number | null;
@@ -74,6 +79,7 @@ function parseEarth(params: URLSearchParams): SharedView['earth'] {
   const hours = finite(params.get('hours'));
   return { years: finite(params.get('years')) ?? earthStory.momentAt(0), hours };
 }
+const MOON_STORY = 'moon-story';
 
 /** How the ids of places far outside are written. The list of galaxies may not be loaded yet. */
 const PLACE = /^[a-z0-9-]+$/;
@@ -99,9 +105,14 @@ export function parseView(hash: string): SharedView {
     trueLength: params.get('length') === 'true',
     galaxy: params.get('view') === 'galaxy',
     life: params.get('view') === 'life' ? parseLife(params) : null,
+    moonStory:
+      params.get('view') === MOON_STORY
+        ? (finite(params.get('day')) ?? moonStory.momentAt(0))
+        : null,
     tide: parseTide(params),
     earth: parseEarth(params),
     merger: params.get('view') === 'black-holes',
+    kilonova: params.get('view') === 'neutron-stars',
     seconds: finite(params.get('seconds')),
     years: finite(params.get('years')),
   };
@@ -121,10 +132,13 @@ export function formatView(view: {
   trueLength: boolean;
   galaxy: boolean;
   life?: SharedView['life'];
+  moonStory?: SharedView['moonStory'];
   tide?: SharedView['tide'];
   earth?: SharedView['earth'];
   /** Seconds before or after two black holes collide, while that is in view. */
   mergerSeconds?: number | null;
+  /** The same for two neutron stars. */
+  kilonovaSeconds?: number | null;
   years?: number;
 }): string {
   const params = new URLSearchParams({
@@ -135,17 +149,21 @@ export function formatView(view: {
         ? { place: view.place }
         : typeof view.mergerSeconds === 'number'
           ? { view: 'black-holes', seconds: view.mergerSeconds.toFixed(4) }
-          : view.life
-            ? { view: 'life', star: view.life.star, age: fine(view.life.age) }
-            : view.tide
-              ? { view: TIDE_VIEW + view.tide.id, day: fine(view.tide.day) }
-              : view.earth
-                ? { view: EARTH_VIEW, ...sharedYears(view.earth) }
-                : view.site
-                  ? { site: view.site }
-                  : view.weather
-                    ? { storm: view.weather }
-                    : { focus: view.focus }),
+          : typeof view.kilonovaSeconds === 'number'
+            ? { view: 'neutron-stars', seconds: String(Number(view.kilonovaSeconds.toFixed(5))) }
+            : view.life
+              ? { view: 'life', star: view.life.star, age: fine(view.life.age) }
+              : typeof view.moonStory === 'number'
+                ? { view: MOON_STORY, day: fine(view.moonStory) }
+                : view.tide
+                  ? { view: TIDE_VIEW + view.tide.id, day: fine(view.tide.day) }
+                  : view.earth
+                    ? { view: EARTH_VIEW, ...sharedYears(view.earth) }
+                    : view.site
+                      ? { site: view.site }
+                      : view.weather
+                        ? { storm: view.weather }
+                        : { focus: view.focus }),
     d: view.distance.toPrecision(5),
     yaw: view.yaw.toFixed(3),
     pitch: view.pitch.toFixed(3),

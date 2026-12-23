@@ -2,7 +2,16 @@ import { type CameraPose, type CameraRig, farSeconds, MAX_DISTANCE_KM } from '@/
 import { stepAround } from '@/app/clearance.ts';
 import { EARTH_AXES, EARTH_PLACE, earthZoom } from '@/app/earthPast.ts';
 import { GALACTIC_TO_ECLIPTIC, GALAXY_CENTER } from '@/app/galaxy.ts';
+import {
+  HOST_AXES,
+  HOST_PLACE,
+  HOST_ZOOM,
+  KILONOVA_PLACE,
+  kilonovaAxes,
+  kilonovaZoom,
+} from '@/app/kilonova.ts';
 import { MERGER_AXES, MERGER_PLACE, MERGER_ZOOM } from '@/app/merger.ts';
+import { MOON_PLACE, moonAxes, moonZoom } from '@/app/moonStory.ts';
 import { TIDE_PLACE, tideAxes, tideZoom } from '@/app/tides.ts';
 import { orbitalAxes } from '@/app/orbits.ts';
 import { bodyPose, cosmicPose, OVERVIEW, starPose } from '@/app/poses.ts';
@@ -239,6 +248,22 @@ export class Navigator {
     this.rig.guided = guided && !prefersReducedMotion();
   }
 
+  /** Flies to the two neutron stars, as far as their story has got, or to the galaxy around them. */
+  flyToKilonova(
+    look: 'crash' | 'telescopes',
+    pose: CameraPose,
+    instant = prefersReducedMotion(),
+  ): void {
+    const { seconds, shot } = this.simulation.kilonova;
+    const id = look === 'crash' ? KILONOVA_PLACE : HOST_PLACE;
+    this.leave({
+      ...{ id, pose, pace: this.pace(id, pose.distance), instant },
+      ...(look === 'crash'
+        ? { axes: kilonovaAxes(seconds), zoom: kilonovaZoom(seconds, shot) }
+        : { axes: HOST_AXES, zoom: HOST_ZOOM }),
+    });
+  }
+
   /** Flies to the star or the moon that is torn apart, as far as its story has got. */
   flyToTide(pose: CameraPose, instant = prefersReducedMotion()): void {
     const { tides } = this.simulation;
@@ -260,6 +285,19 @@ export class Navigator {
       zoom: earthZoom(this.simulation.earth),
       pose,
       pace: this.pace(EARTH_PLACE, pose.distance),
+      instant,
+    });
+  }
+
+  /** Flies to the story of the Moon, as far as it has got. */
+  flyToMoonStory(pose: CameraPose, instant = prefersReducedMotion()): void {
+    const { moonTime } = this.simulation;
+    this.leave({
+      id: MOON_PLACE,
+      axes: moonAxes(moonTime),
+      zoom: moonZoom(moonTime),
+      pose,
+      pace: this.pace(MOON_PLACE, pose.distance),
       instant,
     });
   }

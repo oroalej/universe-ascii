@@ -34,18 +34,10 @@ export function StepList({ onClose }: { onClose: () => void }) {
 
 function Stories() {
   const simulation = useSimulation();
-  const { life, merger, tide, earth, size } = useSettings();
-  const current = life
-    ? 'life'
-    : earth
-      ? 'earth'
-      : merger
-        ? 'merger'
-        : tide
-          ? `torn-${tide}`
-          : size
-            ? 'sizes'
-            : null;
+  const { life, merger, moonStory, kilonova, tide, earth, size } = useSettings();
+  const others = earth ? 'earth' : tide ? `torn-${tide}` : size ? 'sizes' : null;
+  const collision = merger ? 'merger' : kilonova ? 'kilonova' : others;
+  const current = life ? 'life' : moonStory ? 'moon' : collision;
   return (
     <MomentList
       moments={STORIES.map((story) => ({

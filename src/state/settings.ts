@@ -23,6 +23,7 @@ export const LOOKS = [
   ...(['field', 'shield', 'spiral', 'eruptions', 'plumes', 'tails', 'eclipse', 'shower'] as const),
   ...(['above', 'side', 'stars', 'hole', 'nebulae'] as const),
   ...(['holes', 'waves'] as const),
+  ...(['crash', 'telescopes'] as const),
   // A cut through a star, in the story of its life.
   ...(['inside'] as const),
 ] as const;
@@ -48,8 +49,12 @@ export interface Place {
   galaxy: boolean;
   /** Shows two black holes that collide, far outside the Milky Way. */
   merger: boolean;
+  /** Shows two neutron stars that collide, and what comes of it. */
+  kilonova: boolean;
   /** Shows the Sun at any age, from its birth to its end, instead of the solar system today. */
   life: boolean;
+  /** Tells how the Moon was born and drifts away, far from the solar system of today. */
+  moonStory: boolean;
   /** Shows a star or a moon that comes so close to something heavier that it is torn apart. */
   tide: TideId | null;
   /** Shows the Earth as it was, from its birth on. */
@@ -69,6 +74,8 @@ export interface Settings extends Place {
   trueLength: boolean;
   /** Draws the gas that may have been around the black holes that collide. */
   gas: boolean;
+  /** Colours the debris of the Moon's birth by the planet that it comes from. */
+  origins: boolean;
   /** Character size in CSS pixels. */
   fontPx: number;
   /** Whether a slow computer gets less detail. */
@@ -81,6 +88,7 @@ export interface Settings extends Place {
   setTrueLength: (value: boolean) => void;
   setGalaxy: (value: boolean) => void;
   setGas: (value: boolean) => void;
+  setOrigins: (value: boolean) => void;
   setLook: (look: LookId | null) => void;
   setFontPx: (fontPx: number) => void;
   setAdapts: (adapts: boolean) => void;
@@ -110,7 +118,9 @@ const START: Place = {
   look: null,
   galaxy: false,
   merger: false,
+  kilonova: false,
   life: false,
+  moonStory: false,
   tide: null,
   earth: false,
   spiral: false,
@@ -134,6 +144,7 @@ export const useSettings = create<Settings>()((set) => ({
   },
   trueLength: false,
   gas: true,
+  origins: false,
   fontPx: CHARACTER_SIZES[1].px,
   adapts: true,
   level: 0,
@@ -143,6 +154,7 @@ export const useSettings = create<Settings>()((set) => ({
   setTrueLength: (trueLength) => set({ trueLength }),
   setGalaxy: (galaxy) => set({ galaxy }),
   setGas: (gas) => set({ gas }),
+  setOrigins: (origins) => set({ origins }),
   setLook: (look) => set({ look }),
   setFontPx: (fontPx) => set({ fontPx }),
   setAdapts: (adapts) => set({ adapts }),

@@ -1,5 +1,6 @@
 import type { ActiveMoon } from '@/app/plumes.ts';
 import { FIRST_WAVE } from '@/core/gravity/firstWave.ts';
+import { EVENT } from '@/core/kilonova/event.ts';
 import type { SurfacePoint } from '@/core/orientation/index.ts';
 import type { CometId } from '@/core/physics/cometTails.ts';
 import type { MotionFrameId } from '@/core/physics/solarMotion.ts';
@@ -38,6 +39,8 @@ export interface Moment {
   weather?: string;
   /** Two black holes that collide. */
   merger?: boolean;
+  /** Two neutron stars that collide. */
+  kilonova?: boolean;
   /** The plumes of a moon, from where they are seen best. */
   plumes?: ActiveMoon;
 }
@@ -123,6 +126,15 @@ export const moments: readonly Moment[] = [
     focus: 'sun',
     rate: 1,
     merger: true,
+  },
+  {
+    id: 'kilonova-2017',
+    title: 'Two neutron stars collide, 17 Aug 2017',
+    detail: 'Seen in gravitational waves and in every kind of light. The crash made gold.',
+    tdb: EVENT.arrival,
+    focus: 'sun',
+    rate: 1,
+    kilonova: true,
   },
   {
     id: 'voyager-1-2012',

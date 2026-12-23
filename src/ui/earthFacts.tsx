@@ -237,7 +237,8 @@ export function EarthInspector() {
           <strong>Shown slower or not at all:</strong> the Earth turned once in 9 to 24 hours, which
           would be a blur here. Instead it turns so that you see the side where something happens.
           The impacts of the first billions of years and the Gaskiers ice age are held for longer
-          than they lasted. The Moon is left out. The stars behind are those of today.
+          than they lasted. The Moon is left out: its birth has a story of its own, "Story of the
+          Moon". The stars behind are those of today.
         </p>
       </Chapter>
       <Sources
