@@ -34,7 +34,7 @@ const wikipedia = (page: string): string => `Wikipedia: ${page}`;
 
 const CLUSTER_STORIES: Readonly<Record<string, string>> = {
   'Virgo Cluster':
-    'The closest large cluster, with 1,300 to 2,000 galaxies. Its pull makes us drift away from it about a tenth slower than we would otherwise.',
+    'About 1,300 galaxies, perhaps up to 2,000. Its pull makes us drift away from it about a tenth slower than we would otherwise.',
   'Coma Cluster':
     'More than 1,000 galaxies. In 1933 Fritz Zwicky saw that they move too fast for the matter we can see, and wrote that dark matter must hold them together.',
   'Perseus Cluster':
@@ -42,7 +42,7 @@ const CLUSTER_STORIES: Readonly<Record<string, string>> = {
   'Fornax Cluster':
     'The second-richest cluster within 100 million light-years, after the Virgo Cluster. A smaller group around the galaxy NGC 1316 is falling into it.',
   'Centaurus Cluster':
-    'Two clusters that are becoming one. The smaller, around NGC 4709, moves through the larger at 1,500 km/s.',
+    'Two groups of galaxies that seem to be merging. The one around NGC 4709 moves at 1,500 km/s, measured from the main one.',
   'Hydra Cluster':
     '157 bright galaxies, and an unusually large share of dark matter. The three largest galaxies are about 150,000 light-years wide.',
   'Norma Cluster':
@@ -88,7 +88,7 @@ export const superclusterList = (
 /** What each supercluster is known for, and where that is from. */
 const SUPERCLUSTER_STORIES: Readonly<Record<string, readonly [story: string, source: string]>> = {
   Shapley: [
-    'One of the densest crowds of galaxies anywhere. It may be one reason why the Milky Way moves in that direction.',
+    'One of the largest crowds of galaxies known. It may be one reason why the Milky Way moves in that direction.',
     wikipedia('Shapley Supercluster'),
   ],
   Horologium: [
@@ -100,11 +100,11 @@ const SUPERCLUSTER_STORIES: Readonly<Record<string, readonly [story: string, sou
     wikipedia('Perseus–Pisces Supercluster'),
   ],
   Centaurus: [
-    'The closest neighbour of our own supercluster. In 2014 both turned out to be branches of something larger, called Laniakea, in which all galaxies drift towards the Great Attractor.',
+    'The closest neighbour of our own supercluster. In 2014 both were described as branches of something larger, called Laniakea. The Great Attractor lies close to here and pulls on the galaxies around it.',
     wikipedia('Hydra–Centaurus Supercluster'),
   ],
   'Pavo-Indus': [
-    'A branch of Laniakea, the huge region of galaxies that we live in ourselves. Its thread of galaxies is about 215 million light-years long.',
+    'Since 2014 it counts as a branch of Laniakea, the huge region of galaxies that we live in ourselves. Its thread of galaxies is about 215 million light-years long.',
     wikipedia('Pavo–Indus Supercluster'),
   ],
   Coma: [
@@ -120,19 +120,19 @@ const SUPERCLUSTER_STORIES: Readonly<Record<string, readonly [story: string, sou
     wikipedia('Hercules Superclusters'),
   ],
   'Ursa Major': [
-    'A wall made of three threads of galaxies, one behind the other as we see it. Its own gravity seems to be enough to hold it together.',
+    'It has three main parts, and threads of galaxies connect its clusters. Its own gravity seems to be enough to hold it together.',
     'Kopylova & Kopylov 2007, arXiv 0705.3945',
   ],
   'Pisces-Cetus': [
-    'Brent Tully found in 1986 that it belongs to a chain over a billion light-years long. The Milky Way is a tiny part at the edge of that chain.',
+    'Brent Tully found in 1986 that it belongs to a chain over a billion light-years long. The supercluster that we live in is an outlying part of it.',
     wikipedia('Pisces–Cetus Supercluster Complex'),
   ],
   Bootes: [
-    'Two superclusters that stand one behind the other. Its cluster Abell 1795 is the richest in the nearer one.',
+    'Really two superclusters that stand one behind the other. They move away from us at speeds that differ by about 4,000 km/s.',
     'Kopylova & Kopylov 2017, arXiv 1711.08178',
   ],
   'Corona Borealis': [
-    'Small and dense. Five of its clusters are falling towards each other and will become one enormous cluster.',
+    'Dense and compact. Five of its clusters hold on to each other and are collapsing into one massive cluster.',
     wikipedia('Corona Borealis Supercluster'),
   ],
 };
@@ -226,7 +226,7 @@ export const farObjects: readonly Landmark[] = [
       ...{ id: 'grb-090423', name: 'GRB 090423', kind: 'Explosion', ra: 148.888, dec: 18.1497 },
       facts: [['Seen for', 'about 10 seconds']],
       story:
-        'A star that exploded 630 million years after the beginning. The flash reached us on 23 April 2009.',
+        'Most likely a large star that exploded, about 630 million years after the beginning. The flash reached us on 23 April 2009.',
     },
     ['Tanvir et al. 2009, Nature 461, 1254', wikipedia('GRB 090423')],
   ),

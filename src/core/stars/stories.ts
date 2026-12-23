@@ -21,7 +21,7 @@ export const stories: Readonly<Record<string, Story>> = {
     page: 'Barnard’s Star',
   },
   'luhman-16': {
-    text: 'Two brown dwarfs that circle each other once in 26.6 years. Kevin Luhman found them in 2013. Patchy clouds make their light change by more than 20%.',
+    text: 'Two brown dwarfs that circle each other once in 26.6 years. Kevin Luhman found them in 2013. The light of one of them sometimes changes by more than 20%, perhaps because of patchy clouds.',
     page: 'Luhman 16',
   },
   'wise-0855-0714': {
@@ -85,11 +85,11 @@ export const stories: Readonly<Record<string, Story>> = {
     page: 'Altair',
   },
   'gj-229': {
-    text: 'Its dim companion was one of the first brown dwarfs to be found, in 1995, and the model for all those with methane in their air. In 2024 it turned out to be two, which circle each other in 12.1 days.',
+    text: 'Its dim companion was one of the first brown dwarfs to be found, confirmed in 1995, and the model for all those with methane in their air. In 2024 it turned out to be two, which circle each other in 12.1 days.',
     page: 'Gliese 229',
   },
   vega: {
-    text: 'The first star after the Sun to be photographed, in 1850. It turns in 16.3 hours and bulges by 19%. About 12,000 years ago it stood over the north pole, and it will again around the year 14,000.',
+    text: 'The first star after the Sun to be photographed, in 1850. It turns in 16.3 hours and bulges by 19%. Around 12,000 BC it was the pole star, and it will be again around the year 14,000.',
     page: 'Vega',
   },
   fomalhaut: {
@@ -97,7 +97,7 @@ export const stories: Readonly<Record<string, Story>> = {
     page: 'Fomalhaut',
   },
   'au-microscopii': {
-    text: 'Only about 23 million years old. Strong flares go off on it, and clumps race outwards through the disc of dust around it.',
+    text: 'Only about 23 million years old. Flares go off on it, and wave-like features race outwards through the disc of dust around it.',
     page: 'AU Microscopii',
   },
   pollux: {
@@ -105,7 +105,7 @@ export const stories: Readonly<Record<string, Story>> = {
     page: 'Pollux (star)',
   },
   arcturus: {
-    text: 'The fourth-brightest star of the night, and a red giant: the likely future of the Sun. In 1933 its light was used to switch on the lamps of the Chicago World’s Fair.',
+    text: 'The fourth-brightest star of the night, and a red giant about as heavy as the Sun. In 1933 its light was used to switch on the lamps of the Chicago World’s Fair.',
     page: 'Arcturus',
   },
   capella: {
@@ -113,7 +113,7 @@ export const stories: Readonly<Record<string, Story>> = {
     page: 'Capella',
   },
   castor: {
-    text: 'Six stars that look like one: three pairs, all bound together.',
+    text: 'Six stars that look like one to the naked eye: three pairs. The third pair is believed to circle the other two.',
     page: 'Castor (star)',
   },
   '51-pegasi-b': {
@@ -125,7 +125,7 @@ export const stories: Readonly<Record<string, Story>> = {
     page: '55 Cancri e',
   },
   'trappist-1': {
-    text: 'A star hardly larger than Jupiter, with seven rocky planets in step: while one goes round eight times, the next does so five times, and so on through all seven.',
+    text: 'A star hardly larger than Jupiter, with seven planets that move in step: while the innermost goes round eight times, the next does so five times, and so on through all seven.',
     page: 'TRAPPIST-1',
   },
   'trappist-1-b': {
@@ -133,7 +133,7 @@ export const stories: Readonly<Record<string, Story>> = {
     page: 'TRAPPIST-1',
   },
   'trappist-1-c': {
-    text: 'The Webb telescope measured its warmth and ruled out thick air like that of Venus.',
+    text: 'The Webb telescope measured its warmth and ruled out air like that of Venus.',
     page: 'TRAPPIST-1',
   },
   'trappist-1-e': {
@@ -141,15 +141,15 @@ export const stories: Readonly<Record<string, Story>> = {
     page: 'TRAPPIST-1',
   },
   'gj-1214-b': {
-    text: 'Wrapped in thick haze, which hid its air from telescopes for years.',
+    text: 'A thick layer of clouds seems to hide most of its air. In newer measurements there are signs of carbon dioxide.',
     page: 'GJ 1214 b',
   },
   'lhs-1140-b': {
-    text: 'Perhaps an ocean world: 9 to 19% of its mass may be water. It has no thick coat of hydrogen.',
+    text: 'Perhaps an ocean world: 9 to 19% of its mass may be water. The Webb telescope ruled out air that is rich in hydrogen.',
     page: 'LHS 1140 b',
   },
   'gj-367-b': {
-    text: 'Denser than any planet of the Sun. Like Mercury it is mostly iron, by one half to two thirds. Its year lasts less than eight hours.',
+    text: 'Probably denser than any planet of the Sun. About 50 to 70% of it is iron, much like Mercury. Its year lasts less than eight hours.',
     paper: 'arXiv 2606.18355 (2026)',
   },
   'gj-436-b': {
@@ -157,7 +157,7 @@ export const stories: Readonly<Record<string, Story>> = {
     page: 'Gliese 436 b',
   },
   'lhs-3844-b': {
-    text: 'Bare, dark rock without thick air, probably like the lava plains of the Moon.',
+    text: 'Dark rock without thick air, probably basalt. Its surface seems to resemble that of the Moon or Mercury.',
     page: 'LHS 3844 b',
   },
   'wolf-359': {
@@ -165,7 +165,7 @@ export const stories: Readonly<Record<string, Story>> = {
     page: 'Wolf 359',
   },
   'lalande-21185': {
-    text: 'In 1858 it was the second-closest star that anybody knew. Planets were announced here in 1951 and in 1996, and both times they were not real. The one shown here was found later and confirmed in 2020.',
+    text: 'In 1858 it was the second-closest star that anybody knew. Planets were announced here in 1951 and in 1996, but neither claim held up. One that was proposed in 2019 was confirmed in 2020.',
     page: 'Lalande 21185',
   },
   'ross-154': {
@@ -193,7 +193,7 @@ export const stories: Readonly<Record<string, Story>> = {
     page: 'Struve 2398',
   },
   'groombridge-34': {
-    text: 'Two red dwarfs that circle each other once in about 1,000 years. Number 34 in a catalogue of stars that Stephen Groombridge made. It was printed in 1838, after his death.',
+    text: 'Two red dwarfs that circle each other once in about 1,065 years. Number 34 in a catalogue of stars that Stephen Groombridge made. It was printed in 1838, after his death.',
     page: 'Groombridge 34',
   },
   'dx-cancri': {
@@ -205,15 +205,15 @@ export const stories: Readonly<Record<string, Story>> = {
     page: 'Epsilon Indi',
   },
   'gj-1061': {
-    text: 'People thought it was 25 light-years away. A team measured it properly in 1997, and it moved to 12: one of our closest neighbours. It hardly flares, which is rare for such a small star.',
+    text: 'People thought it was 25 light-years away. A team measured it properly in 1997, and it moved to 12: one of our closest neighbours. No flares are known on it, so its planets have a better chance of keeping any air.',
     page: 'GJ 1061',
   },
   'yz-ceti': {
-    text: 'Its closest neighbour, Tau Ceti, is only 1.6 light-years away. Radio bursts from here may be a sign that its innermost planet has a magnetic field.',
+    text: 'The star Tau Ceti is only about 1.6 light-years away from it. Radio bursts from here may be a sign that its innermost planet has a magnetic field.',
     page: 'YZ Ceti',
   },
   'luytens-star': {
-    text: 'In 2017 and 2018 a radio telescope in Norway sent music to its planet. An answer could be here in 2042 at the earliest. Some 600 years ago the star passed Procyon at 1.1 light-years.',
+    text: 'In 2017 and 2018 an antenna in Norway sent signals here, with 33 short pieces of music among them. An answer could be here in 2042 at the earliest. Some 600 years ago the star passed Procyon at 1.1 light-years.',
     page: 'Luyten’s Star',
   },
   'eta-cassiopeiae': {
@@ -221,11 +221,11 @@ export const stories: Readonly<Record<string, Story>> = {
     page: 'Eta Cassiopeiae',
   },
   'delta-pavonis': {
-    text: 'The closest star like the Sun that stands alone. In 2003 it was named the best place of its kind to listen for signals from others. It will soon begin to swell into a red giant.',
+    text: 'The closest star like the Sun that stands alone. In 2003 it was named the best of the 100 nearest of its type to listen to for signals from others. It will become a red giant relatively soon.',
     page: 'Delta Pavonis',
   },
   'beta-hydri': {
-    text: 'What the Sun may look like in the far future: a little older, almost twice as wide and three times as bright. Around 150 BC it was the pole star of the south.',
+    text: 'What the Sun may look like in the far future: older, almost twice as wide and three times as bright. Around 150 BC it was the pole star of the south.',
     page: 'Beta Hydri',
   },
   'pi3-orionis': {
@@ -257,7 +257,7 @@ export const stories: Readonly<Record<string, Story>> = {
     page: 'Gamma Cephei',
   },
   rasalhague: {
-    text: 'It turns once in 14 hours, close to the speed at which it would fly apart. That makes it 20% wider than tall, and nearly 2,000 degrees hotter at the poles than at the equator.',
+    text: 'It turns once in about 14.5 hours, at 88.5% of the speed at which it would fly apart. That makes it 20% wider than tall, and some 1,800 degrees hotter at the poles than at the equator.',
     page: 'Alpha Ophiuchi',
   },
   alderamin: {
@@ -265,11 +265,11 @@ export const stories: Readonly<Record<string, Story>> = {
     page: 'Alpha Cephei',
   },
   'gj-876': {
-    text: 'Three of its planets keep time like the moons of Jupiter: while the outer one goes round once, the next does so twice and the inner one four times. It was the first such trio found around another star.',
+    text: 'Three of its planets keep time like the moons of Jupiter: while the outer one goes round once, the next does so twice and the inner one four times. Before that, only moons of Jupiter were known to do this.',
     page: 'Gliese 876',
   },
   'gj-581': {
-    text: 'Two planets where water could be liquid made it famous. Neither held up: they were most likely signs of the star’s own activity. A message that was sent here in 2008 arrives in 2029.',
+    text: 'Two planets were announced where water could be liquid. One has been refuted and the other is heavily disputed: the signals seem to come from the star itself. A message that was sent here in 2008 arrives in 2029.',
     page: 'Gliese 581',
   },
   'gj-667': {
@@ -293,15 +293,15 @@ export const stories: Readonly<Record<string, Story>> = {
     page: '51 Pegasi',
   },
   'tau-bootis': {
-    text: 'The first star after the Sun that was seen to swap its magnetic poles. It does so within months, not in eleven years like the Sun. Its planet has six times the mass of Jupiter.',
+    text: 'The first star after the Sun that was seen to swap its magnetic poles. Its activity rises and falls in 122 days, much faster than that of the Sun. Its planet has six times the mass of Jupiter.',
     page: 'Tau Boötis',
   },
   'upsilon-andromedae': {
-    text: 'The first ordinary star that was found to have several planets, in 1999. You can see it with the naked eye. Its official name, Titawin, is a town in Morocco.',
+    text: 'The first ordinary star that was found to have several planets, in 1999. You can see it with the naked eye. Its official name, Titawin, comes from the Berber name of the city of Tétouan in Morocco.',
     page: 'Upsilon Andromedae',
   },
   '47-ursae-majoris': {
-    text: 'A star like the Sun, with giant planets on wide orbits. Two radio messages are on their way here. The first was sent by teenagers in 2001 and arrives in 2047.',
+    text: 'A star like the Sun, with giant planets on wide orbits. Two radio messages are on their way here. The first, the Teen Age Message of 2001, arrives in 2047.',
     page: '47 Ursae Majoris',
   },
   'coconuts-2': {
@@ -309,11 +309,11 @@ export const stories: Readonly<Record<string, Story>> = {
     page: 'COCONUTS-2b',
   },
   'hd-219134': {
-    text: 'You can just see this star with the naked eye. It has at least five planets, and two of them, both rock, pass in front of it. No planets that do so are closer to us.',
+    text: 'You can just see this star with the naked eye. It has at least five planets, and two of them, both rock, pass in front of it.',
     page: 'HD 219134',
   },
   '61-virginis': {
-    text: 'Almost as wide as the Sun, but older. Three planets circle it closer in than Venus would, and around them lie ten times as many comets as in our Kuiper belt.',
+    text: 'Almost as wide as the Sun, but older. Three planets circle it closer in than Venus would, and there seem to be at least ten times as many comets here as in our Kuiper belt.',
     page: '61 Virginis',
   },
   'hd-69830': {
@@ -321,11 +321,11 @@ export const stories: Readonly<Record<string, Story>> = {
     page: 'HD 69830',
   },
   'mu-arae': {
-    text: 'The star is called Cervantes, and its planets are Quijote, Dulcinea, Rocinante and Sancho. In 2004 one of them was the first of its size to be found: as heavy as Uranus, with a year of nine days.',
+    text: 'The star is called Cervantes, and its planets are Quijote, Dulcinea, Rocinante and Sancho. One of them, found in 2004, was the first “hot Neptune”: about as heavy as Uranus, with a year of less than ten days.',
     page: 'Mu Arae',
   },
   'l-98-59': {
-    text: 'Five planets. The innermost has only half the mass of the Earth. The Webb telescope found sulphur in the air of two of them, which may come from volcanoes.',
+    text: 'Five planets. The innermost has only half the mass of the Earth. The Webb telescope found signs of sulphur gases at two of them, which may come from volcanoes.',
     page: 'L 98-59',
   },
   'gj-1132': {
@@ -337,15 +337,15 @@ export const stories: Readonly<Record<string, Story>> = {
     page: 'LHS 475 b',
   },
   'gliese-12': {
-    text: 'Its planet, found in 2024, is about as large as the Earth and Venus. Without air it would be about 42 °C warm there, which makes it a good place to look for air.',
+    text: 'Its planet, found in 2024, is about as large as the Earth and Venus. If it had no air and reflected no light, it would be about 42 °C warm there. The Webb telescope may show whether it has kept its air.',
     page: 'Gliese 12',
   },
   'wolf-1061': {
-    text: 'Max Wolf put it on a list of fast stars in 1919. Three planets were found in 2015, in ten years of measurements. The middle one is close to where water could be liquid.',
+    text: 'Max Wolf put it on a list of fast stars in 1919. Three planets were announced in 2015, from ten years of measurements. The middle one is close to where water could be liquid.',
     page: 'Wolf 1061',
   },
   'gj-86': {
-    text: 'The companion of this star is a white dwarf, the rest of a star that was once the larger of the two. The planet outlived that.',
+    text: 'The companion of this star is a white dwarf, the rest of a star that was probably once hotter than this one. The giant planet here goes round once in less than 16 days.',
     page: 'Gliese 86',
   },
   'hd-40307': {
@@ -361,7 +361,7 @@ export const stories: Readonly<Record<string, Story>> = {
     page: 'Gliese 1002',
   },
   'ltt-1445': {
-    text: 'Three red dwarfs bound to each other. Two planets of one of them pass in front of it, so their sky has one large sun and two small ones.',
+    text: 'Three red dwarfs bound to each other. Two planets of the main one are known to pass in front of it, once in 5.4 and once in 3.1 days.',
     page: 'LTT 1445',
   },
   'vhs-j1256-1257': {
@@ -369,7 +369,7 @@ export const stories: Readonly<Record<string, Story>> = {
     page: 'VHS J1256–1257',
   },
   'gj-3512': {
-    text: 'Its planet is too large for it: the star has only 250 times the mass of the planet. The Sun has 1,000 times that of Jupiter. How it formed is a riddle.',
+    text: 'Its planet is too large for it: the star has only 250 times the mass of the planet. The Sun has about 1,000 times that of Jupiter. That does not fit the usual ideas of how planets form.',
     page: 'GJ 3512',
   },
   'lhs-3154': {
@@ -381,7 +381,7 @@ export const stories: Readonly<Record<string, Story>> = {
     page: 'LHS 1140',
   },
   'gj-1214': {
-    text: 'Its official name is Orkaria, the Maa word for red ochre, proposed by a team from Kenya. Its planet was the first of its size with air that could be studied.',
+    text: 'Its official name is Orkaria, the Maa word for red ochre, proposed by a team from Kenya. Its planet was the first super-Earth around which an atmosphere was found.',
     page: 'Gliese 1214',
   },
   'gj-367': {
@@ -401,7 +401,7 @@ export const stories: Readonly<Record<string, Story>> = {
     page: 'Gliese 486',
   },
   'gj-1151': {
-    text: 'In 2020 radio waves gave away that something may stir up the magnetic field of this star. It would be a planet as small as the Earth, and has not been found. The known one is much further out.',
+    text: 'In 2020 radio waves gave away that something may stir up the magnetic field of this star. It could be a planet about the size of the Earth, but none has been confirmed there. The known one is much further out.',
     page: 'Gliese 1151',
   },
   'gj-832': {

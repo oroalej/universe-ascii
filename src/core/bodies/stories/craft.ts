@@ -7,15 +7,15 @@ export const craftNotes: Readonly<Record<string, BodyNotes>> = {
     stories: [
       [
         'Built in the air',
-        'The first module, Zarya, went up in November 1998. By 2011 astronauts had gone outside 159 times to put the rest together.',
+        'The first module, Zarya, went up in November 1998. By June 2011 astronauts had gone outside more than 159 times to add parts to it.',
       ],
       [
-        'Sixteen sunrises a day',
-        'One lap takes about 93 minutes, so the Sun comes up 15 or 16 times a day.',
+        'Fifteen laps a day',
+        'One lap takes about 93 minutes, which makes 15.5 a day. So the Sun comes up 15 or 16 times in 24 hours.',
       ],
       [
         'A full guest book',
-        'So far 290 people from 26 countries have been on board. Someone has been there without a break since 2 November 2000.',
+        'By August 2025, 290 people from 26 countries had been on board. Someone has been there without a break since 2 November 2000.',
       ],
       [
         'How it will end',
@@ -33,14 +33,14 @@ export const craftNotes: Readonly<Record<string, BodyNotes>> = {
       ],
       [
         'Home on another ship',
-        'In November 2025 debris seems to have hit a ship docked there. Its crew came home nine days late, in the ship of the next crew.',
+        'In November 2025 debris seems to have hit a ship docked there. Its crew came home later than planned, on 14 November, in the ship of the next crew.',
       ],
       [
         'A telescope as a neighbour',
         'Xuntian, planned for 2027, will fly on the same orbit and dock now and then for repairs. The station itself is to grow to six modules.',
       ],
     ],
-    pages: ['Tiangong space station'],
+    pages: ['Tiangong space station', 'Shenzhou 20'],
   },
   hubble: {
     named: 'After the astronomer Edwin Hubble',
@@ -50,8 +50,8 @@ export const craftNotes: Readonly<Record<string, BodyNotes>> = {
         'By that much the edge of its mirror was too flat, and the first pictures were blurred. In December 1993 astronauts put in optics that made up for it.',
       ],
       [
-        'Looking at nothing',
-        'In December 1995 it stared for ten days at a spot that seemed empty, one 24-millionth of the sky. The picture showed about 3,000 galaxies.',
+        'Ten days at one small spot',
+        'In December 1995 it looked for ten days at one 24-millionth of the sky, away from the dust of the Milky Way. The picture showed about 3,000 galaxies.',
       ],
       [
         'The universe speeds up',
@@ -78,22 +78,25 @@ export const craftNotes: Readonly<Record<string, BodyNotes>> = {
       ],
       [
         'Matter you can’t see',
-        'In 2006 it watched two clusters of galaxies that had run through each other. The gas got stuck, but most of the mass flew on: strong evidence for dark matter.',
+        'In 2006 it watched two clusters of galaxies that had run through each other. The hot gas was slowed down, but the dark matter flew on. That was direct evidence that dark matter exists.',
       ],
     ],
     pages: ['Chandra X-ray Observatory'],
-    others: ['Pitch of the black hole in Perseus: NASA, 9 September 2003'],
+    others: [
+      'Pitch of the black hole in Perseus: NASA, 9 September 2003',
+      'Dark matter: Chandra X-ray Center, 21 August 2006',
+    ],
   },
   'xmm-newton': {
-    named: 'After Isaac Newton, who split light into its colours',
+    named: 'After Isaac Newton, as the man who invented spectroscopy',
     stories: [
       [
         'Mirrors like an onion',
-        'X-rays go straight through a normal mirror. Each of its three telescopes has 58 shells, one inside the other, that the rays only graze.',
+        'Each of its three telescopes has 58 mirrors shaped like cylinders, one nested inside the other.',
       ],
       [
         'Lost for a few days',
-        'In October 2008 it fell silent because a switch for its radio had got stuck. Large antennas on Earth managed to get it back.',
+        'In October 2008 it fell silent. A switch for its radio seemed to have failed. With a large NASA antenna, controllers got it to switch back, and four days later it was in contact again.',
       ],
       ['Old but busy', 'It was paid for two years at first, and is still at work after 27.'],
     ],
@@ -104,7 +107,7 @@ export const craftNotes: Readonly<Record<string, BodyNotes>> = {
     stories: [
       [
         'Dropped from a plane',
-        'Its rocket did not start from the ground. An airliner carried it up and let it go.',
+        'Its rocket did not start from the ground. An aircraft carried it up and let it go.',
       ],
       [
         'Folded like a tent',
@@ -112,7 +115,7 @@ export const craftNotes: Readonly<Record<string, BodyNotes>> = {
       ],
       [
         'How fast black holes spin',
-        'Together with XMM-Newton it measured the spin of a giant black hole. It also mapped radioactive titanium in the exploded star Cassiopeia A, which is scattered in clumps.',
+        'Together with XMM-Newton it measured the spin of a giant black hole. It also mapped radioactive titanium in the exploded star Cassiopeia A, which sits in clumps near the centre.',
       ],
     ],
     pages: ['NuSTAR'],
@@ -126,7 +129,7 @@ export const craftNotes: Readonly<Record<string, BodyNotes>> = {
       ],
       [
         'Looking for water',
-        'It searches clouds where stars are born for ice, to learn how planets get their water.',
+        'It searches space for ices. One of its aims is to find out where the water of planets comes from.',
       ],
     ],
     pages: ['SPHEREx'],
@@ -136,7 +139,7 @@ export const craftNotes: Readonly<Record<string, BodyNotes>> = {
     stories: [
       [
         'It put out a sundog',
-        'On its way up in February 2010 the rocket flew past a sundog, a bright spot next to the Sun. The shock waves shook the ice crystals in the cloud, and the spot was gone.',
+        'On its way up in February 2010 the rocket flew through a thin cloud whose ice crystals made a sundog, a bright spot next to the Sun. That shook the crystals out of line, and the spot was gone.',
       ],
       [
         'A picture every 12 seconds',
@@ -151,9 +154,12 @@ export const craftNotes: Readonly<Record<string, BodyNotes>> = {
     stories: [
       [
         'Two seconds that made history',
-        'On 17 August 2017 it caught a flash of gamma rays 1.7 seconds after gravitational waves from two colliding neutron stars. Never before had both been seen from one event.',
+        'On 17 August 2017 it caught a flash of gamma rays 1.7 seconds after gravitational waves from two colliding neutron stars. It was the first time that such waves were matched with any kind of light.',
       ],
-      ['A twin body', 'To save money, its body was copied from the X-ray telescope XMM-Newton.'],
+      [
+        'A twin body',
+        'Its body is a copy of that of the X-ray telescope XMM-Newton. Its science work ended on 28 February 2025.',
+      ],
     ],
     pages: ['INTEGRAL', 'GW170817'],
   },
@@ -162,11 +168,11 @@ export const craftNotes: Readonly<Record<string, BodyNotes>> = {
     stories: [
       [
         '344 ways to fail',
-        'It had to be folded up for the launch. Any one of 344 parts could have ruined it while it unfolded, too far away for a repair. All of them worked.',
+        'It had to be folded up for the launch. A review counted 344 points at which a single failure had no backup. The unfolding was completed on 8 January 2022.',
       ],
       [
         'A golden mirror',
-        'It is made of 18 pieces of beryllium with a thin coat of gold, which reflects infrared light best.',
+        'It is made of 18 pieces of beryllium with a thin coat of gold, which reflects infrared light.',
       ],
       [
         'Cold enough to see warmth',
@@ -178,14 +184,17 @@ export const craftNotes: Readonly<Record<string, BodyNotes>> = {
       ],
     ],
     pages: ['James Webb Space Telescope'],
-    others: ['MoM-z14: Naidu et al. 2026, OJAp 9, arXiv 2505.11263'],
+    others: [
+      'Unfolding: NASA and ESA, 8 January 2022',
+      'MoM-z14: Naidu et al. 2026, OJAp 9, arXiv 2505.11263',
+    ],
   },
   roman: {
     named: 'After Nancy Grace Roman, NASA’s first chief of astronomy',
     stories: [
       [
         'A gift from the spies',
-        'In 2012 the agency that runs America’s spy satellites gave NASA two telescopes that it no longer needed. Each had a mirror as good as Hubble’s.',
+        'In 2012 the agency that runs America’s spy satellites gave NASA two telescopes that it no longer needed. Their mirrors are as large and as good as Hubble’s.',
       ],
       [
         'What it is for',
@@ -199,10 +208,10 @@ export const craftNotes: Readonly<Record<string, BodyNotes>> = {
     pages: ['Nancy Grace Roman Space Telescope'],
   },
   euclid: {
-    named: 'After the Greek mathematician Euclid, the father of geometry',
+    named: 'After the ancient Greek mathematician Euclid',
     stories: [
       [
-        'A ring next door',
+        'A ring of light',
         'It found that the galaxy NGC 6505 bends the light of another one far behind it into a ring.',
       ],
       [
@@ -217,7 +226,7 @@ export const craftNotes: Readonly<Record<string, BodyNotes>> = {
     stories: [
       [
         'Eight thousand candidates',
-        'It has found 8,148 possible planets, and 1,008 of them are confirmed by now. Each made its star a little dimmer when it passed in front.',
+        'By October 2026 it had found 8,148 possible planets, and 1,008 of them were confirmed. Each made its star a little dimmer when it passed in front.',
       ],
       [
         'An Earth in the right place',
@@ -239,14 +248,14 @@ export const craftNotes: Readonly<Record<string, BodyNotes>> = {
       ],
       [
         'Lost and saved',
-        'In June 1998 wrong commands sent it spinning, and contact was lost. It took until September to get it back. Then its last gyroscope broke, and it learned to fly without any.',
+        'In June 1998 wrong commands sent it spinning, and contact was lost. It took until September to bring it back under control. In December its last gyroscope broke, and since February 1999 it can fly without any.',
       ],
       ['Built for two years', 'It has been at work for over 30.'],
     ],
     pages: ['Solar and Heliospheric Observatory'],
   },
   gaia: {
-    named: 'First short for a technical name, then kept because it was pretty',
+    named: 'First short for a technical name, which was dropped. The name stayed',
     stories: [
       [
         'Black holes that sleep',
@@ -271,15 +280,15 @@ export const craftNotes: Readonly<Record<string, BodyNotes>> = {
     stories: [
       [
         'Staring at one patch',
-        'For four years it watched the same 150,000 stars and waited for one of them to blink.',
+        'It watched the brightness of about 150,000 stars without a break, to catch planets passing in front of them.',
       ],
       [
-        'More planets than stars',
-        'Its counts suggest at least 50 billion planets in the Milky Way. By 2023 it had 2,778 confirmed ones of its own.',
+        'At least 50 billion planets',
+        'That is how many its team estimated for the Milky Way in 2011. By June 2023, 2,778 planets found by Kepler were confirmed.',
       ],
       [
         'Balanced by sunlight',
-        'Two of the four wheels that held it steady broke. Engineers used the pressure of sunlight as a third leg, and it went on for five more years.',
+        'Two of the four wheels that held it steady broke. Engineers used the pressure of sunlight as a third leg, and it worked on until 2018.',
       ],
       [
         'Goodnight',
@@ -319,18 +328,18 @@ export const craftNotes: Readonly<Record<string, BodyNotes>> = {
       ],
       [
         'Water like ours',
-        'It found that the water of comet Hartley 2 has the same mix as our seas. Comets of its kind may have brought some of it.',
+        'It found that the water of comet Hartley 2 has the same share of heavy water as our seas. So comets may have brought much of the Earth’s water.',
       ],
       [
-        'Air between the stars',
-        'It was the first to prove beyond doubt that there is oxygen gas between the stars.',
+        'Oxygen in space',
+        'In 2011 it confirmed that there are molecules of oxygen in space, the kind that we breathe.',
       ],
       [
         'Living on helium',
         'It took along 2,300 litres of liquid helium. When that had boiled away in 2013, the mission was over.',
       ],
     ],
-    pages: ['Herschel Space Observatory'],
+    pages: ['Herschel Space Observatory', '103P/Hartley'],
   },
   planck: {
     named: 'After the physicist Max Planck',
@@ -345,14 +354,14 @@ export const craftNotes: Readonly<Record<string, BodyNotes>> = {
       ],
       ['How old everything is', '13.8 billion years, give or take 40 million.'],
     ],
-    pages: ['Planck (spacecraft)'],
+    pages: ['Planck (spacecraft)', 'Cosmic microwave background'],
   },
   'solar-orbiter': {
     named: 'For what it does: it circles the Sun',
     stories: [
       [
         'The first look at a pole',
-        'All other pictures of the Sun come from near its equator. In March 2025 it took the first ones of the south pole.',
+        'In March 2025 it took pictures of the Sun’s south pole. They are the first of a solar pole from outside the plane in which the Earth goes around.',
       ],
       [
         'Little fires',
@@ -360,10 +369,11 @@ export const craftNotes: Readonly<Record<string, BodyNotes>> = {
       ],
       [
         'Through the tails of two comets',
-        'By chance it crossed that of comet ATLAS in 2020 and that of comet Leonard in 2021.',
+        'It crossed that of comet ATLAS in 2020 and that of comet Leonard in 2021.',
       ],
     ],
     pages: ['Solar Orbiter'],
+    others: ['Campfires: ESA, 16 July 2020'],
   },
   parker: {
     named: 'After Eugene Parker, who predicted the solar wind and saw the launch himself',
@@ -374,14 +384,14 @@ export const craftNotes: Readonly<Record<string, BodyNotes>> = {
       ],
       [
         'A thin shield',
-        'Only 11.4 cm of carbon foam and fibre keep off a heat of about 1,370 °C. In its shade the instruments stay at room temperature.',
+        'Only 11.4 cm of carbon foam and fibre keep off a heat of about 1,370 °C. In its shade the instruments stay at 29 °C.',
       ],
       [
         'A million names',
         'It carries a memory card with the names of over 1.1 million people. Its mission now runs until 2029.',
       ],
     ],
-    pages: ['Parker Solar Probe'],
+    pages: ['Parker Solar Probe', 'Eugene Parker'],
   },
   'voyager-1': {
     stories: [
@@ -399,7 +409,7 @@ export const craftNotes: Readonly<Record<string, BodyNotes>> = {
       ],
       [
         'What is left',
-        'Two of its instruments still send data. Its power may last for simple signals until 2036. In 40,000 years it will pass the star Gliese 445.',
+        'In 2026 two of its instruments still worked. Its power may last for simple signals until 2036. In 40,000 years it will pass the star Gliese 445.',
       ],
     ],
     pages: ['Voyager 1', 'Pale Blue Dot', 'Voyager Golden Record'],
@@ -408,11 +418,11 @@ export const craftNotes: Readonly<Record<string, BodyNotes>> = {
     stories: [
       [
         'Four planets on one trip',
-        'It is the only craft that visited all four giant planets. They stand in the right places for that once in about 175 years. It started 16 days before Voyager 1, which was faster.',
+        'It is the only craft that visited all four giant planets. They stand in the right places for that once in about 175 years. It started 16 days before Voyager 1.',
       ],
       [
         'A shout across the solar system',
-        'In July 2023 a wrong command turned its antenna away from us. NASA sent a signal with all the power it had, and the probe heard it and turned back.',
+        'In July 2023 a wrong command turned its antenna away from us. NASA sent a very strong signal, a “shout”, and the probe heard it and turned back.',
       ],
       ['New moons', 'It found ten moons of Uranus and six of Neptune.'],
       [
@@ -421,10 +431,9 @@ export const craftNotes: Readonly<Record<string, BodyNotes>> = {
       ],
     ],
     pages: ['Voyager 2'],
-    others: ['Line-up of the planets and number of moons: NASA, Voyager fact sheet'],
+    others: ['Line-up of the planets, visits and number of moons: NASA, Voyager pages'],
   },
   'new-horizons': {
-    named: 'For the new places it was to reveal',
     stories: [
       [
         'Its passenger',
@@ -432,7 +441,7 @@ export const craftNotes: Readonly<Record<string, BodyNotes>> = {
       ],
       [
         'The fastest start',
-        'No other craft has left the Earth at such a speed. It passed the orbit of the Moon after nine hours.',
+        'When it was launched in 2006, no craft had ever left the Earth at such a speed. It passed the orbit of the Moon after nine hours.',
       ],
       [
         'Slower than an old modem',
@@ -443,6 +452,6 @@ export const craftNotes: Readonly<Record<string, BodyNotes>> = {
         'On New Year’s Day 2019 it passed Arrokoth, two balls of ice that touch. No body visited by a probe is further out.',
       ],
     ],
-    pages: ['New Horizons'],
+    pages: ['New Horizons', '486958 Arrokoth'],
   },
 };

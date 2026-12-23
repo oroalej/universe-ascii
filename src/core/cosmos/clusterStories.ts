@@ -7,15 +7,15 @@ export interface ClusterStory {
 
 export const clusterStories: Readonly<Record<string, ClusterStory>> = {
   pleiades: {
-    text: 'Most people see six or seven stars with the naked eye. There are more than 1,000. The Nebra sky disc, made around 1600 BC, probably shows them. Pictures show them in a blue glow: a cloud of dust that they happen to fly through.',
+    text: 'Most people see six or seven stars with the naked eye. There are more than 1,000. The Nebra sky disc, made around 1600 BC, probably shows them. Pictures show them in a blue glow: probably a cloud of dust that they happen to fly through.',
     page: 'Pleiades',
   },
   hyades: {
-    text: 'The closest star cluster, about 625 million years old. It forms the face of the Bull. The bright star Aldebaran only seems to belong to it: it is less than half as far away.',
+    text: 'The closest star cluster, about 625 million years old. With the bright star Aldebaran it forms the head of the Bull. But Aldebaran only seems to belong to it: it is less than half as far away.',
     page: 'Hyades (star cluster)',
   },
   beehive: {
-    text: 'To the eye it is a small patch of mist. Galileo saw 40 stars in it in 1609, and today about 1,000 are known. It was probably born together with the Hyades. Some of its stars have planets.',
+    text: 'To the eye it is a small patch of mist. Galileo saw 40 stars in it in 1609, and today about 1,000 are known. It may have the same origin as the Hyades. Some of its stars have planets.',
     page: 'Beehive Cluster',
   },
   'omega-centauri': {
@@ -43,7 +43,7 @@ export const clusterStories: Readonly<Record<string, ClusterStory>> = {
     page: 'Jewel Box (star cluster)',
   },
   'christmas-tree-cluster': {
-    text: 'Its bright stars draw the outline of a Christmas tree. The Cone Nebula, a pillar of dark gas, belongs to the same cloud, from which the stars were born.',
+    text: 'Its bright stars draw the outline of a Christmas tree. The stars are only about one to five million years old. The dark Cone Nebula belongs to the same region.',
     page: 'NGC 2264',
   },
 };

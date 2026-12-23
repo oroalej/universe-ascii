@@ -12,15 +12,15 @@ export const moonNotes: Readonly<Record<string, BodyNotes>> = {
     stories: [
       [
         'Born in a crash',
-        'Most likely a body as large as Mars hit the young Earth, and the Moon formed from the splinters. Its oldest rocks are about 4.35 billion years old.',
+        'Most likely a body as large as Mars hit the young Earth, and the Moon formed from the debris. Its bright highlands are 4.4 billion years old.',
       ],
       [
         'The far side is not dark',
         'It gets as much sunlight as the side we see. We just never see it from here.',
       ],
       [
-        'As dark as an old road',
-        'It looks bright only against the black sky. The ground reflects 12% of the light that hits it.',
+        'As dark as asphalt',
+        'The Moon looks bright in the night sky, but its ground reflects only about 12% of the light that hits it.',
       ],
       [
         'A lucky fit',
@@ -31,7 +31,7 @@ export const moonNotes: Readonly<Record<string, BodyNotes>> = {
         'On Artemis II, Reid Wiseman, Victor Glover, Christina Koch and Jeremy Hansen got 406,771 km away from the Earth, a record.',
       ],
     ],
-    pages: ['Moon', 'Artemis II'],
+    pages: ['Moon', 'Artemis II', 'Solar eclipse'],
   },
   phobos: {
     found: 'By Asaph Hall in Washington on 18 August 1877',
@@ -60,7 +60,7 @@ export const moonNotes: Readonly<Record<string, BodyNotes>> = {
   },
   deimos: {
     found: 'By Asaph Hall in Washington on 12 August 1877',
-    named: 'After the Greek god of dread, twin of Phobos',
+    named: 'After the Greek god of dread and terror, twin of Phobos',
     visits: [
       ['Hope', 'First close pictures of the whole moon, released in April 2023'],
       ['Hera', 'Passed at 300 km in March 2025, on its way to an asteroid'],
@@ -71,15 +71,15 @@ export const moonNotes: Readonly<Record<string, BodyNotes>> = {
         'Jonathan Swift and Voltaire both wrote of two moons of Mars more than a century before anyone found them. Two craters carry their names.',
       ],
       [
-        'You could throw a ball into space',
-        'The escape speed is only 5.6 metres per second, or 20 km/h.',
+        'Easy to leave',
+        'The escape speed is only 5.6 metres per second, or 20 km/h. A ball thrown faster than that would not fall back.',
       ],
       [
         'Drifting away',
         'Phobos sinks, but Deimos slowly climbs and will leave Mars one day. Where the two came from is still disputed.',
       ],
     ],
-    pages: ['Deimos (moon)'],
+    pages: ['Deimos (moon)', 'Moons of Mars'],
   },
   io: {
     found: 'By Galileo Galilei in January 1610',
@@ -91,11 +91,11 @@ export const moonNotes: Readonly<Record<string, BodyNotes>> = {
     stories: [
       [
         'An engineer’s find',
-        'In March 1979 Linda Morabito worked on a picture by Voyager 1 to steer the probe. She noticed a cloud above the edge of Io: the first eruption seen beyond the Earth.',
+        'In March 1979 Linda Morabito worked on a picture by Voyager 1 to steer the probe. She noticed a cloud above the edge of Io. It was the first time that active volcanoes were found beyond the Earth.',
       ],
       [
         'Four hundred volcanoes',
-        'Some blow sulfur up to 500 km high. Their lava can reach 1,600 K, hotter than most on Earth.',
+        'Some blow sulfur up to 500 km high. Some hot spots reach 1,600 K.',
       ],
       [
         'Ground that breathes',
@@ -103,18 +103,18 @@ export const moonNotes: Readonly<Record<string, BodyNotes>> = {
       ],
       [
         'A clock for light',
-        'In 1676 Ole Rømer saw that Io’s eclipses came late when Jupiter was far from us. The light had further to go. It was the first measurement of its speed.',
+        'In 1676 Ole Rømer noticed that Io’s eclipses came later and later while the Earth moved away from Jupiter. The light had further to go. So he showed that light needs time to travel.',
       ],
       [
-        'No craters',
-        'Fresh lava covers every scar, in yellow, red, white, black and green. Some mountains are higher than Everest.',
+        'Hardly any craters',
+        'Io has almost no impact craters. Its ground is yellow, red, white, black and green. Some mountains are higher than Everest.',
       ],
     ],
-    pages: ['Io (moon)'],
+    pages: ['Io (moon)', 'Linda Morabito', 'Rømer’s determination of the speed of light'],
   },
   europa: {
     found: 'By Galileo Galilei and Simon Marius in January 1610',
-    named: 'After a princess whom Zeus carried off',
+    named: 'After a princess courted by Zeus, who became queen of Crete',
     visits: [
       ['Galileo', 'Gave us most of what we know, 1995 to 2003'],
       ['Juno', 'Passed at 352 km in September 2022'],
@@ -127,11 +127,11 @@ export const moonNotes: Readonly<Record<string, BodyNotes>> = {
       ],
       [
         'Smooth and young',
-        'No other solid body is as smooth. The ice is only 20 to 180 million years old, so something keeps renewing it.',
+        'No other solid body known in the solar system is as smooth. The ice is only 20 to 180 million years old, so something keeps renewing it.',
       ],
       [
         'Deadly outside',
-        'Jupiter’s radiation gives 5.4 sieverts a day on the surface. One day of that could kill you. The ice above the ocean, 10 to 30 km thick, keeps it out.',
+        'Jupiter’s radiation gives about 5.4 sieverts a day on the surface. One day of that would make you very ill or kill you. The ice above the ocean may be 10 to 30 km thick.',
       ],
     ],
     pages: ['Europa (moon)', 'Europa Clipper'],
@@ -142,28 +142,28 @@ export const moonNotes: Readonly<Record<string, BodyNotes>> = {
     visits: [
       ['Galileo', 'Six passes between 1996 and 2000'],
       ['Juno', 'Passed at 1,038 km in June 2021'],
-      ['JUICE', 'To go into orbit here in 2032, the first around another planet’s moon'],
+      ['JUICE', 'To go into orbit here in December 2034, the first around another planet’s moon'],
     ],
     stories: [
       [
         'Seen without a telescope?',
-        'The Chinese astronomer Gan De noted a small star next to Jupiter in the 4th century BC. It may have been Ganymede.',
+        'In 365 BC the Chinese astronomer Gan De noted what may have been a moon of Jupiter, seen with the naked eye. It was probably Ganymede.',
       ],
       [
         'Auroras gave away an ocean',
-        'Its own magnetic field makes auroras. The Hubble telescope saw them sway less than they should: salty water deep below holds them back. There may be more of it than in all our seas.',
+        'Ganymede has its own magnetic field, and auroras. Measurements of them by the Hubble telescope confirmed an ocean deep below the ground. It may hold more water than all our seas.',
       ],
       [
         'Two kinds of ground',
         'A third is dark and 4 billion years old. The rest is brighter, younger and full of grooves. A huge asteroid probably hit it early on.',
       ],
     ],
-    pages: ['Ganymede (moon)'],
+    pages: ['Ganymede (moon)', 'Jupiter Icy Moons Explorer'],
   },
   callisto: {
     found: 'By Galileo Galilei and Simon Marius in January 1610',
     named: 'After a nymph whom Zeus loved',
-    visits: [['Galileo', 'Eight close passes between 1996 and 2001']],
+    visits: [['Galileo', 'Eight close passes']],
     stories: [
       [
         'A target 3,600 km wide',
@@ -187,11 +187,11 @@ export const moonNotes: Readonly<Record<string, BodyNotes>> = {
     stories: [
       [
         'The Death Star',
-        'With its huge crater it looks like the battle station in Star Wars. The film came out three years before anyone saw the crater.',
+        'With its huge crater it looks like the battle station in Star Wars. The film was made nearly three years before pictures showed the crater.',
       ],
       [
         'An ocean where none was expected',
-        'It looks frozen solid. But the way it wobbles points to an ocean under the ice, less than 25 million years old.',
+        'It looks frozen solid. But the way its orbit slowly turns points to an ocean under the ice, probably less than 25 million years old.',
       ],
       [
         'A gap in the rings',
@@ -211,15 +211,15 @@ export const moonNotes: Readonly<Record<string, BodyNotes>> = {
     stories: [
       [
         'The brightest body',
-        'Fresh ice falls back like snow and makes it reflect more light than anything else in the solar system. That is also why it is so cold: −198 °C at noon.',
+        'Fresh ice falls back like snow and makes it reflect more light than anything else in the solar system. Because of that it warms up to only −198 °C at noon.',
       ],
       [
         'An ocean that leaks',
-        'About 200 kg of water a second shoot out of four long cracks, the tiger stripes. The ocean below spans the whole moon and is 26 to 31 km deep.',
+        'About 200 kg of vapour and ice a second shoot out of four long cracks, the tiger stripes. The ocean below spans the whole moon and is 26 to 31 km deep.',
       ],
       [
         'Everything life needs?',
-        'Cassini found salt, organic matter and, in 2023, phosphorus. In 2024 Europe’s space agency made a visit its top priority.',
+        'Cassini found salt and organic matter in what shoots out. In 2023 astronomers reported phosphates as well. In 2024 Europe’s space agency made a visit its top priority.',
       ],
     ],
     pages: ['Enceladus'],
@@ -231,7 +231,7 @@ export const moonNotes: Readonly<Record<string, BodyNotes>> = {
     stories: [
       [
         'A crater two fifths as wide as the moon',
-        'Odysseus is over 400 km across. The soft ice has sunk back since, so the crater is quite flat today.',
+        'Odysseus is about 450 km across. The icy crust has slowly levelled out since, so the crater is quite flat today.',
       ],
       ['Lighter than water', 'Its density is 0.98 g/cm³, so there can’t be much rock in it.'],
       [
@@ -239,7 +239,7 @@ export const moonNotes: Readonly<Record<string, BodyNotes>> = {
         'Two tiny moons go around on the same path: Telesto runs ahead and Calypso follows behind.',
       ],
     ],
-    pages: ['Tethys (moon)'],
+    pages: ['Tethys (moon)', 'Telesto (moon)'],
   },
   dione: {
     found: 'By Giovanni Domenico Cassini in 1684',
@@ -252,7 +252,7 @@ export const moonNotes: Readonly<Record<string, BodyNotes>> = {
       ],
       [
         'It may have been turned around',
-        'Most craters are on the side that trails behind, not in front as expected. A crash may have spun it.',
+        'Most craters are on the side that trails behind, not in front as expected. One explanation is a crash that spun it around.',
       ],
       [
         'A breath of oxygen',
@@ -285,7 +285,7 @@ export const moonNotes: Readonly<Record<string, BodyNotes>> = {
     found: 'By Christiaan Huygens on 25 March 1655',
     named: 'After the Titans of Greek myth',
     visits: [
-      ['Cassini', 'Mapped it by radar through the haze, 2004 to 2017'],
+      ['Cassini', 'Mapped it by radar through the haze, from 2004 on'],
       ['Dragonfly', 'A drone the size of a car, to be launched in July 2028'],
     ],
     stories: [
@@ -295,7 +295,7 @@ export const moonNotes: Readonly<Record<string, BodyNotes>> = {
       ],
       [
         'Rain of natural gas',
-        'Methane falls as rain, runs in rivers and fills seas. The three largest cover 691,000 km² near the north pole, more than all of France.',
+        'Methane falls as rain, runs in rivers and fills seas. The three largest lie near the north pole and cover 691,000 km² together.',
       ],
       [
         'You could fly',
@@ -303,11 +303,11 @@ export const moonNotes: Readonly<Record<string, BodyNotes>> = {
       ],
       [
         'Dunes of soot',
-        'Around the equator lie dunes about 100 metres high. Their sand is not rock but organic matter that fell from the orange haze.',
+        'Around the equator lie dunes 80 to 130 metres high. Their sand is mostly organic matter, probably from the air.',
       ],
       [
         'Larger than a planet',
-        'Titan is 6% wider than Mercury. Below its ice there seems to be an ocean of water.',
+        'Titan is 6% larger than Mercury. Below its ice there seems to be an ocean of water, though a study of 2025 disputes that.',
       ],
     ],
     pages: ['Titan (moon)'],
@@ -322,15 +322,15 @@ export const moonNotes: Readonly<Record<string, BodyNotes>> = {
     stories: [
       [
         'A sponge in space',
-        'About 40% of it is empty space. Stones that hit it press the ground in instead of throwing it out, which leaves deep holes with sharp edges.',
+        'About 40% of it is empty space. Its craters are deep, with sharp edges. Stones that hit it tend to press the ground in rather than throw it out.',
       ],
       [
         'Impossible to predict',
-        'Other large moons turn the same face to their planet. Hyperion tumbles, and nobody can say which way up it will be a few months ahead.',
+        'Its turning is chaotic, so nobody can say long ahead which way it will face. It is the only regular moon known that does not keep one side to its planet.',
       ],
       [
         'Electric ground',
-        'Its surface carries a static charge, the first one found on any body but the Moon.',
+        'Its surface carries an electric charge. It was the first body besides the Moon where one was found.',
       ],
     ],
     pages: ['Hyperion (moon)'],
@@ -342,19 +342,19 @@ export const moonNotes: Readonly<Record<string, BodyNotes>> = {
     stories: [
       [
         'The moon that vanished',
-        'Cassini could only see it on one side of Saturn. He guessed why: one half is much darker. It took him until 1705 to spot it on the other side.',
+        'Cassini could only see it on one side of Saturn. He rightly worked out why: one half is much darker. It took him until 1705 to spot it on the other side.',
       ],
       [
         'A ridge like a walnut',
-        'A chain of mountains runs along the equator for 1,300 km, up to 20 km high. How it got there is not settled.',
+        'A chain of mountains runs along the equator for 1,300 km, with peaks more than 20 km high. How it got there is not settled.',
       ],
       [
         'A thin coat of dust',
-        'The dark layer is only some tens of centimetres thick. Dark ground warms up, its ice moves to the bright side, and the contrast grows.',
+        'The dark layer is only a few tens of centimetres thick, at least in some places. Dark ground warms up, its ice moves to the bright side, and the contrast grows.',
       ],
       [
-        'The best view of the rings',
-        'The other large moons circle in the plane of the rings and see them edge-on. The orbit of Iapetus is tilted.',
+        'A view of the rings',
+        'It is the only large moon from which the rings of Saturn would be clearly visible, because its orbit is tilted.',
       ],
     ],
     pages: ['Iapetus (moon)'],
@@ -365,15 +365,15 @@ export const moonNotes: Readonly<Record<string, BodyNotes>> = {
     stories: [
       [
         'Perhaps the highest cliff of all',
-        'Verona Rupes may rise up to 20 km, though some say 5 to 10. In the weak gravity, a fall from the top would take 6 to 12 minutes.',
+        'Verona Rupes may rise 20 km, though other estimates say 5 to 15. In the weak gravity, a fall from 20 km would take about 12 minutes.',
       ],
       [
         'A patchwork',
-        'Three huge patches with ridges lie among old craters, as if put together from pieces. The likely cause is heat from tides, long ago.',
+        'Three huge patches with ridges lie among old craters. The favoured explanation is heat from tides, long ago.',
       ],
       ['A lost ocean', 'Under the ice there may once have been an ocean about 100 km deep.'],
     ],
-    pages: ['Miranda (moon)'],
+    pages: ['Miranda (moon)', 'Verona Rupes'],
   },
   ariel: {
     found: 'By William Lassell on 24 October 1851',
@@ -400,7 +400,7 @@ export const moonNotes: Readonly<Record<string, BodyNotes>> = {
     stories: [
       [
         'Dark spirits',
-        'It reflects less than half as much light as Ariel. Its craters are named after evil spirits from myths of many peoples.',
+        'It reflects less than half as much light as Ariel. The places on it are named after evil or dark spirits from many mythologies.',
       ],
       [
         'A bright ring',
@@ -423,7 +423,7 @@ export const moonNotes: Readonly<Record<string, BodyNotes>> = {
       ],
       [
         'A star put out',
-        'On 8 September 2001 Titania passed in front of a star. The light went out at once, so there is no air to speak of.',
+        'On 8 September 2001 Titania passed in front of a star. No air was found. If there is any, it is extremely thin.',
       ],
       ['Seasons of a lifetime', 'Its poles have 42 years of night and then 42 years of day.'],
     ],
@@ -435,16 +435,13 @@ export const moonNotes: Readonly<Record<string, BodyNotes>> = {
     stories: [
       [
         'A mountain at the edge',
-        'Voyager 2 saw a peak about 11 km high stand out from the edge of the moon, higher than Everest.',
+        'Pictures by Voyager 2 show a peak about 11 km high near the edge of the moon’s disc.',
       ],
       [
         'Kings and tragedies',
         'Its largest craters are called Hamlet, Othello and Macbeth. Something very dark covers their floors.',
       ],
-      [
-        'In and out',
-        'It is the only large moon of Uranus that spends part of its orbit outside the planet’s magnetic field.',
-      ],
+      ['In and out', 'It spends a large part of its orbit outside the magnetic field of Uranus.'],
     ],
     pages: ['Oberon (moon)'],
   },
@@ -458,7 +455,7 @@ export const moonNotes: Readonly<Record<string, BodyNotes>> = {
       ],
       [
         'Skin of a melon',
-        'Part of the ground is so wrinkled that it is called the cantaloupe terrain. It is less than 100 million years old, so the moon was active not long ago.',
+        'Part of the ground is so wrinkled that it is called the cantaloupe terrain. It may be the oldest ground there, but on average the surface is less than 100 million years old.',
       ],
       [
         'A slow fall',
@@ -466,7 +463,7 @@ export const moonNotes: Readonly<Record<string, BodyNotes>> = {
       ],
       [
         'Almost alone',
-        'It holds more than 99.5% of all the mass that circles Neptune. When it arrived, it probably threw out most of the older moons.',
+        'It holds more than 99.5% of all the mass that circles Neptune. When it arrived, it probably scattered the older moons.',
       ],
     ],
     pages: ['Triton (moon)'],
@@ -480,7 +477,7 @@ export const moonNotes: Readonly<Record<string, BodyNotes>> = {
     stories: [
       [
         'Home-grown after all',
-        'Its wild orbit made it look like a captured body. In 2026 the Webb telescope showed that it is unlike the small worlds further out, so it seems to have formed at Neptune.',
+        'Its wild orbit made it look like a captured body. But a study of 2026 found that its light is unlike that of the small worlds further out, which suggests that it formed at Neptune.',
       ],
       [
         'A long way round',
@@ -495,11 +492,11 @@ export const moonNotes: Readonly<Record<string, BodyNotes>> = {
     stories: [
       [
         'Hidden by the glare',
-        'It is larger than Nereid but was found 40 years later. It is dark, and too close to bright Neptune.',
+        'It is larger than Nereid but was found 40 years later. It is so close to Neptune that the planet’s bright light hides it from telescopes on Earth.',
       ],
       [
         'Mother of a moon',
-        'A great crash, perhaps the one that made the crater Pharos, 255 km wide, seems to have knocked off the tiny moon Hippocamp.',
+        'The tiny moon Hippocamp may be a piece that a crash knocked off Proteus. Its largest crater, Pharos, is 255 km wide.',
       ],
     ],
     pages: ['Proteus (moon)'],
@@ -514,15 +511,15 @@ export const moonNotes: Readonly<Record<string, BodyNotes>> = {
       ],
       [
         'A red cap',
-        'The dark red spot at the north pole was nicknamed Mordor. Gas that escapes from Pluto seems to freeze there and turn red in the light.',
+        'The dark red spot at the north pole was nicknamed Mordor. The favoured explanation is that gas escaping from Pluto freezes there and slowly turns red.',
       ],
       [
         'Torn open',
-        'A belt of cliffs and canyons runs along the equator for over 1,000 km. An ocean inside may have frozen, swelled and split the crust.',
+        'A belt of cliffs and canyons runs along the equator for over 1,000 km. They may have formed when water inside froze and swelled.',
       ],
       [
         'Born in a crash',
-        'Like our Moon, it probably goes back to a collision, about 4.5 billion years ago.',
+        'Like our Moon, it may go back to a collision, about 4.5 billion years ago.',
       ],
     ],
     pages: ['Charon (moon)'],

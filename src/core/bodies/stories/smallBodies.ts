@@ -12,7 +12,7 @@ export const smallBodyNotes: Readonly<Record<string, BodyNotes>> = {
       ],
       [
         'A crater nearly as wide as itself',
-        'Rheasilvia is 505 km across, 90% of the width of Vesta. The mountain in its middle is about as high as Olympus Mons on Mars.',
+        'Rheasilvia is 505 km across, 90% of the width of Vesta. The mountain in its middle is about 20 km high, one of the tallest known in the solar system.',
       ],
       [
         'Visible without a telescope',
@@ -62,12 +62,12 @@ export const smallBodyNotes: Readonly<Record<string, BodyNotes>> = {
   },
   psyche: {
     found: 'By Annibale de Gasparis on 17 March 1852',
-    named: 'After the Greek goddess of the soul',
+    named: 'After the Greek goddess Psyche',
     visits: [['Psyche', 'Passed Mars on 15 May 2026, due in orbit here in August 2029']],
     stories: [
       [
         'The heart of a planet?',
-        'It was long thought to be the bare iron core of a small planet that lost its crust. Measurements since 2020 cast doubt on that: it seems to be a mix of rock and metal.',
+        'It was long thought to be the bare iron core of a small planet that lost its crust. Observations reported in 2020 cast doubt on that. It may also be a mix of metal and rock.',
       ],
       [
         'A cat video from deep space',
@@ -106,7 +106,7 @@ export const smallBodyNotes: Readonly<Record<string, BodyNotes>> = {
     stories: [
       [
         'The scare of Christmas 2004',
-        'For a few days the chance that it would hit us in 2029 stood at 1 in 37. No other asteroid has ever reached level 4 on the scale of danger. New measurements ruled it out, and nothing will happen for at least 100 years.',
+        'On 27 December the chance that it would hit us in 2029 was put at 1 in 37. No other object was ever rated as high as level 4 on the scale of danger. More measurements ruled it out, and it can’t hit us for at least 100 years.',
       ],
       [
         'Bright enough to see',
@@ -161,13 +161,14 @@ export const smallBodyNotes: Readonly<Record<string, BodyNotes>> = {
       ],
       [
         'Dust for two planets',
-        'The Taurid meteors in autumn come from it, and Mercury seems to get showers from it too.',
+        'The Taurid meteors in autumn come from it, and Mercury may get showers from it too.',
       ],
     ],
     pages: ['Comet Encke'],
   },
   'churyumov-gerasimenko': {
-    found: 'By Klim Churyumov on 20 September 1969, on plates that Svetlana Gerasimenko had taken',
+    found:
+      'By Klim Churyumov in 1969, on a plate that Svetlana Gerasimenko had taken on 11 September',
     named: 'After its two discoverers',
     visits: [
       ['Rosetta', 'Arrived on 6 August 2014 and set down on it on 30 September 2016'],
@@ -184,7 +185,7 @@ export const smallBodyNotes: Readonly<Record<string, BodyNotes>> = {
       ],
       [
         'Not our water',
-        'Its water holds three times as much heavy hydrogen as the sea. Comets of this kind are unlikely to have filled our oceans.',
+        'Its water holds three times as much heavy hydrogen as the water on Earth. So ours is unlikely to have come from comets like this one.',
       ],
       [
         'Moved by Jupiter',
@@ -194,26 +195,23 @@ export const smallBodyNotes: Readonly<Record<string, BodyNotes>> = {
     pages: ['67P/Churyumov–Gerasimenko'],
   },
   'hale-bopp': {
-    found: 'By Alan Hale and Thomas Bopp on 23 July 1995, independently in the same night',
+    found: 'By Alan Hale and Thomas Bopp on 23 July 1995, independently of each other',
     named: 'After its two discoverers',
     stories: [
       [
         'A record',
         'It stayed visible to the naked eye for 18 months. By April 1997, 69% of all Americans had seen it.',
       ],
-      [
-        'A giant',
-        'Its nucleus is about 60 km across, many times as wide as that of Halley’s Comet.',
-      ],
+      ['A giant', 'Its nucleus is about 60 km across, about six times the size of Halley’s Comet.'],
       [
         'A third tail',
-        'Next to the tails of gas and dust, astronomers found one of sodium atoms, 50 million km long.',
+        'Next to the tails of gas and dust, astronomers found one of sodium, about 50 million km long.',
       ],
       [
         'Back in the year 4385',
-        'The last time it came, around 2215 BC, the pyramids of Giza were already old. Jupiter has shortened its orbit since.',
+        'The last time it came, around 2215 BC, the Great Pyramid of Giza was already standing. Jupiter has shortened its orbit since.',
       ],
     ],
-    pages: ['Comet Hale–Bopp'],
+    pages: ['Comet Hale–Bopp', 'Great Pyramid of Giza'],
   },
 };

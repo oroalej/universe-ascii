@@ -102,7 +102,8 @@ export const nebulae: readonly Nebula[] = [
     ...{ id: 'lagoon', name: 'Lagoon Nebula', also: 'M8 NGC 6523', kind: 'Star nursery' },
     ...{ ...at(18, 3, 37, -24, 23, 12), distance: 1250, radius: 16 },
     facts: [['Size', '110 × 50 light-years']],
-    story: 'A lane of dust crosses it like a lagoon. You can see it without a telescope.',
+    story:
+      'You can just see it without a telescope. From the middle latitudes of the north, only one other star nursery can be seen like that: the Orion Nebula.',
     shape: 'Its outline is measured. Its depth is a guess: about as deep as it is high.',
     sources: [wikipedia('Lagoon Nebula')],
   },
@@ -132,7 +133,7 @@ export const nebulae: readonly Nebula[] = [
     ...{ kind: 'Star nursery', ...at(20, 59, 17.1, 44, 31, 44), distance: 795, radius: 17 },
     facts: [['North to south', '90 light-years']],
     story:
-      'A dark cloud lies in front of one large glowing one. It cuts out the Atlantic coast and the Gulf of Mexico.',
+      'Its outline looks like North America. A dark cloud in front divides one large glowing cloud into this part and the Pelican Nebula.',
     shape: 'That the dust lies in front is certain. How deep everything is, is a guess.',
     sources: ['Distance: Kuhn et al. 2020, ApJ 899, 128', wikipedia('North America Nebula')],
   },
@@ -190,7 +191,7 @@ export const nebulae: readonly Nebula[] = [
       'The light of the explosion reached us around 1667, but nobody is known for certain to have seen it.',
     shape:
       'Measured in three dimensions: the main shell is made of about six rings, where bubbles pushed through it. How large the northern and the south-eastern ones are is known; the others are placed by eye.',
-    sources: ['Shape: Milisavljevic & Fesen 2015, Science 347, 526'],
+    sources: ['Shape: Milisavljevic & Fesen 2015, Science 347, 526', wikipedia('Cassiopeia A')],
   },
   {
     ...{ id: 'ring', name: 'Ring Nebula', also: 'M57 NGC 6720', kind: 'Shell of a dying star' },
@@ -199,10 +200,11 @@ export const nebulae: readonly Nebula[] = [
       ['Main ring', '75 × 55 arcseconds'],
       ['Age', 'about 6,000 years'],
     ],
-    story: 'The Sun may end like this in several billion years.',
+    story:
+      'A star threw off these outer layers. What is left of it in the middle is becoming a white dwarf.',
     shape:
       'Measured: no ring at all, but an egg with three different widths. We look into it from its open end.',
-    sources: ['Shape and distance: arXiv 2501.12223'],
+    sources: ['Shape and distance: arXiv 2501.12223', wikipedia('Ring Nebula')],
   },
   {
     ...{ id: 'helix', name: 'Helix Nebula', also: 'NGC 7293 Eye of God' },
@@ -230,12 +232,14 @@ export const nebulae: readonly Nebula[] = [
       ['Age', 'about 2,100 years'],
       ['Star in the middle', '80,000 K'],
     ],
-    story: 'William Herschel found it in 1786. Its star threw off shell after shell.',
+    story:
+      'William Herschel found it in 1786. Its star seems to have thrown off shell after shell, at even intervals.',
     shape:
       'Measured: an egg inside two joined bubbles, a ring where they meet, and two jets that point another way.',
     sources: [
       'Shape: Clairmont, Steffen & Koning 2022, MNRAS 516, 2711',
       'Distance: Chornay & Walton 2021, A&A 656, A110',
+      wikipedia('Cat’s Eye Nebula'),
     ],
   },
   {
@@ -243,9 +247,10 @@ export const nebulae: readonly Nebula[] = [
     ...{ kind: 'Shell of a dying star', ...at(17, 13, 44.2, -37, 6, 16), distance: 1170 },
     radius: 0.62,
     facts: [['Wings thrown off', 'about 2,250 years ago']],
-    story: 'A thick ring of dust hides the star and lets the gas out only to the east and west.',
+    story:
+      'A thick ring of dust and gas lies around the star and hides it. It is thought to be the reason why the gas streamed out in two wings.',
     shape: 'Measured: the wings lie 15° from the plane of our sky, the ring runs north to south.',
-    sources: ['Shape and distance: arXiv 1405.7518'],
+    sources: ['Shape and distance: arXiv 1405.7518', wikipedia('NGC 6302')],
   },
   {
     ...{ id: 'dumbbell', name: 'Dumbbell Nebula', also: 'M27 NGC 6853' },
@@ -268,7 +273,7 @@ export const nebulae: readonly Nebula[] = [
       ['Large, hot stars', 'about 100'],
     ],
     story:
-      'One of the brightest places where large stars are born, and the closest one of its size. Some see a swan in it, others the Greek letter Omega.',
+      'One of the brightest and heaviest places in our galaxy where stars are born. Some see a swan in it, others the Greek letter Omega.',
     shape:
       'Measured: we look along the edge of the cloud, so the wall that the young stars light up shows as a bright bar. How deep it goes is a guess.',
     sources: [
@@ -281,7 +286,7 @@ export const nebulae: readonly Nebula[] = [
     ...{ ...at(5, 41, 42, -1, 51, 0), distance: 415, radius: 1.8 },
     facts: [['Stars in it', 'about 800, most of them behind dust']],
     story:
-      'It burns next to Alnitak, the eastern star in the belt of Orion, but only looks close to it. The young stars that light it hide behind a dark lane.',
+      'It burns next to Alnitak, the eastern star in the belt of Orion, but the two have nothing to do with each other. The young stars inside it hide behind gas and dust.',
     shape: 'That the dark lane is in front of the light is certain. All other depths are a guess.',
     sources: [wikipedia('Flame Nebula')],
   },
@@ -293,10 +298,13 @@ export const nebulae: readonly Nebula[] = [
       ['Star that blew it', 'BD+60°2522, 45 times the mass of the Sun'],
     ],
     story:
-      'The wind of one hot star pushes the gas around it together into a thin skin. The star moves, and the gas in front of it is denser, so it does not stand in the middle.',
+      'The wind of one hot star pushes the gas around it together into a thin skin. The gas on one side is denser, so the star does not stand in the middle.',
     shape:
       'Measured: the width of the bubble, and where the star stands in it on our sky. The bubble is drawn as a ball, and the cloud around it is a guess.',
-    sources: ['Size and distance: Green et al. 2019, A&A 625, A4, arXiv 1903.05505'],
+    sources: [
+      'Size and distance: Green et al. 2019, A&A 625, A4, arXiv 1903.05505',
+      'Place of the star: NASA, “Hubble sees a star inflating a giant bubble”',
+    ],
   },
   {
     ...{ id: 'thors-helmet', name: 'Thor’s Helmet', also: 'NGC 2359' },
@@ -308,7 +316,7 @@ export const nebulae: readonly Nebula[] = [
       ['Grows by', '10 to 30 km/s'],
     ],
     story:
-      'A star that has lost its outer layers blows a wind of 1,600 km/s. The bubble hits a cloud of gas, which bends it into a helmet with wings.',
+      'A star that has lost its outer layers blows a wind of 1,600 km/s. A large cloud of gas next to the bubble seems to have helped to give it its odd shape.',
     shape: 'The radius of the bubble is measured. The depth of the wings is a guess.',
     sources: [
       'Size, distance and wind: Zhekov 2014, MNRAS 443, 12, arXiv 1406.2463',
@@ -338,7 +346,7 @@ export const nebulae: readonly Nebula[] = [
     ...{ ...at(16, 17, 13.4, -51, 59, 10), distance: 2400, radius: 0.58 },
     facts: [['Speed of the columns', 'up to 300 km/s']],
     story:
-      'It looks like the head and body of an ant. A second star that circles the dying one probably shapes the gas into such narrow lobes.',
+      'It looks like the head and body of an ant. In the middle there is a white dwarf with a second star at its side.',
     shape:
       'Measured: round lobes, columns and wide rays, one pair in the other, on one axis that lies about 17° from the plane of our sky. The distance is known only roughly, so its real size is uncertain.',
     sources: [
@@ -355,7 +363,10 @@ export const nebulae: readonly Nebula[] = [
       'Rings like etchings run around both halves, and in the middle there seems to be an eye. The star does not stand exactly in its centre.',
     shape:
       'Measured: an hourglass that stands 52° out of the plane of our sky, with the south-eastern half towards us, and a smaller one inside.',
-    sources: ['Shape and distance: Clyne et al. 2014, A&A 569, A50, arXiv 1408.4030'],
+    sources: [
+      'Shape and distance: Clyne et al. 2014, A&A 569, A50, arXiv 1408.4030',
+      'Rings, eye and star: NASA, “Hourglass Nebula”',
+    ],
   },
   {
     ...{ id: 'saturn-nebula', name: 'Saturn Nebula', also: 'NGC 7009' },
@@ -366,7 +377,7 @@ export const nebulae: readonly Nebula[] = [
       ['Age', 'about 6,000 years'],
     ],
     story:
-      'William Herschel found it in 1782. Two handles make it look like Saturn with its rings from the side.',
+      'William Herschel found it in 1782. It looks a little like Saturn with its rings seen nearly from the side.',
     shape:
       'Measured: an egg inside a rounder shell. Its long axis lies almost in the plane of our sky, with a knot of gas at each end.',
     sources: [
