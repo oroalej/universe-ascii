@@ -79,13 +79,14 @@ vec4 fallen() {
  * Gas of the star. Lengths are in its radii.
  *
  * FALLS: every piece follows its own orbit. Otherwise its place comes with it.
- * HALO: large and faint, for the light around the gas.
  */
 export const gasVertex = /* glsl */ `
 #include <common>
 #include <logdepthbuf_pars_vertex>
 /** Where in the star it comes from, 0 in the middle and 1 at the surface, and how far its neighbours are. */
 attribute vec2 aGrain;
+/** Its place in the star while that was whole. */
+attribute vec3 aFrom;
 #ifdef FALLS
 ${fallGlsl}
 /** How far it was from the hole when it was left alone. */
@@ -97,9 +98,13 @@ uniform float uSize;
 uniform float uLeast;
 uniform float uThin;
 uniform float uGlow;
+/** Seconds. */
+uniform float uFlicker;
+/** How much dimmer a piece gets that is smaller than a sample. */
+uniform float uKeeps;
 varying vec3 vColor;
-varying float vShade;
 ${bentGlsl}
+${noiseGlsl}
 
 void main() {
   float spacing = aGrain.y;
@@ -118,19 +123,23 @@ void main() {
   #endif
   vec4 world = modelMatrix * vec4(at, 1.0);
   world.xyz = bent(world.xyz);
-  // Deep gas is hotter. The more it spreads out, the more it cools.
+  // The light of all gas along a line of sight adds up: red where there is little, then yellow, then white. Gas
+  // from deep inside the star is hotter.
   float deep = 1.0 - aGrain.x;
-  float thin = clamp(log2(max(1.0, spacing / 0.08)) / 7.0, 0.0, 1.0);
-  float hot = clamp(1.7 * deep + 0.1 - 0.3 * thin, 0.0, 1.0);
-  vec3 tone = mix(vec3(0.95, 0.3, 0.06), vec3(1.0, 0.62, 0.22), smoothstep(0.0, 0.35, hot));
-  tone = mix(tone, vec3(1.0, 0.9, 0.7), smoothstep(0.3, 0.62, hot));
-  tone = mix(tone, vec3(0.78, 0.88, 1.0), smoothstep(0.62, 0.95, hot));
-  // Where gas is thin, one sees through it to what lies deeper.
+  vec3 tone = mix(vec3(1.0, 0.27, 0.05), vec3(1.0, 0.46, 0.11), smoothstep(0.05, 0.6, deep));
+  tone = mix(tone, vec3(1.0, 0.62, 0.13), smoothstep(0.6, 0.95, deep));
+  // Some pieces are brighter than others, and that changes slowly, so that it does not look like fog.
+  float luck = hash3(aFrom * 91.7);
+  float turn = 0.5 + 0.5 * sin(6.2831853 * luck * 7.0 + uFlicker * (0.5 + luck));
+  light *= 0.3 + 1.9 * turn * turn * turn;
+  // Brighter and dimmer patches of the whole star are drawn out into streaks together with its gas.
+  float patches = 0.55 * valueNoise(aFrom * 2.1 + 20.0) + 0.45 * valueNoise(aFrom * 5.3 + 50.0);
+  light *= 0.08 + 2.4 * smoothstep(0.4, 0.68, patches);
+  // Thin gas gathers in threads that are narrower than the gaps between the pieces.
   float reach = spacing * pow(min(1.0, 0.07 / spacing), uThin);
   float size = uSize * reach * length(modelMatrix[0].xyz) * 0.5 * uHeight * projectionMatrix[1][1] / length(world.xyz);
-  vShade = smoothstep(2.0, 5.0, size);
   // Smaller than a sample it covers less than one, but a thread of gas must not vanish.
-  light *= mix(1.0, clamp(size / uLeast, 0.0, 1.0), 0.55);
+  light *= mix(1.0, clamp(size / uLeast, 0.0, 1.0), uKeeps);
   vColor = tone * light;
   gl_PointSize = clamp(size, uLeast, 220.0);
   gl_Position = projectionMatrix * viewMatrix * world;
@@ -143,16 +152,10 @@ precision highp float;
 #include <common>
 #include <logdepthbuf_pars_fragment>
 varying vec3 vColor;
-varying float vShade;
 void main() {
   vec2 off = 2.0 * gl_PointCoord - 1.0;
   float r2 = dot(off, off);
-  #ifdef HALO
-    gl_FragColor = vec4(vColor * exp(-4.5 * r2) * (1.0 - smoothstep(0.7, 1.0, r2)), 1.0);
-  #else
-    if (r2 > mix(2.0, 1.0, vShade)) discard;
-    gl_FragColor = vec4(vColor * mix(1.0, 1.08 - 0.42 * r2, vShade), 1.0);
-  #endif
+  gl_FragColor = vec4(vColor * exp(-4.5 * r2) * (1.0 - smoothstep(0.7, 1.0, r2)), 1.0);
   #include <logdepthbuf_fragment>
 }
 `;
@@ -190,9 +193,10 @@ float streaks(float angle, float r) {
   for (int i = 0; i < 2; i++) {
     float age = fract(uTime / 40.0 + 0.5 * float(i));
     // Further in it goes around faster, but not by as much as in reality, or it would be a blur.
-    float turned = angle - age * 14.0 * pow(r / 6.0, -0.5) - 0.8 * log(r);
-    vec3 at = vec3(3.2 * log(r) * vec2(cos(turned), sin(turned)), 7.0 * float(i) + 2.0 * log(r));
-    float n = 0.62 * quickNoise(at * 1.7) + 0.38 * quickNoise(at * 5.3);
+    float turned = angle - age * 14.0 * pow(r / 6.0, -0.5) - 2.6 * log(r);
+    // Drawn out along the orbit, and many of them from the inside to the outside.
+    vec3 at = vec3(1.9 * vec2(cos(turned), sin(turned)), 7.0 * float(i) + 9.0 * log(r));
+    float n = 0.5 * quickNoise(at) + 0.32 * quickNoise(at * vec3(2.6, 2.6, 2.3) + 9.1) + 0.18 * quickNoise(at * vec3(6.0, 6.0, 5.2));
     sum += (1.0 - abs(2.0 * age - 1.0)) * n;
   }
   return sum;
@@ -239,11 +243,11 @@ void main() {
     float edge = smoothstep(uEnds.x, 1.25 * uEnds.x, round_) * (1.0 - smoothstep(0.55 * uEnds.y, uEnds.y, round_));
     float body = mix(0.42 + 0.9 * streak, 2.4 * smoothstep(0.34, 0.74, streak), uLumps);
     vec3 tone = heat(clamp(t + 0.3 * (shift - 1.0) + 0.22 * (streak - 0.5), 0.0, 1.0));
-    float bright = (0.16 + 1.15 * pow(max(t, 0.0), 1.6)) * body * edge * shift * shift * shift;
+    float bright = (0.3 + 1.05 * pow(max(t, 0.0), 1.5)) * body * edge * shift * shift * shift;
     if (uHit.w > 0.0) {
       float near = length(cut.xy - uHit.xy) / uHit.z;
       bright += uHit.w * exp(-near * near);
-      tone = mix(tone, vec3(0.8, 0.9, 1.0), uHit.w * exp(-near * near));
+      tone = mix(tone, vec3(0.8, 0.9, 1.0), min(1.0, uHit.w * exp(-near * near)));
     }
     light += clear * tone * bright * 1.5;
     clear *= 1.0 - clamp(0.9 * edge * (0.35 + body), 0.0, 0.92) * uStrength;
@@ -288,33 +292,55 @@ void main() {
     float wisp = valueNoise(p * 7.0 + 2.5 * lump);
     float skin = exp(-pow((r - 0.86 - 0.18 * (lump - 0.5)) / 0.12, 2.0));
     float inside = 0.1 * (1.0 - smoothstep(0.7, 1.05, r));
-    float body = (skin * (0.12 + 1.7 * smoothstep(0.36, 0.78, 0.6 * lump + 0.45 * wisp)) + inside);
+    float thread = 1.0 - abs(2.0 * valueNoise(p * 4.3 + 3.0 * lump + 11.0) - 1.0);
+    float body = skin * (0.1 + 2.2 * smoothstep(0.38, 0.8, 0.55 * lump + 0.5 * wisp) + 1.6 * pow(thread, 6.0)) + inside;
     // Fast gas streams off the edge.
     float streak = 0.35 * smoothstep(0.5, 0.8, valueNoise(way * 17.0 + 3.0)) * smoothstep(0.9, 1.0, r)
       * (1.0 - smoothstep(1.0, REACH, r));
-    sum += uTint * (body + streak) * size;
+    // Hottest next to the hole, and bluer in the thin skin.
+    vec3 tone = mix(vec3(1.0, 0.86, 0.74), uTint * vec3(0.72, 0.9, 1.1), smoothstep(0.1, 0.75, r));
+    float core = 0.03 / (0.05 + r * r) * (0.25 + 1.1 * wisp);
+    sum += tone * (body + streak + core) * size;
   }
   gl_FragColor = vec4(sum * uStrength, 1.0);
 }
 `;
 
-/** A round puff of light that faces the camera. */
+/**
+ * Light that faces the camera: a point with a wide glow, or with uPuff a cloud of hot gas that spreads.
+ */
 export const flashFragment = /* glsl */ `
 precision highp float;
 #include <common>
 #include <logdepthbuf_pars_fragment>
+${noiseGlsl}
 uniform vec3 uColor;
 uniform float uStrength;
+uniform float uPuff;
+/** Changes from one cloud to the next. */
+uniform float uSeed;
 varying vec2 vOffset;
 void main() {
   float r = length(vOffset);
-  float ball = exp(-7.0 * r * r) + 0.55 * exp(-pow((r - 0.62) / 0.13, 2.0));
-  gl_FragColor = vec4(uColor * uStrength * ball * (1.0 - smoothstep(0.85, 1.0, r)), 1.0);
+  // A billowing cloud: noise eats into a round one, most at its edge.
+  vec3 p = vec3(vOffset, uSeed);
+  float coarse = valueNoise(p * vec3(2.6, 2.6, 1.0));
+  float fine = valueNoise(p * vec3(6.0, 6.0, 1.7) + 1.8 * coarse);
+  float finest = valueNoise(p * vec3(14.0, 14.0, 2.3) + 2.0 * fine);
+  float lumps = 0.5 * coarse + 0.32 * fine + 0.18 * finest;
+  float puff = smoothstep(0.0, 0.8, 1.05 - r - 0.75 * (1.0 - lumps)) * (0.45 + 0.9 * smoothstep(0.3, 0.75, 0.6 * fine + 0.4 * finest));
+  float point = 0.5 * exp(-60.0 * r * r) + 0.012 / (0.012 + r * r) * 0.5 * pow(max(0.0, 1.0 - r), 2.0);
+  vec3 tone = mix(uColor, vec3(1.0), exp(-30.0 * r * r));
+  gl_FragColor = vec4(mix(tone * 2.2 * point, mix(uColor, vec3(1.0, 0.96, 0.9), exp(-7.0 * r * r)) * puff, uPuff) * uStrength * (1.0 - smoothstep(0.85, 1.0, r)), 1.0);
   #include <logdepthbuf_fragment>
 }
 `;
 
-/** Boulders: balls in sunlight, in km. */
+/**
+ * Boulders in sunlight, in km.
+ *
+ * FINE: smaller pieces around each of them, one for each copy of it.
+ */
 export const rubbleVertex = /* glsl */ `
 #include <common>
 #include <logdepthbuf_pars_vertex>
@@ -322,16 +348,42 @@ attribute vec3 aColor;
 attribute float aRadius;
 uniform float uHeight;
 uniform float uLeast;
+#ifdef FINE
+/** How far they have drifted from their boulder: away from Mars, along the way and out of its plane, km. */
+uniform vec3 uSpread;
+vec3 chance(vec2 seed) {
+  vec3 p = fract(vec3(seed.xyx) * vec3(0.1031, 0.1030, 0.0973));
+  p += dot(p, p.yxz + 33.33);
+  return fract((p.xxy + p.yzz) * p.zyx);
+}
+#endif
 varying vec3 vColor;
 varying vec3 vRelative;
 varying float vRound;
+varying float vSeed;
 void main() {
-  vec4 world = modelMatrix * vec4(position, 1.0);
-  vRelative = mat3(modelMatrix) * position;
-  float size = aRadius * uHeight * projectionMatrix[1][1] / length(world.xyz);
+  vec3 at = position;
+  float radius = aRadius;
   vColor = aColor;
-  vRound = smoothstep(2.0, 4.0, size);
-  gl_PointSize = clamp(size, uLeast, 400.0);
+  vSeed = fract(float(gl_VertexID) * 0.61803399);
+  #ifdef FINE
+    vec3 luck = chance(vec2(float(gl_VertexID % 4096), float(gl_InstanceID) * 37.0 + float(gl_VertexID / 4096)));
+    // Most stay close, a few get far.
+    vec3 off = (luck - 0.5) * 2.0;
+    off *= 0.35 + abs(off) * abs(off);
+    vec2 out_ = normalize(at.xy);
+    at += vec3(uSpread.x * off.x * out_ + uSpread.y * off.y * vec2(-out_.y, out_.x), uSpread.z * off.z);
+    radius *= 0.07 + 0.25 * luck.x * luck.y;
+    vColor *= 0.65 + 0.7 * luck.z;
+    vSeed = luck.y;
+  #endif
+  vec4 world = modelMatrix * vec4(at, 1.0);
+  vRelative = mat3(modelMatrix) * at;
+  float size = 2.0 * radius * 0.5 * uHeight * projectionMatrix[1][1] / length(world.xyz);
+  vRound = smoothstep(2.5, 5.0, size);
+  // Smaller than a sample, it covers only a part of one.
+  vColor *= mix(1.0, clamp(size / uLeast, 0.0, 1.0), 0.6);
+  gl_PointSize = clamp(size * mix(1.0, 1.3, vRound), uLeast, 400.0);
   gl_Position = projectionMatrix * viewMatrix * world;
   #include <logdepthbuf_vertex>
 }
@@ -350,16 +402,169 @@ uniform float uStrength;
 varying vec3 vColor;
 varying vec3 vRelative;
 varying float vRound;
+varying float vSeed;
 ${shadowGlsl}
 void main() {
   vec2 off = 2.0 * vec2(gl_PointCoord.x, 1.0 - gl_PointCoord.y) - 1.0;
+  // A rock with corners: a ball that a few flat cuts have made smaller, each boulder in its own way.
+  vec3 facet = vec3(0.0);
+  float cut = 0.0;
+  if (vRound > 0.0) {
+    for (int i = 0; i < 6; i++) {
+      float turn = 6.2831853 * (vSeed * (3.0 + float(i)) + float(i) / 6.0);
+      vec2 way = vec2(cos(turn), sin(turn));
+      float side = dot(off, way) - (0.62 + 0.3 * fract(vSeed * 17.0 * float(i + 1)));
+      if (side > cut - 0.22) {
+        cut = max(cut, side);
+        facet += vec3(way, 0.35) * smoothstep(-0.22, 0.05, side);
+      }
+    }
+  }
   float r2 = dot(off, off);
-  if (r2 > mix(2.0, 1.0, vRound)) discard;
-  vec3 normal = vec3(off, sqrt(max(0.0, 1.0 - r2)));
+  if (r2 > mix(2.0, 1.0, vRound) || cut * vRound > 0.0) discard;
+  vec3 normal = normalize(vec3(off, sqrt(max(0.0, 1.0 - r2))) + 0.8 * facet);
   // Too small for a shape of its own, it shows the light of its whole near side.
   float lit = mix(0.35 + 0.65 * max(0.0, 0.5 + 0.5 * uSunView.z), pow(max(0.0, dot(normal, uSunView)), 0.8), vRound);
   float sun = sunVisible(vRelative, uSunPosition, uSunRadius, uPlanet);
-  gl_FragColor = vec4(vColor * (lit * sun * 1.08 + 0.03) * uStrength, 1.0);
+  gl_FragColor = vec4(vColor * (lit * sun * 1.1 + 0.03) * uStrength, 1.0);
+  #include <logdepthbuf_fragment>
+}
+`;
+
+/** The way of a piece of the ring, in km around Mars. */
+const ringPieceGlsl = /* glsl */ `
+/** Angle at the start, where between the edges of the ring, height out of it, and one more number. All 0 to 1. */
+attribute vec4 aSeed;
+uniform float uLap;
+/** The distance that goes around with the lap. Closer in it goes faster, as Kepler found. */
+uniform float uLapAt;
+float angleAt(float away) {
+  return 6.28318530718 * aSeed.x + uLap * pow(uLapAt / away, 1.5);
+}
+`;
+
+/** Single pieces of the ring that catch the light. */
+export const ringPieceVertex = /* glsl */ `
+#include <common>
+#include <logdepthbuf_pars_vertex>
+${ringPieceGlsl}
+uniform sampler2D uBands;
+uniform vec2 uEdges;
+/** How much of the width of the ring they have moved inwards. */
+uniform float uInwards;
+uniform float uHeight;
+uniform float uStrength;
+uniform vec3 uColor;
+uniform vec3 uSunPosition;
+uniform float uSunRadius;
+uniform vec4 uPlanet;
+varying vec3 vColor;
+${shadowGlsl}
+void main() {
+  float across = fract(aSeed.y - uInwards);
+  float dense = textureLod(uBands, vec2(across, 0.5), 0.0).a;
+  float away = mix(uEdges.x, uEdges.y, across);
+  float angle = angleAt(away);
+  vec3 at = vec3(away * cos(angle), away * sin(angle), 6.0 * (aSeed.z - 0.5));
+  vec4 world = modelMatrix * vec4(at, 1.0);
+  float glint = 0.35 + 2.6 * pow(aSeed.w, 14.0);
+  float sun = sunVisible(mat3(modelMatrix) * at, uSunPosition, uSunRadius, uPlanet);
+  vColor = uColor * glint * (sun + 0.02) * smoothstep(0.02, 0.5, dense) * uStrength;
+  float size = 3.5 * (0.5 + aSeed.w) * uHeight * projectionMatrix[1][1] / length(world.xyz);
+  vColor *= clamp(size / 1.2, 0.35, 1.0);
+  gl_PointSize = clamp(size, 1.2, 4.0);
+  // Dark ones would only be holes in what is behind them.
+  bool seen = max(vColor.r, vColor.g) > 0.05;
+  gl_Position = seen ? projectionMatrix * viewMatrix * world : vec4(2.0, 2.0, 2.0, 1.0);
+  #include <logdepthbuf_vertex>
+}
+`;
+
+export const ringPieceFragment = /* glsl */ `
+precision highp float;
+#include <common>
+#include <logdepthbuf_pars_fragment>
+varying vec3 vColor;
+void main() {
+  gl_FragColor = vec4(vColor, 1.0);
+  #include <logdepthbuf_fragment>
+}
+`;
+
+/**
+ * Rubble that falls through the air of Mars, as streaks. It comes in almost level, from the lowest orbit, so it
+ * travels a long way around while it falls.
+ */
+export const fallingVertex = /* glsl */ `
+#include <common>
+#include <logdepthbuf_pars_vertex>
+${ringPieceGlsl}
+/** 0 at the head of a streak and 1 at the end of its tail. */
+attribute float aBehind;
+uniform float uSeconds;
+uniform float uStrength;
+/** Radius of Mars, and how high its air reaches here, km. */
+uniform vec2 uAir;
+uniform vec3 uSun;
+varying vec3 vColor;
+void main() {
+  float lasts = 2.2 + 2.6 * aSeed.z;
+  float life = uSeconds / lasts + aSeed.w * 7.0;
+  // Each time it is another piece, from another place.
+  float round_ = floor(life);
+  float now = fract(life) * 1.25;
+  float along = now - (0.1 + 0.16 * aSeed.y) * aBehind;
+  float start = 6.28318530718 * fract(aSeed.x + round_ * 0.61803399);
+  float angle = start + uLap * pow(uLapAt / uAir.x, 1.5) * 0.25 + along * (0.34 + 0.3 * aSeed.z);
+  float ends = 0.12 + 0.5 * aSeed.w * aSeed.y;
+  float high = mix(1.0, ends, pow(clamp(along, 0.0, 1.0), 1.7));
+  float away = uAir.x + uAir.y * high;
+  float aside = (fract(aSeed.w * 91.7 + round_ * 0.37) - 0.5);
+  vec3 at = vec3(away * cos(angle), away * sin(angle), 110.0 * aside * abs(aside) * 2.0);
+  // It heats up as the air gets denser, and burns out.
+  float hot = smoothstep(0.12, 0.55, along) * (1.0 - smoothstep(0.8, 1.0, along)) * step(0.0, along);
+  float night = 1.0 - 0.6 * smoothstep(-0.1, 0.4, dot(vec3(cos(angle), sin(angle), 0.0), uSun));
+  float tail = pow(1.0 - aBehind, 1.8);
+  vec3 tone = mix(vec3(1.0, 0.26, 0.05), vec3(1.0, 0.82, 0.52), tail * (0.35 + 0.65 * hot));
+  vColor = tone * hot * tail * night * uStrength * (0.35 + 2.2 * pow(aSeed.y, 5.0));
+  gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(at, 1.0);
+  #include <logdepthbuf_vertex>
+}
+`;
+
+/** The air over the equator that glows from all the grains too small to see. */
+export const airGlowVertex = /* glsl */ `
+#include <common>
+#include <logdepthbuf_pars_vertex>
+uniform vec2 uAir;
+varying vec3 vPlace;
+void main() {
+  vPlace = position;
+  vec3 at = vec3(position.xy * (uAir.x + uAir.y * position.z), 0.0);
+  gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(at, 1.0);
+  #include <logdepthbuf_vertex>
+}
+`;
+
+export const airGlowFragment = /* glsl */ `
+precision highp float;
+#include <common>
+#include <logdepthbuf_pars_fragment>
+${noiseGlsl}
+uniform float uSeconds;
+uniform float uStrength;
+uniform vec3 uSun;
+varying vec3 vPlace;
+void main() {
+  float high = vPlace.z;
+  float angle = atan(vPlace.y, vPlace.x);
+  // Long, slanted wisps, as everything falls while it goes around.
+  float along = angle * 34.0 + high * 5.0 - uSeconds * 0.9;
+  float wisp = 0.6 * valueNoise(vec3(along, high * 5.0, 1.0)) + 0.4 * valueNoise(vec3(along * 3.1, high * 9.0, 7.0));
+  float layer = smoothstep(0.02, 0.28, high) * pow(1.0 - high, 1.4) * 2.2;
+  float night = 1.0 - 0.6 * smoothstep(-0.1, 0.4, dot(normalize(vPlace.xy), uSun.xy));
+  vec3 tone = mix(vec3(1.0, 0.3, 0.07), vec3(1.0, 0.6, 0.28), smoothstep(0.1, 0.5, high));
+  gl_FragColor = vec4(tone * layer * (0.15 + 1.1 * smoothstep(0.35, 0.8, wisp)) * night * uStrength, 1.0);
   #include <logdepthbuf_fragment>
 }
 `;

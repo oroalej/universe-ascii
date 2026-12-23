@@ -1,5 +1,5 @@
 import type { Simulation } from '@/app/Simulation.ts';
-import { moonPlace, seenFrom, shownLap, type TideView } from '@/app/tides.ts';
+import { edgeSpot, moonPlace, seenFrom, shownLap, type TideView } from '@/app/tides.ts';
 import { addScaled, length, scale, sub, type Vec3 } from '@/core/math/vec3.ts';
 import { arcsAt, BROKEN, MARS, ringAt } from '@/core/tides/tornMoon.ts';
 import {
@@ -61,13 +61,13 @@ function starMarks(view: TideView, orbits: boolean): TideMark[] {
     marks.push({ id, at: seenFrom(view, place), radius });
   if (moment < 0.02) mark('tide-star', starPlaceAt(moment), (moment < -0.01 ? 1 : 2.3) * STAR_KM);
   mark('tide-hole', [0, 0, 0], Math.sqrt(27) * GRAVITATIONAL_KM);
-  if (moment > 0.2 && moment < TORN.firstBack) {
+  if (moment > 0.12 && moment < TORN.firstBack) {
     const [escapes, returns] = halvesAt(moment);
     mark('tide-escapes', escapes);
     mark('tide-returns', returns);
   }
   if (moment > 0.3 && moment < 12 && LEFTOVER) mark('tide-left', starPlaceAt(moment), STAR_KM);
-  if (moment > 8 && moment < 120 && cloudRadius(moment) < 0.7 * away) {
+  if (moment > 14 && moment < 120 && cloudRadius(moment) < 0.7 * away) {
     mark('tide-cloud', scale([0, 0, 0], [0, 0, 1], cloudRadius(moment)));
   }
   const disc = discRadius(moment);
@@ -83,7 +83,11 @@ function starMarks(view: TideView, orbits: boolean): TideMark[] {
   return marks;
 }
 
-function moonMarks(view: TideView, orbits: boolean, distance: number): TideMark[] {
+function moonMarks(
+  view: TideView,
+  orbits: boolean,
+  { distance, yaw }: { distance: number; yaw: number },
+): TideMark[] {
   const { moment, seconds } = view;
   const marks: TideMark[] = [];
   const mark = (id: TideMarkId, place: Readonly<Vec3>, radius = 0) =>
@@ -111,11 +115,16 @@ function moonMarks(view: TideView, orbits: boolean, distance: number): TideMark[
   if (moment > 40 && left > 0.15) {
     mark('tide-ring', scale([0, 0, 0], aside(view, 0.8), (inner + outer) / 2));
   }
-  if (moment > 1.2e9 && left > 0.3) mark('tide-rain', scale([0, 0, 0], aside(view, -0.5), inner));
+  if (moment > 1.2e9 && left > 0.1) {
+    mark(
+      'tide-rain',
+      distance < 6000 ? edgeSpot(seconds, yaw, -0.12) : scale([0, 0, 0], aside(view, -0.5), inner),
+    );
+  }
   return marks;
 }
 
 export function locateTideMarks({ tideView: view, rig }: Simulation, orbits: boolean): TideMark[] {
   if (!view) return [];
-  return view.story.id === 'star' ? starMarks(view, orbits) : moonMarks(view, orbits, rig.distance);
+  return view.story.id === 'star' ? starMarks(view, orbits) : moonMarks(view, orbits, rig);
 }

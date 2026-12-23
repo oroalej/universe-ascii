@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { shotAt } from '@/app/tides.ts';
+import { smoothWay } from '@/core/stories/smoothWay.ts';
 import { SECONDS_PER_DAY } from '@/core/constants.ts';
 import { length, type Vec3 } from '@/core/math/vec3.ts';
 import { fallOf, followFall, type Hole, lapTime } from '@/core/tides/fall.ts';
@@ -225,6 +226,19 @@ describe('the files of what was computed', () => {
   });
 });
 
+describe('a smooth way', () => {
+  it('passes through its places and never overshoots', () => {
+    const way = smoothWay([0, 1, 3, 4, 6], [2, 5, 5, 1, 0]);
+    expect([0, 1, 3, 4, 6].map(way)).toEqual([2, 5, 5, 1, 0]);
+    expect([-1, 9].map(way)).toEqual([2, 0]);
+    expect(way(2)).toBeCloseTo(5, 12);
+    for (let at = 0.05; at < 6; at += 0.05) {
+      const rise = way(at) - way(at - 0.05);
+      expect(at < 1.01 ? rise : -rise).toBeGreaterThan(-1e-9);
+    }
+  });
+});
+
 describe('both stories', () => {
   it.each(Object.values(tideStories))('$name: every second has its moment', (story) => {
     for (let second = 0.25; second < story.seconds; second += 0.25) {
@@ -236,6 +250,21 @@ describe('both stories', () => {
     for (const { text } of story.stages) {
       expect(text.length).toBeLessThanOrEqual(260);
       expect(text).not.toContain('\u2014');
+    }
+  });
+
+  it('move the camera without a jerk', () => {
+    for (const story of Object.values(tideStories)) {
+      const step = 0.05;
+      const zoom = (at: number) => Math.log(shotAt(story, at).distance);
+      let before = 0;
+      for (let at = step; at < story.seconds; at += step) {
+        const pace = (zoom(at) - zoom(at - step)) / step;
+        // Never more than about 5 times closer or further in a second, and it gets there little by little.
+        expect(Math.abs(pace)).toBeLessThan(1.7);
+        expect(Math.abs(pace - before)).toBeLessThan(0.25);
+        before = pace;
+      }
     }
   });
 

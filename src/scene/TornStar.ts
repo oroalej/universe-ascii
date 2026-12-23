@@ -1,4 +1,5 @@
 import {
+  BufferAttribute,
   BufferGeometry,
   CustomBlending,
   type Data3DTexture,
@@ -28,6 +29,7 @@ import {
   BURSTS,
   cloudRadius,
   discRadius,
+  EVENT,
   GRAVITATIONAL_KM,
   HOLE,
   LEFTOVER_RADIUS,
@@ -73,12 +75,15 @@ import {
 /** Radius of the dark disc of a hole that does not spin, in G M / c^2. */
 const SHADOW = Math.sqrt(27);
 /** Width of a piece of gas on the screen, in distances to its neighbours, and around it that of its light. */
-const GRAIN_SIZE = 2.7;
-const HALO_SIZE = 17;
+const GRAIN_SIZE = 3.4;
+const HALO_SIZE = 18;
+/** Light of one piece, and of its halo. */
+const GAS_LIGHT = 0.02;
+const HALO_LIGHT = 0.007;
 /** Each of so many pieces has a halo. */
 const HALO_EVERY = 5;
 /** Between these times the round star gives way to the computed gas. */
-const ROUND_UNTIL = [-1.6, -0.2] as const;
+const ROUND_UNTIL = [-1.9, -0.7] as const;
 /** And what is left of it comes together again. */
 const GATHERS = [4, 16] as const;
 
@@ -89,23 +94,25 @@ const gasUniforms = (size: number, least: number, glow: number) => ({
   uLeast: least,
   uThin: 0.4,
   uGlow: glow,
+  uFlicker: 0,
+  uKeeps: 0.55,
   uTime: 0,
   uGm: HOLE.gm,
 });
 
 const createGas = (defines: Record<string, number> = {}) =>
-  new SceneMaterial({
+  new GlowMaterial({
     defines,
     vertexShader: gasVertex,
     fragmentShader: gasFragment,
-    uniforms: gasUniforms(GRAIN_SIZE, 1.6, 1),
+    uniforms: gasUniforms(GRAIN_SIZE, 1.8, GAS_LIGHT),
   });
 const createHalo = (defines: Record<string, number> = {}) =>
   new GlowMaterial({
-    defines: { ...defines, HALO: 1 },
+    defines,
     vertexShader: gasVertex,
     fragmentShader: gasFragment,
-    uniforms: gasUniforms(HALO_SIZE, 5, 0.075),
+    uniforms: gasUniforms(HALO_SIZE, 5, HALO_LIGHT),
   });
 
 const createDisc = () =>
@@ -139,11 +146,11 @@ const createCloud = () =>
     uniforms: { uCenter: new Vector3(), uTime: 0, uStrength: 0, uTint: new Vector3() },
   });
 
-const createFlash = (color: Vec3) =>
+const createFlash = (color: Vec3, puff: 0 | 1) =>
   new GlowMaterial({
     vertexShader: coronaVertex,
     fragmentShader: flashFragment,
-    uniforms: { uSize: 1, uStrength: 0, uColor: new Vector3(...color) },
+    uniforms: { uSize: 1, uStrength: 0, uColor: new Vector3(...color), uPuff: puff, uSeed: 0 },
   });
 
 /** The way of the star around the hole, in its radii. */
@@ -225,10 +232,14 @@ export class TornStar extends SceneLayer {
     MapLines.circles([radius / STAR_KM], 200, [0.45, 0.7, 1]),
   );
   private readonly visitorPath = MapLines.circles([VISITOR_KM / STAR_KM], 180, [0.6, 0.75, 1]);
-  private readonly visitor = alwaysDrawn(new Mesh(coronaQuad, createFlash([0.85, 0.92, 1])), 5);
+  private readonly visitor = alwaysDrawn(new Mesh(coronaQuad, createFlash([0.6, 0.78, 1], 0)), 5);
+  /** So that what is left of the star can be found from afar. */
+  private readonly leftover = alwaysDrawn(new Mesh(coronaQuad, createFlash([1, 0.72, 0.4], 0)), 5);
   private readonly bursts = [1, -1].map(() =>
-    alwaysDrawn(new Mesh(coronaQuad, createFlash([0.55, 0.72, 1])), 5),
+    alwaysDrawn(new Mesh(coronaQuad, createFlash([0.6, 0.82, 1], 1)), 5),
   );
+  /** The light of the gas that falls back. */
+  private readonly flare = alwaysDrawn(new Mesh(coronaQuad, createFlash([0.62, 0.8, 1], 0)), 5);
   readonly object = new Group();
 
   constructor(simulation: Simulation) {
@@ -240,7 +251,7 @@ export class TornStar extends SceneLayer {
       lines.material.depthTest = true;
     }
     this.object.add(this.shadow, this.disc, this.star, this.cloud, path, ...scales, way);
-    this.object.add(this.visitor, ...this.bursts);
+    this.object.add(this.visitor, this.leftover, ...this.bursts, this.flare);
     for (const grains of [this.torn, this.falling]) this.object.add(handPlaced(grains));
     for (const halo of [this.tornHalo, this.fallingHalo]) this.object.add(handPlaced(halo, 3));
   }
@@ -255,8 +266,9 @@ export class TornStar extends SceneLayer {
     const time = view.moment / UNIT_DAYS;
     this.updateHole(view, elapsed);
     this.updateStar(view, time, elapsed);
-    if (record && this.gas) this.updateGas(view, record, this.gas, time);
+    if (record && this.gas) this.updateGas(view, record, this.gas, time, elapsed);
     this.updateCloud(view, elapsed);
+    this.updateFlare(view);
     this.updateLines(view, time);
     this.updateVisitor(view);
   }
@@ -271,6 +283,7 @@ export class TornStar extends SceneLayer {
       position: [new Float32Array(count * 3), 3],
       aGrain: [grains, 2],
     });
+    (live as BufferGeometry).setAttribute('aFrom', new BufferAttribute(gas.from, 3));
     this.torn.geometry = live;
     const some = Array.from({ length: Math.floor(count / HALO_EVERY) }, (_, i) => i * HALO_EVERY);
     const share = (from: BufferGeometry, index: number[]): BufferGeometry => {
@@ -309,20 +322,33 @@ export class TornStar extends SceneLayer {
       uTime: elapsed,
       uStride: 1 / detailNow().steps,
       uHit: [
-        ...[x / GRAVITATIONAL_KM, y / GRAVITATIONAL_KM, 90],
-        moment > VISITOR_FROM ? 1.6 * burstAt(moment) : 0,
+        ...[x / GRAVITATIONAL_KM, y / GRAVITATIONAL_KM, 60],
+        moment > VISITOR_FROM ? 0.9 * burstAt(moment) : 0,
       ],
     });
   }
 
   private updateStar(view: TideView, time: number, elapsed: number): void {
     const { star } = this;
-    // Shrinks into the gas that takes its place, and grows out of what gathers again.
+    // The gas that takes its place shines through it before it shrinks away. Later it gathers again.
     const round = 1 - ramp(time, ...ROUND_UNTIL);
     const size =
-      time < 1 ? (this.gas ? 0.35 + 0.65 * round : 1) : LEFTOVER_RADIUS * ramp(time, ...GATHERS);
+      time < 1
+        ? this.gas
+          ? 0.3 + 0.7 * Math.min(1, 1.8 * round)
+          : 1
+        : LEFTOVER_RADIUS * ramp(time, ...GATHERS);
     const at = seenFrom(view, scale([0, 0, 0], starAt(time), STAR_KM));
     const pixels = (size * STAR_KM) / (length(at) * view.markAngle);
+    this.leftover.visible = time > 1 && time < 1500 && pixels < 3;
+    if (this.leftover.visible) {
+      this.leftover.position.set(...at);
+      const strength = ramp(time, ...GATHERS) * (1 - ramp(pixels, 0.5, 3));
+      this.leftover.material.set({
+        uSize: 8 * view.markAngle * length(at),
+        uStrength: 1.3 * strength,
+      });
+    }
     star.visible = size > 0 && pixels > 0.25 && (time < 1 ? round > 0 || !this.gas : true);
     if (!star.visible) return;
     star.show(at, size * STAR_KM, elapsed);
@@ -330,7 +356,13 @@ export class TornStar extends SceneLayer {
     star.corona.material.set({ uStrength: time < 1 ? 0.75 * round : 0.7 });
   }
 
-  private updateGas(view: TideView, record: TideRecord, gas: Gas, time: number): void {
+  private updateGas(
+    view: TideView,
+    record: TideRecord,
+    gas: Gas,
+    time: number,
+    elapsed: number,
+  ): void {
     const { torn, tornHalo, falling, fallingHalo, simulation } = this;
     const together = time <= TORN.end;
     const some = time > ROUND_UNTIL[0] - 0.4 && time * UNIT_DAYS < 1200;
@@ -350,12 +382,20 @@ export class TornStar extends SceneLayer {
     const near = ramp(simulation.rig.distance / STAR_KM, 40, 1500);
     for (const grains of together ? [torn, tornHalo] : [falling, fallingHalo]) {
       place(grains, axes, STAR_KM, at);
-      grains.material.set({ uHole: [...middle, GRAVITATIONAL_KM], uTime: time });
+      grains.material.set({
+        uHole: [...middle, GRAVITATIONAL_KM],
+        uTime: time,
+        uFlicker: elapsed,
+        uKeeps: 0.55 - 0.25 * near,
+      });
     }
-    // From afar the halos of a thread run into each other.
-    const halo = 0.075 + 0.05 * near;
+    // There is less and less of it along each line of sight.
+    const brighter = 1 + 1.6 * ramp(simulation.rig.distance / STAR_KM, 12, 60) + 60 * near;
+    // It takes over from the round star.
+    const there = time < 0 ? ramp(time, ROUND_UNTIL[0] - 0.4, ROUND_UNTIL[0] + 0.5) : 1;
+    (together ? torn : falling).material.set({ uGlow: GAS_LIGHT * there * brighter });
     (together ? tornHalo : fallingHalo).material.set({
-      uGlow: time < 0 ? halo * ramp(time, ROUND_UNTIL[0], 0) : halo,
+      uGlow: HALO_LIGHT * there * (1 + 4 * near),
     });
   }
 
@@ -363,7 +403,7 @@ export class TornStar extends SceneLayer {
     const { cloud } = this;
     const radius = cloudRadius(moment);
     // It shows next to the disc, instead of hiding it as in reality.
-    const strength = 0.5 * (lightAt(moment) / lightAt(30.6)) ** 0.45 * (1 - ramp(moment, 90, 190));
+    const strength = 0.46 * (lightAt(moment) / lightAt(30.6)) ** 0.45 * (1 - ramp(moment, 90, 190));
     cloud.visible = moment > 2 && strength > 0.01;
     if (!cloud.visible) return;
     // From inside it would fill the view.
@@ -374,6 +414,19 @@ export class TornStar extends SceneLayer {
       uStrength: strength * (0.12 + 0.88 * inside),
       uTint: heatColor(warmthAt(moment)),
     });
+  }
+
+  /** The brightest it gets is after a month, as was measured. */
+  private updateFlare({ middle, moment }: TideView): void {
+    const { flare } = this;
+    const strength =
+      (lightAt(moment) / lightAt(EVENT.peak)) ** 0.7 *
+      ramp(moment, 12, TORN.firstBack + 4) *
+      (1 - ramp(moment, 110, 200));
+    flare.visible = strength > 0.01;
+    if (!flare.visible) return;
+    flare.position.set(...middle);
+    flare.material.set({ uSize: 0.42 * length(middle), uStrength: 0.7 * strength });
   }
 
   private updateLines({ axes, middle, moment }: TideView, time: number): void {
@@ -404,7 +457,7 @@ export class TornStar extends SceneLayer {
     if (visitor.visible) {
       const at = seenFrom(view, visitorAt(moment));
       visitor.position.set(...at);
-      visitor.material.set({ uSize: 4 * view.markAngle * length(at), uStrength: 1.6 });
+      visitor.material.set({ uSize: 9 * view.markAngle * length(at), uStrength: 1.7 });
     }
     // Hot gas that is thrown out on both sides of the disc.
     const from = visitorAt(crossing);
@@ -412,10 +465,14 @@ export class TornStar extends SceneLayer {
     bursts.forEach((burst, i) => {
       burst.visible = strength > 0.02 && age > 0;
       if (!burst.visible) return;
-      const rise = (i ? -1 : 1) * VISITOR_KM * (0.05 + 0.22 * age);
+      const rise = (i ? -1 : 1) * VISITOR_KM * (0.03 + 0.26 * age);
       const at = seenFrom(view, add([0, 0, 0], from, [0, 0, rise]));
       burst.position.set(...at);
-      burst.material.set({ uSize: VISITOR_KM * (0.08 + 0.3 * age), uStrength: 1.5 * strength });
+      burst.material.set({
+        uSize: VISITOR_KM * (0.12 + 0.42 * age),
+        uStrength: 0.8 * strength * (1.15 - 0.6 * age),
+        uSeed: (crossing * 7.31 + 3 * i) % 50,
+      });
     });
   }
 }

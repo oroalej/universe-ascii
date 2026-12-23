@@ -70,10 +70,15 @@ export function middleAt(record: TideRecord, time: number): Vec3 {
 }
 
 /** What the file of the star holds for each piece besides its places. */
-export function readGas({ count, rest, moments }: TideRecord) {
+export function readGas(record: TideRecord) {
+  const { count, rest, moments } = record;
   const bytes = new Uint8Array(rest);
   const row = (index: number) => bytes.subarray(index * count, (index + 1) * count);
+  const from = new Float32Array(count * 3);
+  placesAt(record, moments[0].time, from);
   return {
+    /** Its place in the whole star, in radii of it. */
+    from,
     /** 0 in the middle of the star and 1 at its surface. */
     depth: Float32Array.from(row(0), (value) => value / 255),
     /** Whether what is left of the star keeps it. */
@@ -105,6 +110,7 @@ export function fallsOf(record: TideRecord, gas: Gas): BufferGeometry {
   const sides = new Float32Array(free.length * 3);
   const grains = new Float32Array(free.length * 2);
   const left = new Float32Array(free.length);
+  const from = new Float32Array(free.length * 3);
   free.forEach((i, k) => {
     const [x, y, z, u, v, w] = ending.subarray(6 * i, 6 * i + 6);
     const fall = fallOf([x, y, z], [u, v, w], TORN.end, HOLE);
@@ -113,6 +119,7 @@ export function fallsOf(record: TideRecord, gas: Gas): BufferGeometry {
     sides.set(fall.side, 3 * k);
     grains.set([gas.depth[i], spacingOf(last[i])], 2 * k);
     left[k] = Math.hypot(x, y, z);
+    from.set(gas.from.subarray(3 * i, 3 * i + 3), 3 * k);
   });
   const geometry = new BufferGeometry();
   const add = (name: string, values: Float32Array, size: number) =>
@@ -124,6 +131,7 @@ export function fallsOf(record: TideRecord, gas: Gas): BufferGeometry {
   add('aSide', sides, 3);
   add('aGrain', grains, 2);
   add('aLeft', left, 1);
+  add('aFrom', from, 3);
   return geometry;
 }
 

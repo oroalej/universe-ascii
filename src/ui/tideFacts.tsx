@@ -180,14 +180,16 @@ const NOTES: Readonly<Record<TideStory['id'], Notes>> = {
           days, but the light was greatest after about {Math.round(EVENT.peak)}.
         </p>
         <p>
-          A sketch: how the gas gathers into a disc, how the disc grows, the patterns in the cloud,
-          and what causes the bursts. Astronomers still study all of these. The cloud is drawn much
-          clearer than it was, or it would hide the disc.
+          A sketch: how the gas gathers into a disc, how the disc grows, the patterns in the gas and
+          the cloud, and what the bursts look like and what causes them. Astronomers still study how
+          all of this works. The cloud is drawn much clearer than it was, or it would hide the disc.
         </p>
         <p>
           Chosen: the colours. Gas from deep inside the star is drawn whiter and gas from its
-          surface redder. The orbit lies as it suits the view, and the sky behind it is our own.
-          Time slows down where a lot happens. The time bar says how fast it goes.
+          surface redder. The bursts are X-rays, which eyes cannot see. What is left of the star is
+          marked by a point of light that is larger than the star would look. The orbit lies as it
+          suits the view, and the sky behind it is our own. Time slows down where a lot happens. The
+          time bar says how fast it goes.
         </p>
       </>
     ),
@@ -251,8 +253,10 @@ const NOTES: Readonly<Record<TideStory['id'], Notes>> = {
           visiting spacecraft may find out.
         </p>
         <p>
-          A sketch: how the ring looks, how it widens, and how it rains down. Published estimates
-          say it lasts 1 to 100 million years.
+          A sketch: the gravel between the boulders, the bands of the ring, how it widens, and how
+          it rains down. The falling rubble glows brighter here than it may in reality, and the ring
+          is drawn lighter than the dark ground of Phobos, or it would hardly be seen. Published
+          estimates say it lasts 1 to 100 million years.
         </p>
         <p>
           Shown slower: the laps around Mars. One takes {lapHours(BROKEN.breaksAt).toFixed(1)} hours
@@ -264,6 +268,7 @@ const NOTES: Readonly<Record<TideStory['id'], Notes>> = {
     sources: [
       'Break-up of a loose Phobos: Agrusa & Michel 2026, arXiv 2602.21912',
       'Time left, life and density of the ring: Black & Mittal 2015, Nature Geoscience 8, 913',
+      'Rubble that drops like meteors: University of California, Berkeley, on ScienceDaily, 24 November 2015',
       'Orbit and how it changes: Jacobson & Lainey 2014, Planet. Space Sci. 102, 35; Lainey et al. 2021, arXiv 2009.06482',
       'Rings and moons that take turns: Hesselbrock & Minton 2017, Nature Geoscience 10, 266',
       'Shoemaker-Levy 9: NASA NSSDC, Comet Shoemaker-Levy 9 Collision with Jupiter',

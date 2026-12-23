@@ -129,8 +129,8 @@ Time runs slowly while the star breaks and fast while the gas falls back; the ti
   theory asks to first order (`src/core/tides/fall.ts`).
 - **They differ:** the star loses 89% of its gas here, and 75% in the fit. The first gas is back after 24 days, and the
   most after 45; the light was greatest after 31.
-- **A sketch:** how the gas becomes a disc, how the disc grows, the patterns in the cloud, and what causes the bursts.
-  The cloud is drawn far clearer than it was.
+- **A sketch:** how the gas becomes a disc, how the disc grows, the patterns in the gas and the cloud, and what the
+  bursts look like and what causes them. The cloud is drawn far clearer than it was.
 - **Chosen:** the colours, how the orbit lies, and the sky, which is ours. The light of the sky and of the disc bends
   around the hole as in the view of the first gravitational wave.
 

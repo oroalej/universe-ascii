@@ -946,9 +946,12 @@ describe('what tides tear apart', () => {
       expect.arrayContaining(['tide-escapes', 'tide-returns', 'tide-left']),
     );
     expect(names('star', 1556)).toContain('tide-visitor');
-    expect(names('moon', -1e10)).toEqual(['tide-phobos', 'tide-mars', 'tide-limit']);
+    const { moon } = tideStories;
+    expect(names('moon', moon.momentAt(3))).toEqual(['tide-phobos']);
+    expect(names('moon', moon.momentAt(12))).toEqual(['tide-phobos', 'tide-mars', 'tide-limit']);
     expect(names('moon', 0.2)).toEqual(['tide-inwards', 'tide-outwards']);
     expect(names('moon', 1e9)).toContain('tide-ring');
+    expect(names('moon', moon.momentAt(84))).toContain('tide-rain');
     focusBody(simulation, 'mars');
     run(simulation, 9);
     expect(tideView(simulation, 0.002)).toBeNull();

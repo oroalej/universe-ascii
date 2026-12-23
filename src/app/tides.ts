@@ -25,7 +25,8 @@ import {
 import { bodyById } from '@/core/bodies/index.ts';
 import { bodyAxes } from '@/core/orientation/index.ts';
 import { LIGHT_YEAR_KM } from '@/core/stars/position.ts';
-import { indexAt, ramp } from '@/core/stories/stages.ts';
+import { ramp } from '@/core/stories/stages.ts';
+import { smoothWay } from '@/core/stories/smoothWay.ts';
 import { type TideId, type TideStory, tideStories } from '@/core/tides/index.ts';
 import { aheadAt, MARS, moonStory, phobosAt } from '@/core/tides/tornMoon.ts';
 import { GRAVITATIONAL_KM, STAR_KM, starPlaceAt } from '@/core/tides/tornStar.ts';
@@ -40,89 +41,19 @@ export const TIDE_PLACE = 'tide';
 const MIDDLE: Readonly<Vec3> = [0, 0, -3 * LIGHT_YEAR_KM];
 
 /** Where the camera is at a second of the story. */
-interface Shot {
-  at: number;
-  /** km */
+export interface Shot {
+  /** From what it circles, km. */
   distance: number;
-  /** What it circles: 0 for the star or the moon, 1 for the black hole or Mars. */
-  middle: number;
-  /** How far it rises above the orbit and moves on around it on top of the usual pose, radians. */
+  /**
+   * How far it rises above the orbit and moves on around it on top of the usual pose, radians. The star is
+   * followed around the hole; around Mars it counts from the way to the Sun.
+   */
   lift: number;
   turn: number;
+  /** 1 if it circles a spot at the edge of Mars instead of its middle, where the ring meets the air. */
+  edge: number;
 }
-
-type ShotRow = readonly [at: number, distance: number, middle: number, lift: number, turn: number];
-const shots = (unit: number, rows: readonly ShotRow[]): readonly Shot[] =>
-  rows.map(([at, distance, middle, lift, turn]) => ({
-    ...{ at, middle, lift, turn },
-    distance: distance * unit,
-  }));
-
-const startIn = (id: TideId, stage: string): number => {
-  const { stages, stageStarts } = tideStories[id];
-  return stageStarts[stages.findIndex((one) => one.id === stage)];
-};
-const star = (stage: string): number => startIn('star', stage);
-const moon = (stage: string): number => startIn('moon', stage);
-
-const SHOTS: Readonly<Record<TideId, readonly Shot[]>> = {
-  star: shots(STAR_KM, [
-    [0, 10, 0, 0, 0],
-    [star('torn-apart') + 1, 7.5, 0, 0.05, 0],
-    [star('torn-apart') + 5, 8, 0, 0.12, 0],
-    [star('torn-apart') + 10, 22, 0, 0.4, 0.2],
-    [star('thread') - 0.5, 95, 0, 0.75, 0.7],
-    [star('thread') + 5, 420, 0, 0.75, 1.1],
-    [star('thread') + 9, 1900, 0.02, 0.7, 1.2],
-    [star('thread') + 12, 9000, 0.5, 0.62, 1.3],
-    [star('falling-back'), 20_000, 0.9, 0.55, 1.35],
-    [star('falling-back') + 6, 23_000, 1, 0.45, 1.4],
-    [star('falling-back') + 14, 27_000, 1, 0.35, 1.5],
-    [star('fading') + 0.5, 25_000, 1, 0.3, 1.6],
-    [star('fading') + 6, 230, 1, 0.1, 1.8],
-    [star('fading') + 10, 190, 1, 0.08, 1.9],
-    [star('bursts') + 4, 3200, 1, 0.3, 2],
-    [tideStories.star.seconds, 3600, 1, 0.32, 2.4],
-  ]),
-  moon: shots(1, [
-    [0, 27_000, 1, 0.3, 2.5],
-    [moon('sinking') + 3, 24_000, 1, 0.24, 1.6],
-    [moon('sinking') + 8, 21_000, 1, 0.2, 0.9],
-    [moon('breaking') - 1.5, 62, 0, 0, 0],
-    [moon('breaking') + 6, 58, 0, 0.04, 0],
-    [moon('breaking') + 9, 85, 0, 0.08, 0],
-    [moon('breaking') + 13, 130, 0, 0.14, 0],
-    [moon('spreading') - 4, 420, 0, 0.3, 0],
-    [moon('spreading') + 1, 3500, 0, 0.45, -0.5],
-    [moon('spreading') + 6, 24_000, 1, 0.42, -1.2],
-    [moon('ring'), 22_000, 1, 0.3, -1.3],
-    [moon('ring') + 9, 17_000, 1, 0.12, -1.5],
-    [moon('raining-down') + 4, 21_000, 1, 0.3, -1.6],
-    [tideStories.moon.seconds, 23_000, 1, 0.34, -1.7],
-  ]),
-};
-
-const smooth = (share: number): number => share * share * (3 - 2 * share);
-
-/** The camera at a second of the story, before the user turns or zooms it. */
-export function shotAt({ id }: TideStory, seconds: number): Shot {
-  const rows = SHOTS[id];
-  const index = indexAt(
-    rows.map(({ at }) => at),
-    seconds,
-  );
-  const from = rows[index];
-  const to = rows[Math.min(rows.length - 1, index + 1)];
-  const share = smooth(ramp(seconds, from.at, Math.max(to.at, from.at + 1e-6)));
-  const mixed = (a: number, b: number) => a + (b - a) * share;
-  return {
-    at: seconds,
-    distance: from.distance * (to.distance / from.distance) ** share,
-    middle: mixed(from.middle, to.middle),
-    lift: mixed(from.lift, to.lift),
-    turn: mixed(from.turn, to.turn),
-  };
-}
+type ShotRow = readonly [at: number, distance: number, lift: number, turn: number, edge?: number];
 
 /** From where the camera looks at each story, relative to the way from the middle outwards. */
 export const TIDE_POSES: Readonly<Record<TideId, Pick<CameraPose, 'yaw' | 'pitch'>>> = {
@@ -132,30 +63,131 @@ export const TIDE_POSES: Readonly<Record<TideId, Pick<CameraPose, 'yaw' | 'pitch
 /** How far one can zoom out, km. */
 const FARTHEST: Readonly<Record<TideId, number>> = { star: 2500 * AU_KM, moon: 5e5 };
 
-/** Up to this many days after its closest approach the camera swings around with the star. */
+const startIn = (id: TideId, stage: string): number => {
+  const { stages, stageStarts } = tideStories[id];
+  return stageStarts[stages.findIndex((one) => one.id === stage)];
+};
+const star = (stage: string): number => startIn('star', stage);
+const moon = (stage: string): number => startIn('moon', stage);
+
+/** The camera goes around with the star until this many days after its closest approach. */
 const SWINGS_UNTIL = 0.3;
+
 /**
  * Around Mars everything goes by a lap that is shown slower than it is, or it would be a blur: radians per
- * second of the story. The Sun stands behind the camera while Phobos breaks up.
+ * second of the story, by the second. It is slowest while Phobos fills the view.
  */
-const LAP_PACE = 0.11;
-const SUN_BEHIND = moon('breaking') + 12;
-/** Seconds in which the camera stops going around with the moon, and when it has stopped. */
-const LETS_GO = { until: moon('spreading') + 7, over: 9 };
+const LAP_PACES: readonly (readonly [at: number, pace: number])[] = [
+  [0, 0.05],
+  [5, 0.05],
+  [9, 0.55],
+  [moon('breaking') - 6, 0.55],
+  [moon('breaking') - 2, 0.05],
+  [moon('spreading') - 1, 0.05],
+  [moon('spreading') + 3, 0.12],
+];
+/** Angle at the start of its break-up. 0 is towards the Sun, so that the light then comes from one side. */
+const LAP_THEN = 0.35;
 
-/** Angle of Phobos around Mars as it is shown, and of whatever goes around as fast. 0 is towards the Sun. */
-export const shownLap = (seconds: number): number => LAP_PACE * (seconds - SUN_BEHIND);
+const lapSince = (seconds: number): number => {
+  let sum = 0;
+  LAP_PACES.forEach(([from, pace], i) => {
+    const [to, next] = LAP_PACES[i + 1] ?? [Infinity, pace];
+    if (seconds <= from) return;
+    const past = Math.min(seconds, to) - from;
+    sum += past * (pace + (to === Infinity ? 0 : ((next - pace) * past) / (to - from) / 2));
+  });
+  return sum;
+};
+const LAP_BEFORE = lapSince(moon('breaking'));
 
-/** How far the camera has turned, with the star or the moon and by itself. */
+/** Angle of Phobos around Mars as it is shown, and of whatever goes around as fast. */
+export const shownLap = (seconds: number): number => LAP_THEN + lapSince(seconds) - LAP_BEFORE;
+
+/** A shot of Phobos, by how far the camera stands to the side of the way from Mars to it. */
+const beside = (at: number, distance: number, lift: number, angle: number): ShotRow => {
+  // In whole laps, the start is one before the break-up.
+  const lap = Math.atan2(Math.sin(shownLap(at)), Math.cos(shownLap(at)));
+  return [at, distance, lift, lap + angle];
+};
+
+/** The seconds, distances in radii of the star or km, lifts and turns that the camera passes through. */
+const SHOTS: Readonly<Record<TideId, readonly ShotRow[]>> = {
+  star: [
+    [0, 5, 0.04, -0.55],
+    [5, 7.5, 0.05, -0.3],
+    [star('torn-apart'), 9.5, 0.07, -0.05],
+    [star('torn-apart') + 4.8, 8, 0.1, 0],
+    [star('torn-apart') + 8, 11, 0.16, 0.12],
+    [star('torn-apart') + 12, 28, 0.38, 0.4],
+    [star('thread'), 76, 0.6, 0.75],
+    [star('thread') + 3, 175, 0.68, 0.9],
+    [star('thread') + 6.4, 490, 0.7, 1.05],
+    [star('thread') + 9, 1250, 0.68, 1.18],
+    [star('thread') + 11.2, 3300, 0.64, 1.28],
+    [star('falling-back') - 1.2, 10_500, 0.58, 1.36],
+    [star('falling-back') + 5, 25_000, 0.46, 1.5],
+    [star('falling-back') + 11, 22_000, 0.36, 1.75],
+    [star('fading'), 17_000, 0.26, 2],
+    [star('fading') + 8, 260, 0.1, 2.35],
+    [star('bursts') - 1, 170, 0.07, 2.6],
+    [star('bursts') + 2.6, 1500, 0.16, 2.78],
+    [star('bursts') + 7, 2400, 0.24, 2.98],
+    [tideStories.star.seconds, 2700, 0.26, 3.6],
+  ],
+  moon: [
+    beside(0, 58, 0.02, 0.4),
+    beside(4, 72, 0.05, 0.3),
+    [moon('sinking') + 2.5, 22_500, 0.34, 0.25],
+    [moon('sinking') + 6, 20_500, 0.28, 0.35],
+    beside(moon('breaking') - 0.5, 64, 0, 0.3),
+    beside(moon('breaking') + 6, 52, 0.03, 0.15),
+    beside(moon('breaking') + 11, 80, 0.08, 0),
+    beside(moon('breaking') + 16, 140, 0.16, -0.15),
+    beside(moon('spreading') - 5, 340, 0.24, -0.3),
+    [moon('spreading') + 1.5, 12_500, 0.42, 0.75],
+    [moon('spreading') + 9, 16_500, 0.42, 0.5],
+    [moon('ring') + 3, 15_000, 0.32, 0.3],
+    [moon('ring') + 9, 10_500, 0.08, 0.1],
+    [moon('raining-down') - 1, 8500, 0.05, 0.05, 0.15],
+    [moon('raining-down') + 5, 2300, 0.06, 0.1, 1],
+    [moon('raining-down') + 12, 1700, 0.12, 0.25, 1],
+    [moon('raining-down') + 17, 9000, 0.24, 0.25, 0.2],
+    [tideStories.moon.seconds, 15_500, 0.32, 0.15],
+  ],
+};
+
+/** One smooth move through all of them. */
+const cameraWay = (id: TideId, unit: number): ((seconds: number) => Shot) => {
+  const rows = SHOTS[id];
+  const through = (value: (row: ShotRow) => number) =>
+    smoothWay(
+      rows.map(([at]) => at),
+      rows.map(value),
+    );
+  // By its logarithm: a zoom at an even pace.
+  const distance = through(([, value]) => Math.log(value * unit));
+  const lift = through(([, , value]) => value);
+  const turn = through(([, , , value]) => value);
+  const edge = through(([, , , , value]) => value ?? 0);
+  return (seconds) => ({
+    distance: Math.exp(distance(seconds)),
+    lift: lift(seconds),
+    turn: turn(seconds),
+    edge: edge(seconds),
+  });
+};
+const WAYS = { star: cameraWay('star', STAR_KM), moon: cameraWay('moon', 1) };
+
+/** The camera at a second of the story, before the user turns or zooms it. */
+export const shotAt = ({ id }: TideStory, seconds: number): Shot => WAYS[id](seconds);
+
+/** How far the camera has turned, with the star and by itself. */
 function turnAt(id: TideId, seconds: number): number {
   const { turn } = shotAt(tideStories[id], seconds);
-  if (id === 'star') {
-    const [x, y] = starPlaceAt(Math.min(SWINGS_UNTIL, tideStories.star.momentAt(seconds)));
-    return turn + Math.atan2(y, x);
-  }
-  const { until, over } = LETS_GO;
-  const past = Math.min(over, Math.max(0, seconds - (until - over)));
-  return turn + shownLap(Math.min(seconds, until - over) + past - past ** 2 / (2 * over));
+  if (id === 'moon') return turn;
+  const [x, y] = starPlaceAt(Math.min(SWINGS_UNTIL, tideStories.star.momentAt(seconds)));
+  return turn + Math.atan2(y, x);
 }
 
 /** Where on its orbit Phobos is shown, km from Mars. */
@@ -169,15 +201,17 @@ export function moonPlace(seconds: number): Vec3 {
 /** From Mars towards the Sun, on ecliptic axes. Any such direction comes up once in a Martian year. */
 const SUNWARD: Readonly<Vec3> = [Math.cos(310 * DEG), Math.sin(310 * DEG), 0];
 
+/** When the middle of the Milky Way is this far to the side of the black hole. */
+const GALAXY_BEHIND = { at: star('torn-apart') + 3, turn: 0.5 } as const;
+
 /** Axes of each orbit as columns, on ecliptic axes: z out of its plane. */
 const BASES: Readonly<Record<TideId, Mat3>> = {
-  // How it lies is not known. In the end, the middle of the Milky Way stands behind the hole. Its band is close
-  // to the orbit all around, so that there is light for the hole to bend.
+  // How it lies is not known. The bright part of the Milky Way stands behind the hole while the star is torn
+  // apart, and its band is close to the orbit all around, so that there is light for the hole to bend.
   star: (() => {
     const { yaw, pitch } = TIDE_POSES.star;
-    const end = tideStories.star.seconds;
-    const { lift } = shotAt(tideStories.star, end);
-    return multiply(facingGalaxy(pitch + lift, 0), rotationZ(-turnAt('star', end) - yaw));
+    const { at, turn } = GALAXY_BEHIND;
+    return multiply(facingGalaxy(pitch, 0.35), rotationZ(-turnAt('star', at) - turn - yaw));
   })(),
   // The equator of Mars, with the Sun above the x axis.
   moon: (() => {
@@ -199,23 +233,52 @@ export const tideAxes = ({ story, seconds }: TideTime): Mat3 =>
     rotationY(-shotAt(story, seconds).lift),
   );
 
+/** Close up it circles the star or the moon, from afar the middle: how far that is, in distances to the middle. */
+const LETS_GO = 1.2;
+/** Seconds of the story over which there is no longer a star or a moon to look at. */
+const SCATTERED = {
+  star: [star('falling-back') - 2, star('falling-back') + 6],
+  moon: [moon('spreading') + 2, moon('spreading') + 8],
+} as const;
+/** The spot at the edge of Mars: how far it is around from the camera, radians, and from the middle, radii. */
+const EDGE = { around: 1.12, away: 1.03 } as const;
+/** Its place, km from the middle of Mars, a little nearer to the camera or further around. */
+export function edgeSpot(seconds: number, yaw: number, further = 0): Vec3 {
+  const angle = turnAt('moon', seconds) + yaw + EDGE.around + further;
+  const away = EDGE.away * MARS.radius;
+  return [away * Math.cos(angle), away * Math.sin(angle), 0];
+}
+
 /** What the camera circles, relative to the middle, km on ecliptic axes. */
-function focusAt({ story, seconds, moment }: TideTime): Vec3 {
-  const { middle } = shotAt(story, seconds);
-  if (middle === 1) return [0, 0, 0];
+function focusAt({ story, seconds, moment }: TideTime, yaw: number): Vec3 {
+  const { distance, edge } = shotAt(story, seconds);
   const place = story.id === 'star' ? starPlaceAt(moment) : moonPlace(seconds);
-  scale(place, place, 1 - middle);
+  const gone = ramp(seconds, ...SCATTERED[story.id]);
+  const share = (1 - gone) * Math.exp(-((distance / (LETS_GO * length(place))) ** 2));
+  scale(place, place, share);
+  if (edge > 0) {
+    addScaled(place, place, edgeSpot(seconds, yaw), edge);
+  }
   return apply(place, BASES[story.id], place);
 }
 
-export const locateTide = (tides: TideTime, out: Vec3): Vec3 => add(out, MIDDLE, focusAt(tides));
+/** @param yaw of the camera: the edge of Mars is on the same side of the view from everywhere */
+export const locateTide = (tides: TideTime, yaw: number, out: Vec3): Vec3 =>
+  add(out, MIDDLE, focusAt(tides, yaw));
 
 /** How close the camera may come, km, and how far away it can go. */
-export function tideZoom({ story, seconds }: TideTime): { min: number; max: number } {
-  const { middle } = shotAt(story, seconds);
+export function tideZoom({ story, seconds, shot }: TideTime): { min: number; max: number } {
+  const { distance, edge } = shotAt(story, seconds);
   const [torn, heavy] =
     story.id === 'star' ? [1.7 * STAR_KM, 12 * GRAVITATIONAL_KM] : [17, 1.15 * MARS.radius];
-  return { min: middle < 0.5 ? torn : heavy, max: FARTHEST[story.id] };
+  // Close up, the hole or Mars is not in the way.
+  const close =
+    story.id === 'star'
+      ? seconds < SCATTERED.star[0] && distance < 0.5 * length(starPlaceAt(story.momentAt(seconds)))
+      : seconds < SCATTERED.moon[0] && distance < 3000;
+  const near = close ? torn : heavy + (500 - heavy) * edge;
+  // Never further than where the story puts the camera, or it would not find back to its own distance.
+  return { min: Math.min(near, 0.8 * distance, 0.8 * shot), max: FARTHEST[story.id] };
 }
 
 /** Seconds in which the camera makes up most of a jump to another part of the story. */
@@ -229,8 +292,9 @@ export function advanceTides(simulation: Simulation, seconds: number): void {
   if (!rig.flying) tides.advance(seconds);
   const wanted = shotAt(tides.story, tides.seconds).distance;
   const next = tides.shot * (wanted / tides.shot) ** (1 - Math.exp(-seconds / CATCH_UP));
-  rig.carry(next / tides.shot, tideZoom(tides).min);
+  const factor = next / tides.shot;
   tides.shot = next;
+  rig.carry(factor, tideZoom(tides).min);
   if (rig.focusId === TIDE_PLACE) rig.followAxes(tideAxes(tides));
 }
 
@@ -259,7 +323,7 @@ export function tideView({ tides, rig }: Simulation, markAngle: number): TideVie
   if (!offset || length(offset) > LOST_KM) return null;
   const { story, seconds, moment } = tides;
   const axes = BASES[story.id];
-  const middle = add([0, 0, 0], offset, focusAt(tides));
+  const middle = add([0, 0, 0], offset, focusAt(tides, rig.yaw));
   scale(middle, middle, -1);
   const away = length(middle);
   return {

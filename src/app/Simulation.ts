@@ -132,7 +132,7 @@ export class Simulation {
       return true;
     }
     if (id === TIDE_PLACE) {
-      locateTide(this.tides, out);
+      locateTide(this.tides, this.rig.yaw, out);
       return true;
     }
     const place = starPlace(id);

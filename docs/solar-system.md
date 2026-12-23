@@ -189,7 +189,8 @@ it apart, the Roche limit.
   Agrusa and Michel 2026 found about 2.09 with a finer computation. It sinks 22 km on each lap there, or it could not be
   computed; the real pace is about 16 cm a year by then.
 - **Assumed:** that nothing glues the boulders together. If something does, larger pieces hold out longer.
-- **A sketch:** how the ring looks, widens and rains down, within the published 1 to 100 million years.
+- **A sketch:** the gravel between the boulders, the bands of the ring, how it widens and rains down, within the
+  published 1 to 100 million years. The falling rubble and the ring are drawn brighter than they may be.
 - **Shown slower:** laps around Mars, which would be a blur.
 
 [tools/tides](../tools/tides/README.md) computes the break-up.

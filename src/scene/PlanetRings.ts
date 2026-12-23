@@ -12,7 +12,7 @@ import { surfaceMap } from '@/scene/textures.ts';
 const SEGMENTS = 256;
 
 /** x, y = unit direction; z = 0 at the inner edge and 1 at the outer edge. */
-const annulus = (() => {
+export const annulus = (() => {
   const positions: number[] = [];
   const indices: number[] = [];
   for (let i = 0; i <= SEGMENTS; i++) {
