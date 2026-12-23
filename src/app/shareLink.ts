@@ -7,6 +7,7 @@ import { sizeEntry } from '@/core/sizes/index.ts';
 import { starPlace } from '@/core/stars/catalogue.ts';
 import { lifeById } from '@/core/stars/lives.ts';
 import type { LifeId } from '@/core/stars/starLife.ts';
+import { earthStory } from '@/core/earth/story.ts';
 import { type TideId, tideStories } from '@/core/tides/index.ts';
 import { formatUtc, utcMsToTdb } from '@/core/time/index.ts';
 
@@ -34,6 +35,8 @@ export interface SharedView {
   life: { star: LifeId; age: number } | null;
   /** What is torn apart, and the day in that story. Null outside such a story. */
   tide: { id: TideId; day: number } | null;
+  /** Years from today in the story of the Earth, or hours since the great impact. Null outside that story. */
+  earth: { years: number; hours: number | null } | null;
   /** The black holes of the first gravitational wave. */
   merger: boolean;
   /** Seconds before or after their crash. */
@@ -63,6 +66,15 @@ function parseTide(params: URLSearchParams): SharedView['tide'] {
   return story ? { id: story.id, day: finite(params.get('day')) ?? story.momentAt(0) } : null;
 }
 
+const EARTH_VIEW = 'earth-story';
+const sharedYears = ({ years, hours }: NonNullable<SharedView['earth']>): Record<string, string> =>
+  hours === null ? { years: fine(years) } : { hours: fine(hours) };
+function parseEarth(params: URLSearchParams): SharedView['earth'] {
+  if (params.get('view') !== EARTH_VIEW) return null;
+  const hours = finite(params.get('hours'));
+  return { years: finite(params.get('years')) ?? earthStory.momentAt(0), hours };
+}
+
 /** How the ids of places far outside are written. The list of galaxies may not be loaded yet. */
 const PLACE = /^[a-z0-9-]+$/;
 
@@ -88,6 +100,7 @@ export function parseView(hash: string): SharedView {
     galaxy: params.get('view') === 'galaxy',
     life: params.get('view') === 'life' ? parseLife(params) : null,
     tide: parseTide(params),
+    earth: parseEarth(params),
     merger: params.get('view') === 'black-holes',
     seconds: finite(params.get('seconds')),
     years: finite(params.get('years')),
@@ -109,6 +122,7 @@ export function formatView(view: {
   galaxy: boolean;
   life?: SharedView['life'];
   tide?: SharedView['tide'];
+  earth?: SharedView['earth'];
   /** Seconds before or after two black holes collide, while that is in view. */
   mergerSeconds?: number | null;
   years?: number;
@@ -125,11 +139,13 @@ export function formatView(view: {
             ? { view: 'life', star: view.life.star, age: fine(view.life.age) }
             : view.tide
               ? { view: TIDE_VIEW + view.tide.id, day: fine(view.tide.day) }
-              : view.site
-                ? { site: view.site }
-                : view.weather
-                  ? { storm: view.weather }
-                  : { focus: view.focus }),
+              : view.earth
+                ? { view: EARTH_VIEW, ...sharedYears(view.earth) }
+                : view.site
+                  ? { site: view.site }
+                  : view.weather
+                    ? { storm: view.weather }
+                    : { focus: view.focus }),
     d: view.distance.toPrecision(5),
     yaw: view.yaw.toFixed(3),
     pitch: view.pitch.toFixed(3),

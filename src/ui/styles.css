@@ -695,6 +695,11 @@ summary {
   padding: 6px 14px 8px;
 }
 
+/* A story of many stages needs room for all their names. */
+.time-bar-life:has(.scrubber-step) {
+  width: 1560px;
+}
+
 .time-bar-life .date {
   width: 36ch;
   text-align: right;
@@ -703,6 +708,23 @@ summary {
 .scrubber {
   position: relative;
   flex: 0 0 100%;
+}
+
+/* Always as high as its longest text, so that the bar does not jump from step to step. */
+.scrubber-step {
+  flex: 0 0 100%;
+  box-sizing: border-box;
+  height: 48px;
+  margin: 0;
+  padding: 0 8px;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.scrubber-step b {
+  color: var(--ink);
 }
 
 .scrubber input {
@@ -760,6 +782,11 @@ summary {
 .hud:has(.time-bar-life) .panel {
   bottom: 122px;
   max-height: calc(100dvh - 56px - 122px);
+}
+
+.hud:has(.scrubber-step) .panel {
+  bottom: 176px;
+  max-height: calc(100dvh - 56px - 176px);
 }
 
 /* The line-up of sizes: every name stands below its mark. */

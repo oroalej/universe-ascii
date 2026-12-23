@@ -1,10 +1,12 @@
 import { type FormEvent, type ReactNode, useState } from 'react';
-import { visitLife, visitTide } from '@/app/actions.ts';
+import { visitEarthPast, visitLife, visitTide } from '@/app/actions.ts';
 import { speedIndex } from '@/app/speeds.ts';
 import type { StagedTime } from '@/app/TimeControl.ts';
 import { DAYS_PER_JULIAN_YEAR } from '@/core/constants.ts';
 import type { PacedStage, StagedStory } from '@/core/stories/stages.ts';
 import { formatUtc } from '@/core/time/index.ts';
+import { earthEventAt } from '@/core/earth/events.ts';
+import { earthMoment } from '@/ui/earthFacts.tsx';
 import { EventsMenu } from '@/ui/EventsMenu.tsx';
 import * as format from '@/ui/format.ts';
 import { momentIn } from '@/ui/lifeFacts.tsx';
@@ -14,7 +16,7 @@ import { useLive } from '@/ui/useLive.ts';
 
 export function TimeBar() {
   const simulation = useLive();
-  const { clock, drift, galaxyTime, life, mergerTime, tides } = simulation;
+  const { clock, drift, galaxyTime, life, mergerTime, tides, earth } = simulation;
   const { control, speeds } = simulation.time;
   const [draft, setDraft] = useState<string | null>(null);
   const [invalid, setInvalid] = useState(false);
@@ -40,12 +42,14 @@ export function TimeBar() {
   };
 
   const far = drift.active || galaxyTime.active || mergerTime.active;
-  const staged = life.active || tides.active;
+  const staged = life.active || tides.active || earth.active;
   const yearsPerSecond = tides.active
     ? tides.story.perSecond(tides.seconds) / DAYS_PER_JULIAN_YEAR
-    : life.active
-      ? life.story.yearsPerSecond(life.seconds)
-      : 0;
+    : earth.active
+      ? earth.story.perSecond(earth.seconds)
+      : life.active
+        ? life.story.yearsPerSecond(life.seconds)
+        : 0;
   const status = staged
     ? `${backwards ? 'Back ' : ''}${format.longTime(yearsPerSecond * control.rate)} / s`
     : far
@@ -61,6 +65,8 @@ export function TimeBar() {
       {staged && <Scrubber />}
       {tides.active ? (
         <p className="date">{format.capitalised(tideMoment(tides.story, tides.moment))}</p>
+      ) : earth.active ? (
+        <p className="date">{format.capitalised(earthMoment(earth))}</p>
       ) : life.active ? (
         <p className="date">{format.capitalised(momentIn(life.story, life.age))}</p>
       ) : drift.active ? (
@@ -132,7 +138,7 @@ export function TimeBar() {
         <button type="button" className="button" onClick={() => change(() => control.now())}>
           {mergerTime.active
             ? 'Replay'
-            : tides.active || (life.active && !life.story.landmark)
+            : tides.active || earth.active || (life.active && !life.story.landmark)
               ? 'Start'
               : 'Now'}
         </button>
@@ -162,7 +168,7 @@ export function TimeBar() {
 /** Any point in the story, with the name of each stage where it begins. */
 function Scrubber() {
   const simulation = useLive();
-  const { life, tides } = simulation;
+  const { life, tides, earth } = simulation;
   if (tides.active) {
     const { story, moment } = tides;
     return (
@@ -174,6 +180,25 @@ function Scrubber() {
         moment={tideMoment(story, moment)}
         go={(i) => visitTide(simulation, story.id, story.stageStarts[i])}
       />
+    );
+  }
+  if (earth.active) {
+    const { story, seconds } = earth;
+    const step = earthEventAt(earth.moment);
+    return (
+      <>
+        <p className="scrubber-step">
+          <b>{step.title}.</b> {step.text}
+        </p>
+        <StageScrubber
+          label={story.title}
+          time={earth}
+          story={story}
+          stage={story.stageAt(seconds)}
+          moment={earthMoment(earth)}
+          go={(i) => visitEarthPast(simulation, story.stageStarts[i])}
+        />
+      </>
     );
   }
   const { story, age } = life;

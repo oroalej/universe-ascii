@@ -17,6 +17,7 @@ import {
   visitSpiral,
   visitTails,
   visitTide,
+  visitEarthPast,
   visitWeather,
 } from '@/app/actions.ts';
 import { outerMoon } from '@/app/paths.ts';
@@ -89,7 +90,7 @@ export const MERGER_VIEWS: readonly PlaceView[] = [
 ];
 
 export interface Story {
-  id: 'life' | 'sizes' | 'merger' | 'torn-star' | 'torn-moon';
+  id: 'life' | 'sizes' | 'merger' | 'earth' | 'torn-star' | 'torn-moon';
   title: string;
   detail: string;
   /** Other words to find it by, in small letters. */
@@ -118,6 +119,14 @@ export const STORIES: readonly Story[] = [
     detail: 'The first gravitational wave, 14 September 2015',
     words: 'first gravitational wave gw150914 merger ligo',
     go: (simulation) => visitMerger(simulation, 'holes'),
+  },
+  {
+    id: 'earth',
+    title: 'Earth through time',
+    detail: 'From rubble to city lights, in 4.6 billion years',
+    words:
+      'earth history past ancient continents drift geology dinosaurs evolution hadean origin of the earth',
+    go: (simulation) => visitEarthPast(simulation),
   },
   {
     id: 'torn-star',

@@ -1,0 +1,130 @@
+import { ramp } from '@/core/stories/stages.ts';
+
+/**
+ * The asteroid that ended the age of the dinosaurs. Its size, speed and density are those of the first computation
+ * that follows its wave around the whole Earth: Range et al. 2022, AGU Advances 3, e2021AV000627.
+ */
+export const IMPACTOR = {
+  /** km */
+  width: 14,
+  /** km/s */
+  speed: 12,
+  /** Where the middle of the crater is today, degrees: Collins et al. 2020, Nature Communications 11, 1480. */
+  crater: { longitude: -89.54, latitude: 21.29 },
+  /** It came in from the northeast at 45 to 60 degrees above the ground: the same paper. Radians. */
+  steepness: (60 * Math.PI) / 180,
+  /** The way it came from, clockwise from north, radians. */
+  from: (45 * Math.PI) / 180,
+};
+
+/** When it fell, years from today: the end of the Cretaceous on the chart of the ICS, 2024. */
+export const IMPACT = -66e6;
+
+const YEAR = 365.25 * 86_400;
+export const HOUR = 3600;
+export const DAY = 24 * HOUR;
+
+/** The story of the first two days, in real seconds of the story and in seconds of that time. */
+export const FIRST_DAYS = {
+  /** From when on the asteroid is followed, and how long the story takes until it hits. */
+  approach: 300,
+  approachTakes: 5,
+  /** Until then the wave goes around. */
+  until: 48 * HOUR,
+  takes: 34,
+  /** Time starts at about this many seconds per second of the story, and grows from there. */
+  floor: 20,
+};
+const { approach, approachTakes, until, takes, floor } = FIRST_DAYS;
+
+/** Seconds since the impact, from seconds of the story since the asteroid came into view. */
+export function sinceImpactAt(place: number): number {
+  if (place < approachTakes) return -approach * (1 - Math.max(0, place) / approachTakes);
+  const share = ramp(place, approachTakes, takes);
+  return floor * ((1 + until / floor) ** share - 1);
+}
+
+/** The other way round. */
+export function placeAfterImpact(seconds: number): number {
+  if (seconds < 0) return approachTakes * Math.max(0, 1 + seconds / approach);
+  const share = Math.log1p(Math.min(seconds, until) / floor) / Math.log1p(until / floor);
+  return approachTakes + share * (takes - approachTakes);
+}
+
+export const inYears = (seconds: number): number => seconds / YEAR;
+export const inSeconds = (years: number): number => years * YEAR;
+
+/** Speed of the edge of the cloud of dust and beads that spread above the air, km/s. */
+const FARTHEST = 20_015;
+
+/**
+ * How far from the crater the first dust has come, km along the ground. The cloud was more than 8,000 km wide after
+ * one hour and closed around the Earth in 4 to 5 hours: Morgan et al. 2022, Nature Reviews Earth & Environment 3, 338.
+ */
+export function dustReach(seconds: number): number {
+  if (seconds <= 0) return 0;
+  const hours = seconds / HOUR;
+  // Through both of these, and fast at first: 4,000 km from the middle after an hour, all around after 4.5.
+  const reach = 4200 * hours ** 1.04;
+  return Math.min(FARTHEST, Math.max(reach, Math.min(300, 5 * seconds)));
+}
+
+/** Places and hours from the computed wave, in the order in which it arrives. */
+const WAVE: readonly (readonly [hours: number, km: number])[] = [
+  [0, 0],
+  [10 / 60, 220],
+  // Out of the Gulf and into the Atlantic after one hour, to the Pacific after four, the Indian Ocean after a day.
+  [1, 1100],
+  [4, 3600],
+  [24, 15_000],
+  [48, 20_015],
+];
+
+/** How far the first crest of the wave has come, km along the ground, where there is sea. */
+export function waveReach(seconds: number): number {
+  const hours = Math.max(0, seconds / HOUR);
+  const next = WAVE.findIndex(([at]) => at > hours);
+  if (next < 0) return WAVE[WAVE.length - 1][1];
+  const [[from, start], [to, end]] = [WAVE[next - 1], WAVE[next]];
+  return start + ((hours - from) / (to - from)) * (end - start);
+}
+
+/** What the sky and the ground look like at a moment, each from 0 to 1. */
+export interface Aftermath {
+  /** Glow of the fireball over the crater. */
+  fireball: number;
+  /** The curtain of rock that is thrown up and falls back around the crater. */
+  curtain: number;
+  /** Heat of the beads that fall back into the air all around. */
+  glow: number;
+  /** Dust, soot and sulphur that dim the Sun. */
+  dark: number;
+  /** Fires on the ground. */
+  fires: number;
+  /** The colder years: snow and sea ice reach further. */
+  cold: number;
+  /** Hot rock in the crater. */
+  crater: number;
+}
+
+/** The same as `ramp`, for years that go by ever faster. */
+const later = (years: number, from: number, to: number): number =>
+  ramp(Math.log(Math.max(years, 1e-9)), Math.log(from), Math.log(to));
+
+/** @param seconds since the impact */
+export function aftermathAt(seconds: number): Aftermath {
+  if (seconds < 0) {
+    return { fireball: 0, curtain: 0, glow: 0, dark: 0, fires: 0, cold: 0, crater: 0 };
+  }
+  const hours = seconds / HOUR;
+  const years = inYears(seconds);
+  return {
+    fireball: ramp(seconds, 0, 2) * (1 - ramp(seconds, 60, 1500)),
+    curtain: ramp(seconds, 5, 40) * (1 - ramp(seconds, 900, 3600)),
+    glow: ramp(hours, 0.1, 0.8) * (1 - ramp(hours, 7, 16)),
+    dark: Math.max(0, 0.6 * ramp(hours, 0.5, 5) + 0.4 * ramp(hours, 5, 60) - later(years, 1.2, 9)),
+    fires: ramp(hours, 1, 6) * (1 - ramp(years, 0.06, 0.35)),
+    cold: ramp(years, 0.05, 1) * (1 - later(years, 10, 60)),
+    crater: ramp(seconds, 2, 30) * (1 - ramp(years, 0.003, 3)),
+  };
+}

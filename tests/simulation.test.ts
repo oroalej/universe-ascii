@@ -4,6 +4,8 @@ import {
   applyView,
   focusBody,
   showOverview,
+  visitEarthPast,
+  visitEarthYear,
   visitEclipse,
   visitEruptions,
   visitField,
@@ -19,6 +21,7 @@ import {
   visitTide,
   visitWeather,
 } from '@/app/actions.ts';
+import { advanceEarth, EARTH_KM, EARTH_PLACE, earthView } from '@/app/earthPast.ts';
 import { cloudsAt, eruptionView } from '@/app/eruptions.ts';
 import { advanceLife } from '@/app/life.ts';
 import { heavyLife } from '@/core/stars/otherLives.ts';
@@ -52,7 +55,10 @@ import { locateFlare } from '@/scene/flareMark.ts';
 import { locateMergerMarks } from '@/scene/mergerMarks.ts';
 import { locatePlumeMarks } from '@/scene/plumeMarks.ts';
 import { locateTideMarks } from '@/scene/tideMarks.ts';
+import { locateEarthMarks } from '@/scene/earthMarks.ts';
 import { useSettings } from '@/state/settings.ts';
+import { DAY, IMPACT } from '@/core/earth/impact.ts';
+import { earthStory } from '@/core/earth/story.ts';
 import { type TideId, tideStories } from '@/core/tides/index.ts';
 import { BROKEN, MARS } from '@/core/tides/tornMoon.ts';
 import { calendarToTdb, formatUtc } from '@/core/time/index.ts';
@@ -980,5 +986,87 @@ describe('what tides tear apart', () => {
     // An unknown day shows the start.
     applyView(simulation, parseView('#view=torn-star&day=soon'));
     expect(tides.seconds).toBeCloseTo(0, 6);
+  });
+});
+
+describe('the Earth through time', () => {
+  const step = (simulation: Simulation) => {
+    advanceEarth(simulation, FRAME);
+    simulation.tick(FRAME);
+  };
+
+  it('plays to its end without a jump', async () => {
+    const simulation = await start(calendarToTdb(2026, 12, 23));
+    const { rig, earth, clock } = simulation;
+    const { tdb } = clock;
+    visitEarthPast(simulation);
+    const from = earth.seconds;
+    step(simulation);
+    while (rig.flying) step(simulation);
+    // The story waits for the camera.
+    expect(earth.seconds).toBeCloseTo(from, 6);
+    expect(rig.focusId).toBe(EARTH_PLACE);
+    // Twice as fast, or the test takes long.
+    earth.setRate(2);
+    let last = length(earthView(simulation, 0.01)!.middle) - EARTH_KM;
+    while (earth.seconds < earthStory.seconds - 0.1) {
+      step(simulation);
+      const above = length(earthView(simulation, 0.01)!.middle) - EARTH_KM;
+      // Always above the ground, and never closer or further all at once.
+      expect(above, `${earth.seconds} s`).toBeGreaterThan(20);
+      expect(Math.max(above / last, last / above), `${earth.seconds} s`).toBeLessThan(1.35);
+      last = above;
+    }
+    // The clock of the solar system was left alone.
+    expect(clock.tdb - tdb).toBeLessThan(0.02);
+  });
+
+  it('carries the names of what is there', async () => {
+    const simulation = await start(calendarToTdb(2026, 12, 23));
+    focusBody(simulation, 'earth');
+    const names = (moment: number) => {
+      visitEarthYear(simulation, moment);
+      simulation.earth.playing = false;
+      for (let t = 0; t < 9; t += FRAME) step(simulation);
+      return locateEarthMarks(earthView(simulation, 0.002)!).map((mark) => mark.id);
+    };
+    expect(names(-4560e6)).toContain('earth-itself');
+    expect(names(-251.8e6)).toContain('earth-siberian-traps');
+    expect(names(IMPACT + 0.2 / 365.25)).toEqual(
+      expect.arrayContaining(['earth-crater', 'earth-wave']),
+    );
+    expect(names(-8000)).toContain('earth-sahara');
+    // Under the ice of a snowball there is nothing to name.
+    expect(names(-690e6)).toEqual([]);
+    focusBody(simulation, 'mars');
+    run(simulation, 9);
+    expect(earthView(simulation, 0.002)).toBeNull();
+  });
+
+  it('is kept by a link, and makes way for other stories', async () => {
+    const simulation = await start(calendarToTdb(2026, 12, 23));
+    const { rig, clock, earth } = simulation;
+    const link = () =>
+      formatView({
+        ...{ tdb: clock.tdb, focus: 'sun', site: null, motion: null },
+        ...{ trueLength: false, galaxy: false, earth: earth.shared },
+        ...{ distance: rig.distance, yaw: rig.yaw, pitch: rig.pitch },
+      });
+    applyView(simulation, parseView('#view=earth-story&years=-300000000'));
+    expect(earth.playing).toBe(false);
+    expect(earth.moment / -300e6).toBeCloseTo(1, 6);
+    expect(parseView(link()).earth!.years / -300e6).toBeCloseTo(1, 6);
+    // Years are too coarse for the first days after the impact.
+    applyView(simulation, parseView('#view=earth-story&hours=0.5'));
+    expect(earth.sinceImpact).toBeCloseTo(1800, 3);
+    expect(parseView(link()).earth!.hours).toBeCloseTo(0.5, 5);
+    visitTide(simulation, 'star');
+    expect(useSettings.getState()).toMatchObject({ tide: 'star', earth: false });
+    visitEarthYear(simulation, IMPACT);
+    expect(useSettings.getState()).toMatchObject({ tide: null, earth: true });
+    expect(Math.abs(earth.sinceImpact)).toBeLessThan(DAY);
+    // An unknown year shows the start.
+    applyView(simulation, parseView('#view=earth-story&years=long-ago'));
+    expect(earth.seconds).toBeCloseTo(0, 6);
   });
 });

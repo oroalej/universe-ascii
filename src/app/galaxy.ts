@@ -90,13 +90,13 @@ const ONLY_SKY: GalaxyParts = {
   ...{ disc: 0, crowd: 0, stars: 0, hole: 0 },
 };
 
-export function galaxyParts({ rig, cosmos, life, tides }: Simulation): GalaxyParts {
+export function galaxyParts({ rig, cosmos, life, tides, earth }: Simulation): GalaxyParts {
   // The dying Sun throws its gas out over light-years, where a map of today's stars would only confuse.
   if (life.active) return ONLY_SKY;
   const fromSun = length(rig.position);
   const home = fromSun < HOME_REACH_KM;
-  // What is torn apart has a place of its own, with no other stars close by.
-  if (tides.active && !home) return ONLY_SKY;
+  // The ancient Earth and what is torn apart have places of their own, with no other stars close by.
+  if ((tides.active || earth.active) && !home) return ONLY_SKY;
   const outside = ramp(fromSun, NEIGHBOURHOOD_FADES);
   const sky = 1 - outside;
   // On the way between two stars the camera is far from both, so the map shows then too.

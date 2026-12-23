@@ -34,8 +34,18 @@ export function StepList({ onClose }: { onClose: () => void }) {
 
 function Stories() {
   const simulation = useSimulation();
-  const { life, merger, tide, size } = useSettings();
-  const current = life ? 'life' : merger ? 'merger' : tide ? `torn-${tide}` : size ? 'sizes' : null;
+  const { life, merger, tide, earth, size } = useSettings();
+  const current = life
+    ? 'life'
+    : earth
+      ? 'earth'
+      : merger
+        ? 'merger'
+        : tide
+          ? `torn-${tide}`
+          : size
+            ? 'sizes'
+            : null;
   return (
     <MomentList
       moments={STORIES.map((story) => ({

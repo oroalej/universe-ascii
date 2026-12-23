@@ -176,6 +176,27 @@ together with auroras and meteors.
   infrared, and all plumes are drawn brighter than they are. The strongest output of Enceladus is drawn twice as bright as
   the weakest, not four times.
 
+## Earth through time
+
+"Earth through time" under Stories shows the Earth from space, from the first solid grains 4,567 million years ago to
+the lights of today, in 18 stages and six and a half minutes. The card has about 75 dated steps, each with its source,
+and `src/core/earth/events.ts` holds them.
+
+- **Published maps, 540 million years ago to today:** heights of land and sea floor every five million years (Scotese and
+  Wright 2018), moved from one map to the next by a plate model. Temperatures are from Scotese et al. 2021, and the
+  ice of the last 80,000 years from Gowan et al. 2021.
+- **A published plate model, back to 1.8 billion years ago:** where the continents were (Cao et al. 2024). Their coasts,
+  mountains and heights are made up before 690 million years ago, and rough up to 540.
+- **Made up:** everything older. No map can exist, because next to nothing is left of that ground.
+- **The impact, second by second:** an asteroid of 14 km at 12 km/s, and a wave that goes around the Earth in two days (Range et
+  al. 2022). The rock that it throws up flies on real ellipses. When the cloud of dust closes follows Morgan et al. 2022.
+- **Estimated:** where it is green. Winds, latitude and temperature decide, not fossils.
+- **Sketched:** clouds, steam, haze, lava, fires, and the ice ages before 80,000 years ago, which look like the last one.
+  Before 700,000 years ago only their mean is shown.
+- **Left out:** the turning of the Earth, which would be a blur, the Moon, and the crash that made it.
+
+Names move with the land they stand on. [tools/earth](../tools/earth/README.md) builds the maps.
+
 ## Phobos becomes a ring
 
 "Phobos becomes a ring of Mars" under Stories follows the larger moon of Mars down to the distance at which Mars pulls

@@ -4,6 +4,7 @@ export * from '@/app/visits/cosmos.ts';
 export * from '@/app/visits/events.ts';
 export * from '@/app/visits/paths.ts';
 export { applyView } from '@/app/visits/sharedView.ts';
+export { visitEarthPast, visitEarthYear } from '@/app/visits/earth.ts';
 export * from '@/app/visits/sizes.ts';
 export * from '@/app/visits/solarSystem.ts';
 export * from '@/app/visits/stars.ts';
