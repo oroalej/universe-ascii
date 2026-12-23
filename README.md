@@ -15,7 +15,8 @@ browser, in real time, from public astronomical data.
 
 ## What is in it
 
-**Solar system**, for any moment from 1800 to 2200, and spacecraft from their launch on
+**Solar system**, for any moment from 1800 to 2200 (three small bodies and the spacecraft for
+[shorter times](docs/accuracy.md#known-limits))
 
 - 51 bodies: the Sun, the planets, dwarf planets, moons, asteroids and comets, plus the orbits of 7,074 more asteroids
 - 40 spacecraft: 2 space stations, 16 satellites, 18 space telescopes and 4 probes, on their real paths
@@ -74,7 +75,7 @@ pages says so, view by view:
 
 ## Run it
 
-Needs Node 22.12 or newer.
+Needs Node 24, or 22.18 and later versions of 22.
 
 ```sh
 npm install
@@ -107,6 +108,7 @@ works. Vercel publishes `main` on every push. For GitHub Pages instead, open Set
 
 All sources, pictures and licences are in [public/credits.html](public/credits.html), which the app links to under
 "Display". The pictures on this page are screenshots of the app. The maps of the Sun, Jupiter and Saturn in them come from
-[Solar System Scope](https://www.solarsystemscope.com/textures/) (CC BY 4.0), and the Pillars of Creation from
+[Solar System Scope](https://www.solarsystemscope.com/textures/) (CC BY 4.0), the band of the Milky Way
+from a panorama by Axel Mellinger, University of Potsdam, and the Pillars of Creation from
 [a picture by NASA, ESA, CSA and STScI](https://esawebb.org/images/pillarsofcreation_composite/), J. DePasquale, A. Pagan and
 A. M. Koekemoer (CC BY 4.0), changed as the credits describe. None of them endorses this project.
