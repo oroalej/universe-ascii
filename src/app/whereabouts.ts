@@ -47,7 +47,7 @@ export function stepOf({ rig, cosmos }: Simulation): StepId {
     reach ||
     collision ||
     size;
-  if (story) return 'stories';
+  if (story || settings.visitor) return 'stories';
   if (settings.star) return 'stars';
   const place = settings.cosmos && cosmos.place(settings.cosmos);
   if (place) return STEP_OF[place.kind];

@@ -3,22 +3,28 @@ import type { ActiveComet } from '@/app/comets.ts';
 import { AU_KM, DEG, GM_SUN, SECONDS_PER_DAY } from '@/core/constants.ts';
 import type { EphemerisStore } from '@/core/ephemeris/EphemerisStore.ts';
 import { createState, type StateVector } from '@/core/ephemeris/types.ts';
+import { ICRF_TO_ECLIPTIC } from '@/core/math/frames.ts';
+import { apply } from '@/core/math/mat3.ts';
 import { add, cross, distance, dot, length, normalize, sub, type Vec3 } from '@/core/math/vec3.ts';
 import { coast } from '@/core/physics/coast.ts';
 import {
   BETAS,
+  type CometActivity,
   cometActivity,
   type CometId,
   cometState,
   dustAge,
   dustPlaces,
+  fanReach,
+  fanShare,
+  flareAt,
   gasPlace,
   lagAngle,
   nearestPerihelion,
   WIND_SPEED,
 } from '@/core/physics/cometTails.ts';
 import { calendarToTdb, formatUtc } from '@/core/time/index.ts';
-import { createTailGrains, fillDust, fillGas } from '@/scene/cometGrains.ts';
+import { createTailGrains, fillDust, fillFan, fillGas } from '@/scene/cometGrains.ts';
 import { loadStore } from './loadStore.ts';
 
 const comets = Object.keys(cometActivity) as CometId[];
@@ -204,5 +210,43 @@ describe('both tails', () => {
       }
       expect(Math.max(...light)).toBeGreaterThan(0);
     }
+  });
+});
+
+describe('the comets from other stars', () => {
+  it('Borisov has a tail of 100,000 to 600,000 km near the Sun, and flares up in March 2020', async () => {
+    const { now } = await cometOn('borisov', calendarToTdb(2019, 11, 24));
+    expect(now.dustTail).toBeGreaterThan(1e5);
+    expect(now.dustTail).toBeLessThan(6e5);
+    expect(now.gasTail).toBe(0);
+    const activity: CometActivity = cometActivity.borisov;
+    expect(flareAt(activity, calendarToTdb(2020, 3, 1))).toBe(0);
+    expect(flareAt(activity, calendarToTdb(2020, 3, 9))).toBeCloseTo(0.7, 1);
+    expect(flareAt(activity, calendarToTdb(2020, 6, 1))).toBeLessThan(0.01);
+  });
+
+  it('the dust of 3I/ATLAS stands towards the Sun in July 2025, and behind it in autumn', async () => {
+    const activity: CometActivity = cometActivity['atlas-3i'];
+    expect(fanShare(activity, calendarToTdb(2025, 7, 21))).toBe(1);
+    expect(fanShare(activity, calendarToTdb(2025, 10, 1))).toBe(0);
+    const { comet } = await cometOn('atlas-3i', calendarToTdb(2025, 7, 21));
+    const grains = createTailGrains(300);
+    fillFan(grains, comet, activity.fan!);
+    const sunward = apply([0, 0, 0], ICRF_TO_ECLIPTIC, comet.orbit.position).map((x) => -x) as Vec3;
+    let [ahead, all] = [0, 0];
+    for (let i = 0; i < grains.count; i++) {
+      const place = [...grains.position.slice(3 * i, 3 * i + 3)] as Vec3;
+      expect(length(place)).toBeLessThan(3 * fanReach(activity.fan!, comet.now.distance));
+      if (dot(place, sunward) > 0) ahead += grains.light[i];
+      all += grains.light[i];
+    }
+    // Most of the light. The rest has been turned around by now.
+    expect(ahead / all).toBeGreaterThan(0.75);
+  });
+
+  it('3I/ATLAS has a tail of 5 to 12 million km in November 2025', async () => {
+    const { now } = await cometOn('atlas-3i', calendarToTdb(2025, 11, 10));
+    expect(now.gasTail).toBeGreaterThan(5e6);
+    expect(now.gasTail).toBeLessThan(12e6);
   });
 });

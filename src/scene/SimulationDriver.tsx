@@ -20,6 +20,7 @@ import { sceneSettings } from '@/app/sceneSettings.ts';
 import { showsCraft } from '@/app/subjects.ts';
 import { advanceTides, tideView } from '@/app/tides.ts';
 import { useSimulation } from '@/app/SimulationContext.ts';
+import { advanceVisitors } from '@/app/visitors.ts';
 import { DEG } from '@/core/constants.ts';
 import { cellSize } from '@/render/ascii/glyphAtlas.ts';
 import { SUB_Y, sceneScale } from '@/render/ascii/shapeTable.ts';
@@ -42,7 +43,7 @@ export function SimulationDriver() {
   const pixelRatio = useThree((state) => state.viewport.dpr);
 
   useFrame((_, delta) => {
-    const { life, mission, reach, moonStory, kilonova, tide, birthday, apophis, earth } =
+    const { life, mission, reach, moonStory, kilonova, tide, birthday, apophis, earth, visitor } =
       useSettings.getState();
     simulation.aspect = size.width / size.height;
     simulation.life.active = life;
@@ -56,6 +57,8 @@ export function SimulationDriver() {
     simulation.mission.active = mission !== null;
     simulation.missionCamera.advance(Math.min(delta, MAX_STEP_SECONDS));
     advanceApophis(simulation, Math.min(delta, MAX_STEP_SECONDS));
+    simulation.visitors.active = visitor !== null;
+    advanceVisitors(simulation, Math.min(delta, MAX_STEP_SECONDS));
     advanceKilonova(simulation, Math.min(delta, MAX_STEP_SECONDS));
     advanceLife(simulation, Math.min(delta, MAX_STEP_SECONDS));
     simulation.reach.active = reach !== null;
@@ -90,13 +93,8 @@ export function SimulationDriver() {
       // The one spacecraft that the flash of light is followed to.
       focusId: reach === 'flash' ? 'voyager-1' : focusId,
       guest: guestOf(useSettings.getState()),
-      clockRate: birthday
-        ? simulation.birthday.clockRate
-        : apophis
-          ? simulation.apophis.clockRate
-          : simulation.clock.playing
-            ? simulation.clock.rate
-            : 0,
+      clockRate:
+        simulation.clockStory?.clockRate ?? (simulation.clock.playing ? simulation.clock.rate : 0),
     });
     simulation.flight.updateCamera(
       simulation.rig.position,
@@ -128,6 +126,7 @@ export function SimulationDriver() {
       !kilonova &&
       !tide &&
       !earth &&
+      !visitor &&
       star === null &&
       galaxyParts(simulation).neighbours > 0.5;
     drift.advance(Math.min(delta, MAX_STEP_SECONDS));
@@ -150,6 +149,7 @@ export function SimulationDriver() {
       fall !== null ||
       tide !== null ||
       birthday ||
+      visitor !== null ||
       earth;
     const outside = galaxy || story || !galaxyParts(simulation).home;
     simulation.paths = outside ? null : describePaths(simulation, motion, trueLength);

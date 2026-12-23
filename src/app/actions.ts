@@ -17,3 +17,4 @@ export * from '@/app/visits/sizes.ts';
 export * from '@/app/visits/solarSystem.ts';
 export * from '@/app/visits/stars.ts';
 export { visitTide } from '@/app/visits/tides.ts';
+export { visitVisitors } from '@/app/visits/visitors.ts';

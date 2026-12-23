@@ -19,7 +19,7 @@ export function layersInView(simulation: Simulation): ToggleId[] {
     meeting,
     mission,
   } = settings;
-  const { motion, star, focusId } = settings;
+  const { visitor, motion, star, focusId } = settings;
   const step = stepOf(simulation);
   const nearEarth = focusId === 'earth' || bodyById(focusId)?.parent === 'earth';
   const clouds = nearEarth ? (['clouds'] as const) : [];
@@ -40,6 +40,7 @@ export function layersInView(simulation: Simulation): ToggleId[] {
     ];
   }
   if (settings.apophis) return ['orbits', 'labels', 'clouds', 'strongColors'];
+  if (visitor) return ['orbits', 'labels', 'asteroids', 'strongColors'];
   if (fall) return ['labels', 'strongColors'];
   if (merger || step !== 'solar') {
     return star ? ['orbits', 'labels', 'strongColors'] : ['labels', 'strongColors'];

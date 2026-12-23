@@ -10,15 +10,28 @@ import {
   type WebGLRenderer,
 } from 'three';
 import { MARKS_PER_CHARACTER } from '@/app/BodyViews.ts';
-import { cometNow } from '@/app/comets.ts';
+import { cometNow, hazeShare, tailShare } from '@/app/comets.ts';
 import { characterPx } from '@/app/detail.ts';
 import type { Simulation } from '@/app/Simulation.ts';
 import { ramp } from '@/app/winds.ts';
 import { SECONDS_PER_DAY } from '@/core/constants.ts';
-import type { Vec3 } from '@/core/math/vec3.ts';
-import { cometActivity, type CometId } from '@/core/physics/cometTails.ts';
+import { normalize, sub, type Vec3 } from '@/core/math/vec3.ts';
+import {
+  type CometActivity,
+  cometActivity,
+  type CometId,
+  fanReach,
+  fanShare,
+  flareAt,
+} from '@/core/physics/cometTails.ts';
 import { comaFragment, comaVertex, tailFragment, tailVertex } from '@/render/shaders/comets.ts';
-import { createTailGrains, fillDust, fillGas, type TailGrains } from '@/scene/cometGrains.ts';
+import {
+  createTailGrains,
+  fillDust,
+  fillFan,
+  fillGas,
+  type TailGrains,
+} from '@/scene/cometGrains.ts';
 import { LiveGeometry } from '@/scene/parts/geometry.ts';
 import { GlowMaterial } from '@/scene/parts/materials.ts';
 import { alwaysDrawn } from '@/scene/parts/placement.ts';
@@ -28,15 +41,17 @@ import { type FrameState, SceneLayer } from '@/scene/parts/SceneLayer.ts';
  * Ionised carbon monoxide glows blue, and dust reflects the light of the Sun. Around the nucleus,
  * carbon vapour adds some green.
  */
-const COLORS: Record<'gas' | 'dust' | 'coma' | 'dustyComa', Vec3> = {
+export const COMET_COLORS: Record<'gas' | 'dust' | 'coma' | 'dustyComa', Vec3> = {
   gas: [0.34, 0.62, 1.35],
   dust: [1.2, 0.98, 0.68],
   coma: [0.6, 1.05, 0.85],
   dustyComa: [1.02, 1, 0.76],
 };
-const GRAINS = { gas: 1300, dust: 2600 };
+const GRAINS = { gas: 1300, dust: 2600, fan: 1500 };
 /** How bright a tail is drawn. True ones are far too faint to see next to the Sun. */
-const LIGHT = { gas: 0.085, dust: 0.32 };
+const LIGHT = { gas: 0.085, dust: 0.32, fan: 0.4 };
+/** Shares of the light of tail and haze that a comet keeps while its dust still leaves towards the Sun. */
+const BESIDE_FAN = { tail: 0.15, coma: 0.12 };
 /** Days per second at which gusts of the wind can still be followed, and at which they blur. */
 const GUSTS = [1.5, 5] as const;
 /** Smallest size in characters at which it is worth drawing. */
@@ -86,10 +101,10 @@ class Tail extends Points<
 }
 
 const createComaMaterial = (color: Vec3) =>
-  createMaterial(comaVertex, comaFragment, color, { uRadius: 1 });
+  createMaterial(comaVertex, comaFragment, color, { uRadius: 1, uAway: new Vector3(1, 0, 0) });
 
-/** The haze around the nucleus. */
-class Coma extends Mesh<PlaneGeometry, ReturnType<typeof createComaMaterial>> {
+/** The haze around a nucleus. */
+export class Coma extends Mesh<PlaneGeometry, ReturnType<typeof createComaMaterial>> {
   constructor(color: Vec3) {
     super(new PlaneGeometry(2, 2), createComaMaterial(color));
     alwaysDrawn(this, 1);
@@ -99,9 +114,13 @@ class Coma extends Mesh<PlaneGeometry, ReturnType<typeof createComaMaterial>> {
 /** The glowing head of a comet and its two tails, while it is close enough to the Sun. */
 export class CometTail extends SceneLayer {
   private readonly id: CometId;
+  private readonly activity: CometActivity;
   private readonly coma: Coma;
-  private readonly gas = new Tail(GRAINS.gas, COLORS.gas);
-  private readonly dust = new Tail(GRAINS.dust, COLORS.dust);
+  private readonly gas = new Tail(GRAINS.gas, COMET_COLORS.gas);
+  private readonly dust = new Tail(GRAINS.dust, COMET_COLORS.dust);
+  private readonly fan: Tail | null;
+  /** From the Sun, on the axes of the scene. */
+  private readonly away: Vec3 = [1, 0, 0];
   readonly object: Group;
   /** What the tails show now. */
   private readonly drawn = { tdb: Number.NaN, calm: 0 };
@@ -109,13 +128,17 @@ export class CometTail extends SceneLayer {
   constructor(simulation: Simulation, id: CometId) {
     super(simulation);
     this.id = id;
-    this.coma = new Coma(COLORS[cometActivity[id].dustTail ? 'dustyComa' : 'coma']);
+    this.activity = cometActivity[id];
+    this.coma = new Coma(COMET_COLORS[this.activity.dustTail ? 'dustyComa' : 'coma']);
+    this.fan = this.activity.fan ? new Tail(GRAINS.fan, COMET_COLORS.dust) : null;
     this.object = new Group().add(this.dust, this.gas, this.coma);
+    if (this.fan) this.object.add(this.fan);
   }
 
   update({ size, camera }: FrameState): void {
-    const { simulation, id, coma, gas, dust, drawn } = this;
+    const { simulation, id, activity, coma, gas, dust, fan, drawn } = this;
     coma.visible = gas.visible = dust.visible = false;
+    if (fan) fan.visible = false;
     const view = simulation.views.get(id);
     if (!view?.available) return;
     const comet = cometNow(simulation, id);
@@ -128,35 +151,51 @@ export class CometTail extends SceneLayer {
     if (extent < smallest) return;
 
     // Faint comets are drawn dimmer, but by far less than they are.
-    const light = now.awake * (0.6 + 0.4 * ramp(extent, [1e5, 4e7]));
-    // From inside, the haze around the nucleus is too thin to see.
-    const outside = ramp(view.cameraDistance / now.coma, [0.05, 0.8]);
-    coma.visible = outside > 0;
+    const { tdb } = simulation.snapshot;
+    const ahead = fanShare(activity, tdb);
+    const flare = 10 ** (0.4 * flareAt(activity, tdb));
+    const light = now.awake * flare * (0.6 + 0.4 * ramp(extent, [1e5, 4e7]));
+    const beyond = hazeShare(id, view.cameraDistance, now.coma);
+    coma.visible = beyond > 0;
+    const sun = simulation.views.get('sun');
+    if (sun?.available) normalize(this.away, sub(this.away, view.position, sun.position));
     const mark = (character / MARKS_PER_CHARACTER) * (view.cameraDistance / pixels);
     coma.material.set({
       uHead: view.local,
       uRadius: Math.max(now.coma / 2, 2.5 * mark),
-      uStrength: light * outside,
+      uAway: this.away,
+      uStrength: light * beyond * (1 - (1 - BESIDE_FAN.coma) * ahead),
     });
 
-    const { clock } = simulation;
-    const speed = clock.playing ? Math.abs(clock.rate) / SECONDS_PER_DAY : 0;
+    const { clock, clockStory } = simulation;
+    const rate = clockStory ? clockStory.clockRate : clock.playing ? clock.rate : 0;
+    const speed = Math.abs(rate) / SECONDS_PER_DAY;
     const calm = ramp(speed, GUSTS);
-    const { tdb } = simulation.snapshot;
+    if (fan && activity.fan && ahead > 0) {
+      fan.visible = true;
+      const uLength = fanReach(activity.fan, now.distance);
+      fan.material.set({ uHead: view.local, uLength, uStrength: LIGHT.fan * light * ahead });
+    }
     const changed = drawn.tdb !== tdb || drawn.calm !== calm;
     for (const [tail, length, strength] of [
       [gas, now.gasTail, LIGHT.gas],
-      [dust, now.dustTail, LIGHT.dust],
+      [dust, now.dustTail, LIGHT.dust * (1 - (1 - BESIDE_FAN.tail) * ahead)],
     ] as const) {
-      if (length < smallest) continue;
+      const outside = tailShare(id, view.cameraDistance, length);
+      if (length < smallest || outside === 0) continue;
       tail.visible = true;
-      tail.material.set({ uHead: view.local, uLength: length, uStrength: strength * light });
+      tail.material.set({
+        uHead: view.local,
+        uLength: length,
+        uStrength: strength * light * outside,
+      });
     }
     if (!changed) return;
     drawn.tdb = tdb;
     drawn.calm = calm;
     if (now.gasTail) fillGas(gas.grains, comet, tdb, calm);
     if (now.dustTail) fillDust(dust.grains, comet, tdb);
-    for (const { geometry } of [gas, dust]) geometry.send();
+    if (fan?.visible && activity.fan) fillFan(fan.grains, comet, activity.fan);
+    for (const { geometry } of [gas, dust, ...(fan ? [fan] : [])]) geometry.send();
   }
 }

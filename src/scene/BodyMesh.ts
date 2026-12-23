@@ -3,7 +3,7 @@ import type { BodyView } from '@/app/BodyViews.ts';
 import type { Simulation } from '@/app/Simulation.ts';
 import { dayBlur } from '@/app/weather.ts';
 import { moonsOf } from '@/core/bodies/index.ts';
-import { semiAxes } from '@/core/bodies/shape.ts';
+import { longestRadius, semiAxes } from '@/core/bodies/shape.ts';
 import { SPEED_OF_LIGHT_KMS } from '@/core/constants.ts';
 import { ICRF_TO_ECLIPTIC } from '@/core/math/frames.ts';
 import { apply, applyTranspose, identity } from '@/core/math/mat3.ts';
@@ -23,6 +23,8 @@ import { approach, createWeather, type Weather } from '@/scene/weather.ts';
 
 /** Below this size on screen a body is a dot, and eclipses and maps cannot be seen. */
 const DETAIL_PIXELS = 3;
+/** Speckles on the ground are as fine for the size of a body as on comet 67P, which reaches so many km. */
+const GRAIN = 2.62;
 /** The first power stations for street lighting opened in London and New York in 1882. */
 const FIRST_CITY_LIGHTS = calendarToTdb(1882, 1, 1);
 /** Heights in radii at which a map begins to lose its colours, and over which it does. */
@@ -161,7 +163,7 @@ export class BodyMesh extends SceneLayer {
     if (!Number.isNaN(tdb)) this.axes = bodyAxes(view.body, tdb);
 
     const samples = view.pixels * simulation.views.samplesPerMark;
-    // A dot needs no measured shape, so that is only loaded for whoever comes closer.
+    // A dot needs no shape of its own, so that is only loaded for whoever comes closer.
     if (view.pixels >= DETAIL_PIXELS || this.settings.focusId === id) this.visited = true;
     const shape = this.visited && appearance.shape ? shapeGeometry(appearance.shape) : null;
     const near = !shape && this.isNear();
@@ -189,6 +191,7 @@ export class BodyMesh extends SceneLayer {
       uSunBody: normalize(sunInside, sunInside),
       uSunRadius: sun.body.radius.mean,
       uRadii: size,
+      uGrain: GRAIN / longestRadius(radius),
       uShadowScale: 1 / view.enlargement,
       uPresence: view.presence,
       uClose: near ? 1 : 0,

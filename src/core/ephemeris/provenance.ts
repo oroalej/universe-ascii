@@ -18,6 +18,9 @@ const SMALL_BODY_ERROR_KM: Readonly<Record<string, number>> = {
   ceres: 300,
   encke: 1_600,
   'churyumov-gerasimenko': 280_000,
+  oumuamua: 130,
+  borisov: 140,
+  'atlas-3i': 140,
 };
 
 /**

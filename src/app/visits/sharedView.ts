@@ -22,6 +22,7 @@ import { visitBelts } from '@/app/visits/solarSystem.ts';
 import { visitStar } from '@/app/visits/stars.ts';
 import { showTide } from '@/app/visits/tides.ts';
 import { visit } from '@/app/visits/visit.ts';
+import { visitVisitors } from '@/app/visits/visitors.ts';
 import { weatherById } from '@/app/weather.ts';
 import { type OutcomeId, outcomes } from '@/core/galaxy/meeting.ts';
 import { landingById } from '@/core/landings/index.ts';
@@ -52,6 +53,9 @@ export function applyView(simulation: Simulation, view: SharedView): void {
   else if (view.reach) {
     const { part, seconds } = view.reach;
     visitReach(simulation, part, seconds, { playing: false, pose: poseOf(view), instant: true });
+  } else if (view.visitor) {
+    const { id, seconds } = view.visitor;
+    visitVisitors(simulation, id, seconds, { playing: false, pose: poseOf(view), instant: true });
   } else if (view.focus) showFocus(simulation, view, view.focus);
   else followPaths(simulation, 'planets', true);
   setLook(view.look);

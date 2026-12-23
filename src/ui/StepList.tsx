@@ -49,6 +49,7 @@ function Stories() {
     mission,
   } = useSettings();
   const apophis = useSettings((state) => state.apophis);
+  const visitor = useSettings((state) => state.visitor);
   const told = [
     mission && 'missions',
     life && 'life',
@@ -60,6 +61,7 @@ function Stories() {
     meeting && 'meeting',
     fall && 'fall',
     reach && 'reach',
+    visitor && 'visitors',
     tide && `torn-${tide}`,
     earth && 'earth',
     size && 'sizes',

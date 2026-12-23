@@ -41,7 +41,8 @@ export class LabelBoard {
   markPx = 1;
   /** CSS pixels per unit of slope, in the middle of the picture. */
   focalLength = 1;
-  private readonly cell = { width: 1, height: 1 };
+  /** Names sit in rows and columns of this size, CSS pixels. */
+  readonly cell = { width: 1, height: 1 };
   private camera: Camera | null = null;
   private readonly taken: Box[] = [];
   /** Names that something else says better in this frame. */

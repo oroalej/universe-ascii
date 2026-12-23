@@ -10,6 +10,7 @@ import {
   visitMoonStory,
   visitReach,
   visitTide,
+  visitVisitors,
 } from '@/app/actions.ts';
 import { speedIndex } from '@/app/speeds.ts';
 import type { StagedTime } from '@/app/TimeControl.ts';
@@ -35,12 +36,13 @@ import { parseUtc } from '@/ui/parseUtc.ts';
 import { reachMoment, reachPace } from '@/ui/reachFacts.tsx';
 import { tideMoment } from '@/ui/tideFacts.tsx';
 import { useLive } from '@/ui/useLive.ts';
+import { visitorMoment } from '@/ui/visitorFacts.tsx';
 
 export function TimeBar() {
   const simulation = useLive();
-  const { clock, drift, galaxyTime, life, mergerTime, moonTime } = simulation;
-  const { meetingTime, kilonova, fallTime, tides, earth, reach, birthday, apophis, mission } =
-    simulation;
+  const { clock, clockStory, drift, galaxyTime, life, mergerTime, moonTime } = simulation;
+  const { meetingTime, kilonova, fallTime, tides, earth, reach } = simulation;
+  const { birthday, apophis, visitors, mission } = simulation;
   const { control, speeds } = simulation.time;
   const [draft, setDraft] = useState<string | null>(null);
   const [invalid, setInvalid] = useState(false);
@@ -67,7 +69,7 @@ export function TimeBar() {
 
   const far = drift.active || galaxyTime.active || mergerTime.active;
   const stories = [life, moonTime, kilonova, meetingTime, fallTime, tides, earth, reach];
-  const staged = [...stories, birthday, apophis, mission].some(({ active }) => active);
+  const staged = clockStory !== null || [...stories, mission].some(({ active }) => active);
   const yearsPerSecond = moonTime.active
     ? moonStory.perSecond(moonTime.seconds) / DAYS_PER_JULIAN_YEAR
     : kilonova.active
@@ -78,16 +80,14 @@ export function TimeBar() {
           ? tides.story.perSecond(tides.seconds) / DAYS_PER_JULIAN_YEAR
           : earth.active
             ? earth.story.perSecond(earth.seconds)
-            : apophis.active
-              ? apophisStory.perSecond(apophis.seconds) / DAYS_PER_JULIAN_YEAR
-              : birthday.active
-                ? birthday.pace / DAYS_PER_JULIAN_YEAR
-                : life.active
-                  ? life.story.yearsPerSecond(life.seconds)
-                  : 0;
+            : clockStory
+              ? clockStory.pace / DAYS_PER_JULIAN_YEAR
+              : life.active
+                ? life.story.yearsPerSecond(life.seconds)
+                : 0;
   const pace = fallTime.active
     ? fallPace(fallTime)
-    : `${format.anyTime(yearsPerSecond * (birthday.active ? 1 : control.rate))} / s`;
+    : `${format.anyTime(yearsPerSecond * (clockStory ? 1 : control.rate))} / s`;
   const filmed = `${backwards ? 'Back ' : ''}${format.filmPace(mission.pace)}`;
   const status = mission.active
     ? filmed
@@ -111,7 +111,9 @@ export function TimeBar() {
       aria-label="Time"
     >
       {staged && <Scrubber />}
-      {birthday.active ? (
+      {visitors.active ? (
+        <p className="date">{visitorMoment(simulation)}</p>
+      ) : birthday.active ? (
         <p className="date">{birthdayMoment(simulation)}</p>
       ) : apophis.active ? (
         <p className="date">{apophisMoment(simulation)}</p>
@@ -233,7 +235,7 @@ export function TimeBar() {
 function Scrubber() {
   const simulation = useLive();
   const { life, meetingTime, moonTime, kilonova, fallTime, reach, tides, earth } = simulation;
-  const { birthday, apophis, mission } = simulation;
+  const { birthday, apophis, visitors, mission } = simulation;
   if (mission.active) {
     const { story, stage } = mission;
     return (
@@ -283,6 +285,19 @@ function Scrubber() {
         moment={apophisMoment(simulation)}
         step={<ApophisStepLine seconds={apophis.seconds} />}
         go={(i) => visitApophis(simulation, apophisStory.stages[i].id)}
+      />
+    );
+  }
+  if (visitors.active) {
+    const { story, seconds } = visitors;
+    return (
+      <StageScrubber
+        label="Place in the story of the visitors"
+        time={visitors}
+        story={story}
+        stage={story.stageAt(seconds)}
+        moment={visitorMoment(simulation)}
+        go={(i) => visitVisitors(simulation, story.id, story.stageStarts[i])}
       />
     );
   }

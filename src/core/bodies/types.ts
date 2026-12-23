@@ -101,7 +101,7 @@ export interface BodyAppearance {
   reliefTexture?: string;
   /** Procedural surface style when there is no freely licensed map. */
   pattern?: 'smooth' | 'cratered' | 'banded' | 'rubble';
-  /** The measured ground, for bodies far from an ellipsoid: a file in public/data/shapes, and km per step in it. */
+  /** The ground, for bodies far from an ellipsoid: a file in public/data/shapes, and km per step in it. */
   shape?: { file: string; step: number };
   rings?: RingSystem;
   atmosphere?: Atmosphere;
