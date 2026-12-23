@@ -34,6 +34,8 @@ Horizons has no stars or galaxies. The tests compare them with other published m
 | Two neutron stars, from 24 waves per second on    | Abbott et al. 2017, about 100 s        | 4 seconds                    |
 | Jet of GW170817 on the sky, days 75 and 230       | Mooley et al. 2022                     | 0.7 thousandths of an arcsec |
 | Age of the universe, distance of the oldest light | Planck 2020                            | 0.1%                         |
+| Dark disc for eyes that fall into a black hole    | Riazuelo 2019, arXiv 1911.02190        | 0.06 degrees                 |
+| When the tide of a black hole starts to hurt      | Gott & Freedman 2003                   | 0.2 thousandths of a second  |
 | Light of the torn star AT2019qiz, all of it       | Nicholl et al. 2020                    | 7%                           |
 | Share of its gas that the star loses              | Fit by Nicholl et al. 2020             | 89% instead of 75%           |
 | Distance at which Phobos breaks up                | Agrusa & Michel 2026                   | 2.14 radii instead of 2.09   |

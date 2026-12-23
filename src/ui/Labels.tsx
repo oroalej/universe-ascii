@@ -9,6 +9,7 @@ import { sizes } from '@/core/sizes/index.ts';
 import { beltMarks } from '@/scene/beltMarks.ts';
 import { cometMarks } from '@/scene/cometMarks.ts';
 import { cosmicLabels, MILKY_WAY_LABEL, VISITED_LABEL } from '@/scene/cosmicMarks.ts';
+import { fallMarks } from '@/scene/fallMarks.ts';
 import { galaxyMarks } from '@/scene/galaxyMarks.ts';
 import { APEX_LABEL } from '@/scene/labels/ApexName.ts';
 import { ECLIPSE_LABEL, FLARE_LABEL, WEATHER_LABEL } from '@/scene/labels/EventNames.ts';
@@ -128,6 +129,7 @@ export const Labels = memo(function Labels() {
         ...pointMarks,
         ...beltMarks,
         ...lifeMarks,
+        ...fallMarks,
         ...moonStoryMarks,
         ...kilonovaMarks,
         ...tideMarks,
