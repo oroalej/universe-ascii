@@ -1,0 +1,39 @@
+{
+  "range2022": {
+    "source": "Range et al. 2022, AGU Advances 3, e2021AV000627: km that the wave had come after so many minutes, hours until it had reached most coasts, and hours until it was in the Atlantic, came through between the Americas into the Pacific, and had crossed most of both",
+    "minutes": 10,
+    "km": 220,
+    "everywhere": 48,
+    "hours": { "atlantic": 1, "pacific": 4, "mostOceans": 24 }
+  },
+  "morgan2022": {
+    "source": "Morgan et al. 2022, Nature Reviews Earth & Environment 3, 338: km across the cloud of dust after an hour, hours until it closed, and degrees by which it got colder on land and sea together",
+    "acrossAfterAnHour": 8000,
+    "closes": [4, 5],
+    "colder": [15, 26]
+  },
+  "gowan2021": {
+    "source": "Gowan et al. 2021, Nature Communications 12, 1199: metres that the sea stood lower, thousands of years ago",
+    "metres": 116,
+    "thousands": 20
+  },
+  "tierney2020": {
+    "source": "Tierney et al. 2020, Nature 584, 569: degrees by which the last ice age was colder",
+    "colder": 6
+  },
+  "judd2024": {
+    "source": "Judd et al. 2024, Science 385, eadk3705: lowest and highest mean temperature of the last 485 million years, degrees C",
+    "coldest": 11,
+    "hottest": 36
+  },
+  "klages2020": {
+    "source": "Klages et al. 2020, Nature 580, 81: latitude of the forest in West Antarctica, degrees, millions of years ago",
+    "latitude": -82,
+    "age": 90
+  },
+  "lantink2022": {
+    "source": "Lantink et al. 2022, PNAS 119, e2117146119: hours in a day, millions of years ago",
+    "hours": 17,
+    "age": 2460
+  }
+}

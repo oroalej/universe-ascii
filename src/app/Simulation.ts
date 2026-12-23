@@ -27,6 +27,8 @@ import { prefersReducedMotion } from '@/app/reducedMotion.ts';
 import { MergerTime } from '@/app/MergerTime.ts';
 import type { LifeView } from '@/app/life.ts';
 import { LifeTime } from '@/app/LifeTime.ts';
+import { EARTH_PLACE, type EarthView, locateEarth } from '@/app/earthPast.ts';
+import { EarthTime } from '@/app/EarthTime.ts';
 import { locateMoonStory, MOON_PLACE, type MoonView } from '@/app/moonStory.ts';
 import { MoonTime } from '@/app/MoonTime.ts';
 import { locateTide, TIDE_PLACE, type TideView } from '@/app/tides.ts';
@@ -109,6 +111,10 @@ export class Simulation {
   readonly tides = new TideTime(!prefersReducedMotion());
   /** What that looks like from the camera, kept current by the scene. Null from elsewhere. */
   tideView: TideView | null = null;
+  /** The story of the Earth. */
+  readonly earth = new EarthTime(!prefersReducedMotion());
+  /** What that looks like from the camera, kept current by the scene. Null from elsewhere. */
+  earthView: EarthView | null = null;
   readonly aurora = new AuroraModel();
   readonly radiation = new RadiationModel(this.aurora);
   readonly trojans = new TrojanModel();
@@ -156,8 +162,8 @@ export class Simulation {
    * What the time bar controls: the clock, the thousands of years on the map of stars, the millions of
    * years in which the Galaxy turns, the billions that the Sun lives or that Andromeda takes to get here,
    * the last second before two black holes collide, the story of two neutron stars, your fall into a black
-   * hole, the story of a birthday, of a trip through space or of something that is torn apart, or that of our
-   * light and our radio.
+   * hole, the story of a birthday, of a trip through space, of the Earth or of something that is torn apart, or
+   * that of our light and our radio.
    */
   get time(): { control: TimeControl; speeds: readonly Speed[] } {
     if (this.life.active) return { control: this.life, speeds: LIFE_SPEEDS };
@@ -165,6 +171,7 @@ export class Simulation {
     if (this.meetingTime.active) return { control: this.meetingTime, speeds: LIFE_SPEEDS };
     if (this.kilonova.active) return { control: this.kilonova, speeds: LIFE_SPEEDS };
     if (this.tides.active) return { control: this.tides, speeds: LIFE_SPEEDS };
+    if (this.earth.active) return { control: this.earth, speeds: LIFE_SPEEDS };
     if (this.birthday.active) return { control: this.birthday, speeds: LIFE_SPEEDS };
     if (this.trip.active) return { control: this.trip, speeds: LIFE_SPEEDS };
     if (this.fallTime.active) return { control: this.fallTime, speeds: LIFE_SPEEDS };
@@ -206,6 +213,10 @@ export class Simulation {
     if (locateReach(this, id, out)) return true;
     if (id === TIDE_PLACE) {
       locateTide(this.tides, this.rig.yaw, out);
+      return true;
+    }
+    if (id === EARTH_PLACE) {
+      locateEarth(this.earth, out);
       return true;
     }
     if (id === MOON_PLACE) {

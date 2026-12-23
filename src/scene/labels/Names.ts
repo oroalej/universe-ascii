@@ -10,6 +10,7 @@ import { BirthdayNames } from '@/scene/labels/BirthdayNames.ts';
 import { BodyNames, locateOnScreen, SunFromOutside } from '@/scene/labels/BodyNames.ts';
 import { CosmosNames } from '@/scene/labels/CosmosNames.ts';
 import { EclipseName, FlareName, WeatherName } from '@/scene/labels/EventNames.ts';
+import { EarthNames } from '@/scene/labels/EarthNames.ts';
 import { FallNames } from '@/scene/labels/FallNames.ts';
 import { GalaxyNames } from '@/scene/labels/GalaxyNames.ts';
 import { KilonovaNames } from '@/scene/labels/KilonovaNames.ts';
@@ -34,7 +35,7 @@ const IN_ORDER = [
   // Before the names of satellites, which would take their place.
   ...[EclipseName, FlareName, WeatherName],
   ...[ReachNames, SunFromOutside, FallNames, SizeNames, LifeNames],
-  ...[MoonStoryNames, KilonovaNames, TideNames, BirthdayNames, TripNames],
+  ...[MoonStoryNames, KilonovaNames, TideNames, BirthdayNames, EarthNames, TripNames],
   ...[StarNames, GalaxyNames, CosmosNames],
   ...[LandingNames, PlumeNames, PointNames, BeltNames, BodyNames],
   ...[CometNames, WindNames, StreamNames, MergerNames, MeetingNames, ApexName],
@@ -58,10 +59,11 @@ export class Names {
   update(camera: Camera, size: { width: number; height: number }, pixelRatio: number): void {
     const { simulation, board } = this;
     const settings = sceneSettings(simulation);
-    const { toggles, motion, merger, moonStory, kilonova, meeting, fall, tide } = settings;
+    const { toggles, motion, merger, moonStory, kilonova, meeting, fall, tide, earth } = settings;
     const told = settings.birthday || settings.trip !== null;
     const galaxy = galaxyParts(simulation);
-    const story = merger || moonStory || kilonova || meeting || fall !== null || tide !== null;
+    const story =
+      merger || moonStory || kilonova || meeting || fall !== null || tide !== null || earth;
     const outside = settings.galaxy || story || !galaxy.home;
     const atRest = toggles.labels && motion === null && !told && !outside;
     const view: View = { settings, outside, atRest, galaxy, cosmos: cosmosParts(simulation) };

@@ -38,8 +38,8 @@ const NOTHING: CosmosParts = {
 };
 
 export function cosmosParts(simulation: Simulation): CosmosParts {
-  const { rig, life, moonTime, tides, fallPicture } = simulation;
-  if (life.active || moonTime.active || tides.active) return NOTHING;
+  const { rig, life, moonTime, tides, earth, fallPicture } = simulation;
+  if (life.active || moonTime.active || tides.active || earth.active) return NOTHING;
   if (fallPicture?.strength === 1) return NOTHING;
   const fromSun = length(rig.position);
   const away = distance(rig.position, GALAXY_POSITION);

@@ -46,6 +46,7 @@ Horizons has no stars or galaxies. The tests compare them with other published m
 | Light of the torn star AT2019qiz, all of it       | Nicholl et al. 2020                    | 7%                           |
 | Share of its gas that the star loses              | Fit by Nicholl et al. 2020             | 89% instead of 75%           |
 | Distance at which Phobos breaks up                | Agrusa & Michel 2026                   | 2.14 radii instead of 2.09   |
+| Latitude of West Antarctica 90 million years ago  | Klages et al. 2020                     | 2.6 degrees                  |
 | Distance of the Moon 2.46 billion years ago       | Lantink et al. 2022                    | 0.2%                         |
 | When total solar eclipses begin to fail           | Meeus, 620 million years from now      | under 5%                     |
 | Top speed of Parker Solar Probe, 24 December 2024 | JPL Horizons, five moments             | 4 m/s of 190,800             |
@@ -76,4 +77,5 @@ Radiation belts and Lagrange points are compared with published values as well:
 - In the story of how big space is, the planets stand in one line that never happens, and vehicles hold a top speed that most of them reached once. [Solar system](solar-system.md#how-big-space-is) says what is real there.
 - The city lights are one map of 2016. They are the same for every date after 1882, and absent before.
 - Asteroids in the background cloud follow fixed ellipses, without planetary pulls.
+- The Earth of the past is a set of models. The further back, the less they agree: another study finds mean temperatures of 11 to 36 °C for the last 485 million years, where the maps used here have 8 to 33. Coasts from before 540 million years ago are not known.
 - Brightness is compressed so that Neptune is visible next to the Sun. Bodies too small to see are drawn larger, and the card says by how much; close up, every size is true.

@@ -12,6 +12,7 @@ import { sizeEntry } from '@/core/sizes/index.ts';
 import { starPlace } from '@/core/stars/catalogue.ts';
 import { lifeById } from '@/core/stars/lives.ts';
 import type { LifeId } from '@/core/stars/starLife.ts';
+import { earthStory } from '@/core/earth/story.ts';
 import { moonStory } from '@/core/moon/story.ts';
 import { type TideId, tideStories } from '@/core/tides/index.ts';
 import { formatUtc, utcMsToTdb } from '@/core/time/index.ts';
@@ -50,6 +51,8 @@ export interface SharedView {
   moonStory: number | null;
   /** What is torn apart, and the day in that story. Null outside such a story. */
   tide: { id: TideId; day: number } | null;
+  /** Years from today in the story of the Earth, or hours since the great impact. Null outside that story. */
+  earth: { years: number; hours: number | null } | null;
   /** Whose birthday it is, or null outside its story. Without `born`, the story shows an example. */
   birthday: {
     /** UTC, milliseconds. */
@@ -108,6 +111,14 @@ function parseTide(params: URLSearchParams): SharedView['tide'] {
   return story ? { id: story.id, day: finite(params.get('day')) ?? story.momentAt(0) } : null;
 }
 
+const EARTH_VIEW = 'earth-story';
+const sharedYears = ({ years, hours }: NonNullable<SharedView['earth']>): Record<string, string> =>
+  hours === null ? { years: fine(years) } : { hours: fine(hours) };
+function parseEarth(params: URLSearchParams): SharedView['earth'] {
+  if (params.get('view') !== EARTH_VIEW) return null;
+  const hours = finite(params.get('hours'));
+  return { years: finite(params.get('years')) ?? earthStory.momentAt(0), hours };
+}
 /** The positions start in 1800, and nobody is born tomorrow. */
 const EARLIEST = Date.UTC(1800, 0, 3);
 function parseBirthday(params: URLSearchParams): SharedView['birthday'] {
@@ -165,6 +176,7 @@ export function parseView(hash: string): SharedView {
         ? (finite(params.get('day')) ?? moonStory.momentAt(0))
         : null,
     tide: parseTide(params),
+    earth: parseEarth(params),
     birthday: parseBirthday(params),
     trip: parseTrip(params),
     merger: params.get('view') === 'black-holes',
@@ -210,6 +222,7 @@ export function formatView(view: {
   fall?: SharedView['fall'];
   moonStory?: SharedView['moonStory'];
   tide?: SharedView['tide'];
+  earth?: SharedView['earth'];
   birthday?: SharedView['birthday'];
   trip?: { machine: MachineId; seconds: number } | null;
   /** Seconds before or after two black holes collide, while that is in view. */
@@ -241,18 +254,20 @@ export function formatView(view: {
                       ? { view: 'light', part: view.reach.part, at: view.reach.seconds.toFixed(1) }
                       : view.tide
                         ? { view: TIDE_VIEW + view.tide.id, day: fine(view.tide.day) }
-                        : view.birthday
-                          ? birthdayParams(view.birthday)
-                          : view.trip
-                            ? {
-                                ...{ view: 'trip', machine: view.trip.machine },
-                                at: view.trip.seconds.toFixed(1),
-                              }
-                            : view.site
-                              ? { site: view.site }
-                              : view.weather
-                                ? { storm: view.weather }
-                                : { focus: view.focus }),
+                        : view.earth
+                          ? { view: EARTH_VIEW, ...sharedYears(view.earth) }
+                          : view.birthday
+                            ? birthdayParams(view.birthday)
+                            : view.trip
+                              ? {
+                                  ...{ view: 'trip', machine: view.trip.machine },
+                                  at: view.trip.seconds.toFixed(1),
+                                }
+                              : view.site
+                                ? { site: view.site }
+                                : view.weather
+                                  ? { storm: view.weather }
+                                  : { focus: view.focus }),
     d: view.distance.toPrecision(5),
     yaw: view.yaw.toFixed(3),
     pitch: view.pitch.toFixed(3),

@@ -8,6 +8,7 @@ import type { SharedView } from '@/app/shareLink.ts';
 import type { Simulation } from '@/app/Simulation.ts';
 import { showBirthday } from '@/app/visits/birthday.ts';
 import { GALAXY_VIEWS, visitCosmicView, visitCosmos } from '@/app/visits/cosmos.ts';
+import { showEarthPast } from '@/app/visits/earth.ts';
 import { showFall } from '@/app/visits/fall.ts';
 import { showKilonova } from '@/app/visits/kilonova.ts';
 import { followPaths } from '@/app/visits/paths.ts';
@@ -44,6 +45,7 @@ export function applyView(simulation: Simulation, view: SharedView): void {
   else if (view.tide) showTide(simulation, view.tide, poseOf(view));
   else if (view.birthday) showBirthday(simulation, view.birthday);
   else if (view.trip) showTrip(simulation, view.trip);
+  else if (view.earth) showEarthPast(simulation, view.earth, poseOf(view));
   else if (view.reach) {
     const { part, seconds } = view.reach;
     visitReach(simulation, part, seconds, { playing: false, pose: poseOf(view), instant: true });
