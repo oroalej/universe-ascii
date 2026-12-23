@@ -39,14 +39,14 @@ export function EruptionSection({ simulation }: { simulation: Simulation }) {
       <Facts facts={facts} />
       <p>
         {isRecorded(tdb)
-          ? 'These flares and clouds are real. Telescopes in space recorded each one from 8 to 15 May 2024, with its time, place, strength and speed. The prominences are examples.'
-          : 'There is no record in the app for this date, so these bursts are examples. They come as often, as strong and as fast as is usual in this part of the Sun’s 11 years. The bursts of 8 to 15 May 2024 are real: find them in Events, under “Past”.'}
+          ? 'These flares and clouds are real: the main ones of 8 to 15 May 2024, as telescopes in space recorded them. Where a time or a shape was not published, the usual one stands in. The prominences are examples.'
+          : 'There is no record in the app for this date, so these bursts are examples. They come about as often, as strong and as fast as is usual in this part of the Sun’s 11 years. The bursts of 8 to 15 May 2024 are real: find them in Events, under “Past”.'}
       </p>
       <p>
-        A flare is a flash over a group of sunspots, and loops of hot plasma glow there for hours
-        after it. Each letter, C, M and X, is ten times as strong as the one before. A prominence is
-        cooler plasma that hangs over the ground, dark in front of the Sun and bright beside it.
-        Many of them tear loose in the end.
+        A flare is a flash, mostly over a group of sunspots. After a strong one, loops of hot plasma
+        glow there for hours. Each letter, C, M and X, is ten times as strong as the one before. A
+        prominence is cooler plasma that hangs over the ground, dark in front of the Sun and bright
+        beside it. Some of them tear loose and erupt.
       </p>
       <p>
         The view “Plasma bursts” moves the clock to the next burst. Sizes and speeds near the Sun

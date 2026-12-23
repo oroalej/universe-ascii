@@ -116,7 +116,7 @@ export const venusLandings: readonly LandingSite[] = [
     from: USSR,
     place: 'East of Phoebe Regio',
     errorKm: 150,
-    summary: 'It held out for 127 minutes at 457 °C, four times as long as planned.',
+    summary: 'It held out for at least 127 minutes at 457 °C, four times as long as planned.',
     sources: [CIRCLES, wikipedia('Venera 13')],
   },
   {
@@ -129,7 +129,7 @@ export const venusLandings: readonly LandingSite[] = [
     from: USSR,
     place: 'East of Phoebe Regio',
     errorKm: 150,
-    summary: 'It worked on the ground for 57 minutes, four days after Venera 13.',
+    summary: 'It worked on the ground for at least 57 minutes, four days after Venera 13.',
     sources: [CIRCLES, wikipedia('Venera 14')],
   },
   {
@@ -143,7 +143,7 @@ export const venusLandings: readonly LandingSite[] = [
     place: 'Rusalka Planitia',
     errorKm: 150,
     summary:
-      'It landed at night. Some of its instruments had switched on too early, high above the ground.',
+      'It landed at night. Some of its instruments had switched on too early, 20 km above the ground.',
     sources: [CIRCLES, wikipedia('Vega 1')],
   },
   {
@@ -172,7 +172,7 @@ export const farLandings: readonly LandingSite[] = [
     from: 'United States',
     place: 'South of Himeros',
     errorKm: null,
-    summary: 'The first landing on an asteroid, by a craft that was only built to orbit one.',
+    summary: 'The first landing on an asteroid, by a craft that was not built to land.',
     note: 'The real Eros is bent, so on this simpler shape only the direction of the place is right.',
     sources: [
       'Place and time: Veverka et al. 2001, Nature 413, 390',
@@ -185,14 +185,15 @@ export const farLandings: readonly LandingSite[] = [
     body: 'titan',
     lat: -10.573,
     lon: 167.665,
-    landed: '2005-01-14T11:36Z',
+    landed: '2005-01-14T11:38:11Z',
     from: 'European Space Agency',
     place: 'Near Adiri',
     errorKm: null,
-    summary: 'The most distant landing so far. It sent data from the ground for about 90 minutes.',
+    summary:
+      'The most distant landing so far. Cassini received its data from the ground for 72 minutes.',
     sources: [
       'Place and mission: Wikipedia, Huygens (spacecraft)',
-      'Time: the signal came at 12:43 UTC, after 67 minutes on the way',
+      'Time and data from the ground: ESA, “Results from Huygens”',
     ],
   },
   {

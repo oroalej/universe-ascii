@@ -33,7 +33,7 @@ export const lifeNotes: Readonly<Record<LifeId, LifeNotes>> = {
           to scale. Time slows down where a lot happens; the time bar says how fast it goes.
         </p>
         <p>
-          Models disagree about how large the giant gets, from about 170 to 256 times the Sun today,
+          Models disagree about how large the first giant gets, from 166 to 256 times the Sun today,
           because nobody knows exactly how much mass it loses. In some of them the Earth just
           escapes. Here it does not, as in the model for the largest giant.
         </p>
@@ -97,7 +97,7 @@ export const lifeNotes: Readonly<Record<LifeId, LifeNotes>> = {
         <p>
           The life comes from computer models, and the explosion from a real supernova, SN 1999em,
           whose light was followed for months. Sizes are to scale, and time slows down where a lot
-          happens. In models, stars of up to 15 Suns explode. Between 15 and 22 Suns some do not,
+          happens. In models, stars from 9 to 15 Suns explode. Between 15 and 22 Suns some do not,
           and leave a black hole instead.
         </p>
         <p>
@@ -134,12 +134,14 @@ export const lifeNotes: Readonly<Record<LifeId, LifeNotes>> = {
         <p>
           The life comes from computer models. How much gas such a star blows away is uncertain, and
           with it the mass of the black hole: other models leave 12 to 14 Suns instead of 11. Some
-          stars this heavy may explode after all.
+          stars this heavy may explode after all. It is also uncertain that they become red
+          supergiants: in the Magellanic Clouds, next to our galaxy, hardly any shine brighter than
+          about 300,000 Suns.
         </p>
         <p>
           That a star can vanish without a bright explosion is a fair guess, not a certainty. Two
-          were seen to fade away, in the galaxies NGC 6946 and Andromeda, but the first may have
-          been two stars that merged.
+          were seen to fade away, in the galaxies NGC 6946 and Andromeda, but both may have been
+          pairs of stars that merged.
         </p>
         <p>
           The black hole gives no light and has nothing around it. The stars and the Milky Way
@@ -154,7 +156,8 @@ export const lifeNotes: Readonly<Record<LifeId, LifeNotes>> = {
       TRACKS,
       'Length of the last fuels, and the mass left in another model: Hirschi, Meynet & Maeder 2004, A&A 425, 649',
       'Which stars collapse: Sukhbold et al. 2016, ApJ 821, 38',
-      'Stars that vanished: Adams et al. 2017, MNRAS 468, 4968; De et al., arXiv 2410.14778',
+      'Stars that vanished: Adams et al. 2017, MNRAS 468, 4968; De et al., arXiv 2410.14778. Doubts: arXiv 2601.05317',
+      'How bright red supergiants get: Davies, Crowther & Beasor 2018, MNRAS 478, 3138',
       PLASMA_SOURCES.hot,
       PLASMA_SOURCES.giants,
       'Wind of a bare core: Gräfener et al. 2017, A&A 608, A34',

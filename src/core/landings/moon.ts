@@ -25,11 +25,11 @@ export const moonLandings: readonly LandingSite[] = [
     place: 'Ocean of Storms',
     errorKm: null,
     summary: 'The first soft landing on the Moon, and the first pictures from its surface.',
-    note: 'Pictures from orbit show no lander here, so it is probably at least 10 km away. A study of January 2026 names a likely spot at 7.03° N, 64.33° W.',
+    note: 'The place comes from 1966 and may be tens of kilometres off. In 2026 one search of pictures from orbit named a likely spot a few kilometres away, and another one 25 km away. Neither is confirmed.',
     sources: [
       NSSDCA,
       wikipedia('Luna 9'),
-      'Likely spot: Pinault et al. 2026, npj Space Exploration',
+      'Likely spots: Pinault et al. 2026, npj Space Exploration; Scientific American, “Where did Luna 9 land on the Moon?”',
     ],
   },
   {
@@ -55,7 +55,7 @@ export const moonLandings: readonly LandingSite[] = [
     from: USSR,
     place: 'Ocean of Storms',
     errorKm: null,
-    summary: 'It worked for four days, until its batteries ran out.',
+    summary: 'It worked for three and a half days, until its batteries ran out.',
     note: 'The place comes from 1966. It is not among those that were measured in pictures from orbit.',
     sources: [NSSDCA, wikipedia('Luna 13')],
   },
@@ -174,7 +174,7 @@ export const moonLandings: readonly LandingSite[] = [
     errorKm: 0.0005,
     summary:
       'The first rover on another world. It worked for 322 days. The mark is its lander, Luna 17.',
-    sources: [LROC, wikipedia('Luna 17')],
+    sources: [LROC, wikipedia('Lunokhod 1')],
   },
   {
     id: 'apollo-14',
@@ -267,11 +267,11 @@ export const moonLandings: readonly LandingSite[] = [
     landed: '1973-01-15T23:35Z',
     from: USSR,
     place: 'Le Monnier crater',
-    travelled: [42],
+    travelled: [39],
     errorKm: 0.0134,
     summary:
-      'This rover drove for about four months, until dust covered it. The mark is its lander, Luna 21.',
-    sources: [LROC, wikipedia('Luna 21')],
+      'This rover worked for about four months. Then dust got onto its radiators and it overheated. The mark is its lander, Luna 21.',
+    sources: [LROC, wikipedia('Lunokhod 2')],
   },
   {
     id: 'luna-23',
@@ -411,7 +411,7 @@ export const moonLandings: readonly LandingSite[] = [
     from: 'Firefly Aerospace, United States',
     place: 'Sea of Crises, near Mons Latreille',
     errorKm: null,
-    summary: 'It worked for two weeks, until about five hours after sunset.',
+    summary: 'It worked for two weeks, until about five hours after the Sun had set there.',
     sources: [NSSDCA, wikipedia('Blue Ghost Mission 1')],
   },
   {

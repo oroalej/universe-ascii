@@ -19,7 +19,8 @@ export const marsLandings: readonly LandingSite[] = [
     from: 'Soviet Union',
     place: 'Ptolemaeus crater',
     errorKm: null,
-    summary: 'The first soft landing on Mars. Its signal stopped after less than two minutes.',
+    summary:
+      'The first soft landing on Mars. It sent a signal for less than half a minute, and nobody knows why it stopped.',
     note: 'This is where a picture from orbit shows what may be the lander and its parachute. That is not confirmed.',
     sources: ['Place: HiRISE picture ESP_031036_1345', wikipedia('Mars 3')],
   },
@@ -81,8 +82,11 @@ export const marsLandings: readonly LandingSite[] = [
     place: 'Isidis Planitia',
     errorKm: null,
     summary:
-      'It was never heard from. Pictures from orbit showed years later that it had landed in one piece.',
-    sources: ['Place and time: Bridges et al. 2017, R. Soc. Open Sci. 4, 170785'],
+      'It was never heard from. Pictures from orbit showed years later that it had landed safely, but had not opened all of its solar panels.',
+    sources: [
+      'Place and time: Bridges et al. 2017, R. Soc. Open Sci. 4, 170785',
+      wikipedia('Beagle 2'),
+    ],
   },
   {
     id: 'spirit',
@@ -143,7 +147,7 @@ export const marsLandings: readonly LandingSite[] = [
     landed: '2012-08-06T05:17:57Z',
     from: USA,
     place: 'Bradbury Landing, Gale crater',
-    travelled: [36.86, 'August 2026'],
+    travelled: [37, 'August 2026'],
     errorKm: null,
     summary:
       'A rover the size of a car, lowered on ropes from a hovering crane. It is still driving.',
@@ -180,11 +184,15 @@ export const marsLandings: readonly LandingSite[] = [
     landed: '2021-02-18T20:43Z',
     from: USA,
     place: 'Octavia E. Butler Landing, Jezero crater',
-    travelled: [43.61, 'July 2026'],
+    travelled: [45.22, 'October 2026'],
     errorKm: null,
     summary:
-      'A rover that is still driving. It brought Ingenuity, a helicopter that flew 72 times.',
-    sources: ['Time: NASASpaceFlight, 18 February 2021', 'Place and mission: Wikipedia, Mars 2020'],
+      'In October 2026 this rover broke the record of Opportunity for the longest drive on another world. It brought Ingenuity, a helicopter that flew 72 times.',
+    sources: [
+      'Time: NASASpaceFlight, 18 February 2021',
+      'Place and mission: Wikipedia, Mars 2020',
+      'Distance: NASA, “Perseverance sets off-world record for total distance driven”, 12 October 2026',
+    ],
   },
   {
     id: 'zhurong',
