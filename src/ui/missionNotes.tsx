@@ -1,0 +1,174 @@
+import type { ReactNode } from 'react';
+import type { MissionId } from '@/core/missions/index.ts';
+import type { Fact } from '@/ui/Facts.tsx';
+
+interface MissionNotes {
+  craft: readonly { name: string; text: string; facts: readonly Fact[] }[];
+  /** What was measured, what was worked out and what was made up. */
+  real: ReactNode;
+  sources: readonly string[];
+}
+
+const GROUND =
+  'The ground right below the craft is a smooth model. Small craters, stones and stains on it are made up, because the maps in this app show nothing that small.';
+const FLAMES =
+  'Flames are brighter than they were, and some fuels burn with hardly any light at all.';
+
+/** For the replay of each mission: its craft, and how close the film is to what happened. */
+export const missionNotes: Readonly<Record<MissionId, MissionNotes>> = {
+  'apollo-11': {
+    craft: [
+      {
+        name: 'Saturn V',
+        text: 'Three stages on top of each other. Each one falls away when it is empty, and only the tip comes back.',
+        facts: [
+          ['Height', '111 m'],
+          ['Diameter', '10 m'],
+          ['Mass', 'about 2.8 to 3 million kg'],
+          ['Push of the first stage', '33 million N'],
+        ],
+      },
+      {
+        name: 'Columbia',
+        text: 'The ship in which the crew flies to the Moon and back. Only the cone in front, 3.5 m high, returns to the Earth.',
+        facts: [
+          ['Length', '11 m'],
+          ['Diameter', '3.9 m'],
+          ['Mass', 'up to 28,800 kg'],
+        ],
+      },
+      {
+        name: 'Eagle',
+        text: 'The lander for two. Its lower half stays on the Moon and is the launch pad for the upper half.',
+        facts: [
+          ['Width across the legs', '9.4 m'],
+          ['Mass', 'about 15,200 kg'],
+        ],
+      },
+    ],
+    real: (
+      <>
+        <p>
+          <strong>Measured:</strong> the positions and speeds that NASA wrote down for the climb,
+          the orbits, the burns and the return, and the heights that Buzz Aldrin read out loud in
+          the last two minutes of the landing.
+        </p>
+        <p>
+          <strong>Worked out:</strong> everything in between, with the pull of the Earth, the Moon
+          and the Sun. To meet the next measured point, the path needed a push of up to 57 m/s that
+          the ship did not make. The moment and the place of each landmark are those of NASA.
+        </p>
+        <p>
+          <strong>Made up:</strong> which way the ships were turned at each moment, how the empty
+          stages tumble away, and how Columbia turns around to fetch Eagle. They follow what the
+          crew did, but not a record of it. {FLAMES}
+        </p>
+        <p>The coast around the launch pad is real, and what grows on it is a sketch. {GROUND}</p>
+      </>
+    ),
+    sources: [
+      'Times, positions and speeds: NASA SP-4029, Orloff, “Apollo by the Numbers”',
+      'Last minutes of the landing: NASA, Apollo 11 Lunar Surface Journal, “The First Lunar Landing”',
+      'Orbits of the third stage and of Eagle: Adamo, “Apollo 11 trajectory”; Meador 2021, Planetary and Space Science 205',
+      'Events: NASA, “Apollo 11 Mission Overview”; docking and landing: NASA TN D-6846',
+      'Sizes: Wikipedia, “Saturn V”, “Apollo command and service module”, “Apollo Lunar Module” and “Mobile launcher platform”; launch platform: apollomaniacs.com',
+      'Coast around the launch pad: Natural Earth, 1:10 million',
+    ],
+  },
+  cassini: {
+    craft: [
+      {
+        name: 'Cassini',
+        text: 'The dish in front talks to the Earth, and is the shield when Cassini flies through dust.',
+        facts: [
+          ['Height', 'about 6.8 m'],
+          ['Width', '4 m'],
+          ['Mass at launch', '5,712 kg, with Huygens'],
+          ['Main engine', '490 N, and a spare one'],
+        ],
+      },
+      {
+        name: 'Huygens',
+        text: 'The lander of the European Space Agency, behind a heat shield 2.7 m wide.',
+        facts: [
+          ['Main parachute', '8.3 m wide'],
+          ['Way down', '2 h 28 min'],
+        ],
+      },
+    ],
+    real: (
+      <>
+        <p>
+          <strong>Measured:</strong> the path of Cassini, from JPL Horizons. Positions that were
+          left out as a test are met to 30 km between the planets and 16 km around Saturn. The path
+          begins 1.3 hours after the launch, because nothing is published from before that.
+        </p>
+        <p>
+          <strong>Worked out:</strong> the way of Huygens, from the moment it was let go to the
+          place and the time of its landing. Its fall goes through the published heights and times,
+          straight down, without the wind.
+        </p>
+        <p>
+          <strong>Made up:</strong> which way Cassini was turned at each moment. It points its dish
+          at the Earth, or ahead through the plane of the rings, as it mostly did. The pebbles
+          around Huygens are as large as on its own picture, but where they and the parachute lie is
+          made up. {FLAMES} {GROUND}
+        </p>
+      </>
+    ),
+    sources: [
+      'Path: NASA/JPL Horizons, target -82',
+      'Events: NASA/JPL, “Cassini quick facts”, “Saturn arrival: a guide”, “Cassini: by the numbers” and the press releases on Jupiter, Enceladus, the Grand Finale and the end of the mission',
+      'Huygens leaves: ESA, “Huygens Probe Separation and Coast Phase”',
+      'Fall to Titan: Lebreton et al. 2005, Nature 438, 758; planned height of the last parachute, and its size: Kazeminejad 2005, thesis, TU Wien',
+      'Pebbles: ESA, “First colour view of Titan’s surface”',
+      'Sizes and first pass of Titan: Wikipedia, “Cassini–Huygens”; ESA, “Cassini spacecraft”',
+    ],
+  },
+  rosetta: {
+    craft: [
+      {
+        name: 'Rosetta',
+        text: 'The first mission beyond the main asteroid belt to rely only on solar cells, which takes very long wings.',
+        facts: [
+          ['Body', '2.8 × 2.1 × 2 m'],
+          ['Wings', '32 m from tip to tip, 64 m²'],
+          ['Mass at launch', 'about 3,000 kg, with Philae'],
+        ],
+      },
+      {
+        name: 'Philae',
+        text: 'The lander, on three legs and covered with solar cells.',
+        facts: [['Mass', '100 kg']],
+      },
+    ],
+    real: (
+      <>
+        <p>
+          <strong>Measured:</strong> the path of Rosetta, from JPL Horizons. Positions that were
+          left out as a test are met to 131 km between the planets, and to 0.4 km at the comet. The
+          path begins 2.2 hours after the launch. The shape of the comet was measured by Rosetta
+          itself.
+        </p>
+        <p>
+          <strong>Worked out:</strong> the way of Philae down to its first landing. Nobody knows all
+          of the way from there: it touched the ground two more times, and here it makes one long
+          leap to the place where it was found.
+        </p>
+        <p>
+          <strong>Made up:</strong> which way the craft were turned at each moment. Rosetta points
+          its cameras at the comet and its wings at the Sun, as it mostly did. Jets of dust did rise
+          from the day side of the comet, but from which places, and how bright, is made up.{' '}
+          {GROUND}
+        </p>
+      </>
+    ),
+    sources: [
+      'Path: NASA/JPL Horizons, target -226',
+      'Events: ESA, “Rosetta successfully swings by Mars”, “Rosetta triumphs at asteroid Lutetia”, “Sleeping beauty wakes up”, “Rosetta arrives at comet destination”, “Three touchdowns”, “Rosetta’s big day in the Sun”, “Philae found” and “Mission complete”',
+      'Philae: Boehnhardt et al. 2017, Phil. Trans. R. Soc. A 375, 20160248; ESA, “Landing on a comet” and “Reconstructing Philae’s trajectory”',
+      'Jets and the speed of their dust: Max Planck Institute for Solar System Research, 20 April 2015',
+      'Sizes: ESA, “Rosetta factsheet”; Wikipedia, “Rosetta (spacecraft)”',
+    ],
+  },
+};

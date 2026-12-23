@@ -1,0 +1,229 @@
+{
+  "about": "Published values of the flight of Apollo 11. Times count from range zero, in hours, minutes and seconds. Altitudes are in nautical miles, speeds in feet per second relative to the stars, angles in degrees. Source: Orloff 2000, Apollo by the Numbers, NASA SP-4029, unless a row says otherwise.",
+  "rangeZero": "1969-07-16T13:32:00Z",
+  "earth": [
+    {
+      "id": "liftoff",
+      "get": "0:00:00.63",
+      "altitude": 0.032,
+      "speed": 1340.7,
+      "lat": 28.447,
+      "lon": -80.6041,
+      "climb": 0.06,
+      "heading": 90
+    },
+    {
+      "id": "mach-1",
+      "get": "0:01:06.3",
+      "altitude": 4.236,
+      "speed": 2023.9,
+      "lat": 28.4523,
+      "lon": -80.5853,
+      "climb": 27.88,
+      "heading": 85.32
+    },
+    {
+      "id": "most-pressure",
+      "get": "0:01:23.0",
+      "altitude": 7.326,
+      "speed": 2671.9,
+      "lat": 28.4624,
+      "lon": -80.5499,
+      "climb": 29.23,
+      "heading": 82.41
+    },
+    {
+      "id": "first-stage-off",
+      "get": "0:02:41.63",
+      "altitude": 35.701,
+      "speed": 9068.6,
+      "lat": 28.7007,
+      "lon": -79.6908,
+      "climb": 19.114,
+      "heading": 75.439
+    },
+    {
+      "id": "second-stage-centre-off",
+      "get": "0:07:40.62",
+      "altitude": 97.28,
+      "speed": 18725.5,
+      "lat": 30.9513,
+      "lon": -69.4309,
+      "climb": 0.897,
+      "heading": 79.646
+    },
+    {
+      "id": "second-stage-off",
+      "get": "0:09:08.22",
+      "altitude": 101.142,
+      "speed": 22690.8,
+      "lat": 31.7089,
+      "lon": -64.1983,
+      "climb": 0.619,
+      "heading": 82.396
+    },
+    {
+      "id": "third-stage-off",
+      "get": "0:11:39.33",
+      "altitude": 103.202,
+      "speed": 25561.6,
+      "lat": 32.4865,
+      "lon": -53.4588,
+      "climb": 0.011,
+      "heading": 88.414
+    },
+    {
+      "id": "in-orbit",
+      "get": "0:11:49.33",
+      "altitude": 103.176,
+      "speed": 25567.9,
+      "lat": 32.5027,
+      "lon": -52.6941,
+      "climb": 0.012,
+      "heading": 88.848
+    },
+    {
+      "id": "on-the-way",
+      "get": "2:50:13.03",
+      "altitude": 180.581,
+      "speed": 35545.6,
+      "lat": 9.9204,
+      "lon": -164.8373,
+      "climb": 7.367,
+      "heading": 60.073
+    },
+    {
+      "id": "entry",
+      "get": "195:03:05.7",
+      "altitude": 65.8287,
+      "speed": 36194.4,
+      "lat": -3.19,
+      "lon": 171.96,
+      "climb": -6.48,
+      "heading": 50.18
+    },
+    {
+      "id": "splashdown",
+      "get": "195:18:35",
+      "altitude": 0,
+      "speed": 0,
+      "lat": 13.3,
+      "lon": -169.15,
+      "climb": 0,
+      "heading": 0
+    }
+  ],
+  "separation": {
+    "about": "Apollo leaves the third stage. km and km/s, ecliptic J2000, from the centre of the Earth. Adamo, Earth Departure Trajectory Reconstruction of Apollo Program Components, revision 7.",
+    "get": "3:15:23.0",
+    "position": [-1214.275304, 13257.838388, 1827.577578],
+    "velocity": [-5.831089559, 4.851662048, 0.592090519]
+  },
+  "burns": {
+    "toMoon": { "on": "2:44:16.20", "off": "2:50:13.03" },
+    "evasive": { "on": "4:40:03" },
+    "intoOrbit": { "on": "75:49:50.37", "off": "75:55:47.90", "change": 2917.5 },
+    "roundOrbit": {
+      "on": "80:11:36.75",
+      "off": "80:11:53.63",
+      "slowdown": 139,
+      "speed": 5477.3,
+      "climb": -0.35
+    },
+    "eagleDown": { "on": "101:36:14.0", "off": "101:36:44.0", "change": 76.4 },
+    "homeward": { "on": "135:23:42.28", "off": "135:26:13.69", "change": 3279.0 }
+  },
+  "moon": {
+    "about": "States around the Moon. Altitudes count from the landing site. Latitude, longitude and heading at the jettison are those of Meador 2021, arXiv:2105.10088, who corrects a misprint in the mission report. The others were worked back from it, and turned by up to 2 degrees until the landing begins 260 nautical miles before the landing site, as TN D-6846 gives it.",
+    "siteRadius": 1735.471,
+    "round": {
+      "get": "80:11:53.63",
+      "altitude": 61.6,
+      "speed": 5338.3,
+      "lat": -0.53,
+      "lon": 168.1,
+      "climb": 0.33,
+      "heading": -88.97
+    },
+    "descent": {
+      "get": "101:36:14.0",
+      "altitude": 57.8,
+      "speed": 5361.3,
+      "lat": -1.16,
+      "lon": -140.4,
+      "climb": -0.05,
+      "heading": -89.99
+    },
+    "jettison": {
+      "get": "130:09:31.2",
+      "altitude": 61.9,
+      "speed": 5335.9,
+      "lat": 1.1,
+      "lon": 41.85,
+      "climb": 0.15,
+      "heading": -89.63
+    },
+    "homeward": {
+      "get": "135:23:42.28",
+      "altitude": 52.4,
+      "speed": 5376,
+      "lat": -0.95,
+      "lon": 165.81,
+      "climb": -0.03,
+      "heading": -89.34
+    }
+  },
+  "eagle": {
+    "undocked": "100:12:00",
+    "powered": "102:33:05.01",
+    "landed": "102:45:39.9",
+    "liftoff": "124:22:00.79",
+    "inOrbit": "124:29:15.67",
+    "raised": "125:19:35.0",
+    "closing": "127:03:51.8",
+    "met": "127:46:09.8",
+    "docked": "128:03:00.0",
+    "jettisoned": "130:09:31.2",
+    "insertion": { "altitude": 10.0, "speed": 5537.9, "rate": 32 },
+    "descent": {
+      "about": "Seconds from ignition, speed in ft/s, climb rate in ft/s and altitude in ft, as planned before the flight: Bennett 1972, NASA TN D-6846, table I. The flight followed it closely up to the approach phase.",
+      "rows": [
+        [0, 5560, -4, 48814],
+        [26, 5529, -3, 48725],
+        [176, 4000, -50, 44934],
+        [258, 3065, -89, 39201],
+        [384, 1456, -106, 24639],
+        [402, 1315, -127, 22644],
+        [506, 506, -145, 7515]
+      ]
+    },
+    "called": {
+      "about": "What Aldrin read out on the way down: mission time, speed over the ground in ft/s, climb rate in ft/s and altitude in ft. Null where nothing was said. Apollo 11 Lunar Surface Journal, The First Lunar Landing.",
+      "rows": [
+        ["102:42:17", null, null, 3000],
+        ["102:42:31", null, null, 2000],
+        ["102:43:01", null, -23, 750],
+        ["102:43:07", null, -21, 700],
+        ["102:43:11", null, -19, 600],
+        ["102:43:16", null, -15, 540],
+        ["102:43:26", 58, -9, 400],
+        ["102:43:33", null, -4, 350],
+        ["102:43:35", null, -3.5, 330],
+        ["102:43:46", 47, -3.5, 300],
+        ["102:43:52", null, -1.5, 270],
+        ["102:44:07", 19, -2.5, 250],
+        ["102:44:16", 13, -3.5, 220],
+        ["102:44:24", 11, -4.5, 200],
+        ["102:44:31", null, -6.5, 160],
+        ["102:44:40", null, null, 120],
+        ["102:44:45", 9, -3.5, 100],
+        ["102:44:54", 6, -0.5, 75],
+        ["102:45:17", null, -2.5, 40],
+        ["102:45:21", null, -2.5, 30],
+        ["102:45:25", 4, -0.5, 20],
+        ["102:45:39.9", 0, 0, 0]
+      ]
+    }
+  },
+  "parachutes": { "get": "195:12:06.9", "altitude": 3.8 }
+}

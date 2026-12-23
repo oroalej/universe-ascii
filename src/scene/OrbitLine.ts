@@ -63,6 +63,8 @@ export class OrbitLine extends SceneLayer {
     if (!view?.available || hidden || view.presence === 0) return;
     const orbit = currentOrbit(simulation, view.body);
     if (!orbit) return;
+    const visible = simulation.missionCamera.orbits;
+    if (visible === 0) return;
     line.visible = true;
     line.material.set({
       uBody: view.local,
@@ -70,6 +72,7 @@ export class OrbitLine extends SceneLayer {
       uMinor: ecliptic(orbit.minor),
       uAnomaly: orbit.eccentricAnomaly,
       uStrength:
+        visible *
         strength(view, focusId) *
         nearness(view, focusId, orbit.semiMajorAxis, simulation.rig.distance),
     });

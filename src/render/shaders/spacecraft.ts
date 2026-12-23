@@ -29,7 +29,7 @@ varying vec3 vColor;
 varying vec3 vNormalWorld;
 varying vec3 vToCamera;
 void main() {
-  vec3 normal = normalize(vNormalWorld);
+  vec3 normal = normalize(vNormalWorld) * (gl_FrontFacing ? 1.0 : -1.0);
   float sun = max(dot(normal, uSun), 0.0) * uSunlight;
   // The sunlit Earth below fills the shadows with blue.
   float earth = max(0.25 - 0.75 * dot(normal, uUp), 0.0) * uEarthlight;
@@ -51,6 +51,26 @@ uniform vec3 uColor;
 uniform float uStrength;
 void main() {
   gl_FragColor = vec4(uColor * uStrength, 1.0);
+  #include <logdepthbuf_fragment>
+}
+`;
+
+/** A craft pressed flat on to the ground, away from the Sun. */
+export const shadowVertex = /* glsl */ `
+#include <common>
+#include <logdepthbuf_pars_vertex>
+void main() {
+  gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(position, 1.0);
+  #include <logdepthbuf_vertex>
+}
+`;
+
+export const shadowFragment = /* glsl */ `
+precision highp float;
+#include <common>
+#include <logdepthbuf_pars_fragment>
+void main() {
+  gl_FragColor = vec4(0.0, 0.0, 0.0, 0.85);
   #include <logdepthbuf_fragment>
 }
 `;

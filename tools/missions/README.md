@@ -1,0 +1,35 @@
+# Space missions
+
+Builds the paths of the missions that the app replays: Apollo 11, Cassini with Huygens, and Rosetta with Philae. They go to
+`public/data/ephemeris/apollo-11.bin`, `cassini.bin` and `rosetta.bin`, and to the section `missions` of its manifest.
+
+What goes in:
+
+- `apollo-11.json`: positions, speeds and times from NASA SP-4029, "Apollo by the Numbers", and the last two minutes of the
+  landing as they were read out loud (Apollo 11 Lunar Surface Journal).
+- `states`: positions and speeds of Cassini (-82) and Rosetta (-226) from
+  [JPL Horizons](https://ssd.jpl.nasa.gov/horizons/), in km and km/s on ICRF axes. `*-cruise.csv` counts from the centre of
+  mass of the solar system, the others from Saturn and from the comet.
+- `landers.json`: where and when Huygens and Philae were let go and came down, each with its source.
+
+How the gaps are closed: `paths.py` lets gravity carry a craft from one state to the next, and spreads what is left over
+evenly between them. Around the Sun that is done with ASSIST, see [the ephemeris tools](../ephemeris/README.md).
+`apollo.py` does the climb, the burns, the landing and the way back up. The app turns the Earth, the Moon, Titan and the comet
+by itself, so `app_values.mjs` asks it where the launch pad and the landing sites were.
+
+```sh
+node tools/missions/app_values.mjs /tmp/missions
+python tools/missions/build_missions.py /tmp/missions
+```
+
+`--only cassini` builds a single mission. The scripts print how far the paths had to be bent. Positions from Horizons that
+were left out on purpose are in `tests/fixtures/horizons-missions.json`; `tests/missions.test.ts` compares them.
+
+After a change of the rotation of comet 67P (`later` in `src/core/bodies/catalog/small-bodies.ts`), check that Rosetta still
+ends a few metres above the ground.
+
+`build_coast.py` makes `public/data/textures/cape-canaveral.webp`, the coast around the launch pad, from `land-10m.json` of the
+npm package `world-atlas` 2.0.2 (Natural Earth, public domain).
+
+To add a mission: states here, a function in `build_missions.py`, the story in `src/core/missions`, the views in
+`src/app/missionShots.ts`, the models in `src/scene/missionModels.ts`, and the notes in `src/ui/missionNotes.tsx`.

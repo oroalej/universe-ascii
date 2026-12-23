@@ -32,3 +32,34 @@ export abstract class TimeControl {
 export abstract class StoryTime extends TimeControl {
   active = false;
 }
+
+/** A story with a fixed length that plays like a film, and stops at either end. Its rate is a multiple of its own pace. */
+export abstract class FilmTime extends StoryTime {
+  /** Seconds into the story. */
+  seconds = 0;
+
+  constructor(playing: boolean) {
+    super(playing, 1);
+  }
+
+  /** Of the whole story, seconds. */
+  protected abstract get length(): number;
+
+  advance(realSeconds: number): void {
+    if (!this.active || !this.playing) return;
+    this.seek(this.seconds + this.rate * realSeconds);
+    if (this.rate > 0 ? this.seconds >= this.length : this.seconds <= 0) this.playing = false;
+  }
+
+  seek(seconds: number): void {
+    if (Number.isFinite(seconds)) this.seconds = Math.min(this.length, Math.max(0, seconds));
+  }
+
+  /** At the end, playing again starts over. */
+  override togglePlaying(): void {
+    super.togglePlaying();
+    if (!this.playing) return;
+    if (this.rate > 0 && this.seconds >= this.length) this.seconds = 0;
+    else if (this.rate < 0 && this.seconds <= 0) this.seconds = this.length;
+  }
+}

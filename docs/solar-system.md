@@ -28,6 +28,24 @@ without a story, apart from stars that are only listed for their planets.
   the night side, as it was for the probes.
 - **Will age:** what is said about working spacecraft was read in December 2026.
 
+## Space missions
+
+"Space missions" under "Stories" replays Apollo 11, Cassini with Huygens, and Rosetta with Philae, from the launch to the end. A
+mission takes three to four minutes, in 42 stages altogether. Years between the planets go by in seconds, and a landing
+takes half a minute. The bar at the bottom shows all stages, and the card counts height, speed and distance along the way.
+The stories are in `src/core/missions`, and [tools/missions](../tools/missions/README.md) builds the paths.
+
+- **Real:** the paths. Apollo 11 follows what NASA wrote down for the climb, the orbits, the burns and the way back. Cassini and
+  Rosetta follow JPL Horizons, see [Accuracy](accuracy.md). So do the light, the shadows, and every planet and moon in the picture.
+- **Worked out:** what lies between the measured points, the ways of Huygens and Philae from the moment they were let go, and the
+  fall of Huygens through the heights that were published.
+- **Real shapes, simple models:** the sizes of the craft are published ones. The coast of Cape Canaveral is a real one too.
+- **Made up:** how the craft are turned at each moment, how empty stages tumble away, the brightness of the flames, small
+  craters and stones on the ground, and the leap of Philae after its first touch.
+- **Left out:** the first 1.3 hours of Cassini and 2.2 hours of Rosetta, for which no positions are published.
+
+Winds, magnetic fields and meteors are hidden during a replay, because nobody could see them.
+
 ## Landing sites
 
 Pick the Moon, Mars or Venus and open the landing sites on its card, or type a name such as "Apollo" or
@@ -196,6 +214,9 @@ sunlight takes away part of the Sun's pull, more so for small grains, and that b
 carried by the solar wind. Lengths come from formulas fitted to visual observations, good to about 30 percent.
 Hale-Bopp's come out at 16 to 28 degrees on the sky of 1 April 1997, where observers saw 20. Encke has no dust tail and
 67P none of gas, because none was seen. The strands, the bands and the waves are examples.
+
+Close to 67P, jets of dust rise from its day side while the Sun warms it, as they did for Rosetta. From which places, and how
+bright, is made up. They bend because the comet turns while the dust flies, at 8 m/s.
 
 ## Meteor showers
 

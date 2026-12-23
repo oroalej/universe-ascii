@@ -700,6 +700,20 @@ summary {
   text-align: right;
 }
 
+/* Up to 17 stages. */
+.time-bar-mission {
+  width: 1240px;
+}
+
+.time-bar-mission .date {
+  width: auto;
+}
+
+.time-bar-mission .scrubber-stages button {
+  font-size: 10.5px;
+  overflow-wrap: normal;
+}
+
 .scrubber {
   position: relative;
   flex: 0 0 100%;

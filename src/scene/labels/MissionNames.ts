@@ -1,0 +1,81 @@
+import type { CraftView } from '@/app/MissionFlight.ts';
+import { followed } from '@/app/missionPath.ts';
+import { addScaled, distance, dot, length, scale, type Vec3 } from '@/core/math/vec3.ts';
+import type { CraftLook } from '@/core/missions/index.ts';
+import { craftMark, placeMark } from '@/scene/missionMarks.ts';
+import { NameGroup, type View } from '@/scene/labels/NameGroup.ts';
+
+/** Two craft this close on the screen share a name, CSS pixels. */
+const TOGETHER = 12;
+
+/** Room for the card at the right, with a gap, CSS pixels. */
+const CARD = 322;
+
+/** Looks that are much longer than they are wide. */
+const SLIM: ReadonlySet<CraftLook> = new Set<CraftLook>([
+  ...(['saturn-v', 'saturn-v-upper', 'saturn-v-bare', 'third-stage', 'turnaround'] as const),
+  ...(['apollo-stack', 'apollo-docked', 'apollo-reunited', 'columbia'] as const),
+]);
+
+/** Names of the craft in the replay of a mission, and of the places on their way. */
+export class MissionNames extends NameGroup {
+  place({ settings }: View): void {
+    const { mission, flight, missionMarks } = this.simulation;
+    if (!mission.active || !settings.toggles.labels) return;
+    const main = flight.whole(mission.stage.craft)?.craft.id;
+    const ordered = [...flight.list].sort(
+      (a, b) => Number(b.craft.id === main) - Number(a.craft.id === main),
+    );
+    const placed: { x: number; y: number }[] = [];
+    for (const view of ordered) {
+      const at = view.available ? this.placeCraft(view, placed) : null;
+      if (at) placed.push(at);
+    }
+    for (const [label, place] of missionMarks ?? []) {
+      const at = this.board.project(...place);
+      if (at) this.board.place(placeMark(mission.story.id, label), at.x + 8, at.y);
+    }
+  }
+
+  /** Whether the body that this stage is about lies in front. */
+  private isBehind(local: Readonly<Vec3>): boolean {
+    const { views, mission } = this.simulation;
+    const middle = views.get(mission.stage.center);
+    if (!middle?.available || middle.body.appearance.shape) return false;
+    const away = length(local);
+    const along = dot(middle.local, local) / away ** 2;
+    if (along <= 0 || along >= 1) return false;
+    return distance(middle.local, scale([0, 0, 0], local, along)) < middle.drawRadius * 0.999;
+  }
+
+  /** How far a craft reaches to the side, which is all the length of a rocket that lies across the screen, CSS pixels. */
+  private aside(view: CraftView, middle: number): number {
+    const { board } = this;
+    const long = view.pixels * board.markPx;
+    if (!view.axes || view.pixels < 3) return long;
+    if (!SLIM.has(view.look)) return Math.min(0.45 * long, board.width / 4);
+    const [x, , , y, , , z] = view.axes;
+    const nose = addScaled([0, 0, 0], view.local, [x, y, z], view.radius);
+    const end = board.project(...nose);
+    return Math.min(0.3 * long + (end ? Math.abs(end.x - middle) : long) * 0.8, board.width / 4);
+  }
+
+  private placeCraft(
+    view: CraftView,
+    others: readonly { x: number; y: number }[],
+  ): { x: number; y: number } | null {
+    const { board, simulation } = this;
+    const at = board.project(...view.local);
+    if (!at || followed(simulation, view) < 0.5 || this.isBehind(view.local)) return null;
+    if (others.some(({ x, y }) => Math.hypot(x - at.x, y - at.y) < TOGETHER)) return null;
+    const id = craftMark(view.craft.id);
+    board.write(id, view.name);
+    const aside = this.aside(view, at.x) + 14;
+    const width = board.widthOf(id);
+    const most = board.width - Math.min(CARD, board.width / 5) - width;
+    // A name that would end behind the card goes to the other side of a small mark, or moves in.
+    const x = at.x + aside <= most ? at.x + aside : aside < 40 ? at.x - aside - width : most;
+    board.place(id, x, at.y, others.length === 0);
+    return at;
+  }
+}

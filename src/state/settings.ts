@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import type { MissionId } from '@/core/missions/index.ts';
 import type { MotionFrameId } from '@/core/physics/solarMotion.ts';
 
 export type ToggleId =
@@ -47,6 +48,8 @@ export interface Place {
   merger: boolean;
   /** Shows the Sun at any age, from its birth to its end, instead of the solar system today. */
   life: boolean;
+  /** The space mission that is replayed. */
+  mission: MissionId | null;
   /** Shows how the Sun's field winds up between the planets. It hides the streams of meteors. */
   spiral: boolean;
   /**
@@ -104,6 +107,7 @@ const START: Place = {
   galaxy: false,
   merger: false,
   life: false,
+  mission: null,
   spiral: false,
   eruptions: false,
   motion: null,

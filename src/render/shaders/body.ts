@@ -16,6 +16,14 @@ varying vec3 vSurface;
 varying vec3 vNormalWorld;
 varying vec3 vRelative;
 varying vec3 vToCamera;
+/** 1 when the geometry is the ground around the camera, with places relative to that. */
+uniform float uClose;
+attribute vec3 aLocal;
+attribute vec3 aGround;
+varying vec3 vGround;
+/** East, north and up from a place with a map of its own, km. */
+attribute vec3 aSite;
+varying vec3 vSite;
 
 #ifdef MEASURED_SHAPE
 uniform vec3 uSunBody;
@@ -43,7 +51,9 @@ float aboveHorizon() {
 
 void main() {
   vSurface = position;
-  vec4 world = modelMatrix * vec4(position, 1.0);
+  vec4 world = uClose > 0.5 ? vec4(aLocal, 1.0) : modelMatrix * vec4(position, 1.0);
+  vGround = aGround;
+  vSite = aSite;
   mat3 rotation = mat3(modelMatrix);
   // On a unit sphere scaled by radii the normal is position / radii. The model matrix holds
   // rotation * radii, so dividing by radii twice cancels its scale and leaves one division.
@@ -69,6 +79,7 @@ uniform sampler2D uNightMap;
 uniform sampler2D uReliefMap;
 uniform sampler2D uCloudMap;
 uniform sampler2D uRingMap;
+uniform sampler2D uSiteMap;
 uniform bool uHasMap;
 uniform bool uHasNightMap;
 uniform float uCityLights;
@@ -76,6 +87,7 @@ uniform bool uHasReliefMap;
 uniform bool uHasCloudMap;
 uniform float uCloudCover;
 uniform bool uHasRingMap;
+uniform bool uHasSiteMap;
 uniform float uMapLod;
 uniform float uMapGain;
 uniform float uMapMean;
@@ -97,6 +109,16 @@ uniform float uAtmosphereStrength;
 uniform float uPresence;
 /** 1 = the light of a whole day at once, for a camera that turns with a body too fast for the eye. */
 uniform float uDayMean;
+uniform float uClose;
+/** A trace of light that keeps the night side readable against space. */
+uniform float uNightLight;
+uniform float uCraters;
+/** How much the map loses its colours, 0 to 1. */
+uniform float uPlain;
+/** 1 for a camera next to the ground of a measured shape, which is much coarser than that. */
+uniform float uRough;
+varying vec3 vGround;
+varying vec3 vSite;
 varying vec3 vSurface;
 varying vec3 vNormalWorld;
 varying vec3 vRelative;
@@ -147,6 +169,65 @@ float dayMean(vec3 p) {
   return max(0.0, (noonToSunset * along + across * sin(noonToSunset)) / 3.14159265359);
 }
 
+/**
+ * Hollows and bumps of a size that no map shows, for a camera close to the ground. They are made up. Returns a slope on
+ * the axes of the body. span is the width of a sample, km.
+ */
+vec3 closeSlope(vec3 at, float span) {
+  vec3 slope = vec3(0.0);
+  float size = 6.4;
+  for (int i = 0; i < 9; i++) {
+    // Neither those that are smaller than a sample, nor those that are larger than the view.
+    float seen = (1.0 - smoothstep(0.12, 0.35, span / size)) * smoothstep(0.0015, 0.004, span / size);
+    if (seen > 0.0) {
+      vec3 cell = floor(at / size);
+      for (int k = 0; k < 8; k++) {
+        vec3 corner = cell + vec3(k & 1, (k >> 1) & 1, k >> 2) - step(fract(at / size), vec3(0.5));
+        vec3 key = mod(corner, 640.0) + float(i) * 17.0;
+        vec3 rim = vec3(hash3(key), hash3(key + 40.0), hash3(key + 80.0));
+        vec3 middle = (corner + 0.25 + 0.5 * rim) * size;
+        float radius = size * (0.1 + 0.3 * rim.x * rim.y);
+        vec3 away = at - middle;
+        float r = length(away) / radius;
+        // Down inside, and a little up just outside of the edge.
+        float steep = r < 1.0 ? 0.55 * r : -0.45 * exp(-5.0 * (r - 1.0));
+        slope += away / max(length(away), 1e-9) * steep * seen * step(r, 2.0);
+      }
+    }
+    size *= 0.36;
+  }
+  return slope;
+}
+
+/** Land, water and roads around the launch pad of Apollo 11. The coast is measured, the rest is a sketch. */
+vec3 launchSite(vec3 surface, float span) {
+  float away = length(vSite);
+  float known = 1.0 - smoothstep(80.0, 112.0, away);
+  if (known <= 0.0) return surface;
+  float inland = (texture2D(uSiteMap, vSite.xy / 240.0 + 0.5).g - 0.502) * 8.0;
+  float rough = fractalNoise(vec3(vSite.xy * 1.7, 3.0));
+  float fine = fractalNoise(vec3(vSite.xy * 11.0, 7.0));
+  inland += (rough - 0.5) * 0.5 * smoothstep(0.7, 2.5, away);
+  // Shallow water is paler.
+  vec3 sea = mix(vec3(0.07, 0.26, 0.54), vec3(0.12, 0.42, 0.56), smoothstep(-3.0, 0.0, inland));
+  vec3 scrub = mix(vec3(0.11, 0.2, 0.07), vec3(0.34, 0.36, 0.17), 0.55 * rough + 0.6 * fine);
+  // Marsh with ponds.
+  scrub = mix(scrub, vec3(0.08, 0.2, 0.26), smoothstep(0.6, 0.66, fractalNoise(vec3(vSite.xy * 0.9, 11.0))) * smoothstep(1.0, 1.6, away));
+  vec3 land = mix(vec3(0.78, 0.7, 0.52), scrub, smoothstep(0.05, 0.2, inland));
+  // The road of the crawler, from the Vehicle Assembly Building in the west-southwest, and the pad itself.
+  vec2 way = normalize(vec2(-4.6, -2.5));
+  float along = dot(vSite.xy, way);
+  float aside = abs(dot(vSite.xy, vec2(-way.y, way.x)));
+  float road = (1.0 - smoothstep(0.02, 0.028 + span, aside)) * step(0.0, along) * step(along, 5.2);
+  vec2 corner = abs(vSite.xy);
+  float pad = max(max(corner.x, corner.y), (corner.x + corner.y) * 0.7071);
+  land = mix(land, vec3(0.62, 0.55, 0.42), road);
+  land = mix(land, vec3(0.3, 0.33, 0.15) * (0.8 + 0.4 * fine), 1.0 - smoothstep(0.4, 0.41 + span, pad));
+  land = mix(land, vec3(0.6, 0.58, 0.54) * (0.9 + 0.2 * fine), 1.0 - smoothstep(0.12, 0.125 + span, pad));
+  land = mix(land, vec3(0.62, 0.55, 0.42), road * step(pad, 0.4) * step(0.12, pad));
+  return mix(surface, mix(sea, land, smoothstep(-0.04, 0.04, inland)), known);
+}
+
 void main() {
   vec3 p = normalize(vSurface);
   vec2 uv = vec2(atan(p.y, p.x) / 6.28318530718 + 0.5, 0.5 + asin(clamp(p.z, -1.0, 1.0)) / 3.14159265359);
@@ -183,7 +264,29 @@ void main() {
   float facing = clamp(dot(normal, toCamera), 0.0, 1.0);
   vec3 noon = vec3(normalize(p.xy + vec2(1e-6, 0.0)) * length(uSunBody.xy), uSunBody.z);
   vec3 sun = normalize(mix(uSunBody, noon, uDayMean));
+  // Up close, the stretched colours of a map would be large stains.
+  vec3 plain = uColor / dot(uColor, vec3(0.3333)) * dot(surface, vec3(0.3333));
+  surface = mix(surface, plain, uPlain);
   float slopes = uHasReliefMap ? relief(p, uv, sun) * (1.0 - smoothed) : 0.0;
+  if (uClose > 0.5) {
+    float span = length(fwidth(vGround));
+    if (uCraters > 0.5) {
+      vec3 near = closeSlope(vGround, span);
+      near -= p * dot(near, p);
+      slopes += 0.6 * dot(near, sun);
+      surface *= 0.8 + 0.25 * fractalNoise(vGround * 3.0) + 0.15 * fractalNoise(vGround * 90.0);
+    } else {
+      surface *= 0.8 + 0.25 * fractalNoise(vGround * 0.9) + 0.15 * fractalNoise(vGround * 14.0);
+      if (uHasSiteMap) surface = launchSite(surface, span);
+    }
+  }
+#ifdef MEASURED_SHAPE
+  if (uRough > 0.5) {
+    vec3 near = closeSlope(vSurface, length(fwidth(vSurface)));
+    slopes += 0.5 * dot(near - p * dot(near, p), sun);
+    surface *= 0.55 + 0.5 * fractalNoise(vSurface * 9.0) + 0.45 * fractalNoise(vSurface * 160.0);
+  }
+#endif
   float lit = sunHeight + slopes;
   float glint = 0.0;
   float cloud = 0.0;
@@ -207,6 +310,9 @@ void main() {
     sunHeight = mix(sunHeight, 2.0 * mean - 0.25, uDayMean);
   }
 
+  // The eye, or a camera, gets used to the low Sun of a landing site.
+  if (uClose > 0.5 && uCraters > 0.5) light = pow(light, 0.55) * 2.1;
+
   // Eclipse geometry uses true sizes even when the body is drawn enlarged.
   vec3 truePoint = vRelative * uShadowScale;
   vec3 tint = vec3(1.0);
@@ -218,8 +324,7 @@ void main() {
   tint = mix(tint, vec3(1.0), uDayMean);
   if (uHasRingMap) light *= ringShadow(p * uRadii, sun);
 
-  // A trace of light keeps the night side readable against space.
-  vec3 color = surface * (light * tint * 1.08 + 0.022);
+  vec3 color = surface * (light * tint * 1.08 + uNightLight);
   color += vec3(1.0, 0.9, 0.7) * glint * light * tint;
   if (uHasNightMap) {
     float night = 1.0 - smoothstep(-0.12, 0.05, sunHeight);

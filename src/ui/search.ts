@@ -3,6 +3,7 @@ import {
   visitCosmos,
   visitLanding,
   visitLife,
+  visitMission,
   visitSize,
   visitWeather,
 } from '@/app/actions.ts';
@@ -24,6 +25,7 @@ import { bodies, bodyById } from '@/core/bodies/index.ts';
 import { bodyNotes } from '@/core/bodies/stories/index.ts';
 import type { CosmicPlace } from '@/core/cosmos/places.ts';
 import { landingSites } from '@/core/landings/index.ts';
+import { missions } from '@/core/missions/index.ts';
 import { plumes } from '@/core/plumes/io.ts';
 import { darkPlumes } from '@/core/plumes/triton.ts';
 import { sizes } from '@/core/sizes/index.ts';
@@ -118,6 +120,15 @@ const FIXED: readonly Entry[] = [
         },
         stage.also,
       ),
+    ),
+  ),
+  ...missions.flatMap((story) =>
+    story.stages.map((stage) =>
+      entry(`${story.id} ${stage.id}`, {
+        title: stage.name,
+        what: story.title,
+        go: (simulation) => visitMission(simulation, story, stage.id),
+      }),
     ),
   ),
   ...landingSites.map((site) =>

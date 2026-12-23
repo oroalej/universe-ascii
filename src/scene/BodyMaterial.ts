@@ -21,6 +21,7 @@ const EXTRA_MAPS = {
   relief: ['uReliefMap', 'uHasReliefMap'],
   clouds: ['uCloudMap', 'uHasCloudMap'],
   rings: ['uRingMap', 'uHasRingMap'],
+  site: ['uSiteMap', 'uHasSiteMap'],
 } as const;
 
 const uniformsFor = (appearance: BodyAppearance, umbra: Readonly<Vec3>) => ({
@@ -29,6 +30,7 @@ const uniformsFor = (appearance: BodyAppearance, umbra: Readonly<Vec3>) => ({
   uReliefMap: null as Texture | null,
   uCloudMap: null as Texture | null,
   uRingMap: null as Texture | null,
+  uSiteMap: null as Texture | null,
   uHasMap: false,
   uHasNightMap: false,
   uCityLights: 1,
@@ -36,6 +38,7 @@ const uniformsFor = (appearance: BodyAppearance, umbra: Readonly<Vec3>) => ({
   uHasCloudMap: false,
   uCloudCover: 1,
   uHasRingMap: false,
+  uHasSiteMap: false,
   uMapLod: 0,
   uMapGain: 1,
   uMapMean: 0.5,
@@ -56,6 +59,11 @@ const uniformsFor = (appearance: BodyAppearance, umbra: Readonly<Vec3>) => ({
   uAtmosphereStrength: appearance.atmosphere ? 0.7 : 0,
   uPresence: 1,
   uDayMean: 0,
+  uClose: 0,
+  uNightLight: 0.022,
+  uPlain: 0,
+  uRough: 0,
+  uCraters: appearance.atmosphere ? 0 : 1,
 });
 
 /** The ground, clouds and air of a planet, a moon or a smaller body. */

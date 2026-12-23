@@ -1,0 +1,265 @@
+import type { Simulation } from '@/app/Simulation.ts';
+import { attitude, turnTowards } from '@/app/missionAttitude.ts';
+import { bodyById } from '@/core/bodies/index.ts';
+import { SECONDS_PER_DAY } from '@/core/constants.ts';
+import { longestRadius, semiAxes } from '@/core/bodies/shape.ts';
+import { createState, type StateVector } from '@/core/ephemeris/types.ts';
+import { ICRF_TO_ECLIPTIC } from '@/core/math/frames.ts';
+import { apply, applyTranspose, type Mat3 } from '@/core/math/mat3.ts';
+import { add, copy, distance, length, scale, sub, type Vec3 } from '@/core/math/vec3.ts';
+import {
+  burnAt,
+  type Craft,
+  type CraftLook,
+  type Mission,
+  phaseAt,
+} from '@/core/missions/index.ts';
+import { bodyAxes } from '@/core/orientation/index.ts';
+
+const PREFIX = 'mission-';
+/** What the camera calls a craft, so that it is never mistaken for a landing site. */
+export const craftPlace = (id: string): string => PREFIX + id;
+
+/** Radius on the screen below which a craft is only a dot, in marks. */
+const LEAST_MARKS = 1.5;
+
+/** Where the air glows around something that falls into it: height in km, and speed in km/s. */
+const GLOW: Partial<Record<CraftLook, { on: string; below: number; from: number }>> = {
+  capsule: { on: 'earth', below: 105, from: 3.2 },
+  huygens: { on: 'titan', below: 550, from: 1.5 },
+};
+
+/** One craft at the moment shown. All in km and km/s on ecliptic axes. */
+export interface CraftView {
+  readonly craft: Craft;
+  /** False before its flight and after it. */
+  available: boolean;
+  /** Relative to the solar system barycentre. */
+  readonly position: Vec3;
+  readonly velocity: Vec3;
+  /** Relative to the camera. */
+  readonly local: Vec3;
+  look: CraftLook;
+  name: string;
+  /** Seconds in the mission since it began to look like this. */
+  age: number;
+  /** Whether its main engine runs, or the air glows around it. */
+  burning: boolean;
+  /** Its own axes as columns: ahead, to the left, up. Null until it is shown. */
+  axes: Mat3 | null;
+  /** Half its length. */
+  radius: number;
+  drawRadius: number;
+  /** Radius on the screen, in marks. */
+  pixels: number;
+}
+
+/** Half the length of each look, km. */
+const RADIUS: Readonly<Record<CraftLook, number>> = {
+  'launch-tower': 0.065,
+  'saturn-v': 0.0555,
+  'saturn-v-upper': 0.034,
+  'saturn-v-bare': 0.0305,
+  'third-stage': 0.0185,
+  turnaround: 0.0185,
+  'apollo-stack': 0.0205,
+  'apollo-docked': 0.009,
+  'apollo-reunited': 0.0075,
+  columbia: 0.0056,
+  capsule: 0.002,
+  parachutes: 0.025,
+  eagle: 0.0047,
+  'eagle-upper': 0.0022,
+  'eagle-base': 0.0047,
+  'cassini-huygens': 0.0055,
+  cassini: 0.0055,
+  'rosetta-philae': 0.016,
+  rosetta: 0.016,
+  huygens: 0.00135,
+  'huygens-parachute': 0.012,
+  'huygens-landed': 0.00065,
+  philae: 0.0014,
+};
+
+/** Two craft this close are docking. */
+const DOCKING_KM = 0.05;
+
+/** Where the craft of a mission are, how they are turned, and how large they look. */
+export class MissionFlight {
+  list: readonly CraftView[] = [];
+  private story: Mission | null = null;
+  private readonly state = createState();
+  /** From the main craft to the one in view, while they are about to dock and shortly after that, km. */
+  private readonly gap: Vec3 = [0, 0, 0];
+
+  constructor(private readonly simulation: Simulation) {}
+
+  get(id: string): CraftView | undefined {
+    return this.list.find(({ craft }) => craft.id === id);
+  }
+
+  /** A craft, or the main one while the other is a part of that. */
+  whole(id: string): CraftView | undefined {
+    const own = this.get(id);
+    return own?.available ? own : this.list[0]?.available ? this.list[0] : own;
+  }
+
+  /** For the camera. */
+  locate(place: string, out: Vec3): boolean {
+    if (!place.startsWith(PREFIX)) return false;
+    const id = place.slice(PREFIX.length);
+    const view = this.whole(id);
+    if (!view?.available) return false;
+    copy(out, view.position);
+    if (view.craft.id !== id) add(out, out, this.gap);
+    return true;
+  }
+
+  /** Whether the path of the craft has arrived. */
+  get ready(): boolean {
+    const { store, mission } = this.simulation;
+    return store.flight(mission.story.id, mission.story.craft[0].id).length > 0;
+  }
+
+  /** Brings the craft to the date of the last snapshot. */
+  updatePositions(): void {
+    const { mission, snapshot } = this.simulation;
+    if (!mission.active) {
+      this.list = [];
+      this.story = null;
+      return;
+    }
+    if (this.story !== mission.story) {
+      this.story = mission.story;
+      this.list = mission.story.craft.map(createView);
+    }
+    const { tdb } = snapshot;
+    for (const view of this.list) {
+      const { craft } = view;
+      view.available = tdb >= craft.phases[0].from && this.stateAt(craft, tdb, this.state);
+      if (!view.available) continue;
+      apply(view.position, ICRF_TO_ECLIPTIC, this.state.position);
+      apply(view.velocity, ICRF_TO_ECLIPTIC, this.state.velocity);
+      const phase = phaseAt(craft, tdb);
+      // Another look may measure its axes from the other end.
+      if (view.look !== phase.look) view.axes = null;
+      view.look = phase.look;
+      view.name = phase.name;
+      view.age = (tdb - phase.from) * SECONDS_PER_DAY;
+      view.radius = RADIUS[phase.look];
+      view.burning = GLOW[phase.look] ? this.glows(view) : burnAt(craft, tdb) !== undefined;
+    }
+  }
+
+  /** Whether a capsule is in air that is thick enough, and still fast enough, to glow. */
+  private glows(view: CraftView): boolean {
+    const { on, below, from } = GLOW[view.look]!;
+    const own = relativeTo(this.simulation, view, on);
+    const body = bodyById(on);
+    if (!own || !body) return false;
+    const height = length(own.position) - longestRadius(body.radius);
+    return height < below && length(own.velocity) > from;
+  }
+
+  /** @param markAngle angle covered by one mark at the centre of the view, radians */
+  updateCamera(camera: Readonly<Vec3>, markAngle: number, seconds: number): void {
+    this.updateGap(seconds);
+    for (const view of this.list) {
+      if (!view.available) continue;
+      sub(view.local, view.position, camera);
+      const away = Math.max(1e-6, length(view.local));
+      view.drawRadius = Math.max(view.radius, LEAST_MARKS * markAngle * away);
+      view.pixels = view.drawRadius / (away * markAngle);
+      const wanted = attitude(this.simulation, view);
+      if (wanted) view.axes = turnTowards(view.axes, wanted, seconds);
+    }
+  }
+
+  /** After a docking the view slides over to the whole, instead of jumping there. */
+  private updateGap(seconds: number): void {
+    const { gap, list, simulation } = this;
+    const own = this.get(simulation.mission.stage.craft);
+    if (!own || !list[0].available) return;
+    if (!own.available) scale(gap, gap, Math.exp(-seconds));
+    else if (sub(gap, own.position, list[0].position) && length(gap) > DOCKING_KM) {
+      gap.fill(0);
+    }
+  }
+
+  /** Position and speed of a craft on ICRF axes, seen from the solar system barycentre. */
+  private stateAt({ id, rest }: Craft, tdb: number, out: StateVector): boolean {
+    if (rest && tdb >= rest.from && tdb < rest.to) return this.standing(rest, tdb, out);
+    const { store, snapshot, mission } = this.simulation;
+    const legs = store.flight(mission.story.id, id);
+    const leg = legs.find(({ track }) => tdb >= track.start && tdb <= track.end);
+    if (!leg?.track.stateAt(tdb, out)) return false;
+    if (leg.center === 'ssb') return true;
+    const from = snapshot.get(leg.center);
+    if (!from) return false;
+    add(out.position, out.position, from.position);
+    add(out.velocity, out.velocity, from.velocity);
+    return true;
+  }
+
+  /** It turns with the ground on which it stands. */
+  private standing(rest: NonNullable<Craft['rest']>, tdb: number, out: StateVector): boolean {
+    const { store, snapshot, mission } = this.simulation;
+    const body = bodyById(rest.on);
+    const from = snapshot.get(rest.on);
+    const leg = store
+      .flight(mission.story.id, rest.of)
+      .find(({ track }) => rest.at >= track.start && rest.at <= track.end);
+    if (!body || !from || !leg?.track.stateAt(rest.at, out)) return false;
+    const { position } = out;
+    apply(position, ICRF_TO_ECLIPTIC, position);
+    applyTranspose(position, bodyAxes(body, rest.at), position);
+    if (!body.appearance.shape) {
+      const radii = semiAxes(body.radius);
+      scale(position, position, 1 / Math.hypot(...position.map((value, i) => value / radii[i])));
+    }
+    const step = 10 / SECONDS_PER_DAY;
+    const later = apply([0, 0, 0], bodyAxes(body, tdb + step), position);
+    apply(position, bodyAxes(body, tdb), position);
+    const speed = scale([0, 0, 0], sub(later, later, position), 0.1);
+    applyTranspose(speed, ICRF_TO_ECLIPTIC, speed);
+    applyTranspose(position, ICRF_TO_ECLIPTIC, position);
+    add(position, position, from.position);
+    add(out.velocity, from.velocity, speed);
+    return true;
+  }
+}
+
+const createView = (craft: Craft): CraftView => ({
+  craft,
+  available: false,
+  position: [0, 0, 0],
+  velocity: [0, 0, 0],
+  local: [0, 0, 0],
+  look: craft.phases[0].look,
+  name: craft.phases[0].name,
+  age: 0,
+  burning: false,
+  axes: null,
+  radius: 1,
+  drawRadius: 1,
+  pixels: 0,
+});
+
+/** Position and speed of a craft from the centre of a body, km and km/s on ecliptic axes. */
+export function relativeTo(
+  { snapshot }: Simulation,
+  { position, velocity }: Pick<CraftView, 'position' | 'velocity'>,
+  center: string,
+): StateVector | null {
+  const from = snapshot.get(center);
+  if (!from) return null;
+  const place = apply([0, 0, 0], ICRF_TO_ECLIPTIC, from.position);
+  const speed = apply([0, 0, 0], ICRF_TO_ECLIPTIC, from.velocity);
+  return {
+    position: sub(place, position, place),
+    velocity: sub(speed, velocity, speed),
+  };
+}
+
+export const craftDistance = (a: CraftView, b: CraftView): number =>
+  distance(a.position, b.position);

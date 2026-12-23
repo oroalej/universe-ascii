@@ -31,9 +31,11 @@ export function SimulationDriver() {
   const pixelRatio = useThree((state) => state.viewport.dpr);
 
   useFrame((_, delta) => {
-    const { life } = useSettings.getState();
+    const { life, mission } = useSettings.getState();
     simulation.aspect = size.width / size.height;
     simulation.life.active = life;
+    simulation.mission.active = mission !== null;
+    simulation.missionCamera.advance(Math.min(delta, MAX_STEP_SECONDS));
     advanceLife(simulation, Math.min(delta, MAX_STEP_SECONDS));
     simulation.tick(Math.min(delta, MAX_STEP_SECONDS));
     followZoom(simulation);
@@ -56,6 +58,11 @@ export function SimulationDriver() {
       focusId,
       clockRate: simulation.clock.playing ? simulation.clock.rate : 0,
     });
+    simulation.flight.updateCamera(
+      simulation.rig.position,
+      markAngle,
+      Math.min(delta, MAX_STEP_SECONDS),
+    );
     simulation.lifeView = lifeView(simulation, markAngle);
     const { drift, galaxyTime, mergerTime, rig, clock } = simulation;
     mergerTime.active = merger;

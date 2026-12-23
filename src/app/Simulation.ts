@@ -10,6 +10,9 @@ import { Navigator } from '@/app/Navigator.ts';
 import { OVERVIEW } from '@/app/poses.ts';
 import { prefersReducedMotion } from '@/app/reducedMotion.ts';
 import { MergerTime } from '@/app/MergerTime.ts';
+import { MissionCamera } from '@/app/MissionCamera.ts';
+import { MissionFlight } from '@/app/MissionFlight.ts';
+import { MissionTime } from '@/app/MissionTime.ts';
 import type { LifeView } from '@/app/life.ts';
 import { LifeTime } from '@/app/LifeTime.ts';
 import type { PathView } from '@/app/paths.ts';
@@ -18,8 +21,8 @@ import type { TimeControl } from '@/app/TimeControl.ts';
 import { locateSize, SizeTour, SizeViews } from '@/app/sizes.ts';
 import {
   DRIFT_SPEEDS,
+  FILM_SPEEDS,
   GALAXY_SPEEDS,
-  LIFE_SPEEDS,
   MERGER_SPEEDS,
   type Speed,
   SPEEDS,
@@ -65,6 +68,12 @@ export class Simulation {
   readonly life = new LifeTime(!prefersReducedMotion());
   /** What that looks like from the camera. Kept current by the scene, and null outside the story. */
   lifeView: LifeView | null = null;
+  /** Places along the path of the mission that is replayed, relative to the camera, by their names. */
+  missionMarks: ReadonlyMap<string, Readonly<Vec3>> | null = null;
+  /** Where the replay of a space mission has got to, where its craft are, and who films them. */
+  readonly mission = new MissionTime(!prefersReducedMotion());
+  readonly flight = new MissionFlight(this);
+  readonly missionCamera = new MissionCamera(this);
   readonly aurora = new AuroraModel();
   readonly eclipses: EclipseModel;
   /** Width over height of the canvas, kept current by the scene. */
@@ -103,12 +112,13 @@ export class Simulation {
   }
 
   /**
-   * What the time bar controls: the clock, the thousands of years on the map of stars, the millions of
+   * What the time bar controls: the clock, the replay of a space mission, the thousands of years on the map of stars, the millions of
    * years in which the Galaxy turns, the billions that the Sun lives, or the last second before two
    * black holes collide.
    */
   get time(): { control: TimeControl; speeds: readonly Speed[] } {
-    if (this.life.active) return { control: this.life, speeds: LIFE_SPEEDS };
+    if (this.mission.active) return { control: this.mission, speeds: FILM_SPEEDS };
+    if (this.life.active) return { control: this.life, speeds: FILM_SPEEDS };
     if (this.drift.active) return { control: this.drift, speeds: DRIFT_SPEEDS };
     if (this.mergerTime.active) return { control: this.mergerTime, speeds: MERGER_SPEEDS };
     if (this.galaxyTime.active) return { control: this.galaxyTime, speeds: GALAXY_SPEEDS };
@@ -139,6 +149,7 @@ export class Simulation {
       copy(out, cosmic.position);
       return true;
     }
+    if (this.flight.locate(id, out)) return true;
     const view = this.views.get(id);
     if (!view?.available) return false;
     copy(out, view.position);
@@ -148,7 +159,9 @@ export class Simulation {
   /** One frame: time, then positions, then the camera. */
   tick(realSeconds: number): void {
     // A date whose data is still downloading holds the clock instead of losing every planet.
-    if (this.store.hasPlanets(this.clock.tdb)) this.clock.advance(realSeconds);
+    // In the replay of a mission, that sets the date.
+    if (this.store.hasPlanets(this.clock.tdb) && !this.mission.active)
+      this.clock.advance(realSeconds);
     this.store.prefetch(this.clock.tdb);
     // Have the next chunk ready about 20 real seconds before the clock gets there.
     this.store.prefetch(this.clock.tdb + (this.clock.rate * 20) / 86_400);
@@ -165,6 +178,7 @@ export class Simulation {
     if (!this.store.hasPlanets(this.clock.tdb)) return;
     this.snapshot.update(this.clock.tdb);
     this.views.updatePositions(this.snapshot);
+    this.flight.updatePositions();
   }
 
   /** The field of view is vertical, so a tall, narrow screen has to step back to fit the same width. */

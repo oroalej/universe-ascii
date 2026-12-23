@@ -1,0 +1,264 @@
+import {
+  BufferGeometry,
+  CustomBlending,
+  CylinderGeometry,
+  DoubleSide,
+  Group,
+  Matrix4,
+  Mesh,
+  OneMinusSrcAlphaFactor,
+  Vector3,
+  ZeroFactor,
+} from 'three';
+import { type CraftView, relativeTo } from '@/app/MissionFlight.ts';
+import { followed } from '@/app/missionPath.ts';
+import type { Simulation } from '@/app/Simulation.ts';
+import { bodyById } from '@/core/bodies/index.ts';
+import type { CraftLook } from '@/core/missions/index.ts';
+import { addScaled, dot, length, normalize, scale, sub, type Vec3 } from '@/core/math/vec3.ts';
+import { sunlitFraction } from '@/core/physics/sunlight.ts';
+import { fireFragment, fireVertex } from '@/render/shaders/fire.ts';
+import { shadowFragment, shadowVertex } from '@/render/shaders/spacecraft.ts';
+import { CraftModel } from '@/scene/CraftModel.ts';
+import { type LoosePart, missionModel } from '@/scene/missionModels.ts';
+import { GlowMaterial, SceneMaterial } from '@/scene/parts/materials.ts';
+import { alwaysDrawn, handPlaced } from '@/scene/parts/placement.ts';
+import { type FrameState, SceneLayer } from '@/scene/parts/SceneLayer.ts';
+
+/** Fires grow and die down at this pace, per second. */
+const FIRE_PACE = 5;
+/** At this pace the middle of a craft moves to its new place after something came off. */
+const SETTLES = 1.1;
+/** Heights above the mean ground up to which the craft is in the middle of the view, and from which its parachute is, km. */
+const PARACHUTE_KM: Partial<Record<CraftLook, { craft: number; parachute: number }>> = {
+  parachutes: { craft: 2, parachute: 8 },
+  'huygens-parachute': { craft: 15, parachute: 60 },
+};
+/** Shadows are drawn this far from the ground, m, and in km. */
+const SHADOW = { above: 0.06, below: 0.4 };
+/** The Moon and the comet throw back little light, and the sunlit Earth a lot. */
+const FILL = 0.2;
+
+const fireGeometry = (() => {
+  const tube = new CylinderGeometry(1, 1, 1, 28, 24, true).translate(0, 0.5, 0);
+  // From the axis y to x, as the shader wants it.
+  return tube.rotateZ(-Math.PI / 2);
+})();
+
+const createFireMaterial = () =>
+  new GlowMaterial({
+    vertexShader: fireVertex,
+    fragmentShader: fireFragment,
+    side: DoubleSide,
+    uniforms: {
+      ...{ uAt: 0, uWidth: 1, uLength: 1, uSpread: 1 },
+      ...{ uColor: new Vector3(), uPower: 0, uTime: 0 },
+    },
+  });
+
+const shadowMaterial = new SceneMaterial({
+  vertexShader: shadowVertex,
+  fragmentShader: shadowFragment,
+  transparent: true,
+  depthWrite: false,
+  side: DoubleSide,
+  // It takes away most of the light that is there.
+  blending: CustomBlending,
+  blendSrc: ZeroFactor,
+  blendDst: OneMinusSrcAlphaFactor,
+});
+
+/** One look of a craft on the screen, with whatever comes off it. */
+class Figure {
+  readonly object = new Group();
+  private readonly craft: CraftModel;
+  private readonly fires: readonly Mesh<BufferGeometry, ReturnType<typeof createFireMaterial>>[];
+  private readonly loose: readonly { mesh: Mesh; move: LoosePart['move'] }[];
+  private readonly shadow: Mesh;
+  private readonly flat = new Matrix4();
+  private power = 0;
+
+  constructor(look: CraftLook) {
+    const { geometry, fires = [], loose = [] } = missionModel(look);
+    this.craft = new CraftModel(geometry, [1, 0.95, 0.85], FILL);
+    this.loose = loose.map(({ geometry: part, move }) => ({ mesh: this.craft.attach(part), move }));
+    this.fires = fires.map(({ at, width, length: far, spread, color, light, aside }) => {
+      const mesh = alwaysDrawn(new Mesh(fireGeometry, createFireMaterial()), 3);
+      mesh.material.set({
+        ...{ uAt: at, uWidth: width, uLength: far, uSpread: spread },
+        uColor: scale([0, 0, 0], color, light),
+      });
+      if (aside) {
+        mesh.position.set(...aside.from);
+        mesh.rotation.y = aside.way;
+      }
+      this.craft.model.add(mesh);
+      return mesh;
+    });
+    this.shadow = handPlaced(new Mesh(geometry.hull, shadowMaterial), 1);
+    this.object.add(this.craft.object, this.shadow);
+  }
+
+  hide(): void {
+    this.object.visible = false;
+    this.power = 0;
+  }
+
+  /** @param shift where the place of the craft is on the axis of the model, m */
+  show(
+    simulation: Simulation,
+    view: CraftView,
+    shift: number,
+    { delta, elapsed }: Pick<FrameState, 'delta' | 'elapsed'>,
+  ): void {
+    const sun = simulation.views.get('sun');
+    const near = simulation.views.get(simulation.mission.stage.center);
+    this.object.visible = false;
+    if (!sun || !near) return;
+    this.object.visible = true;
+    const { axes, position, drawRadius, radius, pixels } = view;
+    const enlargement = drawRadius / radius;
+    const toSun = normalize([0, 0, 0], sub([0, 0, 0], sun.position, position));
+    const up = normalize([0, 0, 0], sub([0, 0, 0], position, near.position));
+    const local: Vec3 = [...view.local];
+    if (axes) {
+      const back = -shift * 1e-3 * enlargement;
+      addScaled(local, local, [axes[0], axes[3], axes[6]], back);
+    }
+    const sunlight =
+      near === sun
+        ? 1
+        : sunlitFraction(
+            ...([position, sun.position, sun.body.radius.mean] as const),
+            // Whoever stands on the ground is not inside of it.
+            ...([near.position, near.body.radius.mean * 0.99999] as const),
+          );
+    // A bright ground fills the shadows, if it is close.
+    const away = length(sub([0, 0, 0], position, near.position)) / near.body.radius.mean;
+    const glow = near === sun ? 0 : Math.max(0, dot(up, toSun)) / away ** 2;
+    this.craft.show({
+      ...{ local, enlargement, drawRadius, pixels, axes, toSun, up, sunlight },
+      earthlight: glow,
+      strength: followed(simulation, view),
+    });
+    for (const { mesh, move } of this.loose) mesh.visible = move(mesh, view.age);
+    this.burn(view, delta, elapsed);
+    this.cast(simulation, view, toSun, sunlight);
+  }
+
+  private burn({ burning }: CraftView, delta: number, elapsed: number): void {
+    this.power += ((burning ? 1 : 0) - this.power) * (1 - Math.exp(-FIRE_PACE * delta));
+    for (const fire of this.fires) {
+      fire.visible = this.power > 0.01;
+      fire.material.set({ uPower: this.power, uTime: elapsed });
+    }
+  }
+
+  /** The shadow on level ground right below. */
+  private cast(
+    simulation: Simulation,
+    view: CraftView,
+    toSun: Readonly<Vec3>,
+    sunlight: number,
+  ): void {
+    const { shadow, craft, flat } = this;
+    shadow.visible = false;
+    const { center } = simulation.mission.stage;
+    const body = bodyById(center);
+    const own = relativeTo(simulation, view, center);
+    if (!body || !own || body.appearance.shape || !craft.model.visible) return;
+    const away = length(own.position);
+    const height = away - body.radius.mean;
+    const up = scale([0, 0, 0], own.position, 1 / away);
+    const slant = dot(up, toSun);
+    // Only the Moon is round enough for this.
+    if (center !== 'moon' || height > SHADOW.below || slant < 0.03 || sunlight === 0) return;
+    const ground = addScaled([0, 0, 0], view.local, up, SHADOW.above * 1e-3 - height);
+    const level = dot(up, ground);
+    const [a, b, c] = [0, 1, 2].map((row) =>
+      [0, 1, 2].map((k) => (row === k ? 1 : 0) - (toSun[row] * up[k]) / slant),
+    );
+    const move = toSun.map((value) => (value * level) / slant);
+    flat.set(...([...a, move[0], ...b, move[1], ...c, move[2], 0, 0, 0, 1] as Matrix4Row));
+    shadow.matrix.multiplyMatrices(flat, craft.model.matrix);
+    shadow.matrixWorldNeedsUpdate = true;
+    shadow.visible = true;
+  }
+}
+
+type Matrix4Row = Parameters<Matrix4['set']>;
+
+/** The craft of the mission that is replayed. */
+export class MissionCraft extends SceneLayer {
+  readonly object = new Group();
+  private readonly figures = new Map<CraftLook, Figure>();
+  /** For each craft, its look in the last frame, and the place on its axis that was in the middle of the view, m. */
+  private readonly last = new Map<string, { look: CraftLook; middle: number }>();
+
+  update({ delta, elapsed }: FrameState): void {
+    const { simulation, figures, last } = this;
+    const { list } = simulation.flight;
+    const shown = new Set<CraftLook>();
+    for (const view of list) {
+      if (!view.available) {
+        last.delete(view.craft.id);
+        continue;
+      }
+      let figure = figures.get(view.look);
+      if (!figure) {
+        figure = new Figure(view.look);
+        figures.set(view.look, figure);
+        this.object.add(figure.object);
+      }
+      figure.show(simulation, view, this.middleOf(view, delta), { delta, elapsed });
+      shown.add(view.look);
+    }
+    for (const [look, figure] of figures) if (!shown.has(look)) figure.hide();
+    if (list.length === 0) last.clear();
+  }
+
+  /** When a stage falls off, what is left stays where it was, and only then moves to the middle of the view. */
+  private middleOf(view: CraftView, delta: number): number {
+    const { look, craft } = view;
+    const before = this.last.get(craft.id);
+    const wanted = missionModel(look).origin * this.roomBelow(view);
+    const same =
+      before && (before.look === look || (FAMILY[look] && FAMILY[look] === FAMILY[before.look]));
+    // Whatever stands on the ground must not rise out of it.
+    const from = same && look !== 'huygens-landed' ? before.middle : wanted;
+    const middle = from + (wanted - from) * (1 - Math.exp(-SETTLES * delta));
+    this.last.set(craft.id, { look, middle });
+    return middle;
+  }
+
+  /** What hangs from a parachute must not end up in the ground: 0 at a landing, 1 high above it. */
+  private roomBelow({ look, position }: CraftView): number {
+    const range = PARACHUTE_KM[look];
+    if (!range) return 1;
+    const { mission, views } = this.simulation;
+    const near = views.get(mission.stage.center);
+    if (!near?.available) return 1;
+    const height = length(sub([0, 0, 0], position, near.position)) - near.body.radius.mean;
+    return Math.min(1, Math.max(0, (height - range.craft) / (range.parachute - range.craft)));
+  }
+}
+
+/** Looks that measure the same thing along x. */
+const FAMILY: Partial<Record<CraftLook, string>> = {
+  'saturn-v': 'saturn',
+  'saturn-v-upper': 'saturn',
+  'saturn-v-bare': 'saturn',
+  'third-stage': 'saturn',
+  turnaround: 'saturn',
+  'apollo-stack': 'docked',
+  'apollo-docked': 'docked',
+  'apollo-reunited': 'docked',
+  columbia: 'docked',
+  eagle: 'eagle',
+  'eagle-upper': 'eagle',
+  capsule: 'capsule',
+  parachutes: 'capsule',
+  huygens: 'huygens',
+  'huygens-parachute': 'huygens',
+  'huygens-landed': 'huygens',
+};

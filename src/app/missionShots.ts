@@ -1,0 +1,186 @@
+import { AU_KM } from '@/core/constants.ts';
+import type { Mission, MissionId, MissionStage } from '@/core/missions/index.ts';
+
+/** How the camera films a stage. Angles are in degrees, distances in km. */
+export interface Shot {
+  /** A body to look at. Without one that is the craft. */
+  of?: string;
+  /**
+   * What the angles refer to: the ecliptic, the way of the craft above the body, or east, north and up at the place
+   * below it.
+   */
+  axes: 'ecliptic' | 'flight' | 'ground';
+  yaw: number;
+  /** Whether the yaw counts from the direction of the Sun, which shows the lit side. */
+  fromSun?: boolean;
+  pitch: number;
+  /** Pitches by itself, so that the body that the craft passes stays in view behind it. */
+  facing?: boolean;
+  distance: number;
+  /** Where the distance gets to by the end. */
+  to?: number;
+  /** Distances on the way, for a view that closes in and backs off again, by the place in the stage from 0 to 1. */
+  via?: readonly (readonly [at: number, distance: number])[];
+  /** How far the camera goes around in this stage. */
+  turn?: number;
+  /** How far it rises over the craft, or sinks. */
+  lift?: number;
+  /** Days of the path to show behind the craft and ahead of it. All of it without this. */
+  path?: readonly [behind: number, ahead: number];
+}
+
+/** All of a path around the Sun, from above. */
+const lap = (au: number, to?: number, yaw = -60): Shot => ({
+  ...{ of: 'sun', axes: 'ecliptic', yaw, pitch: 52, turn: 10 },
+  ...{ distance: au * AU_KM, to: to && to * AU_KM },
+});
+/** A craft from above, so that the body that it passes is behind it. */
+const pass = (distance: number, more: Partial<Shot> = {}): Shot => ({
+  ...{ axes: 'flight', yaw: 60, fromSun: true, pitch: 30, distance, turn: 25 },
+  ...{ path: [2, 2] },
+  ...more,
+});
+
+/** A craft in front of the body that it passes, however near or far that is. */
+const past = (distance: number, more: Partial<Shot> = {}): Shot => ({
+  ...{ axes: 'flight', yaw: 150, pitch: 0, facing: true, distance, turn: 25, path: [2, 2] },
+  ...more,
+});
+
+const SHOTS: Readonly<Record<MissionId, Readonly<Record<string, Shot>>>> = {
+  'apollo-11': {
+    launch: {
+      ...{ axes: 'ground', yaw: -62, pitch: 15, distance: 0.24, to: 0.17, turn: -20 },
+      path: [1, 0.1],
+    },
+    parking: pass(0.085, { yaw: -80, fromSun: false, pitch: 22, path: [0.1, 0.06] }),
+    departure: pass(0.075, {
+      ...{ yaw: -60, fromSun: false, turn: -30, pitch: 24, to: 0.066, path: [0.1, 0.5] },
+    }),
+    outward: { of: 'earth', axes: 'ecliptic', yaw: -60, pitch: 48, distance: 9.5e5, turn: 12 },
+    arrival: pass(0.034, { yaw: 55, pitch: 24, path: [0.1, 0.1] }),
+    orbits: {
+      ...{ of: 'moon', axes: 'ecliptic', yaw: 40, fromSun: true, pitch: 24, distance: 6900 },
+      ...{ turn: -20, path: [0.09, 0] },
+    },
+    landing: {
+      ...{ axes: 'ground', yaw: -50, pitch: 13, lift: 18, distance: 0.034, to: 0.026, turn: 25 },
+      path: [0.02, 0.01],
+    },
+    surface: {
+      axes: 'ground',
+      yaw: -25,
+      pitch: 31,
+      distance: 0.026,
+      to: 0.034,
+      turn: 45,
+      path: [0, 0],
+    },
+    ascent: {
+      ...{ axes: 'ground', yaw: -60, pitch: 26, distance: 0.024, to: 0.034, turn: -30 },
+      path: [0.02, 0.02],
+    },
+    homeward: { of: 'earth', axes: 'ecliptic', yaw: -60, pitch: 48, distance: 9.5e5, turn: 12 },
+    splashdown: {
+      ...{ axes: 'ground', yaw: -70, pitch: 14, distance: 0.014, to: 0.12, turn: 20 },
+      path: [0.02, 0],
+    },
+  },
+  cassini: {
+    launch: past(0.034, { to: 0.026 }),
+    inwards: lap(2.7),
+    venus: past(0.028),
+    'second-lap': lap(3.4, 3.8, -40),
+    earth: past(0.028),
+    outwards: lap(4, 13, -20),
+    jupiter: {
+      ...{ of: 'jupiter', axes: 'ecliptic', yaw: 50, fromSun: true, pitch: 28 },
+      ...{ distance: 1.1e6, to: 2.8e7, turn: 24, path: [30, 30] },
+      // From the planet and its moons out to Cassini, which stays far away.
+      via: [
+        [0.15, 1.2e6],
+        [0.6, 2.6e7],
+      ],
+    },
+    'to-saturn': lap(16, 25, 0),
+    arrival: past(0.03, { path: [4, 4] }),
+    'first-loops': {
+      ...{ of: 'saturn', axes: 'ecliptic', yaw: 60, pitch: 52 },
+      ...{ distance: 2.6e7, to: 1.6e7, turn: 24, path: [200, 20] },
+    },
+    release: pass(0.028, { yaw: 40, pitch: 24, to: 0.06, path: [0.5, 0.5] }),
+    coast: {
+      ...{ of: 'saturn', axes: 'ecliptic', yaw: 75, pitch: 52 },
+      ...{ distance: 1.3e7, to: 6e6, turn: 20, path: [60, 60] },
+    },
+    titan: past(0.02, {
+      ...{ yaw: 60, turn: 50, to: 0.0062, path: [0.5, 0.5] },
+      // Back for the parachute, and close to what stands on the ground.
+      via: [
+        [0.36, 0.027],
+        [0.55, 0.045],
+        [0.68, 0.045],
+        [0.88, 0.0062],
+      ],
+    }),
+    tour: {
+      ...{ of: 'saturn', axes: 'ecliptic', yaw: 30, fromSun: true, pitch: 32 },
+      ...{ distance: 6.5e6, to: 8e6, turn: 60, path: [2000, 0] },
+    },
+    enceladus: past(0.028, { path: [1, 1] }),
+    'late-tour': {
+      ...{ of: 'saturn', axes: 'ecliptic', yaw: 30, fromSun: true, pitch: 42 },
+      ...{ distance: 8e6, turn: 60, path: [5000, 0] },
+    },
+    finale: {
+      ...{ of: 'saturn', axes: 'ecliptic', yaw: 35, fromSun: true, pitch: 16 },
+      ...{ distance: 2.4e6, to: 1.4e6, turn: 60, path: [150, 0] },
+    },
+    end: past(0.032, { to: 0.022, path: [3, 0.1] }),
+  },
+  rosetta: {
+    launch: past(0.085, { to: 0.065 }),
+    'first-lap': lap(3.1),
+    mars: past(0.07),
+    'second-lap': lap(4.5, 4.7, -40),
+    asteroids: lap(4.2, 9, -20),
+    asleep: lap(12, 13, 10),
+    approach: lap(12, 10, 30),
+    arrival: {
+      ...{ of: 'churyumov-gerasimenko', axes: 'ecliptic', yaw: -10, fromSun: true, pitch: 20 },
+      ...{ distance: 420, to: 48, turn: 60, path: [12, 0] },
+    },
+    philae: past(0.06, { to: 0.09, path: [1, 1] }),
+    landing: past(0.0075, { to: 0.011, turn: 50, path: [1, 1] }),
+    perihelion: {
+      ...{ of: 'churyumov-gerasimenko', axes: 'ecliptic', yaw: 10, fromSun: true, pitch: 24 },
+      ...{ distance: 100, to: 1100, turn: 70, path: [30, 0] },
+      // Out with Rosetta, then close to the comet for its jets, and out again.
+      via: [
+        [0.17, 420],
+        [0.38, 17],
+        [0.7, 15],
+      ],
+    },
+    late: {
+      ...{ of: 'churyumov-gerasimenko', axes: 'ecliptic', yaw: 0, fromSun: true, pitch: 24 },
+      ...{ distance: 260, to: 45, turn: 60, path: [9, 0] },
+    },
+    end: past(0.08, { to: 0.055, path: [1, 0.2] }),
+  },
+};
+
+/** Distance of the camera at a place in a stage from 0 to 1, km. It changes at an even rate for the eye. */
+export function shotDistance({ distance, to = distance, via = [] }: Shot, at: number): number {
+  let from: readonly [number, number] = [0, distance];
+  for (const next of [...via, [1, to] as const]) {
+    if (at < next[0]) {
+      const s = Math.max(0, (at - from[0]) / (next[0] - from[0]));
+      return from[1] * (next[1] / from[1]) ** (s * s * (3 - 2 * s));
+    }
+    from = next;
+  }
+  return to;
+}
+
+export const shotOf = ({ id }: Mission, stage: MissionStage): Shot => SHOTS[id][stage.id];

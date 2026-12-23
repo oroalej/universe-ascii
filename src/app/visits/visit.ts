@@ -31,7 +31,8 @@ export interface Visit {
 /** Every view starts here: it sets the clock, then the settings, and sends the camera off. */
 export function visit(simulation: Simulation, { clock = {}, needs, place, fly }: Visit): void {
   const { date, rate, atMost = Infinity, playing } = clock;
-  const { clock: own, navigator } = simulation;
+  const { clock: own, navigator, mission } = simulation;
+  if (!place.mission) mission.release(own);
   if (date !== undefined) own.set(date);
   if (rate !== undefined) own.setRate(rate);
   if (Math.abs(own.rate) > atMost) own.setRate(Math.sign(own.rate) * atMost);

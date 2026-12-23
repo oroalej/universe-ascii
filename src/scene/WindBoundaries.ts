@@ -343,8 +343,8 @@ export class WindBoundaries extends SceneLayer {
 
   update({ delta }: FrameState): void {
     const { simulation, heliosphere, shields } = this;
-    const { toggles, motion } = this.settings;
-    const shown = toggles.solarWind && motion === null;
+    const { toggles } = this.settings;
+    const shown = toggles.solarWind && this.roomForUnseen;
     const sun = simulation.views.get('sun');
     heliosphere.dim(windView(simulation, shown).heliosphere);
     if (heliosphere.visible && sun) {

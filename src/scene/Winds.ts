@@ -260,8 +260,8 @@ export class Winds extends SceneLayer {
 
   update({ delta }: FrameState): void {
     const { simulation, streams, clocks, passing } = this;
-    const { toggles, motion } = this.settings;
-    const view = windView(simulation, toggles.solarWind && motion === null);
+    const { toggles } = this.settings;
+    const view = windView(simulation, toggles.solarWind && this.roomForUnseen);
     const { tdb } = simulation.snapshot;
     if (view.outer > 0 || view.heliosphere > 0) findEdges(tdb);
     const { near } = view;

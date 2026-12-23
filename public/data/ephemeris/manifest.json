@@ -1867,5 +1867,142 @@
    ],
    "source": "JPL Horizons, 86 states, joined with ASSIST"
   }
+ ],
+ "missions": [
+  {
+   "file": "rosetta.bin",
+   "start": 1521.895833333023,
+   "end": 6116.9448838146045,
+   "tracks": [
+    {
+     "id": "rosetta",
+     "center": "ssb",
+     "offset": 0,
+     "segments": 134,
+     "terms": 14,
+     "start": 1521.895833333023,
+     "end": 5240.5
+    },
+    {
+     "id": "rosetta",
+     "center": "churyumov-gerasimenko",
+     "offset": 5763,
+     "segments": 1418,
+     "terms": 14,
+     "start": 5240.5,
+     "end": 6116.9448838146045
+    },
+    {
+     "id": "philae",
+     "center": "churyumov-gerasimenko",
+     "offset": 66738,
+     "segments": 3,
+     "terms": 14,
+     "start": 5428.858416466257,
+     "end": 5429.2308354478155
+    }
+   ],
+   "id": "rosetta",
+   "source": "JPL Horizons, joined by gravity"
+  },
+  {
+   "file": "cassini.bin",
+   "start": -808.0833333330229,
+   "end": 6466.938622685185,
+   "tracks": [
+    {
+     "id": "cassini",
+     "center": "ssb",
+     "offset": 0,
+     "segments": 97,
+     "terms": 14,
+     "start": -808.0833333330229,
+     "end": 1642.0
+    },
+    {
+     "id": "cassini",
+     "center": "saturn",
+     "offset": 4172,
+     "segments": 2978,
+     "terms": 14,
+     "start": 1642.0,
+     "end": 6466.938622685185
+    },
+    {
+     "id": "huygens",
+     "center": "saturn",
+     "offset": 132227,
+     "segments": 8,
+     "terms": 14,
+     "start": 1819.5840762006233,
+     "end": 1839.8799095407269
+    },
+    {
+     "id": "huygens",
+     "center": "titan",
+     "offset": 132572,
+     "segments": 9,
+     "terms": 14,
+     "start": 1839.8799095407269,
+     "end": 1839.985592411132
+    }
+   ],
+   "id": "cassini",
+   "source": "JPL Horizons, joined by gravity"
+  },
+  {
+   "file": "apollo-11.bin",
+   "start": -11125.935643926474,
+   "end": -11117.797746125547,
+   "tracks": [
+    {
+     "id": "apollo-11",
+     "center": "earth",
+     "offset": 0,
+     "segments": 18,
+     "terms": 12,
+     "start": -11125.935643926474,
+     "end": -11123.18565121814
+    },
+    {
+     "id": "apollo-11",
+     "center": "moon",
+     "offset": 667,
+     "segments": 91,
+     "terms": 12,
+     "start": -11123.18565121814,
+     "end": -11119.68565121814
+    },
+    {
+     "id": "apollo-11",
+     "center": "earth",
+     "offset": 4035,
+     "segments": 9,
+     "terms": 12,
+     "start": -11119.68565121814,
+     "end": -11117.797746125547
+    },
+    {
+     "id": "eagle",
+     "center": "moon",
+     "offset": 4369,
+     "segments": 50,
+     "terms": 12,
+     "start": -11121.760651218141,
+     "end": -11120.600234551473
+    },
+    {
+     "id": "eagle",
+     "center": "moon",
+     "offset": 6220,
+     "segments": 4,
+     "terms": 12,
+     "start": -11120.512373440362,
+     "end": -11120.294189644066
+    }
+   ],
+   "id": "apollo-11",
+   "source": "NASA's records, joined by gravity"
+  }
  ]
 }

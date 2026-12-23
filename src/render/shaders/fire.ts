@@ -1,0 +1,57 @@
+import { noiseGlsl } from '@/render/shaders/common.ts';
+
+/**
+ * The fire behind an engine. `position` lies on a tube: x goes from 0 at the engine to 1 at the far end, and y and z
+ * on a circle of radius 1. Lengths are in metres.
+ */
+export const fireVertex = /* glsl */ `
+#include <common>
+#include <logdepthbuf_pars_vertex>
+uniform float uAt;
+uniform float uWidth;
+uniform float uLength;
+uniform float uSpread;
+uniform float uTime;
+varying float vAlong;
+varying float vAround;
+varying vec3 vNormalWorld;
+varying vec3 vToCamera;
+${noiseGlsl}
+void main() {
+  vAlong = position.x;
+  vAround = atan(position.z, position.y);
+  float beat = valueNoise(vec3(position.x * 5.0 - uTime * 9.0, 2.0 * position.y, 2.0 * position.z));
+  float radius = 0.5 * uWidth * (1.0 + uSpread * pow(position.x, 0.7)) * (0.86 + 0.28 * beat);
+  // It ends in a point, or the open end would show.
+  radius *= 1.0 - 0.75 * smoothstep(0.55, 1.0, position.x);
+  vec4 world = modelMatrix * vec4(uAt - position.x * uLength, position.yz * radius, 1.0);
+  vNormalWorld = normalize(mat3(modelMatrix) * vec3(0.0, position.yz));
+  vToCamera = -world.xyz;
+  gl_Position = projectionMatrix * viewMatrix * world;
+  #include <logdepthbuf_vertex>
+}
+`;
+
+export const fireFragment = /* glsl */ `
+precision highp float;
+#include <common>
+#include <logdepthbuf_pars_fragment>
+uniform vec3 uColor;
+uniform float uPower;
+uniform float uTime;
+varying float vAlong;
+varying float vAround;
+varying vec3 vNormalWorld;
+varying vec3 vToCamera;
+${noiseGlsl}
+void main() {
+  // Most light comes from where the line of sight crosses the most gas.
+  float deep = pow(abs(dot(normalize(vNormalWorld), normalize(vToCamera))), 1.6);
+  float streaks = fractalNoise(vec3(vAlong * 9.0 - uTime * 7.0, 3.0 * cos(vAround), 3.0 * sin(vAround)));
+  float fade = pow(1.0 - vAlong, 1.7);
+  float light = deep * fade * (0.25 + 1.3 * streaks * streaks + 0.5 * streaks);
+  vec3 hot = mix(uColor, vec3(max(uColor.r, uColor.b)), 0.8 * exp(-9.0 * vAlong) * deep);
+  gl_FragColor = vec4(hot * light * uPower * 1.25, 1.0);
+  #include <logdepthbuf_fragment>
+}
+`;

@@ -4,12 +4,14 @@ import { MERGER_VIEWS } from '@/app/merger.ts';
 import type { SharedView } from '@/app/shareLink.ts';
 import type { Simulation } from '@/app/Simulation.ts';
 import { GALAXY_VIEWS, visitCosmicView, visitCosmos } from '@/app/visits/cosmos.ts';
+import { showMission } from '@/app/visits/missions.ts';
 import { followPaths } from '@/app/visits/paths.ts';
 import { visitSize } from '@/app/visits/sizes.ts';
 import { visitStar } from '@/app/visits/stars.ts';
 import { visit } from '@/app/visits/visit.ts';
 import { weatherById } from '@/app/weather.ts';
 import { landingById } from '@/core/landings/index.ts';
+import { type MissionId, missionById } from '@/core/missions/index.ts';
 import { sizeEntry } from '@/core/sizes/index.ts';
 import { starPlace } from '@/core/stars/catalogue.ts';
 import { lifeById } from '@/core/stars/lives.ts';
@@ -22,6 +24,7 @@ export function applyView(simulation: Simulation, view: SharedView): void {
   setTrueLength(view.trueLength);
   if (view.place) showPlace(simulation, view.place, poseOf(view));
   else if (view.galaxy) showGalaxy(simulation, view);
+  else if (view.mission) openMission(simulation, view, view.mission);
   else if (view.merger) showMerger(simulation, view);
   else if (view.life) showLife(simulation, view, view.life);
   else if (view.focus) showFocus(simulation, view, view.focus);
@@ -69,6 +72,17 @@ function showMerger(simulation: Simulation, view: SharedView): void {
     fly: (navigator) => navigator.flyToMerger(pose, view.distance === null, true),
   });
   if (view.seconds !== null) simulation.mergerTime.set(view.seconds);
+}
+
+/** The replay waits at the moment of the link, with the camera of that stage. */
+function openMission(simulation: Simulation, view: SharedView, id: MissionId): void {
+  const story = missionById(id);
+  if (!story) return;
+  showMission(simulation, story);
+  const { mission, missionCamera } = simulation;
+  mission.setDate(view.tdb ?? story.launch);
+  mission.playing = false;
+  missionCamera.open(poseOf(view));
 }
 
 function showLife(

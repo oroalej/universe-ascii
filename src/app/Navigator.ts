@@ -237,6 +237,28 @@ export class Navigator {
     this.rig.guided = guided && !prefersReducedMotion();
   }
 
+  /** Flies to a craft of the mission that is replayed, or to a body that it visits. */
+  flyToMission({
+    id,
+    axes,
+    least,
+    pose,
+    seconds,
+    instant = prefersReducedMotion(),
+  }: {
+    id: string;
+    /** What yaw and pitch refer to. */
+    axes: Mat3;
+    /** Closest distance, km. */
+    least: number;
+    pose: CameraPose;
+    seconds: number;
+    instant?: boolean;
+  }): void {
+    const zoom = { min: least, max: MAX_DISTANCE_KM };
+    this.leave({ id, axes, zoom, pose, pace: { seconds }, instant });
+  }
+
   /** Every flight starts here, and ends whatever the camera was doing before. */
   private leave({ id, axes, zoom, pose, pace, instant }: Flight, anchor?: Anchor): void {
     const { rig } = this;

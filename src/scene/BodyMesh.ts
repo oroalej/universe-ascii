@@ -11,6 +11,7 @@ import { addScaled, distance, normalize, scale, sub, type Vec3 } from '@/core/ma
 import { bodyAxes } from '@/core/orientation/index.ts';
 import { calendarToTdb } from '@/core/time/index.ts';
 import { BodyMaterial } from '@/scene/BodyMaterial.ts';
+import { GroundPatch } from '@/scene/GroundPatch.ts';
 import { handPlaced, place } from '@/scene/parts/placement.ts';
 import { type FrameState, SceneLayer } from '@/scene/parts/SceneLayer.ts';
 import { PlanetRings } from '@/scene/PlanetRings.ts';
@@ -22,6 +23,10 @@ import { approach, createWeather, type Weather } from '@/scene/weather.ts';
 const DETAIL_PIXELS = 3;
 /** The first power stations for street lighting opened in London and New York in 1882. */
 const FIRST_CITY_LIGHTS = calendarToTdb(1882, 1, 1);
+/** Heights in radii at which a map begins to lose its colours, and over which it does. */
+const PLAIN = { from: 0.45, over: 0.35 };
+/** The ground of a measured shape gets made-up details below this height, radii. */
+const ROUGH_BELOW = 3;
 /** Sunlight bent through Earth's atmosphere turns the eclipsed Moon copper red. */
 const COPPER = [0.24, 0.07, 0.03] as const;
 /** Fills the uniform array with the moons or planet that could cast a shadow here. */
@@ -67,6 +72,8 @@ export class BodyMesh extends SceneLayer {
   private readonly rings: PlanetRings | null;
   readonly object = new Group();
   private axes = identity();
+  /** Made when the camera first comes close to the ground. */
+  private patch: GroundPatch | null = null;
 
   constructor(simulation: Simulation, id: string) {
     super(simulation);
@@ -92,6 +99,30 @@ export class BodyMesh extends SceneLayer {
     rings?.show(view, this.axes, sun);
   }
 
+  private isNear(): boolean {
+    const { local, enlargement, body } = this.view;
+    return enlargement === 1 && GroundPatch.fits(local, this.axes, semiAxes(body.radius));
+  }
+
+  /** What changes for a camera next to a craft in a mission. */
+  private closeLook(near: boolean): { uNightLight: number; uPlain: number; uRough: number } {
+    const { simulation, view } = this;
+    const { appearance, radius } = view.body;
+    const beside = simulation.missionCamera.fromAfar < 0.5;
+    const height = Math.hypot(...view.local) / radius.mean - 1;
+    const plain = near
+      ? 1
+      : beside
+        ? Math.min(1, Math.max(0, (PLAIN.from - height) / PLAIN.over))
+        : 0;
+    return {
+      // Over the night side there is not much else to see.
+      uNightLight: beside ? 0.2 : 0.022,
+      uPlain: appearance.site ? 0 : 0.85 * plain,
+      uRough: beside && appearance.shape && height < ROUGH_BELOW ? 1 : 0,
+    };
+  }
+
   private updateGround(sun: BodyView, delta: number): void {
     const { simulation, view, ground, weather } = this;
     const { id, appearance, radius } = view.body;
@@ -101,7 +132,13 @@ export class BodyMesh extends SceneLayer {
 
     const samples = view.pixels * simulation.views.samplesPerMark;
     const shape = appearance.shape ? shapeGeometry(appearance.shape) : null;
-    if (!shape) ground.geometry = sphereFor(samples);
+    const near = !shape && this.isNear();
+    if (near) {
+      this.patch ??= new GroundPatch(semiAxes(radius), appearance.site);
+      material.show('site', appearance.site?.texture);
+      this.patch.follow(view.local, this.axes, semiAxes(radius));
+      ground.geometry = this.patch;
+    } else if (!shape) ground.geometry = sphereFor(samples);
     else if (ground.geometry !== shape) {
       ground.geometry = shape;
       material.defines.MEASURED_SHAPE = '';
@@ -121,6 +158,8 @@ export class BodyMesh extends SceneLayer {
       uRadii: size,
       uShadowScale: 1 / view.enlargement,
       uPresence: view.presence,
+      uClose: near ? 1 : 0,
+      ...this.closeLook(near),
     });
     if (view.pixels < DETAIL_PIXELS) {
       for (const slot of uniforms.uOccluders.value) slot.set(0, 0, 0, 0);

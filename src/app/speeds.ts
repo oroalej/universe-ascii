@@ -42,7 +42,7 @@ export const MERGER_SPEEDS: readonly Speed[] = [1000, 500, 200, 100, 50, 20, 10,
   }),
 );
 /** Speeds of the story of the Sun, which has its own pace: it slows down where a lot happens. */
-export const LIFE_SPEEDS: readonly Speed[] = [
+export const FILM_SPEEDS: readonly Speed[] = [
   { rate: 0.1, label: '1/10 of the usual pace' },
   { rate: 0.25, label: '1/4 of the usual pace' },
   { rate: 0.5, label: 'half the usual pace' },

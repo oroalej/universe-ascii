@@ -1,0 +1,104 @@
+import { DEG } from '@/core/constants.ts';
+import { apply, applyTranspose, type Mat3 } from '@/core/math/mat3.ts';
+import { cross, normalize, scale, sub, type Vec3 } from '@/core/math/vec3.ts';
+import { LiveGeometry } from '@/scene/parts/geometry.ts';
+
+const AROUND = 72;
+const RINGS = 56;
+/** Heights of the camera, in radii of the body, below which the flat sides of a sphere would show. */
+const NEAR = 0.03;
+/** The first ring around the point below the camera, in heights. */
+const FIRST_RING = 0.08;
+/** How far past the horizon it goes, as a share of the way there. */
+const BEYOND = 1.12;
+/** The details of the ground repeat after this many km, which keeps their coordinates exact. */
+const REPEATS = 64;
+
+/** East, north and up at a place on a ball, as columns. */
+function uprightAt(latitude: number, longitude: number): Mat3 {
+  const [sinLat, cosLat] = [Math.sin(latitude), Math.cos(latitude)];
+  const [sinLon, cosLon] = [Math.sin(longitude), Math.cos(longitude)];
+  return [
+    ...[-sinLon, -sinLat * cosLon, cosLat * cosLon],
+    ...[cosLon, -sinLat * sinLon, cosLat * sinLon],
+    ...[0, cosLat, sinLat],
+  ] as unknown as Mat3;
+}
+
+/**
+ * The ground around the camera, when that is so close that a sphere of flat triangles would be kilometres off. Its
+ * points are worked out in doubles, relative to the camera.
+ */
+export class GroundPatch extends LiveGeometry<'position' | 'aLocal' | 'aGround' | 'aSite'> {
+  private readonly site: Mat3 | null;
+
+  /** @param site a place that has a map of its own */
+  constructor(radii: Readonly<Vec3>, site?: Readonly<{ latitude: number; longitude: number }>) {
+    const corners: number[] = [];
+    for (let ring = 0; ring < RINGS; ring++) {
+      for (let i = 0; i < AROUND; i++) {
+        const next = (i + 1) % AROUND;
+        const [a, b] = [ring * AROUND + i, ring * AROUND + next];
+        corners.push(a, a + AROUND, b, b, a + AROUND, b + AROUND);
+      }
+    }
+    const count = (RINGS + 1) * AROUND;
+    const room = (size: number) => [new Float32Array(count * size), size] as const;
+    super({ position: room(3), aLocal: room(3), aGround: room(3), aSite: room(3) }, corners);
+    // Latitudes on maps follow the slope of the flattened ground, and those here do not.
+    const latitude = site ? Math.atan((radii[2] / radii[0]) * Math.tan(site.latitude * DEG)) : 0;
+    this.site = site ? uprightAt(latitude, site.longitude * DEG) : null;
+  }
+
+  /** Whether the camera is close enough for it. `local` is the middle of the body, relative to the camera. */
+  static fits(local: Readonly<Vec3>, axes: Mat3, radii: Readonly<Vec3>): boolean {
+    const place = applyTranspose([0, 0, 0], axes, local);
+    return Math.hypot(...place.map((value, i) => value / radii[i])) < 1 + NEAR;
+  }
+
+  /** Lays it out below the camera. */
+  follow(local: Readonly<Vec3>, axes: Mat3, radii: Readonly<Vec3>): void {
+    // The camera on the axes of the body, where the body is a ball of radius 1.
+    const camera = scale([0, 0, 0], applyTranspose([0, 0, 0], axes, local), -1);
+    const inside = camera.map((value, i) => value / radii[i]) as Vec3;
+    const away = Math.hypot(...inside);
+    const up = scale([0, 0, 0], inside, 1 / away);
+    const height = Math.max(1e-9, away - 1);
+    const east = normalize([0, 0, 0], cross([0, 0, 0], [0, 0, 1], up));
+    const north = cross([0, 0, 0], up, east);
+    const horizon = Math.acos(1 / (1 + height)) * BEYOND + height;
+    const first = height * FIRST_RING;
+    const { position, aLocal, aGround, aSite } = this.attributes;
+    const [unit, near, ground, fromSite] = [position, aLocal, aGround, aSite].map(
+      ({ array }) => array,
+    );
+    const point: Vec3 = [0, 0, 0];
+    const place: Vec3 = [0, 0, 0];
+    for (let ring = 0; ring <= RINGS; ring++) {
+      const angle = ring === 0 ? 0 : first * (horizon / first) ** ((ring - 1) / (RINGS - 1));
+      const [sin, cos] = [Math.sin(angle), Math.cos(angle)];
+      for (let i = 0; i < AROUND; i++) {
+        const turn = (2 * Math.PI * i) / AROUND;
+        const [x, y] = [sin * Math.cos(turn), sin * Math.sin(turn)];
+        const at = (ring * AROUND + i) * 3;
+        for (let k = 0; k < 3; k++) {
+          point[k] = cos * up[k] + x * east[k] + y * north[k];
+          place[k] = point[k] * radii[k];
+          const cell = place[k] / REPEATS;
+          // One point of a triangle must not lie in another cell than the rest, so the cell is that of the camera.
+          ground[at + k] = (cell - Math.floor(camera[k] / REPEATS)) * REPEATS;
+          unit[at + k] = point[k];
+        }
+        if (this.site) {
+          applyTranspose(place, this.site, point);
+          for (let k = 0; k < 3; k++) fromSite[at + k] = (place[k] - (k === 2 ? 1 : 0)) * radii[0];
+          for (let k = 0; k < 3; k++) place[k] = point[k] * radii[k];
+        }
+        sub(place, place, camera);
+        apply(place, axes, place);
+        for (let k = 0; k < 3; k++) near[at + k] = place[k];
+      }
+    }
+    this.send();
+  }
+}

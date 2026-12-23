@@ -29,4 +29,13 @@ export abstract class SceneLayer {
   protected get settings(): Settings {
     return useSettings.getState();
   }
+
+  /**
+   * Whether there is room for winds, fields and dust, which nobody can see with their eyes: not while everything moves,
+   * nor in the replay of a mission.
+   */
+  protected get roomForUnseen(): boolean {
+    const { motion, mission } = this.settings;
+    return motion === null && mission === null;
+  }
 }

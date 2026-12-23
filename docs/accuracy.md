@@ -18,6 +18,9 @@ Differences from JPL's own values, measured when the data was built. The tests k
 | Kepler, Spitzer                      | Horizons states, integrated  | 3,400 km and 25,900 km                             |
 | Voyager 1, 2                         | Horizons states, integrated  | 23,000 km in 1983, 2,400 km                        |
 | Other probes                         | Horizons states, integrated  | under 740 km                                       |
+| Cassini in its replay                | Horizons states, joined      | 31 km between the planets, 17 km at Saturn         |
+| Rosetta in its replay                | Horizons states, joined      | 131 km between the planets, 0.4 km at the comet    |
+| Apollo 11 in its replay              | NASA SP-4029, joined         | 0.1 km, for the one position that Horizons has     |
 | Space stations, satellites           | SGP4, fitted to Horizons     | 1.2 km (Chandra 33 km) on 21 and 22 Dec 2026       |
 
 The paths of the solar eclipses of 2026 and 2027 lie within about 2 km of NASA's tables.
@@ -39,6 +42,8 @@ Horizons has no stars or galaxies. The tests compare them with other published m
 - The map of nearby stars and the view of the whole Milky Way are the exception to the two points above. They have a time scale of their own, on which everything moves.
 - Planets of other stars drift from their computed places over the years, as far as the measured period is uncertain. Some have no measured date at all, and the card says so.
 - Apophis is only shown for 1950 to 2060, Encke and 67P for 1980 to 2060. Their orbits are not predictable enough outside that.
+- The replay of Apollo 11 meets the positions that NASA wrote down, but some of them do not quite fit together. In between, the path needs pushes of up to 57 m/s that the ship did not make.
+- Comet 67P turns once in 12.4 hours before September 2015 and in 12.06 hours after that. In reality this changed little by little, so in 2015 and early 2016 the wrong side may face the Sun, and also after 2016.
 - Moons outside 1950 to 2050 are extrapolated and unchecked.
 - Orbits of satellites age quickly, because of air drag and engine burns. A week away from the measurement the six we checked were 1 to 162 km off. Months away, only the height and tilt of the orbit mean anything. They are shown from launch until 2031, and the card says how old the measurement is.
 - Paths of telescopes and probes run from a day or so after launch to 2027 or later. After December 2026 they are JPL's forecast. SOHO's and TESS's forecasts end in January 2027, Solar Orbiter is shown from March 2025, Parker from December 2024, SOHO from 2024, TESS from 2026, and Herschel and Planck from the year they were switched off.
