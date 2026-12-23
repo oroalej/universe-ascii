@@ -60,14 +60,14 @@ export const flybys: readonly Flyby[] = [
     'titan',
     calendarToTdb(1980, 11, 12, 5, 41),
     6_490,
-    'It saw nothing but haze. The detour cost it a visit to Pluto.',
+    'Thick haze hid the ground. For this visit NASA gave up a flight on to Pluto.',
   ),
   flyby(
     'voyager-1',
     'saturn',
     calendarToTdb(1980, 11, 12, 23, 46),
     184_300,
-    'Saturn’s pull threw it up and out of the plane of the planets.',
+    'From here its path leads out of the plane of the planets.',
   ),
   flyby(
     'voyager-2',
@@ -88,14 +88,14 @@ export const flybys: readonly Flyby[] = [
     'neptune',
     calendarToTdb(1989, 8, 25, 3, 56),
     29_240,
-    'The only visit so far, less than 5,000 km above the clouds.',
+    'The only visit so far, only 4,800 km above the clouds.',
   ),
   flyby(
     'voyager-2',
     'triton',
     calendarToTdb(1989, 8, 25, 9, 10),
     39_800,
-    'The last world on its tour.',
+    'The last solid world on its tour.',
   ),
   flyby(
     'new-horizons',

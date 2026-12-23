@@ -24,11 +24,11 @@ export const satelliteNotes: Readonly<Record<string, BodyNotes>> = {
     stories: [
       [
         'Four times as long as planned',
-        'It was built for six years and lasted 24. NASA planned to end its work in August 2026.',
+        'It was planned for six years and has lasted about 24. The end of the mission is planned for 2026 or 2027.',
       ],
       [
         'In a train',
-        'For years it flew in a row with other satellites, the A-Train, so that all saw the same clouds within minutes.',
+        'For most of its first 20 years it flew in a row with other satellites, the A-Train. In January 2022 it had to leave because its fuel ran low.',
       ],
     ],
     pages: ['Aqua (satellite)'],
@@ -40,7 +40,7 @@ export const satelliteNotes: Readonly<Record<string, BodyNotes>> = {
         'Half of its eyes are left',
         'Two of its four instruments still work. One got stuck in 2008, and another was switched off in 2018.',
       ],
-      ['What becomes of it', 'It is expected to burn up in the air around 2048.'],
+      ['What becomes of it', 'It is expected to fall back into the air around 2048.'],
     ],
     pages: ['Aura (satellite)'],
   },
@@ -49,7 +49,7 @@ export const satelliteNotes: Readonly<Record<string, BodyNotes>> = {
     stories: [
       [
         'All seas in ten days',
-        'It measures the same spots every 9.9 days, to less than 4 cm. That is how we know how fast the sea rises.',
+        'It measures the same spots every 9.9 days, to less than 4 cm. That helps to show how fast the sea rises.',
       ],
       [
         'A landing that nearly worked',
@@ -57,13 +57,14 @@ export const satelliteNotes: Readonly<Record<string, BodyNotes>> = {
       ],
     ],
     pages: ['Jason-3'],
+    others: ['Name: AVISO, “A new voyage for Jason”'],
   },
   nisar: {
     named: 'Short for NASA-ISRO Synthetic Aperture Radar',
     stories: [
       [
-        'A golden umbrella',
-        'It unfolds a mesh antenna 12 metres wide, and uses two kinds of radar waves at once.',
+        'A net that unfolds',
+        'Its antenna is a mesh 12 metres wide that was unfolded in space. It works with two kinds of radar waves.',
       ],
       [
         'A costly eye',
@@ -77,7 +78,7 @@ export const satelliteNotes: Readonly<Record<string, BodyNotes>> = {
     stories: [
       [
         'A letter to the far future',
-        'Inside is a plaque by Carl Sagan. It is meant for whoever finds the satellite when it falls back in 8.4 million years.',
+        'It carries a plaque designed by Carl Sagan, to tell the people of the future when it was launched. It is expected to fall back in 8.4 million years.',
       ],
       [
         'Watching continents move',
@@ -91,11 +92,11 @@ export const satelliteNotes: Readonly<Record<string, BodyNotes>> = {
     stories: [
       [
         'It also watches the Sun',
-        'A disc covers the Sun in one of its cameras, to spot clouds of plasma on their way to us. By July 2025 it had found 70 comets as well.',
+        'One of its cameras has a disc that covers the Sun, to keep watch on the solar wind. By July 2025 it had found 70 comets as well.',
       ],
       [
         'A visitor from another star',
-        'In October 2025 it saw comet 3I/ATLAS pass behind the Sun, when telescopes on the ground could not.',
+        'From 18 to 24 October 2025 it could see comet 3I/ATLAS, which came from outside the solar system.',
       ],
     ],
     pages: ['GOES-19'],
@@ -105,7 +106,7 @@ export const satelliteNotes: Readonly<Record<string, BodyNotes>> = {
     stories: [
       [
         'Learning from a mistake',
-        'The cooling of its predecessor GOES-17 failed, and its camera was blind to heat for half of the day. This one got a new radiator, and took over in January 2023.',
+        'The cooling of its predecessor GOES-17 failed, and its camera was blind to heat for half of the day. So the cooling was redesigned for this one, which took over in January 2023.',
       ],
     ],
     pages: ['GOES-18', 'GOES-17'],
@@ -115,21 +116,20 @@ export const satelliteNotes: Readonly<Record<string, BodyNotes>> = {
     stories: [
       [
         'Counting lightning',
-        'It was the first weather satellite above the equator that maps lightning, by day and night.',
+        'It carries the first lightning mapper in regular use that stays above one place on Earth. It works by day and night.',
       ],
       [
         'Sixteen colours',
-        'Its camera sees the whole side of the Earth in 16 bands, every 10 to 15 minutes. Today it is a spare.',
+        'Its camera sees the whole side of the Earth in 16 bands, every 10 to 15 minutes. Today it is a backup.',
       ],
     ],
     pages: ['GOES-16'],
   },
   'meteosat-11': {
-    named: 'From “meteorology” and “satellite”',
     stories: [
       [
         'A hundred turns a minute',
-        'It spins all the time, and scans a small strip of the Earth with each turn.',
+        'It spins all the time. Because of that, its instruments look at the Earth for less than 5% of each turn.',
       ],
       [
         'A long line',
@@ -137,9 +137,10 @@ export const satelliteNotes: Readonly<Record<string, BodyNotes>> = {
       ],
     ],
     pages: ['Meteosat'],
+    others: ['Spinning: ESA, “Introducing MTG” and “MSG flight model in spin test”'],
   },
   'himawari-9': {
-    named: 'Japanese for “sunflower”, which always faces the Sun',
+    named: 'Japanese for “sunflower”',
     stories: [
       [
         'Six years on the bench',
@@ -160,12 +161,15 @@ export const satelliteNotes: Readonly<Record<string, BodyNotes>> = {
       ],
     ],
     pages: GPS_PAGES,
+    others: [
+      'Error without the correction: Ohio State University, R. Pogge, “Real-World Relativity”',
+    ],
   },
   'navstar-67': {
     stories: [
       [
         'Blurred on purpose',
-        'Until May 2000 the signal for everyone else was made worse than that for the army. Then President Clinton had this switched off, and maps in cars became useful.',
+        'Until May 2000 the signal for everyone else was made worse than that for the army. Then President Clinton had this switched off. After that, GPS was accurate to about 5 metres.',
       ],
     ],
     pages: GPS_PAGES,
@@ -180,7 +184,7 @@ export const satelliteNotes: Readonly<Record<string, BodyNotes>> = {
     pages: GPS_PAGES,
   },
   'beidou-m3': {
-    named: 'The Chinese name of the Big Dipper, which points the way north',
+    named: 'After the Big Dipper',
     stories: [
       [
         'From one region to the world',

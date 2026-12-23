@@ -17,7 +17,7 @@ export const planetNotes: Readonly<Record<string, BodyNotes>> = {
       ],
       [
         'Old light',
-        'Sunlight takes 8 minutes to reach the Earth. Before that, its energy spent 10,000 to 170,000 years on the way from the core to the surface.',
+        'Sunlight takes 8 minutes to reach the Earth. Before that, its energy needed far longer to get from the core to the surface: estimates range from 10,000 to 170,000 years.',
       ],
       [
         'Hotter further out',
@@ -25,7 +25,7 @@ export const planetNotes: Readonly<Record<string, BodyNotes>> = {
       ],
       [
         'Where helium was found',
-        'In 1868 Norman Lockyer saw lines in sunlight that fitted no element known on Earth. He gave the new one a name: helium.',
+        'In 1868 some lines in sunlight fitted no known element. Norman Lockyer put them down to a new one and named it helium, after the Greek word for the Sun.',
       ],
     ],
     pages: ['Sun', 'Parker Solar Probe', 'Solar Orbiter'],
@@ -71,7 +71,7 @@ export const planetNotes: Readonly<Record<string, BodyNotes>> = {
     stories: [
       [
         'Crushing heat',
-        'The air presses 93 times harder than on Earth, and the ground is at 464 °C, day and night.',
+        'The air presses 93 times harder than on Earth, and the ground is at 464 °C, nearly the same by day and by night.',
       ],
       [
         'Clouds in a hurry',
@@ -112,7 +112,7 @@ export const planetNotes: Readonly<Record<string, BodyNotes>> = {
       ],
       [
         'The Blue Marble',
-        'On 7 December 1972 the crew of Apollo 17 looked back from 29,400 km away and took one of the best known pictures of all.',
+        'On 7 December 1972 the crew of Apollo 17 looked back from 29,400 km away and took one of the most reproduced pictures in history.',
       ],
     ],
     pages: ['Earth', 'Extremes on Earth', 'Earliest known life forms', 'The Blue Marble'],
@@ -138,11 +138,11 @@ export const planetNotes: Readonly<Record<string, BodyNotes>> = {
       ],
       [
         'Frozen water',
-        'If all the ice that is known were to melt, it would cover most of the planet 11 metres deep. An ocean may once have filled the north, but that is disputed.',
+        'If the ice of the south polar cap alone were to melt, it would cover most of the planet 11 metres deep. An ocean may once have filled the north, but that is disputed.',
       ],
       ['Never alone', 'Since 1997 there has always been at least one working probe at Mars.'],
     ],
-    pages: ['Mars', 'Mariner 9'],
+    pages: ['Mars', 'Mariner 9', 'Martian canals', 'EscaPADE'],
   },
   jupiter: {
     found: ALWAYS,
@@ -158,7 +158,7 @@ export const planetNotes: Readonly<Record<string, BodyNotes>> = {
     stories: [
       [
         'Hit by a comet',
-        'In July 1994 the pieces of comet Shoemaker-Levy 9 fell into Jupiter, one after the other. It was the first crash between two bodies of the solar system that people watched.',
+        'In July 1994 the pieces of comet Shoemaker-Levy 9 fell into Jupiter, one after the other. It was the first crash between two bodies of the solar system, away from the Earth, that was directly observed.',
       ],
       [
         'It is shrinking',
@@ -177,7 +177,7 @@ export const planetNotes: Readonly<Record<string, BodyNotes>> = {
         'Its lightning can be up to a thousand times as powerful as that of the Earth. At least 115 moons circle the planet.',
       ],
     ],
-    pages: ['Jupiter', 'Europa Clipper'],
+    pages: ['Jupiter', 'Europa Clipper', 'Jupiter Icy Moons Explorer', 'Comet Shoemaker–Levy 9'],
   },
   saturn: {
     found: ALWAYS,
@@ -193,19 +193,19 @@ export const planetNotes: Readonly<Record<string, BodyNotes>> = {
       ],
       [
         'Wide and very thin',
-        'The main rings are 274,000 km wide but only about 20 metres thick. They are almost all water ice, in pieces smaller than 10 metres.',
+        'The main rings are 274,000 km across but on average only about 20 metres thick. They are almost all water ice, in pieces smaller than 10 metres.',
       ],
       [
         'How old are the rings?',
-        'Nobody is sure. They may be as young as 100 million years. Ice rains from them onto the planet, and in 300 million years they may be gone.',
+        'Nobody is sure. Some findings make them only 10 to 100 million years old. Ice rains from them onto the planet, and in 300 million years or less they may be gone.',
       ],
       [
         'It would float',
-        'Saturn is about 30% less dense than water. Deep inside, drops of helium rain down and warm it.',
+        'Saturn is about 30% less dense than water. Deep inside, drops of helium may rain down and warm it.',
       ],
       [
         'One great storm per year',
-        'About once in a Saturn year, which is 30 of ours, a giant white storm breaks out that small telescopes can show.',
+        'About once in a Saturn year, which is 30 of ours, a giant white storm breaks out.',
       ],
     ],
     pages: ['Saturn', 'Rings of Saturn'],
@@ -248,7 +248,7 @@ export const planetNotes: Readonly<Record<string, BodyNotes>> = {
       ['One lap', 'On 11 July 2011 Neptune completed its first orbit since its discovery.'],
       [
         'The fastest winds',
-        'They blow at up to 600 metres per second, faster than sound. Voyager 2 also saw a storm as wide as the Earth, the Great Dark Spot.',
+        'They blow at nearly 600 metres per second. In 1989 Voyager 2 also saw a storm 13,000 km long, the Great Dark Spot.',
       ],
       [
         'Not that blue',

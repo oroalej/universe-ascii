@@ -15,7 +15,7 @@ export const dwarfPlanetNotes: Readonly<Record<string, BodyNotes>> = {
       ],
       [
         'Mountains of ice',
-        'It is so cold that water ice is as hard as rock and forms mountains. The western half of its bright heart is a basin 3 km deep, filled with frozen nitrogen.',
+        'Its mountains are made of water ice. The western half of its bright heart is a basin 1,000 km wide that is partly filled with frozen nitrogen.',
       ],
       [
         'Safe from Neptune',
@@ -23,7 +23,7 @@ export const dwarfPlanetNotes: Readonly<Record<string, BodyNotes>> = {
       ],
       [
         'Thin air, many layers',
-        'The air presses 100,000 times less than on Earth. New Horizons still counted about 20 layers of haze in it. An ocean may hide under the ice.',
+        'The air presses at least 100,000 times less than on Earth. New Horizons still counted about 20 layers of haze in it. An ocean may hide under the ice.',
       ],
     ],
     pages: ['Pluto', 'New Horizons'],
@@ -52,7 +52,7 @@ export const dwarfPlanetNotes: Readonly<Record<string, BodyNotes>> = {
         'Ahuna Mons seems to be a volcano that brought up salty mud and ice where others bring lava. Ceres holds 40% of the mass of the whole asteroid belt.',
       ],
     ],
-    pages: ['Ceres (dwarf planet)'],
+    pages: ['Ceres (dwarf planet)', 'Dawn (spacecraft)'],
   },
   eris: {
     found: 'By a team of Mike Brown in January 2005',
@@ -118,7 +118,7 @@ export const dwarfPlanetNotes: Readonly<Record<string, BodyNotes>> = {
     stories: [
       [
         'Rings in the wrong place',
-        'The outer one lies 4,057 km from the centre. So far out, its dust should have clumped into a moon long ago.',
+        'The outer one lies 4,057 km from the centre. So far out, dust would normally clump together into a moon.',
       ],
       [
         'Crystals of ice',
@@ -141,7 +141,7 @@ export const dwarfPlanetNotes: Readonly<Record<string, BodyNotes>> = {
       ],
       [
         'Coming closer',
-        'It will be closest to the Sun around 2076. The time before that was just after the last ice age. A probe launched in 2033 could meet it, but none is planned for sure.',
+        'It will be closest to the Sun around 2076. A probe launched in 2033 could meet it, but so far there are only ideas for one.',
       ],
       ['Red and cold', 'It is nearly as red as Mars, and it never gets warmer than −240 °C.'],
     ],
@@ -161,7 +161,7 @@ export const dwarfPlanetNotes: Readonly<Record<string, BodyNotes>> = {
       ],
       [
         'A slow turner',
-        'It takes about 22 hours for one turn, twice as long as most of its kind. Its moon Xiangliu may have slowed it down.',
+        'It takes about 22 hours for one turn, while most of its kind need less than 12. Its moon Xiangliu may have slowed it down.',
       ],
     ],
     pages: ['Gonggong (dwarf planet)'],
