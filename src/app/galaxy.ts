@@ -4,8 +4,16 @@ import { ramp } from '@/app/winds.ts';
 import { AU_KM } from '@/core/constants.ts';
 import { GRAVITATIONAL_RADIUS_KM } from '@/core/galaxy/sagittariusA.ts';
 import { GALACTIC_TO_ICRF, ICRF_TO_ECLIPTIC } from '@/core/math/frames.ts';
-import { apply, multiply } from '@/core/math/mat3.ts';
-import { distance, length, type Vec3 } from '@/core/math/vec3.ts';
+import { apply, type Mat3, multiply } from '@/core/math/mat3.ts';
+import {
+  addScaled,
+  cross,
+  distance,
+  length,
+  normalize,
+  scale,
+  type Vec3,
+} from '@/core/math/vec3.ts';
 import { KPC_KM, SUN_GALACTIC_RADIUS_KPC } from '@/core/physics/galacticOrbit.ts';
 import { LIGHT_YEAR_KM } from '@/core/stars/position.ts';
 
@@ -23,6 +31,24 @@ export const locateInGalaxy = ([x, y, z]: Readonly<Vec3>): Vec3 =>
 export const GALAXY_CENTER = 'galaxy-center';
 /** The centre of the Milky Way as seen from the solar system. */
 export const GALAXY_POSITION: Readonly<Vec3> = locateInGalaxy([0, 0, 0]);
+
+/**
+ * Axes for an orbit whose true lie is not known: x to where the camera starts, z out of its plane. For a
+ * camera at this pitch, the middle of the Milky Way then stands behind the orbit.
+ * @param lean of the Milky Way there, radians
+ */
+export function facingGalaxy(pitch: number, lean: number): Mat3 {
+  const back = normalize([0, 0, 0], scale([0, 0, 0], GALAXY_POSITION, -1));
+  const north: Vec3 = [GALACTIC_TO_ECLIPTIC[2], GALACTIC_TO_ECLIPTIC[5], GALACTIC_TO_ECLIPTIC[8]];
+  const aside = cross([0, 0, 0], north, back);
+  const up = addScaled([0, 0, 0], scale([0, 0, 0], north, Math.cos(lean)), aside, Math.sin(lean));
+  addScaled(up, up, back, -up.reduce((sum, value, i) => sum + value * back[i], 0));
+  normalize(up, up);
+  const z = addScaled([0, 0, 0], scale([0, 0, 0], back, Math.sin(pitch)), up, Math.cos(pitch));
+  const x = addScaled([0, 0, 0], scale([0, 0, 0], back, Math.cos(pitch)), up, -Math.sin(pitch));
+  const y = cross([0, 0, 0], z, x);
+  return [x[0], y[0], z[0], x[1], y[1], z[1], x[2], y[2], z[2]];
+}
 
 /** How strongly each part of the Galaxy is drawn from where the camera is, 0 to 1. */
 export interface GalaxyParts {
@@ -66,7 +92,7 @@ const ONLY_SKY: GalaxyParts = {
 
 const NOTHING: GalaxyParts = { ...ONLY_SKY, sky: 0 };
 
-export function galaxyParts({ rig, cosmos, life, fallPicture }: Simulation): GalaxyParts {
+export function galaxyParts({ rig, cosmos, life, tides, fallPicture }: Simulation): GalaxyParts {
   // The dying Sun throws its gas out over light-years, where a map of today's stars would only confuse.
   if (life.active) return ONLY_SKY;
   // The fall into the black hole has a sky of its own.
@@ -74,6 +100,8 @@ export function galaxyParts({ rig, cosmos, life, fallPicture }: Simulation): Gal
   const open = 1 - (fallPicture?.strength ?? 0);
   const fromSun = length(rig.position);
   const home = fromSun < HOME_REACH_KM;
+  // What is torn apart has a place of its own, with no other stars close by.
+  if (tides.active && !home) return ONLY_SKY;
   const outside = ramp(fromSun, NEIGHBOURHOOD_FADES);
   const sky = 1 - outside;
   // On the way between two stars the camera is far from both, so the map shows then too.

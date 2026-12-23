@@ -1068,6 +1068,28 @@ summary {
   vertical-align: top;
 }
 
+.tide-chart text {
+  fill: var(--muted);
+  font-size: 11px;
+}
+
+.tide-chart circle {
+  fill: var(--sun);
+}
+
+.tide-chart .tide-other {
+  stroke: #ff9a4d;
+}
+
+.tide-chart .tide-limit {
+  stroke: var(--muted);
+  stroke-dasharray: 4 4;
+}
+
+.tide-gas {
+  color: #ff9a4d;
+}
+
 .wave-stretch {
   color: #ff6ad5;
 }

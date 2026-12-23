@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import type { FallViewId } from '@/app/FallTime.ts';
 import type { MotionFrameId } from '@/core/physics/solarMotion.ts';
+import type { TideId } from '@/core/tides/index.ts';
 
 export type ToggleId =
   | 'orbits'
@@ -50,6 +51,8 @@ export interface Place {
   fall: FallViewId | null;
   /** Shows the Sun at any age, from its birth to its end, instead of the solar system today. */
   life: boolean;
+  /** Shows a star or a moon that comes so close to something heavier that it is torn apart. */
+  tide: TideId | null;
   /** Shows how the Sun's field winds up between the planets. It hides the streams of meteors. */
   spiral: boolean;
   /**
@@ -108,6 +111,7 @@ const START: Place = {
   merger: false,
   fall: null,
   life: false,
+  tide: null,
   spiral: false,
   eruptions: false,
   motion: null,

@@ -34,8 +34,15 @@ export function StepList({ onClose }: { onClose: () => void }) {
 
 function Stories() {
   const simulation = useSimulation();
-  const { life, merger, fall, size } = useSettings();
-  const current = life ? 'life' : merger ? 'merger' : fall ? 'fall' : size ? 'sizes' : null;
+  const { life, merger, fall, tide, size } = useSettings();
+  const told = [
+    life && 'life',
+    merger && 'merger',
+    fall && 'fall',
+    tide && `torn-${tide}`,
+    size && 'sizes',
+  ];
+  const current = told.find(Boolean) ?? null;
   return (
     <MomentList
       moments={STORIES.map((story) => ({

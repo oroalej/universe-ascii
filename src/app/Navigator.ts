@@ -4,6 +4,7 @@ import { axesFor, FALL_PLACE, FALL_POSES, FALL_ZOOM } from '@/app/fall.ts';
 import type { FallViewId } from '@/app/FallTime.ts';
 import { GALACTIC_TO_ECLIPTIC, GALAXY_CENTER } from '@/app/galaxy.ts';
 import { MERGER_AXES, MERGER_PLACE, MERGER_ZOOM } from '@/app/merger.ts';
+import { TIDE_PLACE, tideAxes, tideZoom } from '@/app/tides.ts';
 import { orbitalAxes } from '@/app/orbits.ts';
 import { bodyPose, cosmicPose, OVERVIEW, starPose } from '@/app/poses.ts';
 import { prefersReducedMotion } from '@/app/reducedMotion.ts';
@@ -255,6 +256,19 @@ export class Navigator {
     const axes = axesFor(view, this.simulation.fallTime.seconds);
     const full = { ...FALL_POSES[view], ...pose };
     this.leave({ id: FALL_PLACE, axes, zoom: FALL_ZOOM, pose: full, instant: true });
+  }
+
+  /** Flies to the star or the moon that is torn apart, as far as its story has got. */
+  flyToTide(pose: CameraPose, instant = prefersReducedMotion()): void {
+    const { tides } = this.simulation;
+    this.leave({
+      id: TIDE_PLACE,
+      axes: tideAxes(tides),
+      zoom: tideZoom(tides),
+      pose,
+      pace: this.pace(TIDE_PLACE, pose.distance),
+      instant,
+    });
   }
 
   /** Every flight starts here, and ends whatever the camera was doing before. */
