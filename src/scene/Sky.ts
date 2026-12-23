@@ -15,6 +15,7 @@ import {
 import { dataUrl, fetchBinary } from '@/app/data.ts';
 import { galaxyParts } from '@/app/galaxy.ts';
 import type { Simulation } from '@/app/Simulation.ts';
+import { ramp } from '@/app/winds.ts';
 import { StarSky } from '@/app/starSky.ts';
 import { direction, ECLIPTIC_TO_ICRF, ICRF_TO_ECLIPTIC } from '@/core/math/frames.ts';
 import { apply } from '@/core/math/mat3.ts';
@@ -115,9 +116,14 @@ export class Sky extends SceneLayer {
   update(): void {
     const { simulation, milkyWay, stars, constellations } = this;
     const parts = galaxyParts(simulation);
-    const lens = simulation.lifeView?.lens;
+    const { lifeView, tideView } = simulation;
+    const lens = lifeView?.lens ?? tideView?.lens;
+    // From further away, there is more to see than the hole.
+    const forward = lifeView?.lens ? 1 : ramp(tideView?.lens?.strength ?? 0, [0.0002, 0.004]);
     const strength =
-      parts.sky * (1 - (1 - BEHIND_MAP) * parts.neighbours) * (lens ? BEHIND_HOLE : 1);
+      parts.sky *
+      (1 - (1 - BEHIND_MAP) * parts.neighbours) *
+      (1 + (lens ? (BEHIND_HOLE - 1) * forward : 0));
     const uLens = lens ? [...lens.towards, lens.strength] : [0, 0, 0, 0];
     const map = surfaceMap('milky-way.webp');
     if (map) milkyWay.material.set({ uMap: map.texture });

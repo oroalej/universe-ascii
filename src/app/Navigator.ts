@@ -2,6 +2,7 @@ import { type CameraPose, type CameraRig, farSeconds, MAX_DISTANCE_KM } from '@/
 import { stepAround } from '@/app/clearance.ts';
 import { GALACTIC_TO_ECLIPTIC, GALAXY_CENTER } from '@/app/galaxy.ts';
 import { MERGER_AXES, MERGER_PLACE, MERGER_ZOOM } from '@/app/merger.ts';
+import { TIDE_PLACE, tideAxes, tideZoom } from '@/app/tides.ts';
 import { orbitalAxes } from '@/app/orbits.ts';
 import { bodyPose, cosmicPose, OVERVIEW, starPose } from '@/app/poses.ts';
 import { prefersReducedMotion } from '@/app/reducedMotion.ts';
@@ -235,6 +236,19 @@ export class Navigator {
       instant,
     });
     this.rig.guided = guided && !prefersReducedMotion();
+  }
+
+  /** Flies to the star or the moon that is torn apart, as far as its story has got. */
+  flyToTide(pose: CameraPose, instant = prefersReducedMotion()): void {
+    const { tides } = this.simulation;
+    this.leave({
+      id: TIDE_PLACE,
+      axes: tideAxes(tides),
+      zoom: tideZoom(tides),
+      pose,
+      pace: this.pace(TIDE_PLACE, pose.distance),
+      instant,
+    });
   }
 
   /** Every flight starts here, and ends whatever the camera was doing before. */
