@@ -11,6 +11,8 @@ import { visitorInView } from '@/app/visitors.ts';
 import { roundWidth } from '@/app/sizes.ts';
 import { longestRadius } from '@/core/bodies/shape.ts';
 import { AU_KM, SPEED_OF_LIGHT_KMS } from '@/core/constants.ts';
+import { ICRF_TO_ECLIPTIC } from '@/core/math/frames.ts';
+import { apply } from '@/core/math/mat3.ts';
 import {
   add,
   addScaled,
@@ -24,9 +26,10 @@ import {
   sub,
   type Vec3,
 } from '@/core/math/vec3.ts';
+import { cometActivity, fanReach, fanShare } from '@/core/physics/cometTails.ts';
 import { ramp } from '@/core/stories/stages.ts';
 import { dateOf, pathEvents, skySigns, type VisitorId, VISITORS } from '@/core/visitors/index.ts';
-import { pieceAt } from '@/core/visitors/piece.ts';
+import { secondSpotAt, southOnSky } from '@/core/visitors/secondSpot.ts';
 
 /** Room for names and rings of each kind. */
 export const MOST = { sights: 3, events: 7, dates: 14 };
@@ -39,14 +42,16 @@ const speedMark = (id: VisitorId): string => `visitor-speed-${id}`;
 const GHOST = 'visitor-ghost';
 const RULER = 'visitor-ruler';
 const PUSH = 'visitor-push';
-const PIECE = 'visitor-piece';
+const SPOT = 'visitor-spot';
+const FAN = 'visitor-fan';
 
 /** Names in the story of the visitors. What they say changes all the time. */
 export const visitorMarks: readonly { id: string; label: string }[] = [
   GHOST,
   RULER,
   PUSH,
-  PIECE,
+  SPOT,
+  FAN,
   ...VISITORS.map(speedMark),
   ...upTo(MOST.events).map(eventMark),
   ...upTo(MOST.sights).map(sightMark),
@@ -168,29 +173,61 @@ export function ghostInView(simulation: Simulation): Vec3 | null {
   return share > APART_FROM && share < 1 ? add([0, 0, 0], own.local, gap) : null;
 }
 
-/** Camera distances between which the two bright spots of Borisov show, km. */
-const SPOTS = { from: 60, to: 4000 };
+/** Camera distances between which the two bright spots of Borisov show, and their radius, km. */
+const SPOTS = { from: 60, to: 4000, radius: 42 };
 
-/** The nucleus of Borisov and the piece that came off, as two bright spots, relative to the camera. */
-export function spotsInView(simulation: Simulation): { at: Vec3; radius: number; shown: number }[] {
+interface Spot {
+  /** Relative to the camera, km. */
+  at: Vec3;
+  /** From the Sun, of length 1. */
+  away: Vec3;
+  radius: number;
+  shown: number;
+}
+
+/** The celestial north pole on the axes of the scene. */
+const NORTH = apply([0, 0, 0], ICRF_TO_ECLIPTIC, [0, 0, 1]);
+
+/** The nucleus of Borisov and what probably came off, as two spots that are about as bright. */
+export function spotsInView(simulation: Simulation): Spot[] {
   const id = visitorInView(simulation);
-  const [own, sun] = [simulation.views.get('borisov'), simulation.views.get('sun')];
-  if (id !== 'borisov' || !own?.available || !sun) return [];
-  const away = own.cameraDistance;
+  const [own, sun, earth] = ['borisov', 'sun', 'earth'].map((one) => simulation.views.get(one));
+  if (id !== 'borisov' || !own?.available || !sun || !earth) return [];
+  const { cameraDistance } = own;
   const clear = Math.min(
-    ramp(away, SPOTS.from, 2 * SPOTS.from),
-    1 - ramp(away, 0.6 * SPOTS.to, SPOTS.to),
+    ramp(cameraDistance, SPOTS.from, 2 * SPOTS.from),
+    1 - ramp(cameraDistance, 0.6 * SPOTS.to, SPOTS.to),
   );
   if (clear <= 0) return [];
-  const spots = [{ at: own.local, radius: 42, shown: clear }];
-  const piece = pieceAt(simulation.snapshot.tdb);
-  if (piece) {
-    // Which way it went is made up: across the light of the Sun, so that both show side by side.
-    const side = cross([0, 0, 0], sub([0, 0, 0], own.position, sun.position), [0, 0, 1]);
-    const at = addScaled([0, 0, 0], own.local, normalize(side, side), piece.apart);
-    spots.push({ at, radius: 30, shown: clear * piece.shown });
+  const away = sub([0, 0, 0], own.position, sun.position);
+  normalize(away, away);
+  const spots: Spot[] = [{ at: own.local, away, radius: SPOTS.radius, shown: clear }];
+  const second = secondSpotAt(simulation.snapshot.tdb);
+  if (second) {
+    const south = southOnSky(sub([0, 0, 0], own.position, earth.position), NORTH);
+    const at = addScaled([0, 0, 0], own.local, south, second.apart);
+    spots.push({ at, away, radius: SPOTS.radius, shown: clear * second.shown });
   }
   return spots;
+}
+
+/** The dust of 3I/ATLAS that still leaves towards the Sun: how far it gets, km, and its tip relative to the camera. */
+function fanInView(simulation: Simulation): { reach: number; tip: Vec3; shown: number } | null {
+  const [own, sun] = [simulation.views.get('atlas-3i'), simulation.views.get('sun')];
+  const { fan } = cometActivity['atlas-3i'];
+  const shown = fanShare(cometActivity['atlas-3i'], simulation.snapshot.tdb);
+  if (visitorInView(simulation) !== 'atlas-3i' || !own?.available || !sun || !shown) return null;
+  const toSun = sub([0, 0, 0], sun.position, own.position);
+  const far = length(toSun);
+  const reach = fanReach(fan, far / AU_KM);
+  return { reach, tip: addScaled([0, 0, 0], own.local, toSun, reach / far), shown };
+}
+
+/** How far from the middle of a visitor its name would lie on something bright, km. */
+export function glareOf(simulation: Simulation, id: VisitorId): number {
+  if (id === 'borisov') return 0.6 * (spotsInView(simulation)[0]?.radius ?? 0);
+  const fan = id === 'atlas-3i' ? fanInView(simulation) : null;
+  return fan ? fan.reach * fan.shown : 0;
 }
 
 /** Length of the arrow for the push, in distances of the camera. */
@@ -293,10 +330,14 @@ export function locateVisitorMarks(simulation: Simulation): VisitorMark[] {
     if (push) marks.push({ id: PUSH, text: push.text, at: push.to, by: [8, 0] });
     marks.push({ id: GHOST, text: `Without the push: ${km(gap)} behind`, at: ghost, by: [12, 0] });
   }
-  const [, piece] = spotsInView(simulation);
-  if (piece && piece.shown > 0.4) {
-    marks.push({ id: PIECE, text: 'The piece, about 180 km away', at: piece.at, by: [16, 0] });
+  const [, second] = spotsInView(simulation);
+  if (second && second.shown > 0.4) {
+    marks.push({ id: SPOT, text: 'Second spot, 230 km away', at: second.at, by: [34, 0] });
   }
+  const fan = fanInView(simulation);
+  // Only from close by. From further away it is a dot.
+  if (fan && fan.shown > 0.5 && fan.reach > 0.1 * length(fan.tip))
+    marks.push({ id: FAN, text: 'Dust towards the Sun', at: fan.tip, by: [8, -10] });
   skyMarksInView(simulation).forEach(({ at, text }, i) =>
     marks.push({ id: skyMark(i), text, at, by: [14, 0] }),
   );

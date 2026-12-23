@@ -2,6 +2,7 @@ import { cometNow } from '@/app/comets.ts';
 import type { Simulation } from '@/app/Simulation.ts';
 import { AU_KM, DEG, SECONDS_PER_DAY } from '@/core/constants.ts';
 import {
+  type CometActivity,
   cometActivity,
   type CometId,
   gasPlace,
@@ -23,13 +24,16 @@ const NOTES: Record<CometId, string> = {
   'hale-bopp':
     'In spring 1997 both tails were about 150 million km long, as far as from the Sun to the Earth.',
   borisov:
-    'On 24 November 2019 its tail looked about 160,000 km long in a picture of the Keck Observatory. Most of it was dust.',
+    'On 24 November 2019 its tail looked about 160,000 km long in a picture of the Keck Observatory. We saw it at a slant, so it was longer than that.',
   'atlas-3i':
     'In November 2025 the camera of Juice saw a tail of about 6 million km. From the Earth a thin tail of gas was at least 0.7 degrees long.',
 };
 
 const long = (km: number): string =>
   km > 0.1 * AU_KM ? `${format.rough(km / AU_KM)} au` : `${format.rough(km)} km`;
+const tail = (km: number): string => (km >= 1 ? `about ${long(km)}` : 'None now');
+const flow = (kg: number): string =>
+  kg < 1000 ? `${format.rough(kg)} kg/s` : `${format.rough(kg / 1000)} tons/s`;
 
 /** How long the tails of a comet are, and where they point. */
 export function CometSection({ simulation, id }: { simulation: Simulation; id: CometId }) {
@@ -37,17 +41,17 @@ export function CometSection({ simulation, id }: { simulation: Simulation; id: C
   if (!comet) return null;
   const { tdb } = simulation.snapshot;
   const { now, orbit } = comet;
-  const activity = cometActivity[id];
+  const activity: CometActivity = cometActivity[id];
   const perihelion = nearestPerihelion(activity, tdb);
   const lag = now.gasTail
     ? lagAngle(orbit, gasPlace(orbit, tdb, now.gasTail / WIND_SPEED / SECONDS_PER_DAY)) / DEG
     : null;
   const awake = now.awake > 0;
   const facts: Fact[] = [
-    activity.gasTail && ['Gas tail', awake ? `about ${long(now.gasTail)}` : 'None now'],
-    activity.dustTail && ['Dust tail', awake ? `about ${long(now.dustTail)}` : 'None now'],
+    activity.gasTail && ['Gas tail', tail(now.gasTail)],
+    activity.dustTail && ['Dust tail', tail(now.dustTail)],
     awake && ['Glow', `about ${long(now.coma)} wide`],
-    awake && ['Water lost', `about ${format.rough(now.water / 1000)} tons/s`],
+    awake && ['Water lost', `about ${flow(now.water)}`],
     awake && lag !== null && ['Gas tail lags by', format.degrees(lag)],
     [
       perihelion < tdb ? 'Was closest to Sun' : 'Closest to Sun',
@@ -58,8 +62,8 @@ export function CometSection({ simulation, id }: { simulation: Simulation; id: C
     <Chapter id="tails" title="Tails">
       <Facts facts={facts} />
       <p>
-        {NOTES[id]}{' '}
-        {!awake && 'This far from the Sun its ice stays frozen. The view “Tails” shows it awake.'}
+        {NOTES[id]} {!awake && 'This far from the Sun its ice stays frozen.'}{' '}
+        {!awake && !simulation.visitors.active && 'The view “Tails” shows it awake.'}
       </p>
       <p>
         Near the Sun, ice turns to gas and takes dust along. The solar wind sweeps the gas away into
@@ -68,9 +72,10 @@ export function CometSection({ simulation, id }: { simulation: Simulation; id: C
       </p>
       <p>
         The path of the dust is computed for grains from half a thousandth to a tenth of a
-        millimetre in radius. Lengths follow from how bright observers saw this comet, and are often
-        off by a third or more. The strands and waves in the gas are examples, and both tails are
-        drawn much brighter than they are.
+        millimetre in radius. Lengths follow from how bright observers saw this comet
+        {activity.longer && ', scaled to a tail that was measured'}, and are often off by a third or
+        more. The strands and waves in the gas are examples, and both tails are drawn much brighter
+        than they are.
       </p>
     </Chapter>
   );

@@ -3,6 +3,7 @@ import { longestRadius } from '@/core/bodies/shape.ts';
 import { NameGroup, type View } from '@/scene/labels/NameGroup.ts';
 import type { VisitorId } from '@/core/visitors/index.ts';
 import {
+  glareOf,
   locateVisitorDates,
   locateVisitorMarks,
   type VisitorMark,
@@ -15,14 +16,15 @@ const FAR_OUT = 30 * AU_KM;
 abstract class VisitorGroup extends NameGroup {
   protected abstract marks(): readonly VisitorMark[];
 
-  /** CSS pixels from the middle of a visitor to its edge. */
+  /** CSS pixels from the middle of a visitor to its edge, or to the edge of what shines around it. */
   protected clearOf(id: VisitorId): number {
     const { board, simulation } = this;
     const view = simulation.views.get(id);
     if (!view) return 0;
     const { radius } = view.body;
-    const reach = (view.pixels * longestRadius(radius)) / radius.mean;
-    return Math.min(reach * board.markPx, board.width / 3);
+    const own = ((view.pixels * longestRadius(radius)) / radius.mean) * board.markPx;
+    const glare = (glareOf(simulation, id) / view.cameraDistance) * board.focalLength;
+    return Math.min(Math.max(own, glare), board.width / 3);
   }
 
   place({ settings }: View): void {

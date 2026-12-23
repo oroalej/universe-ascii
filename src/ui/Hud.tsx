@@ -132,8 +132,9 @@ export function Hud() {
       useSettings.getState();
     const { points, visitor } = useSettings.getState();
     const hash = formatView({
-      // While a flash of light is on its way, the clock is ahead of the moment when it left.
-      tdb: simulation.reach.held?.tdb ?? clock.tdb,
+      // While a flash of light is on its way, the clock is ahead of the moment when it left. Other
+      // stories give the clock back when they are left.
+      tdb: simulation.reach.held?.tdb ?? simulation.clockStory?.borrowedTdb ?? clock.tdb,
       focus: size ?? star ?? focusId,
       place: cosmos,
       site: siteId,

@@ -23,6 +23,11 @@ export abstract class ClockStory extends StagedTime {
     return this.playing ? this.pace * SECONDS_PER_DAY : 0;
   }
 
+  /** The date that the clock goes back to, or null while the story does not hold it. */
+  get borrowedTdb(): number | null {
+    return this.borrowed?.tdb ?? null;
+  }
+
   /** Keeps what the clock showed when the story opened. */
   borrowClock({ tdb, rate, playing }: SimulationClock): void {
     this.borrowed ??= { tdb, rate, playing };

@@ -14,8 +14,8 @@ export const INNER_RATE = 86_400;
 export interface Visit {
   /** What changes on the clock. Speeds are in seconds per second. */
   clock?: {
-    /** TDB days since J2000. */
-    date?: number;
+    /** TDB days since J2000. A date that depends on the one on the clock is worked out once no story holds it. */
+    date?: number | (() => number | undefined);
     rate?: number;
     /** Slows a faster clock down. A slower one, and the direction of time, stay as they are. */
     atMost?: number;
@@ -31,12 +31,17 @@ export interface Visit {
 
 /** Every view starts here: it sets the clock, then the settings, and sends the camera off. */
 export function visit(simulation: Simulation, { clock = {}, needs, place, fly }: Visit): void {
-  const { date, rate, atMost = Infinity, playing } = clock;
+  const { rate, atMost = Infinity, playing } = clock;
   const { clock: own, navigator } = simulation;
   if (!place.birthday) simulation.birthday.giveClockBack(own);
   if (!place.visitor) simulation.visitors.giveClockBack(own);
   // The story about our light holds the clock. No other view should get to see that.
   if (!place.reach) releaseClock(simulation);
+  let { date } = clock;
+  if (typeof date === 'function') {
+    simulation.refresh();
+    date = date();
+  }
   if (date !== undefined) own.set(date);
   if (rate !== undefined) own.setRate(rate);
   if (Math.abs(own.rate) > atMost) own.setRate(Math.sign(own.rate) * atMost);

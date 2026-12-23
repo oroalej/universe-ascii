@@ -6,6 +6,7 @@ import {
   visitBirthday,
   visitMerger,
   visitReach,
+  visitTails,
   visitVisitors,
 } from '@/app/actions.ts';
 import { currentPassage } from '@/app/orbits.ts';
@@ -37,10 +38,13 @@ import {
   visits,
 } from '@/core/visitors/index.ts';
 import { PASSES } from '@/core/visitors/passes.ts';
+import { secondSpotAt, southOnSky } from '@/core/visitors/secondSpot.ts';
 import { locateVisitorMarks } from '@/scene/visitorMarks.ts';
 import { useSettings } from '@/state/settings.ts';
 
 const FRAME = 1 / 60;
+/** A slower computer, which also makes the long test shorter. */
+const FILM = 1 / 30;
 const NOW = utcMsToTdb(Date.UTC(2026, 11, 23));
 
 let simulation: Simulation;
@@ -115,9 +119,9 @@ describe('the story of the visitors', () => {
       let [far, tdb] = [rig.distance, clock.tdb];
       let look: Vec3 = [...rig.backward];
       let still = 0;
-      for (let i = 0; i < 300 / FRAME && visitors.seconds < story.seconds - 0.05; i++) {
+      for (let i = 0; i < 300 / FILM && visitors.seconds < story.seconds - 0.05; i++) {
         const before = visitors.seconds;
-        step();
+        step(FILM);
         if (visitors.seconds === before) {
           // The planets of the next years are still on their way.
           still++;
@@ -128,11 +132,11 @@ describe('the story of the visitors', () => {
         expect(rig.focusId).toBe(VISITOR_PLACE);
         expect(clock.tdb, at).toBeGreaterThanOrEqual(tdb);
         // A dive to something a few hundred metres wide needs a fast zoom, but never a jump.
-        expect(Math.max(far / rig.distance, rig.distance / far), at).toBeLessThan(1.2);
+        expect(Math.max(far / rig.distance, rig.distance / far), at).toBeLessThan(1.35);
         // The camera never swings around faster than 60 degrees in a second.
-        expect(dot(look, rig.backward), at).toBeGreaterThan(Math.cos(60 * DEG * FRAME));
+        expect(dot(look, rig.backward), at).toBeGreaterThan(Math.cos(60 * DEG * FILM));
         const one = followed(id);
-        if (one && i % 5 === 0) expectInPicture(one, at);
+        if (one && i % 3 === 0) expectInPicture(one, at);
         [far, tdb, look] = [rig.distance, clock.tdb, [...rig.backward]];
       }
       expect(seen.size).toBe(story.stages.length);
@@ -149,8 +153,8 @@ describe('the story of the visitors', () => {
       ).toBe(true);
       expect(new Set(stages.map((stage) => stage.id)).size).toBe(stages.length);
       for (const { text, seconds } of stages) {
-        // Slowly read: 3 words a second.
-        expect(text.split(' ').length / seconds, `${id}: ${text}`).toBeLessThan(6);
+        // People read about 4 words a second.
+        expect(text.split(' ').length / seconds, `${id}: ${text}`).toBeLessThan(4.3);
       }
     }
   });
@@ -184,10 +188,19 @@ describe('the story of the visitors', () => {
   });
 
   it('stays on the date when the reader goes to the visitor itself', async () => {
-    await open('borisov', 40);
-    simulation.clock.set(dateOf('2019-12-08'));
+    await open('borisov', 47);
+    const { tdb } = simulation.clock;
+    expect(formatUtc(tdb)).toContain('2019-1');
     focusBody(simulation, 'borisov');
-    expect(formatUtc(simulation.clock.tdb)).toContain('2019-12-08');
+    expect(simulation.visitors.active).toBe(false);
+    expect(simulation.clock.tdb).toBe(tdb);
+  });
+
+  it('shows tails that are awake, whatever the date of the story', async () => {
+    await open('atlas-3i', 86);
+    expect(formatUtc(simulation.clock.tdb)).toContain('2025-11');
+    visitTails(simulation, 'atlas-3i');
+    expect(formatUtc(simulation.clock.tdb)).toContain('2025-10');
   });
 
   it('is kept by links', async () => {
@@ -206,6 +219,69 @@ describe('the story of the visitors', () => {
     expect(parseView('#view=from-other-stars&part=comet&at=x').visitor).toEqual({
       ...{ id: 'together', seconds: 0 },
     });
+  });
+});
+
+describe('the second bright spot of Borisov', () => {
+  it('shows on 30 March 2020 only, on the side of the Sun', async () => {
+    const shown = (date: string) => secondSpotAt(dateOf(date))?.shown ?? 0;
+    expect(['2020-03-28', '2020-03-30', '2020-04-03'].map(shown)).toEqual([0, 1, 0]);
+    const tdb = dateOf('2020-03-30');
+    expect(secondSpotAt(tdb)!.apart).toBeCloseTo(230);
+    // Jewitt et al. 2020: at a position angle of 180 degrees, which is sunward.
+    const { position } = await fromSun('borisov', tdb);
+    const [sun, earth] = [createState(), createState()];
+    simulation.system.stateAt('sun', tdb, sun);
+    simulation.system.stateAt('earth', tdb, earth);
+    const sight = sub([0, 0, 0], position, sub([0, 0, 0], earth.position, sun.position));
+    const south = southOnSky(sight, [0, 0, 1]);
+    expect(dot(south, sight)).toBeCloseTo(0, 3);
+    expect(south[2]).toBeLessThan(0);
+    expect(dot(south, position)).toBeLessThan(0);
+  });
+});
+
+describe('a link into the story', () => {
+  /** The distance of the camera in a new tab, a while after a link was opened there. */
+  async function reopened(id: VisitId, seconds: number): Promise<{ sent: number; got: number }> {
+    await open(id, seconds);
+    const { visitors, rig } = simulation;
+    visitors.playing = false;
+    // The reader has moved a little closer than the story would.
+    rig.zoom(0.8);
+    for (let i = 0; i < 120; i++) step();
+    const { yaw, pitch, distance: sent } = rig;
+    const link = formatView({
+      ...{ tdb: visitors.borrowedTdb!, focus: id, site: null, distance: sent, yaw, pitch },
+      ...{ motion: null, trueLength: false, galaxy: false },
+      visitor: { id, seconds: visitors.seconds },
+    });
+    useSettings.setState(useSettings.getInitialState());
+    simulation = await Simulation.create(parseView(link).tdb);
+    applyView(simulation, parseView(link));
+    simulation.visitors.playing = false;
+    await vi.waitFor(
+      () => {
+        step();
+        expect(simulation.visitors.linked).toBe(false);
+      },
+      { timeout: 10_000, interval: 1 },
+    );
+    for (let i = 0; i < 30; i++) step();
+    return { sent, got: simulation.rig.distance };
+  }
+
+  it.each([
+    ['oumuamua', 4],
+    ['oumuamua', 25],
+    ['borisov', 15],
+    ['atlas-3i', 13],
+    ['together', 20],
+  ] as const)('opens %s at %i s from the same distance', async (id, seconds) => {
+    const { sent, got } = await reopened(id, seconds);
+    expect(got / sent).toBeCloseTo(1, 1);
+    focusBody(simulation, 'earth');
+    expect(simulation.clock.tdb).toBeCloseTo(NOW, 1);
   });
 });
 

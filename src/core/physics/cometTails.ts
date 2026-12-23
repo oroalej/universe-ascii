@@ -116,7 +116,8 @@ export const cometActivity = {
   },
   // Light curves of gas and dust: arXiv:2511.20810, a forecast for the way out. Awake since January 2025:
   // Liu et al. 2026. Tails of 0.2 million km in September and 6 to 11 in November 2025: Jewitt & Luu
-  // 2025, DLR 2026, G. Masi. The fan: Jewitt et al. 2025, Jewitt & Luu 2025.
+  // 2025, DLR 2026, G. Masi. The fan: Jewitt et al. 2025. The tail showed from 29 July 2025 on, and was
+  // brighter than the fan by the middle of August: Jewitt & Luu 2025.
   'atlas-3i': {
     before: { absolute: 4.75, slope: 20 },
     after: { absolute: 5.48, slope: 14.54 },
@@ -126,7 +127,7 @@ export const cometActivity = {
     gasTailWithin: 2.4,
     dustTail: true,
     longer: 5,
-    fan: { speed: 0.005, beta: 0.004, until: 9349, gone: 9378 },
+    fan: { speed: 0.005, beta: 0.004, until: 9334, gone: 9358 },
     perihelia: [9432.98],
   },
 } satisfies Record<string, CometActivity>;

@@ -10,7 +10,7 @@ import {
   type WebGLRenderer,
 } from 'three';
 import { MARKS_PER_CHARACTER } from '@/app/BodyViews.ts';
-import { cometNow } from '@/app/comets.ts';
+import { cometNow, hazeShare, tailShare } from '@/app/comets.ts';
 import { characterPx } from '@/app/detail.ts';
 import type { Simulation } from '@/app/Simulation.ts';
 import { ramp } from '@/app/winds.ts';
@@ -51,7 +51,7 @@ const GRAINS = { gas: 1300, dust: 2600, fan: 1500 };
 /** How bright a tail is drawn. True ones are far too faint to see next to the Sun. */
 const LIGHT = { gas: 0.085, dust: 0.32, fan: 0.4 };
 /** Shares of the light of tail and haze that a comet keeps while its dust still leaves towards the Sun. */
-const BESIDE_FAN = { tail: 0.15, coma: 0.3 };
+const BESIDE_FAN = { tail: 0.15, coma: 0.12 };
 /** Days per second at which gusts of the wind can still be followed, and at which they blur. */
 const GUSTS = [1.5, 5] as const;
 /** Smallest size in characters at which it is worth drawing. */
@@ -155,8 +155,7 @@ export class CometTail extends SceneLayer {
     const ahead = fanShare(activity, tdb);
     const flare = 10 ** (0.4 * flareAt(activity, tdb));
     const light = now.awake * flare * (0.6 + 0.4 * ramp(extent, [1e5, 4e7]));
-    // From inside, the haze around the nucleus is too thin to see.
-    const beyond = ramp(view.cameraDistance / now.coma, [0.05, 0.8]);
+    const beyond = hazeShare(id, view.cameraDistance, now.coma);
     coma.visible = beyond > 0;
     const sun = simulation.views.get('sun');
     if (sun?.available) normalize(this.away, sub(this.away, view.position, sun.position));
@@ -182,8 +181,7 @@ export class CometTail extends SceneLayer {
       [gas, now.gasTail, LIGHT.gas],
       [dust, now.dustTail, LIGHT.dust * (1 - (1 - BESIDE_FAN.tail) * ahead)],
     ] as const) {
-      // From within, only single dots right next to the camera would be left.
-      const outside = ramp(view.cameraDistance / length, [0.03, 0.3]);
+      const outside = tailShare(id, view.cameraDistance, length);
       if (length < smallest || outside === 0) continue;
       tail.visible = true;
       tail.material.set({

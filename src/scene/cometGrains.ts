@@ -117,7 +117,7 @@ export function fillFan(grains: TailGrains, { orbit, now }: ActiveComet, fan: Du
     const age = FAN_AGE * spread(index, ONE);
     const turn = index * 2.39996;
     const swift = 0.35 + 0.65 * spread(index, THREE);
-    // Up to twice as fast as the mean, evenly spread over the round cut.
+    // Evenly spread over a round cut. Seen from the side, the typical (rms) speed is then ASIDE.
     const aside = 2 * ASIDE * Math.sqrt(spread(index, TWO));
     // In units of the reach: the way out at an even speed, less the way that sunlight pushes it back.
     const out = reach * (2 * swift * age - age * age);

@@ -1,5 +1,6 @@
 import type { CameraPose } from '@/app/CameraRig.ts';
 import type { Simulation } from '@/app/Simulation.ts';
+import { ramp } from '@/app/winds.ts';
 import { DEG, GM_SUN, SECONDS_PER_DAY } from '@/core/constants.ts';
 import type { StateVector } from '@/core/ephemeris/types.ts';
 import { ICRF_TO_ECLIPTIC } from '@/core/math/frames.ts';
@@ -15,6 +16,7 @@ import {
   flareAt,
   nearestPerihelion,
 } from '@/core/physics/cometTails.ts';
+import { isVisitor } from '@/core/visitors/index.ts';
 
 /** Half of the picture is this share of the camera's distance, with some room at the edge. */
 const TAIL_VIEW = 2.2;
@@ -41,6 +43,17 @@ export function cometNow({ snapshot }: Simulation, id: CometId): ActiveComet | n
   const activity: CometActivity = cometActivity[id];
   return { orbit, now: cometState(activity, orbit, flareAt(activity, snapshot.tdb)) };
 }
+
+/**
+ * How much of a tail shows from this far away, from 0 to 1. The story of a visitor goes right up to its
+ * nucleus, where the tail behind it would be nothing but fog.
+ */
+export const tailShare = (id: CometId, cameraDistance: number, length: number): number =>
+  isVisitor(id) ? ramp(cameraDistance / length, [0.03, 0.3]) : 1;
+
+/** The same for the haze around the nucleus. From inside it is too thin to see. */
+export const hazeShare = (id: CometId, cameraDistance: number, width: number): number =>
+  ramp(cameraDistance / width, isVisitor(id) ? [0.2, 1.6] : [0.05, 0.8]);
 
 /** Looks down on the plane that the comet moves in, where both tails spread out. */
 export function tailPose(simulation: Simulation, id: CometId): Partial<CameraPose> {

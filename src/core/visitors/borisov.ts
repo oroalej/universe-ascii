@@ -24,7 +24,7 @@ export const borisov = tellVisit('borisov', 'Borisov', [
   {
     id: 'found',
     name: 'Found by an amateur',
-    text: 'On 30 August 2019 Gennadiy Borisov, in Crimea, takes pictures of the sky before dawn, with a telescope of 65 centimetres that he built himself. At the edge of one is a blurry dot. It does not go around the Sun, and it gets his name.',
+    text: 'On 30 August 2019 Gennadiy Borisov, in Crimea, takes pictures of the sky with a telescope of 65 centimetres that he built himself. At the very edge of one is a blurry dot. It does not go around the Sun, and it gets his name.',
     seconds: 11,
     sights: [{ body: 'earth', text: 'Borisov sees it', seen: true, from: 4.4, to: 11 }],
     dates: [
@@ -57,8 +57,8 @@ export const borisov = tellVisit('borisov', 'Borisov', [
   },
   {
     id: 'outburst',
-    name: 'It loses a piece',
-    text: 'Early in March 2020 it flares up twice within days. At the end of the month the Hubble telescope sees a second bright spot next to the nucleus: a small piece has come off. A few days later it is gone.',
+    name: 'An outburst',
+    text: 'Early in March 2020 it flares up twice within days. Three weeks later the Hubble telescope sees a second bright spot next to the nucleus: probably boulders that came off and broke up into a cloud. Four days later it is gone.',
     seconds: 13,
     dates: [
       [0, '2020-02-28'],
@@ -110,10 +110,10 @@ export const borisovEvents: readonly PathEvent[] = [
     text: '290 million kilometres away.',
   },
   {
-    id: 'piece',
+    id: 'second-spot',
     date: '2020-03-30',
-    mark: 'A piece comes off, Mar 2020',
-    title: 'It loses a piece',
-    text: 'The Hubble telescope sees two bright spots on 30 March.',
+    mark: 'Second bright spot, 30 Mar 2020',
+    title: 'A second bright spot',
+    text: 'The Hubble telescope sees two, 230 kilometres apart. Probably boulders came off and broke up.',
   },
 ];

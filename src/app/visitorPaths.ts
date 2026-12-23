@@ -45,7 +45,7 @@ export function visitorPlace({ store }: Simulation, id: VisitorId, tdb: number):
   return apply([0, 0, 0], ICRF_TO_ECLIPTIC, state.position);
 }
 
-/** The first and the last day on which ’Oumuamua was measured. Only in between is the push known. */
+/** The day on which ’Oumuamua was found, and the last one on which it was measured. */
 export const SEEN = (['found', 'last'] as const).map((event) =>
   dateOf(pathEvents.oumuamua.find(({ id }) => id === event)!.date),
 );

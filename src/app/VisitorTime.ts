@@ -8,6 +8,8 @@ export class VisitorTime extends ClockStory {
   /** The second of the story, and the angles, for which the camera was last moved. */
   filmed = 0;
   turned: Pick<CameraPose, 'yaw' | 'pitch'> = { yaw: 0, pitch: 0 };
+  /** The distance of the camera comes from a link, and the positions to compare it with are not there yet. */
+  linked = false;
   /** 1 just after a jump to another part of the story, and 0 once the camera has caught up. */
   behind = 0;
 

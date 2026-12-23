@@ -4,8 +4,9 @@ Five large asteroids come straight from JPL's DE441 small-body kernel. The rest 
 elements and are integrated with ASSIST, which uses the same force model as JPL's own small-body
 integrator: Sun, planets, Moon, 16 massive asteroids, relativity, J2, and outgassing for comets.
 
-Borisov and 3I/ATLAS need an outgassing that lags behind their distance from the Sun, which ASSIST
-does not have. `Delayed` adds it, with the same bodies taken from ASSIST's ephemeris.
+The outgassing of Borisov and 3I/ATLAS is shifted in time against their distance from the Sun: it peaks
+65 days before perihelion for one and 28 days after it for the other. ASSIST does not have that. `Delayed`
+adds it, with the same bodies taken from ASSIST's ephemeris.
 """
 
 import argparse
@@ -202,7 +203,11 @@ class Delayed(Integrated):
 
 def integrated(body):
     ephem = assist.Ephem(de440(), sb441())
-    return (Delayed if body["e"] > 1 and body.get("DT") else Integrated)(body, ephem)
+    if body["e"] <= 1 or not body.get("DT"):
+        return Integrated(body, ephem)
+    if body.get("g") != "inverse-square":
+        raise ValueError(f"{body['id']}: `Delayed` only knows a thrust that falls with the square of the distance")
+    return Delayed(body, ephem)
 
 
 def kernel_sampler(target):

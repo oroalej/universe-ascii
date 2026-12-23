@@ -4,7 +4,7 @@ export const oumuamua = tellVisit('oumuamua', '’Oumuamua', [
   {
     id: 'from-stars',
     name: 'From afar',
-    text: 'It comes from the direction of Vega, in Lyra, at 26 kilometres per second. That is too fast to belong to the Sun: the Sun can bend its path, but not hold it. Vega was somewhere else when it came through there. Nobody knows which star it left.',
+    text: 'It comes from the direction of Vega, in Lyra, at 26 kilometres per second. That is too fast for the Sun to hold: it can only bend the path. Nobody knows which star it left.',
     seconds: 9,
     dates: [
       [0, '1950-01-01'],
@@ -14,7 +14,7 @@ export const oumuamua = tellVisit('oumuamua', '’Oumuamua', [
   {
     id: 'fall',
     name: 'Falling in',
-    text: 'It comes in steeply from above, far off the plane in which the planets go around. In November 2012 it is as close as Neptune, and in January 2017 as close as Jupiter. Nobody notices.',
+    text: 'It comes in steeply from above, far off the plane in which the planets go around. In December 2012 it is as close as Neptune, and in January 2017 as close as Jupiter. Nobody notices.',
     seconds: 10,
     dates: [
       [3, '2009-06-12'],
@@ -25,7 +25,7 @@ export const oumuamua = tellVisit('oumuamua', '’Oumuamua', [
   {
     id: 'sun',
     name: 'Around the Sun',
-    text: 'On 9 September 2017 it passes the Sun inside the orbit of Mercury, at a quarter of the distance of the Earth. The pull of the Sun has made it more than three times as fast: 87 kilometres per second. It dives below the plane of the planets, and the Sun turns its path by 113 degrees.',
+    text: 'On 9 September 2017 it passes the Sun inside the orbit of Mercury. The pull of the Sun has made it more than three times as fast: 87 kilometres per second. It dives below the plane of the planets, and the Sun turns its path by 113 degrees.',
     seconds: 13,
     dates: [
       [0, '2017-07-20'],
@@ -36,7 +36,7 @@ export const oumuamua = tellVisit('oumuamua', '’Oumuamua', [
   {
     id: 'earth',
     name: 'Past the Earth',
-    text: 'On its way out it passes the Earth on 14 October 2017, at 24 million kilometres: about 63 times as far as the Moon. Nobody knows about it yet. In September it was too close to the Sun in the sky.',
+    text: 'On 14 October 2017 it passes the Earth at 24 million kilometres, about 63 times as far as the Moon. Nobody knows about it yet: in September it was too close to the Sun in the sky.',
     seconds: 9,
     sights: [{ body: 'earth', text: 'From the Earth', seen: false, from: 3.5, to: 9 }],
     dates: [
@@ -69,7 +69,7 @@ export const oumuamua = tellVisit('oumuamua', '’Oumuamua', [
   {
     id: 'push',
     name: 'A push without a tail',
-    text: 'Something pushes it away from the Sun, with less than a thousandth of the strength of gravity. Comets are pushed by the gas that they give off, but nobody sees any gas or dust here. What it was is still disputed. The ring marks where it would be without the push since the day when it was found.',
+    text: 'Something pushes it away from the Sun, with about a thousandth of the strength of the pull of the Sun. Comets are pushed by their own gas, but nobody sees any here. The cause is still disputed. The ring marks where it would be without the push since the day when it was found.',
     seconds: 14,
     dates: [
       [2, '2017-10-30'],
@@ -79,7 +79,7 @@ export const oumuamua = tellVisit('oumuamua', '’Oumuamua', [
   {
     id: 'last',
     name: 'The last look',
-    text: 'On 2 January 2018 the Hubble telescope sees it for the last time, almost three times as far from the Sun as we are. It was followed for 80 days. Since then it has been too faint for any telescope.',
+    text: 'On 2 January 2018 the Hubble telescope sees it for the last time, almost three times as far from the Sun as we are. Its pictures cover only 80 days.',
     seconds: 9,
     sights: [{ body: 'earth', text: 'Hubble sees it', seen: true, from: 1.5, to: 6 }],
     dates: [
@@ -129,6 +129,6 @@ export const oumuamuaEvents: readonly PathEvent[] = [
     date: '2018-01-02',
     mark: 'Last seen, 2 Jan 2018',
     title: 'Last seen',
-    text: 'By the Hubble telescope.',
+    text: 'By the Hubble telescope. Since then it has been too faint for any telescope.',
   },
 ];

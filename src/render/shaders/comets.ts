@@ -38,6 +38,9 @@ void main() {
 }
 `;
 
+/** How much shorter the haze is towards the Sun, and longer away from it, as a share of its radius across. */
+const PUSHED = '0.3';
+
 /** The glow around the nucleus: a square that faces the camera. */
 export const comaVertex = /* glsl */ `
 #include <common>
@@ -48,10 +51,10 @@ uniform vec3 uAway; // from the Sun, of length 1
 varying vec2 vOff;
 varying vec2 vAway;
 void main() {
-  vOff = position.xy;
+  vOff = position.xy / (1.0 - ${PUSHED});
   vAway = (viewMatrix * vec4(uAway, 0.0)).xy;
   vec4 view = viewMatrix * vec4(uHead, 1.0);
-  view.xy += position.xy * uRadius;
+  view.xy += vOff * uRadius;
   gl_Position = projectionMatrix * view;
   #include <logdepthbuf_vertex>
 }
@@ -71,11 +74,10 @@ varying vec2 vOff;
 varying vec2 vAway;
 void main() {
   float off = length(vOff);
-  if (off > 1.0) discard;
   vec2 way = vOff / max(1e-4, off);
-  float push = 0.3 * length(vAway);
   // An ellipse around the nucleus, which is at the focus on the side of the Sun.
-  off *= (1.0 - push * dot(way, normalize(vAway + 1e-5))) / (1.0 - push);
+  off *= 1.0 - ${PUSHED} * dot(way, vAway);
+  if (off > 1.0) discard;
   float turn = atan(way.y, way.x);
   float uneven = sin(3.0 * turn + 1.3) + 0.8 * sin(5.0 * turn + 4.1) + 0.6 * sin(11.0 * turn + 2.2);
   off *= 1.0 + 0.1 * (1.0 + 0.4 * uneven) * smoothstep(0.1, 0.8, off);

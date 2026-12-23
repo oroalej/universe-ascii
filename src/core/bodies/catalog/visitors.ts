@@ -2,8 +2,14 @@ import { ellipsoid, fixedPole, fromPeriodHours } from '@/core/bodies/catalog/hel
 import type { BodyDefinition } from '@/core/bodies/types.ts';
 import { visitorSources } from '@/core/visitors/sources.ts';
 
-const MADE_UP =
-  'No telescope has seen more than a dot. Bumps and pits are made up, and so is the direction in which it turns.';
+const DOT =
+  'No telescope has seen the body itself as more than a dot. Its bumps and pits are made up';
+/** What the drawing of each one rests on. */
+const NOTES = {
+  oumuamua: `${DOT}. The disc and the direction that it tumbles around are from one study (Mashchenko 2019), the beat of 7.34 hours from Meech et al. 2017. How far it leans is an example, for which its light swings as much as it did.`,
+  borisov: `${DOT}. How it turns is not known, so it does not turn here.`,
+  atlas: `${DOT}, and so is the direction of its axis. If only its turning changes its light, it is at least twice as long as wide.`,
+};
 const TAILS = 'Tails: see “Tails of comets” in the credits';
 
 /** What came from other stars. They fly by once, so they orbit the Sun only in the loosest sense. */
@@ -20,7 +26,7 @@ export const visitors: readonly BodyDefinition[] = [
       model: 'tumbling',
       ...{ ra: 91.9, dec: -17, tilt: 74, around: 7.34, turn: -54.8, epoch: 6508.81317 },
     },
-    albedo: 0.1,
+    albedo: null,
     temperatureK: null,
     summary: 'The first object from another star that anyone has seen pass the Sun, in 2017.',
     appearance: {
@@ -28,7 +34,7 @@ export const visitors: readonly BodyDefinition[] = [
       pattern: 'cratered',
       shape: 'oumuamua.bin',
       shapeSteps: 100_000,
-      note: MADE_UP,
+      note: NOTES.oumuamua,
     },
     sources: visitorSources.oumuamua,
   },
@@ -49,7 +55,7 @@ export const visitors: readonly BodyDefinition[] = [
       pattern: 'cratered',
       shape: 'borisov.bin',
       shapeSteps: 20_000,
-      note: MADE_UP,
+      note: NOTES.borisov,
     },
     sources: [...visitorSources.borisov, TAILS],
   },
@@ -62,7 +68,7 @@ export const visitors: readonly BodyDefinition[] = [
     gm: null,
     radius: ellipsoid(2.065, 1.03, 1.03),
     rotation: fixedPole(20, 65, 0, fromPeriodHours(16)),
-    albedo: 0.04,
+    albedo: 0.05,
     temperatureK: null,
     summary: 'The third known object from another star, a comet that passed the Sun in 2025.',
     appearance: {
@@ -70,7 +76,7 @@ export const visitors: readonly BodyDefinition[] = [
       pattern: 'cratered',
       shape: 'atlas-3i.bin',
       shapeSteps: 10_000,
-      note: MADE_UP,
+      note: NOTES.atlas,
     },
     sources: [...visitorSources['atlas-3i'], TAILS],
   },

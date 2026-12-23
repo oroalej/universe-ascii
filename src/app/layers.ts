@@ -25,7 +25,7 @@ export function layersInView(simulation: Simulation): ToggleId[] {
       'strongColors',
     ];
   }
-  if (visitor) return ['orbits', 'labels', 'asteroids', 'constellations', 'strongColors'];
+  if (visitor) return ['orbits', 'labels', 'asteroids', 'strongColors'];
   if (fall) return ['labels', 'strongColors'];
   if (merger || step !== 'solar') {
     return star ? ['orbits', 'labels', 'strongColors'] : ['labels', 'strongColors'];

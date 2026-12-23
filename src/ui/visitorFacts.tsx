@@ -157,7 +157,7 @@ function TooFast({ simulation }: PartProps) {
 }
 
 const COMPARED: Readonly<Record<VisitorId, string>> = {
-  oumuamua: 'Dark and dry, perhaps a disc about 115 m wide.',
+  oumuamua: 'No gas or dust was seen. Perhaps a disc about 115 m wide.',
   borisov: 'A comet with a nucleus of at most 1 km.',
   'atlas-3i': 'A comet with a nucleus of 2 to 3 km.',
 };
@@ -192,7 +192,8 @@ function HowMany() {
       </p>
       <p>
         They are probably building blocks of planets that were thrown out of their own systems. The
-        Rubin Observatory in Chile, which began its survey in 2026, should find more of them.
+        Rubin Observatory in Chile, which began its survey in 2026, should find more of them: from 6
+        to 51 in all, by one forecast.
       </p>
       <Sources sources={OTHERS_SOURCES} />
     </Chapter>
@@ -212,7 +213,7 @@ function Honesty({ id }: { id: VisitorId | null }) {
       <p>
         {id
           ? DRAWN[id]
-          : 'No telescope saw any of them as more than a dot. Their shapes, bumps and pits are examples, and the tails are drawn much brighter than they are.'}
+          : 'No telescope saw the solid body of any of them as more than a dot. Their shapes, bumps and pits are examples, and the tails are drawn much brighter than they are.'}
       </p>
       <p>
         On the paths, white is where a visitor is fastest. The thin lines go to the plane in which
@@ -231,9 +232,9 @@ const WATCHED: Readonly<Record<VisitorId, string>> = {
 };
 const DRAWN: Readonly<Record<VisitorId, string>> = {
   oumuamua:
-    'The disc is the shape that fits best in one study, for a surface as dark as assumed there. It goes around once in 7.34 hours, the beat of its light in October 2017. Which way it is tilted, its bumps, pits and colours are made up. The ring for the path without a push is computed from the push that JPL uses, and only for the time in which it was seen.',
+    'The disc is the shape that fits best in one study, if it reflects a tenth of the light, as assumed there. The direction that it tumbles around is from the same study. It goes around once in 7.34 hours, the beat of its light in October 2017. How far it leans is an example, for which its light swings as much as it did. Bumps, pits and colours are made up. The ring for the path without a push is computed from the push that JPL uses, and only for the time in which it was seen.',
   borisov:
-    'The nucleus is only known to be 0.4 to 1 km wide. Its shape, bumps and pits are made up, and as nobody knows how it turns, it does not turn here. The tail is computed as for other comets and drawn much brighter than it is. How the burst of March 2020 fades is a guess.',
+    'The nucleus is only known to be 0.4 to 1 km wide. Its shape, bumps and pits are made up, and as nobody knows how it turns, it does not turn here. The tail is computed as for other comets and drawn much brighter than it is. How the burst of March 2020 fades is a guess. The second bright spot stands to the south on the sky of the Earth, as Hubble saw it. How far in front of the comet or behind it is not known.',
   'atlas-3i':
-    'The nucleus has the measured size and is twice as long as it is wide, which is the least that fits its light. Bumps, pits and the direction of its axis are made up. The drop of dust and the tails are computed and drawn much brighter than they are.',
+    'The 2 to 3 km are the average width: it is drawn about 4 km long and 2 km wide, because its light says that it is at least twice as long as wide. That holds if only its turning changes the light. It goes around in 16 hours, as measured in July 2025. One study found 7 hours after it had passed the Sun. Bumps, pits and the direction of its axis are made up. The fan of dust and the tails are computed and drawn much brighter than they are.',
 };

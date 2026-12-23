@@ -1,6 +1,6 @@
 import type { CameraPose } from '@/app/CameraRig.ts';
 import type { Simulation } from '@/app/Simulation.ts';
-import { VISITOR_PLACE, visitorPose } from '@/app/visitors.ts';
+import { hasPositions, VISITOR_PLACE, visitorPose } from '@/app/visitors.ts';
 import { visit } from '@/app/visits/visit.ts';
 import { visitById, type VisitId } from '@/core/visitors/index.ts';
 import { useSettings } from '@/state/settings.ts';
@@ -40,6 +40,7 @@ export function visitVisitors(
       visitors.shot = full.distance;
       visitors.filmed = visitors.seconds;
       visitors.behind = 0;
+      visitors.linked = pose.distance !== undefined && !hasPositions(simulation);
       visitors.turned = { yaw: full.yaw, pitch: full.pitch };
       navigator.flyToVisitors(VISITOR_PLACE, { ...full, ...pose }, instant);
     },

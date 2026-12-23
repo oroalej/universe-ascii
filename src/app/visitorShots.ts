@@ -117,8 +117,8 @@ const SHOTS: Readonly<Record<VisitId, Shots>> = {
       { at: 10, yaw: 284, pitch: 44, far: 7.2, sun: 0.42 },
     ],
     wake: [
-      { at: 4, yaw: 330, pitch: 36, far: km(5e4), sun: 0 },
-      { at: 8, yaw: 336, pitch: 32, far: km(4e4) },
+      { at: 4, yaw: 330, pitch: 36, far: km(2.8e4), sun: 0 },
+      { at: 8, yaw: 336, pitch: 32, far: km(2.2e4) },
       { at: 14, yaw: 342, pitch: 28, far: km(4e5), sun: 0 },
     ],
     plane: [

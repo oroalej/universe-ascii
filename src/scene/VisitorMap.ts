@@ -269,7 +269,7 @@ class Sights extends Mesh<
 const EVENT: Readonly<Vec3> = [1, 1, 1];
 const GHOST: Readonly<Vec3> = [0.75, 0.55, 1];
 const SKY: Readonly<Vec3> = [1, 0.9, 0.5];
-/** How bright the nucleus of Borisov and its piece are drawn, next to the haze of a comet. */
+/** How bright the nucleus of Borisov and the second spot are drawn, next to the haze of a comet. */
 const SPOT_LIGHT = 1.4;
 
 /** Shows rings at as many places as there are. */
@@ -327,8 +327,9 @@ export class VisitorMap extends SceneLayer {
     this.spots.forEach((spot, i) => {
       spot.visible = i < spots.length;
       if (!spot.visible) return;
-      const { at, radius, shown } = spots[i];
-      spot.material.set({ uHead: at, uRadius: radius, uStrength: SPOT_LIGHT * shown });
+      const { at, away, radius, shown } = spots[i];
+      const uStrength = SPOT_LIGHT * shown;
+      spot.material.set({ uHead: at, uRadius: radius, uAway: away, uStrength });
     });
     const ghost = ghostInView(simulation);
     ringAt([this.ghost], ghost ? [ghost] : []);

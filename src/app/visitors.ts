@@ -1,6 +1,7 @@
 import type { CameraPose } from '@/app/CameraRig.ts';
 import type { Simulation } from '@/app/Simulation.ts';
 import { shotDistance, visitorShot } from '@/app/visitorShots.ts';
+import { AU_KM, DAYS_PER_JULIAN_YEAR } from '@/core/constants.ts';
 import { copy, distance, lerp, type Vec3 } from '@/core/math/vec3.ts';
 import { followed, type VisitorId } from '@/core/visitors/index.ts';
 
@@ -19,12 +20,19 @@ export function visitorPose(simulation: Simulation): CameraPose {
   const shot = visitorShot(visitors.story.id, visitors.seconds);
   const id = followed(visitors.story.id);
   const [sun, own] = [views.get('sun'), id && views.get(id)];
-  const fromSun = sun && own?.available ? distance(own.position, sun.position) : 1;
+  // Any distance will do until the real one is there.
+  const fromSun = sun && own?.available ? distance(own.position, sun.position) : AU_KM;
   return {
     yaw: shot.yaw,
     pitch: shot.pitch,
     distance: simulation.fitDistance(shotDistance(shot, fromSun)),
   };
+}
+
+/** Whether everything has arrived that says where the visitor is at this moment of the story. */
+export function hasPositions({ visitors, store }: Simulation): boolean {
+  const id = followed(visitors.story.id);
+  return store.hasPlanets(visitors.tdb) && !(id && store.isWaitingFor(id));
 }
 
 /** Seconds in which the camera makes up most of a jump to another part of the story. */
@@ -34,18 +42,26 @@ const JUMP = 0.5;
 /** After a jump the camera comes in or backs out by at most this factor. */
 const LAST_BIT = 2.2;
 
+/** Files of the planets cover 25 years or more. */
+const PREFETCH_DAYS = 20 * DAYS_PER_JULIAN_YEAR;
+
 /** Moves the story, the clock and the camera on by one frame. */
 export function advanceVisitors(simulation: Simulation, seconds: number): void {
   const { visitors, rig, clock, store } = simulation;
   if (!visitors.active) return;
   for (const { start, end } of visitors.story.stages) {
-    store.prefetch(start);
+    for (let tdb = start; tdb < end; tdb += PREFETCH_DAYS) store.prefetch(tdb);
     store.prefetch(end);
   }
-  const id = followed(visitors.story.id);
-  const waits = rig.flying || !store.hasPlanets(visitors.tdb) || (id && store.isWaitingFor(id));
-  if (!waits) visitors.advance(seconds);
+  const placed = hasPositions(simulation);
+  if (placed && !rig.flying) visitors.advance(seconds);
   clock.set(visitors.tdb);
+  if (visitors.linked) {
+    if (!placed) return;
+    simulation.refresh();
+    visitors.shot = visitorPose(simulation).distance;
+    visitors.linked = false;
+  }
   const jumped = Math.abs(visitors.seconds - visitors.filmed) > JUMP;
   // The distance depends on where the visitor is.
   if (jumped) simulation.refresh();

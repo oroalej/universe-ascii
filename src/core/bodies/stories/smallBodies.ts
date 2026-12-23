@@ -358,7 +358,11 @@ export const smallBodyNotes: Readonly<Record<string, BodyNotes>> = {
       ],
       [
         'Not a spaceship, as far as anyone can tell',
-        'A radio telescope at Green Bank listened in December 2017 and heard nothing. In 2019 a team of 14 researchers found no compelling evidence for an alien origin.',
+        'A radio telescope at Green Bank searched for the narrow signals of a transmitter in December 2017 and found none. In 2019 a team of 14 researchers found no compelling evidence for an alien explanation.',
+      ],
+      [
+        'Where from?',
+        'From the direction of Vega. But stars move too, and Vega was somewhere else when it came through there. Which star it left is not known.',
       ],
       [
         'First a comet, then an asteroid',
@@ -366,11 +370,11 @@ export const smallBodyNotes: Readonly<Record<string, BodyNotes>> = {
       ],
       [
         'One look by a warm eye',
-        'The Spitzer telescope searched for its heat for 30 hours in November 2017 and saw nothing. So it cannot be large: at most a few hundred metres.',
+        'The Spitzer telescope searched for its heat for 30 hours in November 2017 and saw nothing. So it cannot be large: at most 100 to 440 metres on average, depending on how its surface gives off heat.',
       ],
       [
         'Could we catch it?',
-        'On paper, yes. One plan starts in 2033, swings by Jupiter and close to the Sun, and arrives in 2048. Nobody is building it.',
+        'On paper, yes. In one study a probe starts in 2033, swings by Jupiter, fires its engine very close to the Sun and flies past ’Oumuamua in 2048.',
       ],
     ],
     pages: ['1I/ʻOumuamua'],
@@ -382,19 +386,19 @@ export const smallBodyNotes: Readonly<Record<string, BodyNotes>> = {
     stories: [
       [
         'Bathtubs of water',
-        'At its peak it lost about 30 litres of water every second, enough to fill a bathtub in ten seconds. The Swift telescope counted 230 million litres in all.',
+        'At its peak it lost about 30 litres of water every second, enough to fill a bathtub in about ten seconds. By the count of the Swift telescope it lost nearly 230 million litres while it was watched.',
       ],
       [
         'Perhaps never warmed before',
-        'The light of its dust is polarised like that of almost no other comet, only of Hale-Bopp. It may never have been close to any star before the Sun.',
+        'The light of its dust is polarised unlike that of other comets, except for Hale-Bopp. It may never have been close to any star before the Sun.',
       ],
       [
         'Metal in the cold',
-        'Vapour of nickel was found around it, more than twice as far from the Sun as the Earth, where it is far too cold for metal to boil.',
+        'Vapour of nickel was found around it, more than twice as far from the Sun as the Earth. At about −93 °C it is far too cold there for metal to turn into vapour.',
       ],
       [
         'Where from?',
-        'Its star is not known. A study of 2020 found that it came within a quarter of a light-year of the red dwarf Ross 573, 910,000 years ago. But that is unlikely to be its home.',
+        'Its star is not known. A study of 2020 found that it probably came within a quarter of a light-year of the red dwarf Ross 573, 910,000 years ago. But that is unlikely to be its home.',
       ],
     ],
     pages: ['2I/Borisov'],
@@ -403,14 +407,11 @@ export const smallBodyNotes: Readonly<Record<string, BodyNotes>> = {
   'atlas-3i': {
     found: 'By a telescope of ATLAS at Río Hurtado in Chile on 1 July 2025',
     named: 'After the telescopes that found it. The 3I stands for the third interstellar object',
-    visits: [
-      [
-        'Mars orbiters',
-        'Those of NASA, ESA and China looked up in October 2025, from about 30 million km',
-      ],
-      ['Juice', 'Watched it in November 2025, from 64 million km at the closest'],
-    ],
     stories: [
+      [
+        'Seen from Mars and by Juice',
+        'Orbiters of NASA, ESA and China at Mars looked up at it in October 2025, from about 30 million km. In November Juice watched it on its way to Jupiter, from about 60 million km.',
+      ],
       [
         'Older than the Sun?',
         'Its speed and its gas both hint at that. Estimates go from 3 to 12 billion years. The Sun is 4.6 billion years old.',
@@ -424,12 +425,12 @@ export const smallBodyNotes: Readonly<Record<string, BodyNotes>> = {
         'It was in the news as one. Radio telescopes found no signal, and NASA saw no signs of technology. It behaves like a comet.',
       ],
       [
-        'A drop that points the wrong way',
-        'Tails of comets point away from the Sun. In July 2025 its dust pointed towards the Sun at first, because large grains left the warm side slowly.',
+        'Dust that goes the wrong way',
+        'Tails of comets point away from the Sun. In July 2025 its dust was on the other side: ice turned to gas on the warm side and took grains along that are too large for sunlight to push back quickly.',
       ],
       [
         'It smells of alcohol',
-        'The telescopes of ALMA found 70 to 120 times as much methanol as hydrogen cyanide around it, among the most of any comet.',
+        'The telescopes of ALMA found 70 times as much methanol as hydrogen cyanide around it on one day, and 120 times as much on another. Few comets have more.',
       ],
     ],
     pages: ['3I/ATLAS'],

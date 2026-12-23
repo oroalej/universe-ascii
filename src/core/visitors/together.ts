@@ -5,7 +5,7 @@ export const together = tellVisit('together', 'All three', [
   {
     id: 'before',
     name: 'Before 2017',
-    text: 'Every planet, moon, asteroid and comet that people had ever seen belonged to the Sun. Then, within eight years, three things came by from other stars.',
+    text: 'As far as anyone knew, every asteroid and comet ever seen belonged to the Sun. Then, within eight years, three things came by from other stars.',
     seconds: 7,
     dates: [
       [0, '2016-06-01'],
@@ -36,7 +36,7 @@ export const together = tellVisit('together', 'All three', [
   {
     id: 'atlas-3i',
     name: '3I/ATLAS',
-    text: 'The third one is found in July 2025. It is by far the fastest, and may be the oldest. More than 15 spacecraft look at it.',
+    text: 'The third one is found in July 2025. It is by far the fastest, and may be the oldest. NASA alone looks at it with twelve of its craft and telescopes.',
     seconds: 12,
     dates: [
       [0, '2024-10-01'],
@@ -47,7 +47,7 @@ export const together = tellVisit('together', 'All three', [
   {
     id: 'today',
     name: 'Where they are now',
-    text: 'All three are on their way out, each in its own direction, and none will come back. No fourth one is known, as of December 2026. But astronomers estimate that about 10,000 things like ’Oumuamua are closer to the Sun than Neptune at any moment, too small to see.',
+    text: 'All three are on their way out, and none will come back. No fourth one is confirmed, as of December 2026. But astronomers estimate that about 10,000 things like ’Oumuamua are closer to the Sun than Neptune at any moment.',
     seconds: 11,
     dates: [
       [2, '2026-12-23'],
