@@ -15,6 +15,7 @@ import {
   visitKilonova,
   visitLanding,
   visitLife,
+  visitMeeting,
   visitMerger,
   visitPlumes,
   visitMoonStory,
@@ -35,6 +36,7 @@ import { weatherOf } from '@/app/weather.ts';
 import { CLOSE_UP, type StepId } from '@/app/whereabouts.ts';
 import { isShielded } from '@/app/winds.ts';
 import type { BodyDefinition } from '@/core/bodies/types.ts';
+import { outcomes } from '@/core/galaxy/meeting.ts';
 import { landingsOn } from '@/core/landings/index.ts';
 import { isComet } from '@/core/physics/cometTails.ts';
 import { isBare } from '@/core/physics/planetFields.ts';
@@ -97,6 +99,13 @@ export const MERGER_VIEWS: readonly PlaceView[] = [
   { id: 'waves', label: 'Their waves', go: (simulation) => visitMerger(simulation, 'waves') },
 ];
 
+/** The two ways in which the Milky Way and Andromeda may meet. */
+export const MEETING_VIEWS: readonly PlaceView[] = Object.values(outcomes).map((outcome) => ({
+  id: outcome.id,
+  label: outcome.name,
+  go: (simulation) => visitMeeting(simulation, outcome),
+}));
+
 /** The parts of the story of how far our light and our radio get. */
 export const REACH_VIEWS: readonly PlaceView[] = [
   {
@@ -134,6 +143,7 @@ export interface Story {
     | 'birthday'
     | 'sizes'
     | 'merger'
+    | 'meeting'
     | 'kilonova'
     | 'fall'
     | 'reach'
@@ -219,6 +229,13 @@ export const STORIES: readonly Story[] = [
     detail: 'What is thought to happen in 20 to 40 million years',
     words: 'roche limit moon breaks up breaking torn apart rings tide future of phobos',
     go: (simulation) => visitTide(simulation, 'moon'),
+  },
+  {
+    id: 'meeting',
+    title: 'Milky Way meets Andromeda',
+    detail: 'The next 10 billion years: a merger, or a miss',
+    words: 'andromeda collision galaxies collide merge milkomeda future',
+    go: (simulation) => visitMeeting(simulation),
   },
 ];
 

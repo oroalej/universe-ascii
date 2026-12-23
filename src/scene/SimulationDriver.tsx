@@ -8,6 +8,7 @@ import { GALAXY_CENTER, galaxyParts } from '@/app/galaxy.ts';
 import { advanceBirthday, showsCraft } from '@/app/birthday.ts';
 import { advanceLife, lifeView } from '@/app/life.ts';
 import { advanceKilonova } from '@/app/kilonova.ts';
+import { guideMeeting } from '@/app/meeting.ts';
 import { guideMerger } from '@/app/merger.ts';
 import { advanceMoonStory, moonStoryView } from '@/app/moonStory.ts';
 import { describePaths } from '@/app/paths.ts';
@@ -54,7 +55,7 @@ export function SimulationDriver() {
     advanceMoonStory(simulation, Math.min(delta, MAX_STEP_SECONDS));
     simulation.tick(Math.min(delta, MAX_STEP_SECONDS));
     followZoom(simulation);
-    const { toggles, motion, trueLength, galaxy, merger, fall, focusId, star } =
+    const { toggles, motion, trueLength, galaxy, merger, meeting, fall, focusId, star } =
       sceneSettings(simulation);
     simulation.fallTime.active = fall !== null;
     simulation.fallPicture = simulation.fallStage.update(
@@ -89,7 +90,12 @@ export function SimulationDriver() {
     simulation.reachView = reachView(simulation);
     simulation.moonView = moonStoryView(simulation, markAngle);
     simulation.tideView = tideView(simulation, markAngle);
-    const { drift, galaxyTime, mergerTime, rig, clock } = simulation;
+    const { drift, galaxyTime, mergerTime, meetingTime, rig, clock } = simulation;
+    const step = Math.min(delta, MAX_STEP_SECONDS);
+    meetingTime.active = meeting;
+    meetingTime.fade(step);
+    if (!rig.flying) meetingTime.advance(step);
+    if (meeting) guideMeeting(simulation, step);
     mergerTime.active = merger;
     // The collision waits for the camera.
     if (!rig.flying) mergerTime.advance(Math.min(delta, MAX_STEP_SECONDS));
@@ -97,6 +103,7 @@ export function SimulationDriver() {
     drift.active =
       !galaxy &&
       !merger &&
+      !meeting &&
       !reach &&
       !fall &&
       !moonStory &&
@@ -116,7 +123,8 @@ export function SimulationDriver() {
     simulation.sizeViews.update(rig.position, markAngle, life);
     advanceTour(simulation, Math.min(delta, MAX_STEP_SECONDS));
     simulation.starViews.update(rig.position, markAngle, clock.tdb, drift);
-    const story = merger || moonStory || kilonova || fall !== null || tide !== null || birthday;
+    const story =
+      merger || moonStory || kilonova || meeting || fall !== null || tide !== null || birthday;
     const outside = galaxy || story || !galaxyParts(simulation).home;
     simulation.paths = outside ? null : describePaths(simulation, motion, trueLength);
   }, FRAME.simulate);

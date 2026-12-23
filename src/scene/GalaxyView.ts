@@ -200,7 +200,8 @@ export class GalaxyView extends SceneLayer {
     const { milkyWay, stars, nebulae } = cosmosParts(simulation);
     const { rig, cosmos } = simulation;
     const visiting = cosmos.place(rig.focusId);
-    const drawn = galaxy || fall || visiting || reach ? this.prepare() : null;
+    if (galaxy || fall || visiting || reach) this.prepare();
+    const drawn = this.turning;
     group.visible =
       parts.sky < 1 && parts.disc > 0 && distance(rig.position, GALAXY_POSITION) < FARTHEST_KM;
     if (!group.visible) return;
@@ -234,14 +235,12 @@ export class GalaxyView extends SceneLayer {
   }
 
   /** The arms and the bar, which join in once they have been worked out. */
-  private prepare(): TurningGalaxy | null {
-    if (!this.started) {
-      this.started = true;
-      void inBackground('milkyWay', { size: MAP_SIZE }).then((maps) => {
-        this.turning = new TurningGalaxy(maps);
-        this.object.add(this.turning.disc, this.turning.stars);
-      });
-    }
-    return this.turning;
+  private prepare(): void {
+    if (this.started) return;
+    this.started = true;
+    void inBackground('milkyWay', { size: MAP_SIZE }).then((maps) => {
+      this.turning = new TurningGalaxy(maps);
+      this.object.add(this.turning.disc, this.turning.stars);
+    });
   }
 }

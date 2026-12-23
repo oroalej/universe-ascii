@@ -11,6 +11,7 @@ import {
   kilonovaAxes,
   kilonovaZoom,
 } from '@/app/kilonova.ts';
+import { MEETING_PLACE, MEETING_ZOOM } from '@/app/meeting.ts';
 import { MERGER_AXES, MERGER_PLACE, MERGER_ZOOM } from '@/app/merger.ts';
 import { MOON_PLACE, moonAxes, moonZoom } from '@/app/moonStory.ts';
 import { TIDE_PLACE, tideAxes, tideZoom } from '@/app/tides.ts';
@@ -265,6 +266,19 @@ export class Navigator {
       zoom: MERGER_ZOOM,
       pose,
       pace: this.pace(MERGER_PLACE, pose.distance),
+      instant,
+    });
+    this.rig.guided = guided && !prefersReducedMotion();
+  }
+
+  /** Flies to the story of the Milky Way and Andromeda. The camera then follows it by itself. */
+  flyToMeeting(pose: CameraPose, guided: boolean, instant = prefersReducedMotion()): void {
+    this.leave({
+      id: MEETING_PLACE,
+      axes: GALACTIC_TO_ECLIPTIC,
+      zoom: MEETING_ZOOM,
+      pose,
+      pace: this.pace(MEETING_PLACE, pose.distance),
       instant,
     });
     this.rig.guided = guided && !prefersReducedMotion();

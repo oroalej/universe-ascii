@@ -55,6 +55,8 @@ export interface Place {
   galaxy: boolean;
   /** Shows two black holes that collide, far outside the Milky Way. */
   merger: boolean;
+  /** Shows how the Milky Way and Andromeda may meet, billions of years from now. */
+  meeting: boolean;
   /** Shows two neutron stars that collide, and what comes of it. */
   kilonova: boolean;
   /** Shows your fall into the black hole of the Milky Way, and from where. */
@@ -138,6 +140,7 @@ const START: Place = {
   look: null,
   galaxy: false,
   merger: false,
+  meeting: false,
   kilonova: false,
   fall: null,
   life: false,

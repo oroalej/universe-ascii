@@ -21,6 +21,7 @@ import { Kilonova } from '@/scene/Kilonova.ts';
 import { LabelProjector } from '@/scene/labels/LabelProjector.tsx';
 import { LagrangeMap } from '@/scene/LagrangeMap.ts';
 import { LandingMarks } from '@/scene/LandingMarks.ts';
+import { Meeting } from '@/scene/Meeting.ts';
 import { Merger } from '@/scene/Merger.ts';
 import { MeteorStreams } from '@/scene/MeteorStreams.ts';
 import { Meteors } from '@/scene/Meteors.ts';
@@ -134,6 +135,7 @@ export function Universe({ onReady, onError }: UniverseProps) {
         <Layer of={Nebulae} />
         <Layer of={SagittariusA} />
         <Layer of={Merger} />
+        <Layer of={Meeting} />
         <Layer of={Fall} />
         <Layer of={RadioWaves} />
         <Layer of={ReachFront} />

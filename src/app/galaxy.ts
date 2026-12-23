@@ -1,3 +1,4 @@
+import { meetingStrength } from '@/app/MeetingTime.ts';
 import type { Simulation } from '@/app/Simulation.ts';
 import { fromLine, LINE_REACH_KM } from '@/app/sizes.ts';
 import { ramp } from '@/app/winds.ts';
@@ -115,7 +116,8 @@ export function galaxyParts(simulation: Simulation): GalaxyParts {
   const away = distance(rig.position, GALAXY_POSITION);
   return {
     ...{ home, sky, neighbours },
-    disc: ramp(away, DISC_FADES) * outside,
+    // The story of how it meets Andromeda has a Milky Way of its own.
+    disc: ramp(away, DISC_FADES) * outside * (1 - meetingStrength(simulation)),
     crowd: open * between(away, CROWD_FADES),
     stars: open * between(away, STARS),
     hole: open * (1 - ramp(away, HOLE_FADES)),

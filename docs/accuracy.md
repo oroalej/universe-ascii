@@ -42,6 +42,7 @@ Horizons has no stars or galaxies. The tests compare them with other published m
 | When five stars see the Earth cross the Sun       | Kaltenegger & Faherty 2021             | 6 years, or 3%               |
 | Dark disc for eyes that fall into a black hole    | Riazuelo 2019, arXiv 1911.02190        | 0.06 degrees                 |
 | When the tide of a black hole starts to hurt      | Gott & Freedman 2003                   | 0.2 thousandths of a second  |
+| Odds that the Milky Way and Andromeda merge       | Sawala et al. 2025, Wu et al. 2026     | 3 percentage points          |
 | Light of the torn star AT2019qiz, all of it       | Nicholl et al. 2020                    | 7%                           |
 | Share of its gas that the star loses              | Fit by Nicholl et al. 2020             | 89% instead of 75%           |
 | Distance at which Phobos breaks up                | Agrusa & Michel 2026                   | 2.14 radii instead of 2.09   |
@@ -59,6 +60,7 @@ Radiation belts and Lagrange points are compared with published values as well:
 ## Known limits
 
 - Galaxies, nebulae and star clusters stand still: they are shown where they are today, on every date.
+- The story of the Milky Way and Andromeda shows two possible futures. Nobody knows which one is right, how much gas will be left by then is not known, and exploding stars, black holes and the growth of the universe are left out.
 - Stars move in straight lines across the sky, without their motion towards or away from us. Close companions of a star are counted on its card, but only the three pairs above are drawn as two stars.
 - The map of nearby stars and the view of the whole Milky Way are the exception to the two points above. They have a time scale of their own, on which everything moves.
 - Planets of other stars drift from their computed places over the years, as far as the measured period is uncertain. Some have no measured date at all, and the card says so.

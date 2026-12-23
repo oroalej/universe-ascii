@@ -6,6 +6,7 @@ import {
   visitKilonovaStage,
   visitLanding,
   visitLife,
+  visitMeeting,
   visitMoonStory,
   visitReach,
   visitSize,
@@ -33,6 +34,7 @@ import { bodies, bodyById } from '@/core/bodies/index.ts';
 import { bodyNotes } from '@/core/bodies/stories/index.ts';
 import { tellBirthday } from '@/core/birthday/story.ts';
 import type { CosmicPlace } from '@/core/cosmos/places.ts';
+import { outcomes } from '@/core/galaxy/meeting.ts';
 import { kilonovaStory } from '@/core/kilonova/story.ts';
 import { landingSites } from '@/core/landings/index.ts';
 import { theirs, yours } from '@/core/gravity/fallStory.ts';
@@ -165,6 +167,15 @@ const FIXED: readonly Entry[] = [
         },
         stage.also,
       ),
+    ),
+  ),
+  ...Object.values(outcomes).flatMap((outcome) =>
+    outcome.stages.map((stage) =>
+      entry(`meeting ${outcome.id} ${stage.id}`, {
+        title: stage.name,
+        what: `Milky Way and Andromeda: ${outcome.name.toLowerCase()}`,
+        go: (simulation) => visitMeeting(simulation, outcome, stage.start),
+      }),
     ),
   ),
   ...moonStory.stages.map((stage, i) =>

@@ -704,7 +704,7 @@ summary {
 }
 
 /* The story of the Sun has a second row, above the usual one. */
-.time-bar-life {
+.time-bar-story {
   flex-wrap: wrap;
   justify-content: center;
   gap: 4px 16px;
@@ -713,7 +713,7 @@ summary {
   padding: 6px 14px 8px;
 }
 
-.time-bar-life .date {
+.time-bar-story .date {
   width: 36ch;
   text-align: right;
 }
@@ -794,7 +794,12 @@ summary {
 }
 
 /* The names of the stages make the time bar taller. */
-.hud:has(.time-bar-life) .panel {
+.hud:has(.time-bar-story) .panel {
+  bottom: 122px;
+  max-height: calc(100dvh - 56px - 122px);
+}
+
+.hud:has(.scrubber-step) .panel {
   bottom: 174px;
   max-height: calc(100dvh - 56px - 174px);
 }
@@ -1079,12 +1084,12 @@ summary {
     display: none;
   }
 
-  .time-bar-life .date {
+  .time-bar-story .date {
     width: 100%;
     text-align: center;
   }
 
-  .hud:has(.time-bar-life, .time-bar-sizes) .panel {
+  .hud:has(.time-bar-story, .time-bar-sizes) .panel {
     bottom: 176px;
     max-height: min(46dvh, calc(100dvh - 240px));
   }

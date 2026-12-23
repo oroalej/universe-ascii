@@ -3,6 +3,7 @@ import {
   visitBirthday,
   visitKilonovaStage,
   visitLife,
+  visitMeeting,
   visitMoonStory,
   visitReach,
   visitTide,
@@ -10,6 +11,7 @@ import {
 import { speedIndex } from '@/app/speeds.ts';
 import type { StagedTime } from '@/app/TimeControl.ts';
 import { DAYS_PER_JULIAN_YEAR, SECONDS_PER_DAY } from '@/core/constants.ts';
+import { stageAt } from '@/core/galaxy/meeting.ts';
 import { kilonovaStory } from '@/core/kilonova/story.ts';
 import { moonStory } from '@/core/moon/story.ts';
 import type { PacedStage } from '@/core/stories/stages.ts';
@@ -30,7 +32,7 @@ import { useLive } from '@/ui/useLive.ts';
 export function TimeBar() {
   const simulation = useLive();
   const { clock, drift, galaxyTime, life, mergerTime, moonTime } = simulation;
-  const { kilonova, fallTime, tides, reach, birthday } = simulation;
+  const { meetingTime, kilonova, fallTime, tides, reach, birthday } = simulation;
   const { control, speeds } = simulation.time;
   const [draft, setDraft] = useState<string | null>(null);
   const [invalid, setInvalid] = useState(false);
@@ -56,19 +58,21 @@ export function TimeBar() {
   };
 
   const far = drift.active || galaxyTime.active || mergerTime.active;
-  const stories = [life, moonTime, kilonova, fallTime, tides, reach, birthday];
+  const stories = [life, moonTime, kilonova, meetingTime, fallTime, tides, reach, birthday];
   const staged = stories.some(({ active }) => active);
   const yearsPerSecond = moonTime.active
     ? moonStory.perSecond(moonTime.seconds) / DAYS_PER_JULIAN_YEAR
     : kilonova.active
       ? kilonovaStory.perSecond(kilonova.seconds) / (DAYS_PER_JULIAN_YEAR * SECONDS_PER_DAY)
-      : tides.active
-        ? tides.story.perSecond(tides.seconds) / DAYS_PER_JULIAN_YEAR
-        : birthday.active
-          ? birthday.pace / DAYS_PER_JULIAN_YEAR
-          : life.active
-            ? life.story.yearsPerSecond(life.seconds)
-            : 0;
+      : meetingTime.active
+        ? meetingTime.yearsPerSecond
+        : tides.active
+          ? tides.story.perSecond(tides.seconds) / DAYS_PER_JULIAN_YEAR
+          : birthday.active
+            ? birthday.pace / DAYS_PER_JULIAN_YEAR
+            : life.active
+              ? life.story.yearsPerSecond(life.seconds)
+              : 0;
   const pace = fallTime.active
     ? fallPace(fallTime)
     : `${format.anyTime(yearsPerSecond * (birthday.active ? 1 : control.rate))} / s`;
@@ -87,7 +91,7 @@ export function TimeBar() {
               : 'Loading this date…';
 
   return (
-    <section className={staged ? 'time-bar time-bar-life' : 'time-bar'} aria-label="Time">
+    <section className={staged ? 'time-bar time-bar-story' : 'time-bar'} aria-label="Time">
       {staged && <Scrubber />}
       {birthday.active ? (
         <p className="date">{birthdayMoment(simulation)}</p>
@@ -101,6 +105,8 @@ export function TimeBar() {
         <p className="date">{format.capitalised(tideMoment(tides.story, tides.moment))}</p>
       ) : life.active ? (
         <p className="date">{format.capitalised(momentIn(life.story, life.age))}</p>
+      ) : meetingTime.active ? (
+        <p className="date">{format.capitalised(format.longTimeAway(meetingTime.myr * 1e6))}</p>
       ) : reach.active ? (
         <p className="date">{reachMoment(simulation)}</p>
       ) : drift.active ? (
@@ -204,7 +210,20 @@ export function TimeBar() {
 /** Any point in the story, with the name of each stage where it begins. */
 function Scrubber() {
   const simulation = useLive();
-  const { life, moonTime, kilonova, fallTime, reach, tides, birthday } = simulation;
+  const { life, meetingTime, moonTime, kilonova, fallTime, reach, tides, birthday } = simulation;
+  if (meetingTime.active) {
+    const { outcome, myr } = meetingTime;
+    return (
+      <StageScrubber
+        label="Place in the story of the two galaxies"
+        time={meetingTime}
+        story={outcome}
+        stage={stageAt(outcome, myr)}
+        moment={format.longTimeAway(myr * 1e6)}
+        go={(i) => visitMeeting(simulation, outcome, outcome.stages[i].start)}
+      />
+    );
+  }
   if (birthday.active) {
     const { story, seconds } = birthday;
     return (

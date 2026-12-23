@@ -43,6 +43,7 @@ browser, in real time, from public astronomical data.
 - How far a flash of light, our radio and our messages to the stars get, and what anybody out there sees of the Earth
 - Two neutron stars that collide, and the glowing cloud in which gold was made
 - Your own fall into a black hole, through your eyes, from next to you and from far away
+- The Milky Way and Andromeda over the next 10 billion years: a merger, or a miss
 - A black hole that tears a star apart, and Mars' moon Phobos on its way to becoming a ring
 
 ## Find your way
@@ -113,7 +114,8 @@ Pages instead, open Settings, Pages and set the source to "GitHub Actions".
   [solar wind](tools/solarwind/README.md), [magnetism](tools/magnetism/README.md), [auroras](tools/aurora/README.md),
   [radiation belts](tools/radiation/README.md), [Trojans](tools/lagrange/README.md),
   [birth of the Moon](tools/moon/README.md), [stars](tools/stars/README.md), [lives of stars](tools/life/README.md),
-  [Milky Way](tools/galaxy/README.md), [nebulae and galaxies](tools/cosmos/README.md), [gravitational wave](tools/gravity/README.md)
+  [Milky Way](tools/galaxy/README.md), [nebulae and galaxies](tools/cosmos/README.md), [gravitational wave](tools/gravity/README.md),
+  [Milky Way and Andromeda](tools/meeting/README.md)
 
 ## Data and credits
 

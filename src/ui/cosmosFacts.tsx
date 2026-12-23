@@ -1,5 +1,7 @@
 import { type ComponentType, useMemo } from 'react';
 import { type CosmicScale, cosmosParts, magnification, scaleOf } from '@/app/cosmosParts.ts';
+import { visitMeeting } from '@/app/actions.ts';
+import { useSimulation } from '@/app/SimulationContext.ts';
 import type { Simulation } from '@/app/Simulation.ts';
 import {
   ageAt,
@@ -169,6 +171,9 @@ function ClusterFacts({ place, cluster }: { place: CosmicPlace; cluster: StarClu
   );
 }
 
+/** Its place, as named in the catalogue. */
+const ANDROMEDA = 'ngc-224';
+
 function typeOf({ stage, bar, typed, width, known }: Galaxy): string {
   if (known?.type) return known.type;
   if (!typed) return width < 6 ? 'Small galaxy' : 'Galaxy';
@@ -194,6 +199,7 @@ const METHODS: Record<DistanceMethod, string> = {
 };
 
 function GalaxyFacts({ place, galaxy }: { place: CosmicPlace; galaxy: Galaxy }) {
+  const simulation = useSimulation();
   const { known, method, magnitude, names, tilted } = galaxy;
   const type = typeOf(galaxy);
   const story = known?.story ?? TYPE_STORIES[type];
@@ -204,6 +210,11 @@ function GalaxyFacts({ place, galaxy }: { place: CosmicPlace; galaxy: Galaxy }) 
     <>
       <p className="muted">{type}</p>
       {story && <p>{story}</p>}
+      {place.id === ANDROMEDA && (
+        <button type="button" className="button" onClick={() => visitMeeting(simulation)}>
+          See how they may meet
+        </button>
+      )}
       <KeyFacts
         facts={[
           ...whereFacts(place),

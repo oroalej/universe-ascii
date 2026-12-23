@@ -42,6 +42,7 @@ import {
 import { CometSection } from '@/ui/cometFacts.tsx';
 import { FallInspector } from '@/ui/fallFacts.tsx';
 import { KilonovaInspector } from '@/ui/kilonovaFacts.tsx';
+import { MeetingInspector } from '@/ui/meetingFacts.tsx';
 import { ReachInspector, WatcherInspector } from '@/ui/reachFacts.tsx';
 import { MergerInspector } from '@/ui/mergerFacts.tsx';
 import { MotionSection } from '@/ui/motionFacts.tsx';
@@ -67,9 +68,11 @@ import { WeatherSection } from '@/ui/weatherFacts.tsx';
 /** The card about what is in view. */
 export function Inspector() {
   const simulation = useLive();
-  const { galaxy, merger, kilonova, fall, life, moonStory, tide, birthday, reach } = useSettings();
+  const { galaxy, merger, kilonova, meeting, fall, life, moonStory, tide, birthday, reach } =
+    useSettings();
   const { star, size: sizeId, cosmos, seenFrom } = useSettings();
   if (merger) return <MergerInspector />;
+  if (meeting) return <MeetingInspector />;
   if (kilonova) return <KilonovaInspector />;
   if (fall) return <FallInspector />;
   if (reach) return <ReachInspector />;

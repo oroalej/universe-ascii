@@ -14,6 +14,7 @@ import { fallMarks } from '@/scene/fallMarks.ts';
 import { galaxyMarks } from '@/scene/galaxyMarks.ts';
 import { APEX_LABEL } from '@/scene/labels/ApexName.ts';
 import { ECLIPSE_LABEL, FLARE_LABEL, WEATHER_LABEL } from '@/scene/labels/EventNames.ts';
+import { meetingMarks } from '@/scene/meetingMarks.ts';
 import { mergerMarks } from '@/scene/mergerMarks.ts';
 import { kilonovaMarks } from '@/scene/kilonovaMarks.ts';
 import { HOME_LABEL, reachLabels } from '@/scene/labels/ReachNames.ts';
@@ -156,6 +157,7 @@ export const Labels = memo(function Labels() {
         ...pointMarks,
         ...beltMarks,
         ...lifeMarks,
+        ...meetingMarks,
         ...fallMarks,
         ...moonStoryMarks,
         ...kilonovaMarks,

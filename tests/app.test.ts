@@ -119,6 +119,7 @@ describe('links and dates', () => {
       years: null,
       galaxy: false,
       merger: false,
+      meeting: null,
       kilonova: false,
       seconds: null,
       tide: null,

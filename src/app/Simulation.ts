@@ -11,6 +11,8 @@ import { FallTime } from '@/app/FallTime.ts';
 import { FarTime } from '@/app/FarTime.ts';
 import { HOST_PLACE, KILONOVA_PLACE, locateKilonova } from '@/app/kilonova.ts';
 import { KilonovaTime } from '@/app/KilonovaTime.ts';
+import { MEETING_PLACE, MEETING_POSITION } from '@/app/meeting.ts';
+import { MeetingTime } from '@/app/MeetingTime.ts';
 import { MERGER_PLACE } from '@/app/merger.ts';
 import { locatePivot, TrojanModel } from '@/app/lagrange.ts';
 import { RadiationModel } from '@/app/radiation.ts';
@@ -77,6 +79,8 @@ export class Simulation {
   readonly galaxyTime = FarTime.galaxy(!prefersReducedMotion());
   /** Time while the two black holes of the first gravitational wave collide. */
   readonly mergerTime = new MergerTime(!prefersReducedMotion());
+  /** Where the story of the Milky Way and Andromeda has got to. */
+  readonly meetingTime = new MeetingTime(!prefersReducedMotion());
   /** The story of two neutron stars that collide. */
   readonly kilonova = new KilonovaTime(!prefersReducedMotion());
   /** Where the story of the Sun's life has got to. */
@@ -143,13 +147,14 @@ export class Simulation {
 
   /**
    * What the time bar controls: the clock, the thousands of years on the map of stars, the millions of
-   * years in which the Galaxy turns, the billions that the Sun lives, the last second before two
-   * black holes collide, the story of two neutron stars, your fall into a black hole, the story of a
-   * birthday or of something that is torn apart, or that of our light and our radio.
+   * years in which the Galaxy turns, the billions that the Sun lives or that Andromeda takes to get here,
+   * the last second before two black holes collide, the story of two neutron stars, your fall into a black
+   * hole, the story of a birthday or of something that is torn apart, or that of our light and our radio.
    */
   get time(): { control: TimeControl; speeds: readonly Speed[] } {
     if (this.life.active) return { control: this.life, speeds: LIFE_SPEEDS };
     if (this.moonTime.active) return { control: this.moonTime, speeds: LIFE_SPEEDS };
+    if (this.meetingTime.active) return { control: this.meetingTime, speeds: LIFE_SPEEDS };
     if (this.kilonova.active) return { control: this.kilonova, speeds: LIFE_SPEEDS };
     if (this.tides.active) return { control: this.tides, speeds: LIFE_SPEEDS };
     if (this.birthday.active) return { control: this.birthday, speeds: LIFE_SPEEDS };
@@ -171,6 +176,10 @@ export class Simulation {
     }
     if (id === MERGER_PLACE) {
       copy(out, FIRST_WAVE_POSITION);
+      return true;
+    }
+    if (id === MEETING_PLACE) {
+      copy(out, MEETING_POSITION);
       return true;
     }
     const pivot = locatePivot(this, id, out);

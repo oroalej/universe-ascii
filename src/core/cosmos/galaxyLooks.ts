@@ -26,13 +26,14 @@ export const knownGalaxies: Readonly<Record<string, KnownGalaxy>> = {
     pose: { inclination: 71, positionAngle: 35, nearSide: true, winding: 'S' },
     look: { arms: 2, pitch: 9, ring: 0.49, bar: 0.1, young: 0.75, dust: 1.3 },
     story:
-      'The closest large galaxy. You can see it with the naked eye, as Abd al-Rahman al-Sufi did around 964. In 1925 Edwin Hubble proved with its pulsating stars that it lies far outside the Milky Way. The two may merge: the chance is about 50% in the next 10 billion years.',
+      'The closest large galaxy. You can see it with the naked eye, as Abd al-Rahman al-Sufi did around 964. In 1925 Edwin Hubble proved with its pulsating stars that it lies far outside the Milky Way. It comes towards us at about 110 km/s, and the two may merge in some 5 billion years. How likely that is, scientists still debate.',
     facts: [
       ['Stars', 'about a trillion'],
       ['Ring of young stars', '32,000 light-years from the centre'],
     ],
     sources: [
       wikipedia('Andromeda Galaxy'),
+      'Future: van der Marel et al. 2012, arXiv 1205.6865; Sawala et al. 2025, arXiv 2408.00064; Wu et al. 2026, arXiv 2612.10982',
       'Tilt and near side: Iye et al. 2024, arXiv 2407.05737; winding: Iye et al. 2019, arXiv 1910.10926',
     ],
   },
@@ -41,7 +42,7 @@ export const knownGalaxies: Readonly<Record<string, KnownGalaxy>> = {
     pose: { inclination: 41, positionAngle: 148, nearSide: true },
     look: { arms: 1, pitch: 20, bar: 0.42, ragged: 0.75, young: 1.5, dust: 0.45 },
     story:
-      'A small galaxy that circles ours. From the south of the Earth you see it with the naked eye. It holds the Tarantula Nebula. In about 2.4 billion years it will probably fall into the Milky Way.',
+      'A small galaxy that circles ours. From the south of the Earth you see it with the naked eye. It holds the Tarantula Nebula. In one to three billion years it will probably fall into the Milky Way.',
     facts: [
       ['Stars', 'about 20 billion'],
       ['Mass', 'a hundredth of the Milky Way'],
@@ -49,6 +50,7 @@ export const knownGalaxies: Readonly<Record<string, KnownGalaxy>> = {
     sources: [
       'Distance: Pietrzyński et al. 2019, Nature 567, 200',
       'Tilt and near side: Gaia, arXiv 2612.14073',
+      'Fall into the Milky Way: Sawala et al. 2025, arXiv 2408.00064; Cautun et al. 2019, MNRAS 483, 2185',
       wikipedia('Large Magellanic Cloud'),
     ],
   },
