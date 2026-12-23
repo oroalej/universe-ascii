@@ -69,6 +69,7 @@ const RADIUS: Readonly<Record<CraftLook, number>> = {
   capsule: 0.002,
   parachutes: 0.025,
   eagle: 0.0047,
+  'eagle-landed': 0.0047,
   'eagle-upper': 0.0022,
   'eagle-base': 0.0047,
   'cassini-huygens': 0.0055,
@@ -80,6 +81,11 @@ const RADIUS: Readonly<Record<CraftLook, number>> = {
   'huygens-landed': 0.00065,
   philae: 0.0014,
 };
+
+/** These turn exactly with the ground, however fast time goes. */
+const STANDING: ReadonlySet<CraftLook> = new Set<CraftLook>([
+  ...(['launch-tower', 'eagle-landed', 'eagle-base', 'huygens-landed'] as const),
+]);
 
 /** Two craft this close are docking. */
 const DOCKING_KM = 0.05;
@@ -171,7 +177,9 @@ export class MissionFlight {
       view.drawRadius = Math.max(view.radius, LEAST_MARKS * markAngle * away);
       view.pixels = view.drawRadius / (away * markAngle);
       const wanted = attitude(this.simulation, view);
-      if (wanted) view.axes = turnTowards(view.axes, wanted, seconds);
+      if (wanted) {
+        view.axes = STANDING.has(view.look) ? wanted : turnTowards(view.axes, wanted, seconds);
+      }
     }
   }
 

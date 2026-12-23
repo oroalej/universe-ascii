@@ -32,10 +32,7 @@ interface Sample {
 }
 
 /** The body around which a stage shows the path, and whether the path turns with its ground. */
-export function pathFrame(
-  mission: Mission,
-  stage: MissionStage,
-): { center: string; fixed: boolean } {
+function pathFrame(mission: Mission, stage: MissionStage): { center: string; fixed: boolean } {
   const { of, axes } = shotOf(mission, stage);
   return { center: of ?? stage.center, fixed: axes === 'ground' };
 }

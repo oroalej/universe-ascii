@@ -45,13 +45,24 @@ export const missionNotes: Readonly<Record<MissionId, MissionNotes>> = {
           ['Mass', 'about 15,200 kg'],
         ],
       },
+      {
+        name: 'Left on the Moon',
+        text: 'The solar wind foil went home with the crew. The seismometer, the mirror and the TV camera are still there. Aldrin reported that the blast of the upper half blew the flag over, and pictures from orbit show no flag.',
+        facts: [
+          ['Mirror', '100 prisms, in a square of 45 cm'],
+          ['From Eagle to the mirror', '22 m'],
+          ['From Eagle to the seismometer', '28 m'],
+          ['From Eagle to the flag', '8.2 m'],
+        ],
+      },
     ],
     real: (
       <>
         <p>
           <strong>Measured:</strong> the positions and speeds that NASA wrote down for the climb,
           the orbits, the burns and the return, and the heights that Buzz Aldrin read out loud in
-          the last two minutes of the landing.
+          the last two minutes of the landing. On the Moon, the places of Eagle, the seismometer and
+          the mirror, and the times at which each thing was done.
         </p>
         <p>
           <strong>Worked out:</strong> everything in between, with the pull of the Earth, the Moon
@@ -63,12 +74,19 @@ export const missionNotes: Readonly<Record<MissionId, MissionNotes>> = {
           stages tumble away, and how Columbia turns around to fetch Eagle. They follow what the
           crew did, but not a record of it. {FLAMES}
         </p>
+        <p>
+          <strong>Estimated:</strong> the ways that Armstrong and Aldrin walked, their footprints,
+          the cable, the side of Eagle on which the flag and the foil stood, and the moment at which
+          the flag fell. The TV camera is where its distances from Eagle and the mirror meet.
+        </p>
         <p>The coast around the launch pad is real, and what grows on it is a sketch. {GROUND}</p>
       </>
     ),
     sources: [
       'Times, positions and speeds: NASA SP-4029, Orloff, “Apollo by the Numbers”',
       'Last minutes of the landing: NASA, Apollo 11 Lunar Surface Journal, “The First Lunar Landing”',
+      'Places on the Moon: LROC, “Coordinates of Lunar Anthropogenic Targets”, 2016; Wagner et al., “Revised coordinates for Apollo hardware”; TV camera: Apollo 11 Lunar Surface Journal, “Apollo 11 Photogrammetry”',
+      'Flag, mirror and foil: Wikipedia, “Lunar Flag Assembly”, “Laser Ranging Retroreflector” and “Solar Wind Composition Experiment”',
       'Orbits of the third stage and of Eagle: Adamo, “Apollo 11 trajectory”; Meador 2021, Planetary and Space Science 205',
       'Events: NASA, “Apollo 11 Mission Overview”; docking and landing: NASA TN D-6846',
       'Sizes: Wikipedia, “Saturn V”, “Apollo command and service module”, “Apollo Lunar Module” and “Mobile launcher platform”; launch platform: apollomaniacs.com',

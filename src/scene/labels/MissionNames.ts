@@ -1,8 +1,10 @@
 import type { CraftView } from '@/app/MissionFlight.ts';
 import { followed } from '@/app/missionPath.ts';
-import { addScaled, distance, dot, length, scale, type Vec3 } from '@/core/math/vec3.ts';
+import { apply } from '@/core/math/mat3.ts';
+import { add, addScaled, distance, dot, length, scale, type Vec3 } from '@/core/math/vec3.ts';
 import type { CraftLook } from '@/core/missions/index.ts';
-import { craftMark, placeMark } from '@/scene/missionMarks.ts';
+import { LEAVES, paceAt, things, walkers } from '@/core/missions/moonwalk.ts';
+import { craftMark, moonwalkMark, placeMark } from '@/scene/missionMarks.ts';
 import { NameGroup, type View } from '@/scene/labels/NameGroup.ts';
 
 /** Two craft this close on the screen share a name, CSS pixels. */
@@ -10,6 +12,11 @@ const TOGETHER = 12;
 
 /** Room for the card at the right, with a gap, CSS pixels. */
 const CARD = 322;
+
+/** Radius of Eagle in marks from which there is room for the names of what stands next to it. */
+const MOONWALK_PIXELS = 9;
+/** Heights at which their names are, m. */
+const TALL = { walker: 1.9, thing: 1.2, flag: 2.6 };
 
 /** Looks that are much longer than they are wide. */
 const SLIM: ReadonlySet<CraftLook> = new Set<CraftLook>([
@@ -30,10 +37,34 @@ export class MissionNames extends NameGroup {
     for (const view of ordered) {
       const at = view.available ? this.placeCraft(view, placed) : null;
       if (at) placed.push(at);
+      if (at && view.pixels > MOONWALK_PIXELS) this.placeMoonwalk(view, at);
     }
     for (const [label, place] of missionMarks ?? []) {
       const at = this.board.project(...place);
       if (at) this.board.place(placeMark(mission.story.id, label), at.x + 8, at.y);
+    }
+  }
+
+  /** Who and what is next to Eagle on the Moon. */
+  private placeMoonwalk(view: CraftView, eagle: { x: number; y: number }): void {
+    const { look, age, local, axes } = view;
+    if (!axes || (look !== 'eagle-landed' && look !== 'eagle-base')) return;
+    const now = age + (look === 'eagle-base' ? LEAVES : 0);
+    const put = (id: string, [x, y, z]: Readonly<Vec3>) => {
+      const from = apply([0, 0, 0], axes, [x * 1e-3, y * 1e-3, z * 1e-3]);
+      const at = this.board.project(...add(from, from, local));
+      const hidden =
+        at &&
+        length(from) > length(local) &&
+        Math.hypot(at.x - eagle.x, at.y - eagle.y) < 0.6 * view.pixels * this.board.markPx;
+      if (at && !hidden) this.board.place(moonwalkMark(id), at.x + 14, at.y);
+    };
+    for (const walker of walkers) {
+      const pace = paceAt(walker, now);
+      if (pace) put(walker.id, [pace.place[0] + TALL.walker, pace.place[1], pace.place[2]]);
+    }
+    for (const { id, place, from, to } of things) {
+      if (now >= from && now < to) put(id, [id === 'flag' ? TALL.flag : TALL.thing, ...place]);
     }
   }
 

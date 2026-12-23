@@ -13,6 +13,14 @@ import { ICRF_TO_ECLIPTIC } from '@/core/math/frames.ts';
 import { applyTranspose } from '@/core/math/mat3.ts';
 import { distance, length, sub, type Vec3 } from '@/core/math/vec3.ts';
 import { type Mission, missionById, type MissionId, missions } from '@/core/missions/index.ts';
+import {
+  footprints,
+  LEAVES,
+  paceAt,
+  sinceHatch,
+  things,
+  walkers,
+} from '@/core/missions/moonwalk.ts';
 import { bodyAxes } from '@/core/orientation/index.ts';
 import { calendarToTdb, utcMsToTdb } from '@/core/time/index.ts';
 import { useSettings } from '@/state/settings.ts';
@@ -261,6 +269,65 @@ describe('the replay', () => {
     expect(replay.tdb).toBeCloseTo(replay.story.end, 6);
     replay.release(clock);
     expect(clock.rate).toBe(rate);
+  });
+});
+
+describe('the moonwalk of Apollo 11', () => {
+  it('has the experiments where the Lunar Reconnaissance Orbiter measured them', () => {
+    // Latitude and longitude, degrees: LROC 2016 for Eagle and the seismometer, laser ranging for the mirror.
+    const eagle = [0.67416, 23.47314];
+    const measured = { seismometer: [0.67322, 23.47315], reflector: [0.67344, 23.473073] };
+    const metres = (bodyById('moon')!.radius.mean * 1000 * Math.PI) / 180;
+    for (const [id, [latitude, longitude]] of Object.entries(measured)) {
+      const [north, west] = things.find((thing) => thing.id === id)!.place;
+      expect(Math.abs(north - (latitude - eagle[0]) * metres)).toBeLessThan(0.5);
+      expect(Math.abs(west - (eagle[1] - longitude) * metres)).toBeLessThan(0.5);
+    }
+  });
+
+  it('has the television camera at its known distances', () => {
+    const [camera, mirror, seismometer, flag] = [
+      ...(['television', 'reflector', 'seismometer', 'flag'] as const),
+    ].map((id) => things.find((thing) => thing.id === id)!.place);
+    const apart = (a: readonly number[], b: readonly number[]) =>
+      Math.hypot(a[0] - b[0], a[1] - b[1]);
+    expect(Math.abs(apart(camera, mirror) - 40)).toBeLessThan(1.5);
+    expect(Math.abs(apart(camera, seismometer) - 47.5)).toBeLessThan(1.5);
+    expect(Math.abs(apart(camera, [0, 0]) - 21)).toBeLessThan(1);
+    expect(apart(flag, [0, 0])).toBeCloseTo(8.2, 1);
+  });
+
+  it('lets both men walk without jumps, and not through Eagle', () => {
+    for (const walker of walkers) {
+      const { stops } = walker;
+      expect(paceAt(walker, stops[0].at - 1)).toBeNull();
+      expect(paceAt(walker, stops[stops.length - 1].at + 1)).toBeNull();
+      let last = paceAt(walker, stops[0].at)!.place;
+      for (let t = stops[0].at; t < stops[stops.length - 1].at; t += 1) {
+        const { place, heading } = paceAt(walker, t)!;
+        expect(Number.isFinite(heading)).toBe(true);
+        expect(distance(place, last), `${walker.id} at ${t}`).toBeLessThan(0.6);
+        // The lower half of Eagle is 4.6 m wide.
+        if (place[0] < 0.3) expect(Math.hypot(place[1], place[2])).toBeGreaterThan(2.4);
+        last = place;
+      }
+      const prints = footprints(walker);
+      expect(prints.length).toBeGreaterThan(100);
+      for (let i = 1; i < prints.length; i++) {
+        expect(prints[i].at).toBeGreaterThanOrEqual(prints[i - 1].at);
+      }
+    }
+    expect(LEAVES).toBeGreaterThan(sinceHatch('111:39:13'));
+  });
+
+  it('stands on the turning ground, with the ladder to the west', async () => {
+    await goTo(mission('apollo-11'), at('1969-07-21T04:00:00'));
+    const eagle = simulation.flight.get('eagle')!;
+    expect(eagle.look).toBe('eagle-landed');
+    const axes = attitude(simulation, eagle)!;
+    const moon = bodyAxes(bodyById('moon')!, simulation.snapshot.tdb);
+    const north = axes[1] * moon[2] + axes[4] * moon[5] + axes[7] * moon[8];
+    expect(north).toBeGreaterThan(0.999);
   });
 });
 

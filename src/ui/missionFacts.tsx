@@ -23,7 +23,7 @@ const LOW = 4;
 const pad = (value: number): string => String(value).padStart(2, '0');
 
 /** Time since the launch: "102:45:40" for Apollo, as its crew counted it, and days or years for the others. */
-export function missionTime({ id, launch }: Mission, tdb: number): string {
+function missionTime({ id, launch }: Mission, tdb: number): string {
   const days = Math.max(0, tdb - launch);
   if (id !== 'apollo-11' && days >= 2) {
     const years = Math.floor(days / 365.25);

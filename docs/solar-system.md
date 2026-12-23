@@ -40,6 +40,9 @@ The stories are in `src/core/missions`, and [tools/missions](../tools/missions/R
 - **Worked out:** what lies between the measured points, the ways of Huygens and Philae from the moment they were let go, and the
   fall of Huygens through the heights that were published.
 - **Real shapes, simple models:** the sizes of the craft are published ones. The coast of Cape Canaveral is a real one too.
+- **The moonwalk of Apollo 11:** the seismometer and the laser mirror stand where the Lunar Reconnaissance Orbiter measured them,
+  and everything happens at the times in NASA's record. The walks in between, the footprints, the cable, and the side of Eagle on
+  which the flag and the solar wind foil stood are estimates. See `src/core/missions/moonwalk.ts`.
 - **Made up:** how the craft are turned at each moment, how empty stages tumble away, the brightness of the flames, small
   craters and stones on the ground, and the leap of Philae after its first touch.
 - **Left out:** the first 1.3 hours of Cassini and 2.2 hours of Rosetta, for which no positions are published.

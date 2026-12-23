@@ -73,7 +73,7 @@ class Figure {
   readonly object = new Group();
   private readonly craft: CraftModel;
   private readonly fires: readonly Mesh<BufferGeometry, ReturnType<typeof createFireMaterial>>[];
-  private readonly loose: readonly { mesh: Mesh; move: LoosePart['move'] }[];
+  private readonly loose: readonly { mesh: Mesh; move: LoosePart['move']; shadow: Mesh | null }[];
   private readonly shadow: Mesh;
   private readonly flat = new Matrix4();
   private power = 0;
@@ -81,7 +81,12 @@ class Figure {
   constructor(look: CraftLook) {
     const { geometry, fires = [], loose = [] } = missionModel(look);
     this.craft = new CraftModel(geometry, [1, 0.95, 0.85], FILL);
-    this.loose = loose.map(({ geometry: part, move }) => ({ mesh: this.craft.attach(part), move }));
+    this.loose = loose.map(({ geometry: part, move, casts, flat }) => {
+      const mesh = this.craft.attach(part);
+      // Before the shadows that fall on it.
+      if (flat) mesh.renderOrder = -1;
+      return { mesh, move, shadow: casts ? handPlaced(new Mesh(part, shadowMaterial), 1) : null };
+    });
     this.fires = fires.map(({ at, width, length: far, spread, color, light, aside }) => {
       const mesh = alwaysDrawn(new Mesh(fireGeometry, createFireMaterial()), 3);
       mesh.material.set({
@@ -97,6 +102,7 @@ class Figure {
     });
     this.shadow = handPlaced(new Mesh(geometry.hull, shadowMaterial), 1);
     this.object.add(this.craft.object, this.shadow);
+    for (const { shadow } of this.loose) if (shadow) this.object.add(shadow);
   }
 
   hide(): void {
@@ -161,8 +167,9 @@ class Figure {
     toSun: Readonly<Vec3>,
     sunlight: number,
   ): void {
-    const { shadow, craft, flat } = this;
+    const { shadow, craft, flat, loose } = this;
     shadow.visible = false;
+    for (const part of loose) if (part.shadow) part.shadow.visible = false;
     const { center } = simulation.mission.stage;
     const body = bodyById(center);
     const own = relativeTo(simulation, view, center);
@@ -183,6 +190,13 @@ class Figure {
     shadow.matrix.multiplyMatrices(flat, craft.model.matrix);
     shadow.matrixWorldNeedsUpdate = true;
     shadow.visible = true;
+    for (const { mesh, shadow: own } of loose) {
+      if (!own || !mesh.visible) continue;
+      mesh.updateMatrix();
+      own.matrix.multiplyMatrices(shadow.matrix, mesh.matrix);
+      own.matrixWorldNeedsUpdate = true;
+      own.visible = true;
+    }
   }
 }
 
@@ -255,6 +269,7 @@ const FAMILY: Partial<Record<CraftLook, string>> = {
   'apollo-reunited': 'docked',
   columbia: 'docked',
   eagle: 'eagle',
+  'eagle-landed': 'eagle',
   'eagle-upper': 'eagle',
   capsule: 'capsule',
   parachutes: 'capsule',

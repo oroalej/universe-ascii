@@ -1,4 +1,5 @@
 import { SECONDS_PER_DAY } from '@/core/constants.ts';
+import { HATCH_OPENS } from '@/core/missions/moonwalk.ts';
 import { Mission } from '@/core/missions/Mission.ts';
 import { utcMsToTdb } from '@/core/time/index.ts';
 
@@ -52,6 +53,7 @@ export const apollo11 = new Mission({
       id: 'eagle',
       phases: [
         { from: at('100:12:00'), look: 'eagle', name: 'Eagle' },
+        { from: at(HATCH_OPENS), look: 'eagle-landed', name: 'Eagle' },
         { from: LIFTOFF, look: 'eagle-upper', name: 'Eagle, upper half' },
       ],
       burns: [
@@ -172,10 +174,21 @@ export const apollo11 = new Mission({
       id: 'surface',
       name: 'On the Moon',
       start: at('102:46:20'),
-      seconds: 9,
+      seconds: 34,
+      beats: [
+        [2, at('109:16:00')],
+        [5, at('109:24:15')],
+        [9.5, at('109:44:00')],
+        [14, at('110:03:20')],
+        [17.5, at('110:12:00')],
+        [20, at('110:22:00')],
+        [23.5, at('110:52:00')],
+        [27, at('111:05:00')],
+        [31.5, at('111:39:13')],
+      ],
       craft: 'eagle',
       center: 'moon',
-      text: 'Armstrong takes the first step at 02:56 UTC on 21 July, and Aldrin follows. They stay outside for about two and a half hours and collect 21.55 kg of samples. Eagle stands here for 21 hours and 36 minutes.',
+      text: 'Armstrong takes the first step at 02:56 UTC on 21 July, and Aldrin follows. For two and a half hours they collect 21.55 kg of samples, and set up a TV camera, a flag, a seismometer and a mirror for lasers. Eagle stands here for 21 hours and 36 minutes.',
     },
     {
       id: 'ascent',

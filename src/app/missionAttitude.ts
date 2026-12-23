@@ -119,11 +119,13 @@ export function attitude(simulation: Simulation, view: CraftView): Mat3 | null {
     }
     case 'launch-tower':
     case 'parachutes':
-    case 'eagle-base':
       return axesAlong(up, NORTH);
     case 'eagle':
+    case 'eagle-landed':
     case 'eagle-upper':
-      return axesAlong(eagleAhead(simulation, view, own.position, own.velocity), [...NORTH]);
+      return facingWest(simulation, eagleAhead(simulation, view, own.position, own.velocity));
+    case 'eagle-base':
+      return facingWest(simulation, up);
     case 'huygens': {
       const cassini = simulation.flight.get('cassini');
       if (cassini?.available && craftDistance(cassini, view) < MEETING_KM) {
@@ -174,6 +176,12 @@ function towardsHuygens(simulation: Simulation, earth: Readonly<Vec3>): Mat3 | n
   normalize(side, apply(side, ICRF_TO_ECLIPTIC, side));
   const ahead = addScaled([0, 0, 0], earth, side, -dot(earth, side));
   return axesAlong(ahead, cross([0, 0, 0], ahead, side));
+}
+
+/** The windows and the ladder of Eagle looked up while it braked, and to the west when it stood on the Moon. */
+function facingWest({ snapshot }: Simulation, ahead: Readonly<Vec3>): Mat3 {
+  const north = column(bodyAxes(bodyById('moon')!, snapshot.tdb), 2);
+  return axesAlong(ahead, cross([0, 0, 0], ahead, north));
 }
 
 /** Half the time over which the push of the engine is averaged, seconds. */

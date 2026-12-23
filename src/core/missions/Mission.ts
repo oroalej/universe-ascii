@@ -12,7 +12,7 @@ export type CraftLook =
       | 'turnaround'
     )
   | ('apollo-stack' | 'apollo-docked' | 'apollo-reunited' | 'columbia' | 'capsule' | 'parachutes')
-  | ('eagle' | 'eagle-upper' | 'eagle-base')
+  | ('eagle' | 'eagle-landed' | 'eagle-upper' | 'eagle-base')
   | (
       | 'cassini-huygens'
       | 'cassini'

@@ -6,8 +6,10 @@ import {
   SphereGeometry,
 } from 'three';
 import type { CraftLook } from '@/core/missions/index.ts';
+import { moonwalk } from '@/scene/moonwalkModels.ts';
 import {
   antenna,
+  beam,
   BLUE,
   both,
   box,
@@ -221,18 +223,6 @@ function landerBase(folded = false): BufferGeometry[] {
     // The ladder is on the front leg.
     ...both((side) => [beam([0.9, side * 0.2, 4], [3.1, side * 0.2, 2.35], 0.05, SILVER)]),
   ];
-}
-
-/** A thin bar between two places. */
-function beam(from: Triple, to: Triple, width: number, color: Triple): BufferGeometry {
-  const [x, y, z] = to.map((value, i) => value - from[i]);
-  const length = Math.hypot(x, y, z);
-  const bar = new CylinderGeometry(width / 2, width / 2, length, 6).rotateZ(-Math.PI / 2);
-  bar.rotateY(-Math.asin(z / length));
-  // First up or down, and then around the vertical.
-  const flat = Math.hypot(x, y);
-  if (flat > 1e-6) bar.rotateZ(Math.atan2(y, x));
-  return paint(bar, color, [0, 1, 2].map((i) => (from[i] + to[i]) / 2) as unknown as Triple);
 }
 
 /** The cabin of a lander, with its own engine underneath. `at` is where it stands on the base. */
@@ -479,6 +469,9 @@ export interface LoosePart {
   geometry: BufferGeometry;
   /** Moves the mesh to where it is so many seconds after the look began. False hides it. */
   move: (mesh: Mesh, seconds: number) => boolean;
+  /** Whether it throws a shadow on the ground, or lies flat on it. */
+  casts?: boolean;
+  flat?: boolean;
 }
 
 export interface MissionModel {
@@ -708,7 +701,12 @@ const LOOKS: Readonly<Record<CraftLook, () => MissionModel>> = {
     origin: 4.7,
     fires: [{ at: CABIN - 0.35, width: 0.75, length: 7, color: STORABLE, spread: 2, light: 0.42 }],
   }),
-  'eagle-base': () => ({ geometry: build(landerBase()), origin: 0 }),
+  'eagle-landed': () => ({
+    geometry: build([...landerBase(), ...landerCabin(CABIN)]),
+    origin: 0,
+    loose: moonwalk(),
+  }),
+  'eagle-base': () => ({ geometry: build(landerBase()), origin: 0, loose: moonwalk(true) }),
   'cassini-huygens': () => ({
     geometry: build([...cassiniBody(), ...huygensBody([0, 1.6, 0])]),
     origin: 0,

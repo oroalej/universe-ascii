@@ -53,6 +53,18 @@ export function tube(
   return paint(geometry, color, at);
 }
 
+/** A thin bar between two places. */
+export function beam(from: Triple, to: Triple, width: number, color: Triple): BufferGeometry {
+  const [x, y, z] = to.map((value, i) => value - from[i]);
+  const length = Math.hypot(x, y, z);
+  const bar = new CylinderGeometry(width / 2, width / 2, length, 6).rotateZ(-Math.PI / 2);
+  bar.rotateY(-Math.asin(z / length));
+  // First up or down, and then around the vertical.
+  const flat = Math.hypot(x, y);
+  if (flat > 1e-6) bar.rotateZ(Math.atan2(y, x));
+  return paint(bar, color, [0, 1, 2].map((i) => (from[i] + to[i]) / 2) as unknown as Triple);
+}
+
 export const both = (part: (side: 1 | -1) => BufferGeometry[]) => [...part(1), ...part(-1)];
 
 export function build(hull: BufferGeometry[], panels: BufferGeometry[] = []): SpacecraftGeometry {
