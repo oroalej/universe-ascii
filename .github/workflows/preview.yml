@@ -1,0 +1,62 @@
+name: Preview
+
+# Vercel's free plan allows 100 deployments a day, so vercel.json limits it to main and preview/*.
+# A pull request that is marked ready is copied to preview/pr-<number>. Later pushes to it make no new preview.
+# GitHub does not run this on a pull request with a merge conflict.
+on:
+  pull_request:
+    types: [opened, reopened, ready_for_review, closed]
+
+permissions:
+  contents: write
+  statuses: write
+
+concurrency:
+  group: preview-${{ github.event.number }}
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  REPO: repos/${{ github.repository }}
+  BRANCH: heads/preview/pr-${{ github.event.number }}
+
+jobs:
+  publish:
+    if: >-
+      github.event.action != 'closed' && !github.event.pull_request.draft &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      HEAD: ${{ github.event.pull_request.head.sha }}
+      URL: https://universe-ascii-git-preview-pr-${{ github.event.number }}-oroalejs-projects.vercel.app
+    steps:
+      # Vercel skips a commit that it has seen on another branch, so this makes a new one: the pull request merged into main.
+      - name: Copy to the preview branch
+        run: |
+          tree=$(gh api "$REPO/git/commits/$GITHUB_SHA" --jq .tree.sha)
+          commit=$(gh api "$REPO/git/commits" -f message="Preview of $HEAD" -f tree="$tree" -f "parents[]=$HEAD" --jq .sha)
+          gh api -X PATCH "$REPO/git/refs/$BRANCH" -f sha="$commit" -F force=true --silent ||
+            gh api "$REPO/git/refs" -f ref="refs/$BRANCH" -f sha="$commit" --silent
+          echo "COMMIT=$commit" >> "$GITHUB_ENV"
+
+      - name: Wait for Vercel
+        run: |
+          for _ in $(seq 60); do
+            sleep 10
+            status=$(gh api "$REPO/commits/$COMMIT/status" --jq '.statuses[] | select(.context == "Vercel") | .state + ": " + .description')
+            case "$status" in
+              success*) exit 0 ;;
+              failure* | error*) break ;;
+            esac
+          done
+          echo "::error::No preview. Vercel says: ${status:-nothing}"
+          exit 1
+
+      - name: Link the preview on the pull request
+        run: gh api "$REPO/statuses/$HEAD" -f state=success -f context=Preview -f description="Open it" -f target_url="$URL" --silent
+
+  remove:
+    if: github.event.action == 'closed'
+    runs-on: ubuntu-latest
+    steps:
+      - run: gh api -X DELETE "$REPO/git/refs/$BRANCH" || true
