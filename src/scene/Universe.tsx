@@ -46,6 +46,7 @@ import { MoonStory } from '@/scene/MoonStory.ts';
 import { StarMap } from '@/scene/StarMap.ts';
 import { StarSystem } from '@/scene/StarSystem.ts';
 import { StarLife } from '@/scene/StarLife.ts';
+import { EarthPast } from '@/scene/EarthPast.ts';
 import { TornMoon } from '@/scene/TornMoon.ts';
 import { TornStar } from '@/scene/TornStar.ts';
 import { SunMesh } from '@/scene/SunMesh.ts';
@@ -126,6 +127,7 @@ export function Universe({ onReady, onError }: UniverseProps) {
         <Layer of={MoonStory} />
         <Layer of={TornStar} />
         <Layer of={TornMoon} />
+        <Layer of={EarthPast} />
         <Layer of={StarSystem} />
         <Layer of={StarMap} />
         <Layer of={SizeLine} />

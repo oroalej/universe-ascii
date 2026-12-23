@@ -25,6 +25,7 @@ import {
   visitSpiral,
   visitTails,
   visitTide,
+  visitEarthPast,
   visitWeather,
 } from '@/app/actions.ts';
 import { hasPoints } from '@/app/lagrange.ts';
@@ -148,6 +149,7 @@ export interface Story {
     | 'fall'
     | 'reach'
     | 'moon'
+    | 'earth'
     | 'torn-star'
     | 'torn-moon';
   title: string;
@@ -208,6 +210,14 @@ export const STORIES: readonly Story[] = [
     words:
       'falling spaghettification event horizon singularity time dilation gravitational lensing inside sagittarius a* journey plunge',
     go: (simulation) => visitFall(simulation),
+  },
+  {
+    id: 'earth',
+    title: 'Earth through time',
+    detail: 'From rubble to city lights, in 4.6 billion years',
+    words:
+      'earth history past ancient continents drift geology dinosaurs evolution hadean origin of the earth',
+    go: (simulation) => visitEarthPast(simulation),
   },
   {
     id: 'reach',

@@ -10,6 +10,7 @@ import { beltMarks } from '@/scene/beltMarks.ts';
 import { birthdayMarks, COUNTER } from '@/scene/birthdayMarks.ts';
 import { cometMarks } from '@/scene/cometMarks.ts';
 import { cosmicLabels, MILKY_WAY_LABEL, VISITED_LABEL } from '@/scene/cosmicMarks.ts';
+import { earthMarks } from '@/scene/earthMarks.ts';
 import { fallMarks } from '@/scene/fallMarks.ts';
 import { galaxyMarks } from '@/scene/galaxyMarks.ts';
 import { APEX_LABEL } from '@/scene/labels/ApexName.ts';
@@ -162,6 +163,7 @@ export const Labels = memo(function Labels() {
         ...moonStoryMarks,
         ...kilonovaMarks,
         ...tideMarks,
+        ...earthMarks,
       ].map(({ id, label }) => (
         <span key={id} ref={register(id)} hidden className="label label-apex">
           {label}

@@ -713,6 +713,11 @@ summary {
   padding: 6px 14px 8px;
 }
 
+/* The Earth has so many stages that their names need more room. */
+.time-bar-long {
+  width: 1560px;
+}
+
 .time-bar-story .date {
   width: 36ch;
   text-align: right;

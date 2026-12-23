@@ -14,6 +14,7 @@ import { advanceMoonStory, moonStoryView } from '@/app/moonStory.ts';
 import { describePaths } from '@/app/paths.ts';
 import { advanceReach, reachView } from '@/app/reach.ts';
 import { FIELD_OF_VIEW } from '@/app/CameraRig.ts';
+import { advanceEarth, earthView } from '@/app/earthPast.ts';
 import { sceneSettings } from '@/app/sceneSettings.ts';
 import { advanceTides, tideView } from '@/app/tides.ts';
 import { useSimulation } from '@/app/SimulationContext.ts';
@@ -39,12 +40,13 @@ export function SimulationDriver() {
   const pixelRatio = useThree((state) => state.viewport.dpr);
 
   useFrame((_, delta) => {
-    const { life, reach, moonStory, kilonova, tide, birthday } = useSettings.getState();
+    const { life, reach, moonStory, kilonova, tide, birthday, earth } = useSettings.getState();
     simulation.aspect = size.width / size.height;
     simulation.life.active = life;
     simulation.moonTime.active = moonStory;
     simulation.kilonova.active = kilonova;
     simulation.tides.active = tide !== null;
+    simulation.earth.active = earth;
     simulation.birthday.active = birthday;
     advanceBirthday(simulation, Math.min(delta, MAX_STEP_SECONDS));
     advanceKilonova(simulation, Math.min(delta, MAX_STEP_SECONDS));
@@ -53,6 +55,7 @@ export function SimulationDriver() {
     advanceReach(simulation, Math.min(delta, MAX_STEP_SECONDS));
     advanceTides(simulation, Math.min(delta, MAX_STEP_SECONDS));
     advanceMoonStory(simulation, Math.min(delta, MAX_STEP_SECONDS));
+    advanceEarth(simulation, Math.min(delta, MAX_STEP_SECONDS));
     simulation.tick(Math.min(delta, MAX_STEP_SECONDS));
     followZoom(simulation);
     const { toggles, motion, trueLength, galaxy, merger, meeting, fall, focusId, star } =
@@ -90,6 +93,7 @@ export function SimulationDriver() {
     simulation.reachView = reachView(simulation);
     simulation.moonView = moonStoryView(simulation, markAngle);
     simulation.tideView = tideView(simulation, markAngle);
+    simulation.earthView = earthView(simulation, markAngle);
     const { drift, galaxyTime, mergerTime, meetingTime, rig, clock } = simulation;
     const step = Math.min(delta, MAX_STEP_SECONDS);
     meetingTime.active = meeting;
@@ -109,6 +113,7 @@ export function SimulationDriver() {
       !moonStory &&
       !kilonova &&
       !tide &&
+      !earth &&
       star === null &&
       galaxyParts(simulation).neighbours > 0.5;
     drift.advance(Math.min(delta, MAX_STEP_SECONDS));
@@ -124,7 +129,14 @@ export function SimulationDriver() {
     advanceTour(simulation, Math.min(delta, MAX_STEP_SECONDS));
     simulation.starViews.update(rig.position, markAngle, clock.tdb, drift);
     const story =
-      merger || moonStory || kilonova || meeting || fall !== null || tide !== null || birthday;
+      merger ||
+      moonStory ||
+      kilonova ||
+      meeting ||
+      fall !== null ||
+      tide !== null ||
+      birthday ||
+      earth;
     const outside = galaxy || story || !galaxyParts(simulation).home;
     simulation.paths = outside ? null : describePaths(simulation, motion, trueLength);
   }, FRAME.simulate);

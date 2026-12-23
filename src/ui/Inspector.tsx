@@ -54,6 +54,7 @@ import { MagneticSection } from '@/ui/magneticFacts.tsx';
 import { MoonStoryInspector } from '@/ui/moonStoryFacts.tsx';
 import { SizeInspector } from '@/ui/sizeFacts.tsx';
 import { StarInspector, StarMapInspector } from '@/ui/starFacts.tsx';
+import { EarthInspector } from '@/ui/earthFacts.tsx';
 import { TideInspector } from '@/ui/tideFacts.tsx';
 import { EruptionSection } from '@/ui/eruptionFacts.tsx';
 import { EclipseSection } from '@/ui/eclipseFacts.tsx';
@@ -68,7 +69,7 @@ import { WeatherSection } from '@/ui/weatherFacts.tsx';
 /** The card about what is in view. */
 export function Inspector() {
   const simulation = useLive();
-  const { galaxy, merger, kilonova, meeting, fall, life, moonStory, tide, birthday, reach } =
+  const { galaxy, merger, kilonova, meeting, fall, life, moonStory, tide, earth, birthday, reach } =
     useSettings();
   const { star, size: sizeId, cosmos, seenFrom } = useSettings();
   if (merger) return <MergerInspector />;
@@ -86,6 +87,7 @@ export function Inspector() {
   if (life) return <LifeInspector />;
   if (moonStory) return <MoonStoryInspector />;
   if (tide) return <TideInspector />;
+  if (earth) return <EarthInspector />;
   if (birthday) return <BirthdayInspector />;
   const place = star && starPlace(star);
   if (place) return <StarInspector place={place} />;

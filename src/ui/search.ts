@@ -11,6 +11,8 @@ import {
   visitReach,
   visitSize,
   visitTide,
+  visitEarthPast,
+  visitEarthYear,
   visitWeather,
 } from '@/app/actions.ts';
 import {
@@ -49,6 +51,8 @@ import { sizes } from '@/core/sizes/index.ts';
 import { allStarPlaces, starMatches } from '@/core/stars/catalogue.ts';
 import { lifeEvents } from '@/core/stars/lifeEvents.ts';
 import { lives } from '@/core/stars/lives.ts';
+import { earthEvents } from '@/core/earth/events.ts';
+import { earthStory } from '@/core/earth/story.ts';
 import type { ReachId } from '@/state/settings.ts';
 import { tideStories } from '@/core/tides/index.ts';
 import { kindText } from '@/ui/bodyKinds.ts';
@@ -240,6 +244,24 @@ const FIXED: readonly Entry[] = [
     ),
   ),
   ...viewEntries('Fall into a black hole', FALL_VIEWS),
+  ...earthStory.stages.map((stage, i) =>
+    entry(
+      `earth ${stage.id}`,
+      {
+        title: stage.name,
+        what: earthStory.title,
+        go: (simulation) => visitEarthPast(simulation, earthStory.stageStarts[i]),
+      },
+      stage.also,
+    ),
+  ),
+  ...earthEvents.map(({ at, title }) =>
+    entry(`earth ${title}`, {
+      title,
+      what: earthStory.title,
+      go: (simulation) => visitEarthYear(simulation, at),
+    }),
+  ),
   ...reachStages.flatMap(({ id, what, course }) =>
     course.stages.map((stage, i) =>
       entry(

@@ -1,5 +1,6 @@
 import { type CameraPose, type CameraRig, farSeconds, MAX_DISTANCE_KM } from '@/app/CameraRig.ts';
 import { stepAround } from '@/app/clearance.ts';
+import { EARTH_AXES, EARTH_PLACE, earthZoom } from '@/app/earthPast.ts';
 import { axesFor, FALL_PLACE, FALL_POSES, FALL_ZOOM } from '@/app/fall.ts';
 import type { FallViewId } from '@/app/FallTime.ts';
 import { GALACTIC_TO_ECLIPTIC, GALAXY_CENTER } from '@/app/galaxy.ts';
@@ -354,6 +355,18 @@ export class Navigator {
       zoom: tideZoom(tides),
       pose,
       pace: this.pace(TIDE_PLACE, pose.distance),
+      instant,
+    });
+  }
+
+  /** Flies to the Earth of the past, as far as its story has got. */
+  flyToEarthPast(pose: CameraPose, instant = prefersReducedMotion()): void {
+    this.leave({
+      id: EARTH_PLACE,
+      axes: EARTH_AXES,
+      zoom: earthZoom(this.simulation.earth),
+      pose,
+      pace: this.pace(EARTH_PLACE, pose.distance),
       instant,
     });
   }

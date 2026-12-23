@@ -123,6 +123,7 @@ describe('links and dates', () => {
       kilonova: false,
       seconds: null,
       tide: null,
+      earth: null,
       birthday: null,
       moonStory: null,
       look: null,
