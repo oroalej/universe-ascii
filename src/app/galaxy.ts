@@ -91,10 +91,15 @@ const ONLY_SKY: GalaxyParts = {
   ...{ disc: 0, crowd: 0, stars: 0, hole: 0 },
 };
 
+const NOTHING: GalaxyParts = { ...ONLY_SKY, sky: 0 };
+
 export function galaxyParts(simulation: Simulation): GalaxyParts {
-  const { rig, cosmos, life, moonTime, tides } = simulation;
+  const { rig, cosmos, life, moonTime, tides, fallPicture } = simulation;
   // The dying Sun throws its gas out over light-years, where a map of today's stars would only confuse.
   if (life.active) return ONLY_SKY;
+  // The fall into the black hole has a sky of its own.
+  if (fallPicture?.strength === 1) return NOTHING;
+  const open = 1 - (fallPicture?.strength ?? 0);
   const fromSun = length(rig.position);
   const home = fromSun < HOME_REACH_KM;
   // These stories have places of their own, with no other stars close by.
@@ -113,9 +118,9 @@ export function galaxyParts(simulation: Simulation): GalaxyParts {
     ...{ home, sky, neighbours },
     // The story of how it meets Andromeda has a Milky Way of its own.
     disc: ramp(away, DISC_FADES) * outside * (1 - meetingStrength(simulation)),
-    crowd: between(away, CROWD_FADES),
-    stars: between(away, STARS),
-    hole: 1 - ramp(away, HOLE_FADES),
+    crowd: open * between(away, CROWD_FADES),
+    stars: open * between(away, STARS),
+    hole: open * (1 - ramp(away, HOLE_FADES)),
   };
 }
 

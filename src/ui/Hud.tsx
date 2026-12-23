@@ -121,7 +121,7 @@ export function Hud() {
     const { rig, clock, drift, galaxyTime, mergerTime, meetingTime } = simulation;
     const { focusId, siteId, weatherId, star, size, cosmos } = useSettings.getState();
     const { motion, trueLength, galaxy, merger, meeting, kilonova } = useSettings.getState();
-    const { life, moonStory, tide, look } = useSettings.getState();
+    const { fall, life, moonStory, tide, look } = useSettings.getState();
     const hash = formatView({
       tdb: clock.tdb,
       focus: size ?? star ?? focusId,
@@ -138,6 +138,7 @@ export function Hud() {
       life: life ? { star: simulation.life.story.id, age: simulation.life.age } : null,
       moonStory: moonStory ? simulation.moonTime.moment : null,
       kilonovaSeconds: kilonova ? simulation.kilonova.moment : null,
+      fall: fall && { view: fall, seconds: simulation.fallTime.seconds },
       tide: tide && { id: tide, day: simulation.tides.moment },
       mergerSeconds: merger ? mergerTime.seconds : null,
       meeting: meeting ? meetingTime.outcome.id : null,

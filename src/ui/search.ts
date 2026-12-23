@@ -1,6 +1,7 @@
 import {
   focusBody,
   visitCosmos,
+  visitFall,
   visitKilonovaStage,
   visitLanding,
   visitLife,
@@ -11,6 +12,7 @@ import {
   visitWeather,
 } from '@/app/actions.ts';
 import {
+  FALL_VIEWS,
   GALAXY_VIEWS,
   KILONOVA_VIEWS,
   MILKY_WAY_VIEWS,
@@ -31,6 +33,7 @@ import type { CosmicPlace } from '@/core/cosmos/places.ts';
 import { outcomes } from '@/core/galaxy/meeting.ts';
 import { kilonovaStory } from '@/core/kilonova/story.ts';
 import { landingSites } from '@/core/landings/index.ts';
+import { theirs, yours } from '@/core/gravity/fallStory.ts';
 import { plumes } from '@/core/plumes/io.ts';
 import { moonStory } from '@/core/moon/story.ts';
 import { darkPlumes } from '@/core/plumes/triton.ts';
@@ -171,6 +174,20 @@ const FIXED: readonly Entry[] = [
     ),
   ),
   ...viewEntries(kilonovaStory.title, KILONOVA_VIEWS.slice(1)),
+  ...[yours, theirs].flatMap((story) =>
+    story.stages.map((stage, i) =>
+      entry(
+        `fall ${stage.id}`,
+        {
+          title: stage.name,
+          what: 'Fall into a black hole',
+          go: (simulation) =>
+            visitFall(simulation, story === yours ? 'eyes' : 'far', story.stageStarts[i]),
+        },
+        stage.also,
+      ),
+    ),
+  ),
   ...Object.values(tideStories).flatMap(({ id, title, stages, stageStarts }) =>
     stages.map((stage, i) =>
       entry(
@@ -184,6 +201,7 @@ const FIXED: readonly Entry[] = [
       ),
     ),
   ),
+  ...viewEntries('Fall into a black hole', FALL_VIEWS),
   ...landingSites.map((site) =>
     entry(
       site.id,

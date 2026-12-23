@@ -5,11 +5,12 @@ import { type ToggleId, useSettings } from '@/state/settings.ts';
 
 /** The switches that change something in the view of the moment, in the order of the menu. */
 export function layersInView(simulation: Simulation): ToggleId[] {
-  const { motion, life, moonStory, kilonova, tide, merger, meeting, star, focusId } =
+  const { motion, life, moonStory, kilonova, tide, fall, merger, meeting, star, focusId } =
     useSettings.getState();
   const step = stepOf(simulation);
   if (life) return ['orbits', 'labels', 'solarWind', 'strongColors'];
   if (moonStory || kilonova || meeting || tide) return ['orbits', 'labels', 'strongColors'];
+  if (fall) return ['labels', 'strongColors'];
   if (merger || step !== 'solar') {
     return star ? ['orbits', 'labels', 'strongColors'] : ['labels', 'strongColors'];
   }

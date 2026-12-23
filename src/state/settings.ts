@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import type { FallViewId } from '@/app/FallTime.ts';
 import type { MotionFrameId } from '@/core/physics/solarMotion.ts';
 import type { TideId } from '@/core/tides/index.ts';
 
@@ -53,6 +54,8 @@ export interface Place {
   meeting: boolean;
   /** Shows two neutron stars that collide, and what comes of it. */
   kilonova: boolean;
+  /** Shows your fall into the black hole of the Milky Way, and from where. */
+  fall: FallViewId | null;
   /** Shows the Sun at any age, from its birth to its end, instead of the solar system today. */
   life: boolean;
   /** Tells how the Moon was born and drifts away, far from the solar system of today. */
@@ -120,6 +123,7 @@ const START: Place = {
   merger: false,
   meeting: false,
   kilonova: false,
+  fall: null,
   life: false,
   moonStory: false,
   tide: null,

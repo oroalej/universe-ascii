@@ -38,8 +38,9 @@ const NOTHING: CosmosParts = {
 };
 
 export function cosmosParts(simulation: Simulation): CosmosParts {
-  const { rig, life, moonTime, tides } = simulation;
+  const { rig, life, moonTime, tides, fallPicture } = simulation;
   if (life.active || moonTime.active || tides.active) return NOTHING;
+  if (fallPicture?.strength === 1) return NOTHING;
   const fromSun = length(rig.position);
   const away = distance(rig.position, GALAXY_POSITION);
   // Around the centre the Galaxy turns, while these are only known where they are today.
