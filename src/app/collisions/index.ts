@@ -38,7 +38,7 @@ export interface CollisionCamera {
   /** The body whose ground the camera turns with while days fly by. */
   ridesOn?: (seconds: number) => string | null;
   /** Starts loading what it needs, and says whether that is there. */
-  ready: () => boolean;
+  ready: (seconds: number) => boolean;
 }
 
 const CAMERAS: Readonly<Record<CollisionId, CollisionCamera>> = {
@@ -101,7 +101,7 @@ export const riddenOn = ({ collision }: Simulation): string | null =>
 
 /** Whether the story cannot start yet. */
 export const isWaiting = ({ collision, store }: Simulation): boolean =>
-  !cameraOf(collision.story).ready() || !store.hasPlanets(collision.tdb);
+  !cameraOf(collision.story).ready(collision.seconds) || !store.hasPlanets(collision.tdb);
 
 /** How close the camera may come, km, and how far away it can go. */
 export function collisionZoom({ collision }: Simulation): { min: number; max: number } {
@@ -166,7 +166,8 @@ export interface CollisionView extends CollisionMoment {
 
 export function collisionView(simulation: Simulation, markAngle: number): CollisionView | null {
   const { collision, rig } = simulation;
-  if (!collision.active || collision.arrival || !cameraOf(collision.story).ready()) return null;
+  if (!collision.active || collision.arrival || !cameraOf(collision.story).ready(collision.seconds))
+    return null;
   return {
     ...momentOf(simulation),
     ...{ story: collision.story, markAngle },

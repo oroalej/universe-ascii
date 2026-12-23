@@ -1,7 +1,7 @@
 import { visitCollision } from '@/app/actions.ts';
 import type { CollisionTime } from '@/app/CollisionTime.ts';
 import { alongTrack, cometTracks, jupiterAxes, middleOfComet } from '@/app/collisions/comet.ts';
-import { fireballAt, hitSeconds, PULL, strikeAt } from '@/app/collisions/cometLook.ts';
+import { hitSeconds, seenFireball, strikeAt } from '@/app/collisions/cometLook.ts';
 import {
   asteroids,
   dartTracks,
@@ -17,6 +17,7 @@ import type { Simulation } from '@/app/Simulation.ts';
 import { arrivals, CLOSEST, type Fragment, fragments, JUPITER } from '@/core/collisions/comet.ts';
 import { CUBE_LEAVES, CUBE_PASSES, HERA, SEPARATION } from '@/core/collisions/dart.ts';
 import { AFTER, BEFORE, dimorphosAt } from '@/core/collisions/didymos.ts';
+import { PULL } from '@/core/collisions/fireball.ts';
 import { HOUR, MINUTE, SECOND } from '@/core/collisions/story.ts';
 import { DAYS_PER_JULIAN_YEAR, SECONDS_PER_DAY } from '@/core/constants.ts';
 import { distance as between, length, type Vec3 } from '@/core/math/vec3.ts';
@@ -122,7 +123,7 @@ function cometFacts({ moment, seconds, tdb }: CollisionTime): Fact[] {
   const strike = strikeAt(moment, seconds);
   if (strike && !strike.slowed && strike.since > 0) {
     const { piece, since } = strike;
-    const { kelvin } = fireballAt(since);
+    const { kelvin } = seenFireball(since);
     const rising = 12.6 * since - (PULL / 2) * since ** 2;
     const falls = since > 12.6 / PULL;
     return [

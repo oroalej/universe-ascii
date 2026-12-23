@@ -14,6 +14,23 @@
     "source": "Carlson et al. 1997, Icarus 128, 251: flash of piece G seen by Galileo, K",
     "kelvin": 7800
   },
+  "cooling": {
+    "source": "Chapman 1996, IAU Colloquium 156, 121, table 1 and text: temperature of the fireball of piece G as Galileo saw it, seconds and K",
+    "kelvin": [
+      [
+        20,
+        2200
+      ],
+      [
+        35,
+        1500
+      ],
+      [
+        60,
+        1000
+      ]
+    ]
+  },
   "dart": {
     "source": "Daly et al. 2023, Nature 616, 443, table 1: speed of the impact, km/s. Naidu et al. 2024, PSJ 5, 74: change of the orbit, minutes",
     "speed": 6.1449,

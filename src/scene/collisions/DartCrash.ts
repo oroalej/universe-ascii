@@ -1,26 +1,24 @@
 import {
   BufferGeometry,
   ConeGeometry,
-  CustomBlending,
   DoubleSide,
   Group,
-  IcosahedronGeometry,
-  InstancedBufferAttribute,
-  InstancedBufferGeometry,
   Line,
   Matrix3,
   Mesh,
-  OneFactor,
-  OneMinusSrcAlphaFactor,
   PlaneGeometry,
   Points,
   Uint16BufferAttribute,
   Vector2,
   Vector3,
+  Vector4,
 } from 'three';
 import {
+  AHEAD,
   asteroids,
+  CRAFT_AXES,
   craftAxes,
+  SUN_THEN,
   cubeAxes,
   dartTracks,
   didymosPlace,
@@ -31,12 +29,9 @@ import {
   toMoon,
 } from '@/app/collisions/dart.ts';
 import {
-  CONE,
   craterAt,
   cubeIsNear,
   dustFlights,
-  frontSpeed,
-  ringAt,
   SUN_PULL,
   vapourAt,
 } from '@/app/collisions/dartLook.ts';
@@ -44,17 +39,9 @@ import type { CollisionView } from '@/app/collisions/index.ts';
 import type { Simulation } from '@/app/Simulation.ts';
 import type { AsteroidShape } from '@/core/collisions/asteroidShapes.ts';
 import { CUBE_LEAVES, HERA, SEPARATION, UNROLLS } from '@/core/collisions/dart.ts';
-import {
-  ATABAQUE,
-  BODHRAN,
-  didymosAxes,
-  DIDYMOS_AXES,
-  DIMORPHOS_AXES,
-  directionTo,
-  orbitLine,
-} from '@/core/collisions/didymos.ts';
+import { didymosAxes, DIDYMOS_AXES, DIMORPHOS_AXES, orbitLine } from '@/core/collisions/didymos.ts';
 import { endOf, placeOn, type Track } from '@/core/collisions/tracks.ts';
-import { DEG, SECONDS_PER_DAY } from '@/core/constants.ts';
+import { SECONDS_PER_DAY } from '@/core/constants.ts';
 import { ICRF_TO_ECLIPTIC } from '@/core/math/frames.ts';
 import {
   apply,
@@ -64,7 +51,7 @@ import {
   multiply,
   transpose,
 } from '@/core/math/mat3.ts';
-import { randomDirection, createRandom } from '@/core/math/noise.ts';
+import { createRandom } from '@/core/math/noise.ts';
 import {
   add,
   addScaled,
@@ -77,14 +64,10 @@ import {
   type Vec3,
 } from '@/core/math/vec3.ts';
 import { ramp } from '@/core/stories/stages.ts';
-import { burstOutFragment, wayFragment, wayVertex } from '@/render/shaders/cometCrash.ts';
+import { wayFragment, wayVertex } from '@/render/shaders/cometCrash.ts';
 import {
   asteroidFragment,
   asteroidVertex,
-  boulderFragment,
-  boulderVertex,
-  coneFragment,
-  coneVertex,
   craftFragment,
   craftVertex,
   dustFragment,
@@ -93,6 +76,7 @@ import {
   glintVertex,
   jetFragment,
 } from '@/render/shaders/dartCrash.ts';
+import { glareFragment } from '@/render/shaders/dartImpact.ts';
 import { flashVertex } from '@/render/shaders/earth.ts';
 import {
   cubeCase,
@@ -107,6 +91,9 @@ import {
   rosaBlanket,
   rosaRoll,
 } from '@/scene/collisions/craftModels.ts';
+import { buildBoulders } from '@/scene/collisions/dartBoulders.ts';
+import { coneAxes, DartImpact, seenFrom } from '@/scene/collisions/DartImpact.ts';
+import { type Asteroids, CUT, impactSite, type ImpactSite } from '@/app/collisions/impactSite.ts';
 import { geometryOf, LiveGeometry } from '@/scene/parts/geometry.ts';
 import { GlowMaterial, SceneMaterial } from '@/scene/parts/materials.ts';
 import { alwaysDrawn, handPlaced, place } from '@/scene/parts/placement.ts';
@@ -125,6 +112,8 @@ const createCraft = () =>
     uniforms: {
       ...{ uSun: new Vector3(), uBackLight: new Vector3(), uBackFrom: new Vector3(0, 0, 1) },
       ...{ uCell: new Vector2(0.29, 0.22), uOpen: 1, uPresence: 1 },
+      ...{ uBreaks: 0, uSiteAxes: new Matrix3(), uSiteAt: new Vector3(), uFlight: new Vector3() },
+      uBlocks: [new Vector4(), new Vector4()],
     },
   });
 
@@ -138,35 +127,10 @@ const createGround = (defines: Record<string, number>, uStony: Vector2, uLargest
       ...{ uOtherAt: new Vector3(1, 0, 0), uOther: new Matrix3(), uFresh: 0, uBackLight: 0 },
       ...{ uCraterWay: new Vector3(), uLumpWay: new Vector3(), uCrater: 0 },
       ...{ uFlash: new Vector3(), uFlashAt: new Vector3(), uPresence: 1 },
+      ...{ uSite: new Vector3(), uCut: 0 },
     },
   });
 type Ground = Mesh<BufferGeometry, ReturnType<typeof createGround>>;
-
-const createBoulders = () =>
-  new SceneMaterial({
-    vertexShader: boulderVertex,
-    fragmentShader: boulderFragment,
-    uniforms: {
-      ...{ uSample: 1e-3, uSince: 0, uSunView: new Vector3(), uPresence: 1 },
-      ...{ uCraterWay: new Vector3(), uLumpWay: new Vector3(), uCrater: 0 },
-      ...{ uFlash: new Vector3(), uFlashView: new Vector3() },
-    },
-  });
-
-const createCone = (uSeed: number) =>
-  new GlowMaterial({
-    vertexShader: coneVertex,
-    fragmentShader: coneFragment,
-    side: DoubleSide,
-    blending: CustomBlending,
-    blendSrc: OneFactor,
-    blendDst: OneMinusSrcAlphaFactor,
-    uniforms: {
-      ...{ uReach: new Vector2(1, 10), uHalf: new Vector2(...CONE.half), uRagged: 0.2, uSeed },
-      ...{ uBase: 1, uSince: 1, uStrength: 0, uThins: 0.7, uColor: new Vector3(1, 0.9, 0.78) },
-      ...{ uGlow: new Vector3(), uSunAside: new Vector2() },
-    },
-  });
 
 const createDust = () =>
   new GlowMaterial({
@@ -183,78 +147,12 @@ const createWay = (color: Readonly<Vec3>) =>
   });
 type Way = Line<BufferGeometry, ReturnType<typeof createWay>>;
 
-/** Layers of the cone, and steps around it and outwards. */
-const CONE_PARTS = { layers: 3, around: 220, out: 70 } as const;
-function coneGeometry(): BufferGeometry {
-  const { layers, around, out } = CONE_PARTS;
-  const spots: number[] = [];
-  const corners: number[] = [];
-  for (let layer = 0; layer < layers; layer++) {
-    for (let i = 0; i <= around; i++) {
-      for (let k = 0; k <= out; k++) {
-        const a = spots.length / 3;
-        spots.push(i / around, k / out, layer);
-        if (i < around && k < out)
-          corners.push(a, a + out + 1, a + 1, a + 1, a + out + 1, a + out + 2);
-      }
-    }
-  }
-  const { length: many } = spots;
-  return geometryOf({ position: [new Float32Array(many), 3], aSpot: [spots, 3] }, corners);
-}
-
 function groundGeometry({ points, corners }: AsteroidShape): BufferGeometry {
   const geometry = geometryOf({ position: [points, 3] });
   geometry.setIndex(new Uint16BufferAttribute(corners, 1));
   geometry.computeVertexNormals();
   return geometry;
 }
-
-/**
- * Boulders on Dimorphos: how many lie anywhere, close to the place of the impact, and how many fly away. Pajola et al. 2024
- * counted 203,000 of a metre or more on a square kilometre, and 6300 of five metres or more. The largest ones belong to the
- * shape.
- */
-const ROCKS = { anywhere: 5200, near: 3000, thrown: 700 } as const;
-
-/** Places on the ground, evenly over its area. Within `reach` metres of a place, if there is one. */
-function placesOn(
-  { points, corners }: AsteroidShape,
-  random: () => number,
-  around?: { at: Readonly<Vec3>; reach: number },
-): () => { at: Vec3; up: Vec3 } {
-  const point = (i: number): Vec3 => [points[3 * i], points[3 * i + 1], points[3 * i + 2]];
-  const parts: { corner: Vec3; ab: Vec3; ac: Vec3; normal: Vec3; until: number }[] = [];
-  let area = 0;
-  for (let i = 0; i < corners.length; i += 3) {
-    const [a, b, c] = [corners[i], corners[i + 1], corners[i + 2]].map(point);
-    if (around && length(sub([0, 0, 0], a, around.at)) > around.reach) continue;
-    const [ab, ac] = [sub([0, 0, 0], b, a), sub([0, 0, 0], c, a)];
-    const normal = cross([0, 0, 0], ab, ac);
-    area += length(normal);
-    parts.push({ corner: a, ab, ac, normal: normalize(normal, normal), until: area });
-  }
-  return () => {
-    const wanted = random() * area;
-    let [low, high] = [0, parts.length - 1];
-    while (low < high) {
-      const middle = (low + high) >> 1;
-      if (parts[middle].until < wanted) low = middle + 1;
-      else high = middle;
-    }
-    const { corner, ab, ac, normal } = parts[low];
-    let [u, v] = [random(), random()];
-    if (u + v > 1) [u, v] = [1 - u, 1 - v];
-    const at = addScaled([0, 0, 0], addScaled([0, 0, 0], corner, ab, u), ac, v);
-    return { at, up: normal };
-  };
-}
-
-/** The boulders that LICIACube saw flying (Farnham et al. 2025): share, m/s, azimuth from the north, and height. */
-const SWARMS = [
-  { share: 0.7, speed: [30, 52], azimuth: [150, 200], high: [4, 25], wide: [0.8, 7.2] },
-  { share: 0.15, speed: [10, 20], azimuth: [30, 60], high: [25, 50], wide: [0.8, 5] },
-] as const;
 
 /** NASA's DART hits the small asteroid Dimorphos, and Hera visits it four years later. */
 export class DartCrash extends SceneLayer {
@@ -263,15 +161,15 @@ export class DartCrash extends SceneLayer {
   private readonly cube = this.buildCube();
   private readonly hera = this.buildHera();
   private readonly jets = this.buildJets();
-  private grounds: { didymos: Ground; moon: Ground; without: Ground } | null = null;
-  private boulders: ReturnType<DartCrash['buildBoulders']> | null = null;
-  private debris: ReturnType<DartCrash['buildDebris']> | null = null;
+  /** What takes long to make: one part in each frame, so that nothing stands still. */
+  private making: ReturnType<DartCrash['makeParts']> | null = null;
+  private parts: Parts | null = null;
   private readonly flash = handPlaced(
     new Mesh(
       new PlaneGeometry(2, 2),
       new GlowMaterial({
         vertexShader: flashVertex,
-        fragmentShader: burstOutFragment,
+        fragmentShader: glareFragment,
         depthTest: false,
         uniforms: { uStrength: 0, uSeconds: 0 },
       }),
@@ -372,14 +270,6 @@ export class DartCrash extends SceneLayer {
     return handPlaced(new Line(geometry, createWay(color)), 1) as Way;
   }
 
-  private buildDebris() {
-    const cone = handPlaced(new Mesh(coneGeometry(), createCone(3)), 3);
-    const vapour = handPlaced(new Mesh(cone.geometry, createCone(47)), 4);
-    const debris = { cone, vapour, dust: this.buildDust() };
-    this.object.add(...Object.values(debris));
-    return debris;
-  }
-
   private buildDust() {
     const count = 60_000;
     const { flights, grains } = dustFlights(count, createRandom(1994));
@@ -388,21 +278,25 @@ export class DartCrash extends SceneLayer {
       aFlight: [flights, 4],
       aGrain: [grains, 2],
     });
-    return handPlaced(new Points(geometry, createDust()), 2);
+    const dust = handPlaced(new Points(geometry, createDust()), 2);
+    this.object.add(dust);
+    return dust;
   }
 
   update({ camera, elapsed }: FrameState): void {
     const view = this.simulation.collisionView;
     this.object.visible = view?.story.id === 'dart';
-    if (this.object.visible) this.debris ??= this.buildDebris();
     // Asks for the data only once the story is open.
     const tracks = this.object.visible && dartTracks();
     const known = this.object.visible && asteroids();
     if (!view || !tracks || !known) return;
+    this.making ??= this.makeParts(known);
+    this.parts ??= this.making.next().value ?? null;
+    if (!this.parts) return;
     const pair = didymosPlace(tracks, view);
     const at = (from: Readonly<Vec3>): Vec3 => view.seen(add([0, 0, 0], pair, from));
     const now: Now = {
-      ...{ view, pair, at, elapsed },
+      ...{ view, pair, at, elapsed, parts: this.parts },
       since: view.moment * SECONDS_PER_DAY,
       sample: (2 * view.markAngle) / 3,
       sunward: normalize([0, 0, 0], sub([0, 0, 0], view.body('sun'), pair)),
@@ -410,11 +304,22 @@ export class DartCrash extends SceneLayer {
       glints: [],
     };
     this.updateWays(now, tracks);
-    this.updateCraft(now, tracks);
     this.updateAsteroids(now, known);
-    this.updateDebris(now, known);
+    this.updateCraft(now, tracks);
+    this.updateDebris(now);
     this.updateOrbits(now);
     this.updateGlints(now);
+  }
+
+  private *makeParts(known: Asteroids): Generator<undefined, Parts, undefined> {
+    const dust = this.buildDust();
+    yield;
+    const grounds = this.buildGrounds(known);
+    yield;
+    const impact = this.buildImpact(known, grounds.moon.material);
+    yield;
+    const boulders = this.addBoulders(known, impact.site, grounds.moon.material);
+    return { dust, grounds, impact, boulders };
   }
 
   private updateWays({ view }: Now, tracks: NonNullable<ReturnType<typeof dartTracks>>) {
@@ -462,7 +367,8 @@ export class DartCrash extends SceneLayer {
     const shownFrom = (seen: Vec3, metres: number) =>
       (metres * KM_PER_METRE) / (length(seen) * sample);
 
-    const flies = since < 0.0022;
+    // By then the last part of it has reached the ground.
+    const flies = since < 0.0006;
     const dartAt = flies ? at(toDart(tracks, moment)) : null;
     const big = dartAt ? shownFrom(dartAt, 5) : 0;
     dart.group.visible = big > 1.5;
@@ -499,6 +405,7 @@ export class DartCrash extends SceneLayer {
         uBackFrom: normalize([0, 0, 0], toEarth),
         uBackLight: scale([0, 0, 0], [0.5, 0.62, 0.85], 5 * near * earthlit),
       });
+      this.breakUp(now);
       // Corrections of the course: short pulses in the last hours, while the computer steers.
       const pulse =
         Math.max(0, Math.sin(4.1 * view.seconds)) * Math.max(0, Math.sin(1.7 * view.seconds + 1));
@@ -509,6 +416,8 @@ export class DartCrash extends SceneLayer {
         jets.material.set({ uStrength: 0.55 * steers * pulse });
       }
     } else jets.visible = false;
+
+    if (!flies) craft.set({ uBreaks: 0 });
 
     if (cube.group.visible && cubeAt) {
       const axes = craftAxes(now.sunward);
@@ -551,6 +460,21 @@ export class DartCrash extends SceneLayer {
     }
   }
 
+  /** What has reached the ground or a boulder is gone. */
+  private breakUp(now: Now): void {
+    const { craft } = this;
+    const { site, drawn } = now.parts.impact;
+    const uBreaks = now.since > -0.004 ? 1 : 0;
+    craft.set({ uBreaks });
+    if (!uBreaks) return;
+    const axes = multiply(moonAxes(Math.min(now.view.moment, 0)), site.axes);
+    craft.uniforms.uSiteAxes.value.set(...axes);
+    craft.set({
+      ...{ uSiteAt: this.siteSeen(now), uFlight: applyTranspose([0, 0, 0], axes, AHEAD) },
+      uBlocks: drawn.blocks,
+    });
+  }
+
   /** Turns the solar arrays to the Sun, and rolls them out two hours after the launch. */
   private unroll(moment: number, sun: Vec3): void {
     const share = ramp(moment, ...UNROLLS);
@@ -568,11 +492,9 @@ export class DartCrash extends SceneLayer {
   }
 
   private updateAsteroids(now: Now, known: NonNullable<ReturnType<typeof asteroids>>): void {
-    const { view, at, since, sample, sunward, toView } = now;
+    const { view, at, since, sample, sunward, toView, parts } = now;
     const { moment, tdb } = view;
-    this.grounds ??= this.buildGrounds(known);
-    const { didymos, moon, without } = this.grounds;
-    this.boulders ??= this.buildBoulders(known, moon.material);
+    const { didymos, moon, without } = parts.grounds;
     const axes = { didymos: multiply(ICRF_TO_ECLIPTIC, didymosAxes(tdb)), moon: moonAxes(moment) };
     const moonFrom = toMoon(moment);
     const places = { didymos: at([0, 0, 0]), moon: at(moonFrom) };
@@ -617,7 +539,14 @@ export class DartCrash extends SceneLayer {
     draw(moon, axes.moon, places.moon, scale([0, 0, 0], moonFrom, -1), {
       ...{ axes: axes.didymos, size: DIDYMOS_AXES },
     });
-    moon.material.set({ uCrater: crater, uFlash: flash, uFlashAt: flashAt, uFresh: crater });
+    // The flash is so bright that a camera would let less light in.
+    const uPresence = 1 - 0.55 * ramp(since, 0, 0.0003) * (1 - ramp(since, 0.003, 0.02));
+    didymos.material.set({ uPresence });
+    const isNear = parts.impact.drawn.isNear(this.siteSeen(now), since);
+    moon.material.set({
+      ...{ uCrater: crater, uFlash: flash, uFlashAt: flashAt, uFresh: crater },
+      ...{ uCut: isNear ? CUT : 0, uPresence },
+    });
 
     // Where it would be now if DART had missed.
     const lost = view.story.stageAt(view.seconds).id === 'orbit' && shown;
@@ -631,7 +560,7 @@ export class DartCrash extends SceneLayer {
       without.material.set({ uPresence: 0.45 * ramp(into, 2.5, 5) * (1 - ramp(into, 15.5, 17)) });
     }
 
-    const { boulders } = this;
+    const { boulders } = parts;
     boulders.visible = shown && length(places.moon) < 60;
     if (!boulders.visible) return;
     place(boulders, axes.moon, KM_PER_METRE, places.moon);
@@ -643,7 +572,7 @@ export class DartCrash extends SceneLayer {
     );
     boulders.material.set({
       ...{ uSample: sample, uSunView, uCrater: crater, uFlash: flash },
-      uSince: since < 1500 ? Math.max(0, since) : 0,
+      ...{ uSince: since < 1500 ? since : -1, uPresence },
       uFlashView: new Vector3(...flashSeen).applyMatrix4(toView),
     });
   }
@@ -667,6 +596,34 @@ export class DartCrash extends SceneLayer {
     return grounds;
   }
 
+  /** Everything that happens at the place of the impact. Its axes stay those of the moment when DART arrives. */
+  private buildImpact(known: Asteroids, ground: Ground['material']) {
+    const site = impactSite(known);
+    const axes = multiply(moonAxes(0), site.axes);
+    const drawn = new DartImpact(site, ground, {
+      craft: seenFrom(axes, CRAFT_AXES),
+      cone: seenFrom(axes, coneAxes(moonAxes(0))),
+      sun: applyTranspose([0, 0, 0], CRAFT_AXES, SUN_THEN),
+    });
+    ground.set({ uSite: site.at });
+    this.object.add(drawn.object);
+    return { site, drawn };
+  }
+
+  private addBoulders(known: Asteroids, site: ImpactSite, ground: Ground['material']) {
+    const cone = seenFrom(multiply(moonAxes(0), site.axes), coneAxes(moonAxes(0)));
+    const boulders = buildBoulders(known, site, cone, ground);
+    // The solar arrays burn a strip across the boulders that they hit.
+    const strip: Vec3 = [CRAFT_AXES[0], CRAFT_AXES[3], CRAFT_AXES[6]];
+    boulders.material.set({
+      ...this.craterOf(known.site),
+      uStrip: applyTranspose([0, 0, 0], moonAxes(0), strip),
+      uFront: applyTranspose([0, 0, 0], moonAxes(0), scale([0, 0, 0], AHEAD, -1)),
+    });
+    this.object.add(boulders);
+    return boulders;
+  }
+
   /** The crater lies across the way to the middle, and the long lump in it points somewhere along the equator. */
   private craterOf({ at }: { at: Vec3 }) {
     const uCraterWay = normalize([0, 0, 0], at);
@@ -678,183 +635,56 @@ export class DartCrash extends SceneLayer {
     return { uCraterWay, uLumpWay };
   }
 
-  private buildBoulders(
-    { dimorphos, site }: NonNullable<ReturnType<typeof asteroids>>,
-    ground: Ground['material'],
-  ) {
-    const random = createRandom(2022);
-    const { anywhere, near, thrown } = ROCKS;
-    const rocks: { at: Vec3; wide: number; speed: Vec3 }[] = [];
-    const { at: hit, up } = site;
-    const north = normalize([0, 0, 0], addScaled([0, 0, 0], [0, 0, 1], up, -up[2]));
-    const east = cross([0, 0, 0], north, up);
-    const along = (azimuth: number, high: number): Vec3 => {
-      const flat = Math.cos(high * DEG);
-      const way = scale([0, 0, 0], north, flat * Math.cos(azimuth * DEG));
-      addScaled(way, way, east, flat * Math.sin(azimuth * DEG));
-      return addScaled(way, way, up, Math.sin(high * DEG));
-    };
-    const between = ([a, b]: readonly [number, number]) => a + (b - a) * random();
-    const put = (at: Vec3, wide: number, speed: Vec3 = [0, 0, 0]) =>
-      void rocks.push({ at, wide, speed });
-    /** Many small ones and few large ones. */
-    const size = (least: number, most: number) => Math.min(most, least * random() ** (-1 / 2.4));
-    // The two boulders that the solar arrays hit, on both sides of the box.
-    for (const { lat, lon, wide } of [ATABAQUE, BODHRAN]) {
-      const way = directionTo(lat, lon);
-      const off = sub([0, 0, 0], scale([0, 0, 0], way, length(hit)), hit);
-      const flat = addScaled([0, 0, 0], off, up, -dot(off, up));
-      // They lie next to the box, not under it.
-      const away = Math.max(length(flat), 0.9 + 0.3 * wide);
-      const at = addScaled([0, 0, 0], hit, normalize(flat, flat), away);
-      put(
-        addScaled(at, at, up, 0.6),
-        wide,
-        along(lat < HIT_LAT ? 175 : 40, 14).map((v) => v * 38) as Vec3,
-      );
-    }
-    const anyPlace = placesOn(dimorphos, random);
-    for (let k = 0; k < anywhere; k++)
-      put(anyPlace().at, Math.min(4.6, 1.6 * random() ** (-1 / 2.16)));
-    const nearPlace = placesOn(dimorphos, random, { at: hit, reach: 34 });
-    for (let k = 0; k < near; k++) {
-      const { at } = nearPlace();
-      const off = sub([0, 0, 0], at, hit);
-      const far = length(off);
-      const wide = Math.min(4, 0.34 * random() ** (-1 / 1.9), 0.3 + 0.35 * far);
-      // What lies close to the box is thrown out, slower the farther away it was.
-      const speed = far < 17 ? Math.min(320, 260 / (1 + (far / 1.6) ** 2.1)) : 0;
-      const way = normalize(
-        [0, 0, 0],
-        addScaled([0, 0, 0], off, up, (0.7 + 0.5 * random()) * far + 0.2),
-      );
-      put(at, wide, scale([0, 0, 0], way, speed * (0.6 + 0.8 * random())));
-    }
-    for (let k = 0; k < thrown; k++) {
-      const seen = k < 104;
-      const lot = random();
-      const swarm = seen
-        ? lot < SWARMS[0].share
-          ? SWARMS[0]
-          : lot < 0.85
-            ? SWARMS[1]
-            : null
-        : null;
-      const spread = scale([0, 0, 0], randomDirection(random), 5 * random());
-      const from = add([0, 0, 0], addScaled([0, 0, 0], hit, up, -5), spread);
-      if (swarm) {
-        const way = along(between(swarm.azimuth), between(swarm.high));
-        const wide = Math.min(swarm.wide[1], swarm.wide[0] * random() ** (-1 / 1.6));
-        put(from, wide, scale(way, way, between(swarm.speed)));
-      } else {
-        const way = along(360 * random(), 22 + 34 * random());
-        put(from, size(0.2, 1.6), scale(way, way, 5 * 10 ** (1.5 * random())));
-      }
-    }
-    // Sun and shadow are those of the ground.
-    const material = createBoulders().borrow(ground);
-    material.set(this.craterOf(site));
-    const group = handPlaced(new Group());
-    // Large ones get more corners.
-    for (const large of [true, false]) {
-      const some = rocks.filter(({ wide }) => wide > 3.8 === large);
-      const list = (values: number[], size: number) =>
-        new InstancedBufferAttribute(new Float32Array(values), size);
-      const geometry = new InstancedBufferGeometry();
-      const stone = new IcosahedronGeometry(1, large ? 3 : 1);
-      geometry.setAttribute('position', stone.getAttribute('position'));
-      geometry.setAttribute(
-        'aRock',
-        list(
-          some.flatMap(({ at, wide }) => [...at, wide]),
-          4,
-        ),
-      );
-      geometry.setAttribute(
-        'aLeaves',
-        list(
-          some.flatMap(({ speed }) => speed),
-          3,
-        ),
-      );
-      geometry.instanceCount = some.length;
-      group.add(alwaysDrawn(new Mesh(geometry, material)));
-    }
-    this.object.add(group);
-    return Object.assign(group, { material });
-  }
-
   private flashOf(since: number): Vec3 {
     if (since < 0 || since > 1) return [0, 0, 0];
     const { kelvin, strength } = vapourAt(since);
-    return scale([0, 0, 0], drawnStarColor(kelvin), 2.2 * strength);
+    return scale([0, 0, 0], drawnStarColor(kelvin), 2.2 * strength + 7 * Math.exp(-since / 0.0025));
   }
 
-  private updateDebris(now: Now, { site }: NonNullable<ReturnType<typeof asteroids>>): void {
-    if (!this.debris) return;
-    const { view, at, since, sunward, elapsed } = now;
+  /** From the camera to the place of the impact, km. */
+  private siteSeen({ view, at, parts }: Now): Vec3 {
+    const { at: spot } = parts.impact.site;
+    const turned = apply([0, 0, 0], moonAxes(Math.min(view.moment, 0)), spot);
+    return at(addScaled([0, 0, 0], toMoon(view.moment), turned, KM_PER_METRE));
+  }
+
+  private updateDebris(now: Now): void {
+    const { view, since, sunward, elapsed, sample, toView, at } = now;
     const { flash } = this;
-    const { cone, vapour, dust } = this.debris;
+    const { dust, impact } = now.parts;
     const hours = since / 3600;
-    const axes = moonAxes(Math.min(view.moment, 0));
-    const ground = add(
-      [0, 0, 0],
-      toMoon(view.moment),
-      scale([0, 0, 0], apply([0, 0, 0], axes, site.at), KM_PER_METRE),
-    );
-    const seen = at(ground);
+    const seen = this.siteSeen(now);
     const away = length(seen);
+    const moon = moonAxes(Math.min(view.moment, 0));
 
-    // Its wide side lies from north to south on Dimorphos.
-    const north: Vec3 = [axes[2], axes[5], axes[8]];
-    const z = CONE.axis;
-    const x = normalize([0, 0, 0], addScaled([0, 0, 0], north, z, -dot(north, z)));
-    const y = cross([0, 0, 0], z, x);
-    const coneAxes: Mat3 = [x[0], y[0], z[0], x[1], y[1], z[1], x[2], y[2], z[2]];
-    const uSunAside = [dot(sunward, x), dot(sunward, y)];
-
-    cone.visible = since > 0.0004 && hours < 16;
-    if (cone.visible) {
-      const front = Math.max(0.6, frontSpeed(since) * since);
-      place(cone, coneAxes, KM_PER_METRE, seen);
-      cone.material.set({
-        ...{ uSince: since, uBase: ringAt(since), uSunAside },
-        uReach: [Math.max(0.05, front / 900), front],
-        uThins: 0.55 + 0.35 * ramp(since, 1, 60),
-        uStrength:
-          (1.4 - 0.85 * ramp(Math.log10(since), -1, 1.2)) *
-          ramp(since, 0.0004, 0.01) *
-          (1 - ramp(Math.log10(hours + 0.01), -0.6, 1.15)),
-        uGlow: scale([0, 0, 0], this.flashOf(since), 0.5),
-      });
-    }
-    const hot = vapourAt(since);
-    vapour.visible = since > 0 && since < 1.5;
-    if (vapour.visible) {
-      const front = Math.max(0.5, 3600 * since * (1 + since / 0.6) ** -0.35);
-      const cold = 1 - ramp(Math.log10(since + 1e-6), -2.2, -0.4);
-      place(vapour, coneAxes, KM_PER_METRE, seen);
-      vapour.material.set({
-        ...{ uSince: since / 5, uBase: 0.4, uSunAside, uHalf: [1.22, 1.08], uRagged: 0.42 },
-        uReach: [Math.max(0.03, front / 60), front],
-        ...{ uThins: 0.45, uStrength: 0.75 * cold ** 1.5 },
-        uColor: [0.3, 0.25, 0.18],
-        uGlow: scale([0, 0, 0], drawnStarColor(hot.kelvin), 1.5 * hot.strength ** 0.7),
-      });
-    }
-    flash.visible = since > 0 && since < 0.5;
+    const axes = multiply(moon, impact.site.axes);
+    const strength =
+      (1 - 0.35 * ramp(Math.log10(since + 1e-6), -1.8, -0.7)) *
+      ramp(since, 0, 0.0025) *
+      (1 - ramp(Math.log10(Math.max(0, hours) + 0.01), -0.6, 1.15));
+    impact.drawn.show(
+      { seen, axes, sunward, since, sample, toView },
+      moonAxes(view.moment),
+      at(toMoon(view.moment)),
+      strength,
+    );
+    flash.visible = since > 0 && since < 0.02;
     if (flash.visible) {
-      place(flash, identity(), 0.3 * away, seen);
-      flash.material.set({ uStrength: 1.3 * Math.exp(-since / 0.012), uSeconds: elapsed });
+      place(flash, identity(), 0.7 * away, seen);
+      flash.material.set({
+        uStrength: 2 * ramp(since, 0, 0.0001) * Math.exp(-since / 0.003),
+        uSeconds: elapsed,
+      });
     }
 
+    const cone = coneAxes(moon);
     dust.visible = since > 60 && since < 60 * SECONDS_PER_DAY;
     if (dust.visible) {
-      place(dust, coneAxes, KM_PER_METRE, seen);
+      place(dust, cone, KM_PER_METRE, seen);
       const { moment } = view;
       dust.material.set({
         uSince: since,
-        uAway: applyTranspose([0, 0, 0], coneAxes, scale([0, 0, 0], sunward, -1)),
+        uAway: applyTranspose([0, 0, 0], cone, scale([0, 0, 0], sunward, -1)),
         // From close by, only a thin haze of it is left.
         uStrength:
           (0.17 - 0.09 * ramp(moment, 0.3, 3)) *
@@ -924,14 +754,21 @@ export class DartCrash extends SceneLayer {
   }
 }
 
-const HIT_LAT = -8.84;
 const ORBIT_POINTS = 361;
 const GLINTS = 340;
 /** The orbit of Dimorphos on ecliptic axes. */
 const ORBIT = multiply(ICRF_TO_ECLIPTIC, didymosAxes(0));
 
+interface Parts {
+  dust: ReturnType<DartCrash['buildDust']>;
+  grounds: { didymos: Ground; moon: Ground; without: Ground };
+  impact: { site: ImpactSite; drawn: DartImpact };
+  boulders: ReturnType<typeof buildBoulders>;
+}
+
 interface Now {
   view: CollisionView;
+  parts: Parts;
   /** Didymos, km from the barycentre of the solar system. */
   pair: Vec3;
   /** From the camera to a place that is given from Didymos, km. */

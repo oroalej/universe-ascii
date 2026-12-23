@@ -1,5 +1,4 @@
 import {
-  BackSide,
   BufferAttribute,
   type BufferGeometry,
   CustomBlending,
@@ -28,26 +27,21 @@ import {
   breakUp,
   type CometTracks,
   cometTracks,
-  groundAxes,
   jupiterAxes,
   middleOfComet,
 } from '@/app/collisions/comet.ts';
 import {
-  fireballAt,
-  FALLEN,
-  GROUND,
+  seenFireball,
   type Pearl,
   pearlsAt,
   wholeComet,
-  plumeEdge,
-  PULL,
   type Strike,
   strikeAt,
   thrownBack,
 } from '@/app/collisions/cometLook.ts';
 import type { CollisionView } from '@/app/collisions/index.ts';
+import { PULL } from '@/core/collisions/fireball.ts';
 import { dayBlur } from '@/app/weather.ts';
-import { detailNow } from '@/app/detail.ts';
 import type { Simulation } from '@/app/Simulation.ts';
 import { semiAxes } from '@/core/bodies/shape.ts';
 import { type BreakUp, grainsAt } from '@/core/collisions/breakup.ts';
@@ -55,22 +49,20 @@ import { BREAK_UP_ENDS, CLOSEST, fragments, JUPITER } from '@/core/collisions/co
 import { HOUR } from '@/core/collisions/story.ts';
 import { endOf, startOf } from '@/core/collisions/tracks.ts';
 import { DEG, SECONDS_PER_DAY } from '@/core/constants.ts';
-import { apply, applyTranspose, identity, type Mat3, multiply } from '@/core/math/mat3.ts';
+import { applyTranspose, identity, type Mat3 } from '@/core/math/mat3.ts';
 import { add, addScaled, dot, length, normalize, scale, sub, type Vec3 } from '@/core/math/vec3.ts';
 import { ramp } from '@/core/stories/stages.ts';
 import { jupiterDrift } from '@/core/weather/jupiterWinds.ts';
 import { randomVolume } from '@/render/noiseVolume.ts';
+import { CrashSite } from '@/scene/collisions/CrashSite.ts';
+import { FallingPiece } from '@/scene/collisions/FallingPiece.ts';
+import { aroundGrains, createRocks } from '@/scene/collisions/rubble.ts';
 import {
-  burstOutFragment,
   crumbDustFragment,
   crumbDustVertex,
-  crumbFragment,
-  crumbVertex,
   MOST_STRIKES,
   pearlFragment,
   pearlVertex,
-  plumeFragment,
-  plumeVertex,
   scarFragment,
   scarVertex,
   sheetFragment,
@@ -78,9 +70,8 @@ import {
   wayFragment,
   wayVertex,
 } from '@/render/shaders/cometCrash.ts';
-import { flashVertex, trailFragment, trailVertex } from '@/render/shaders/earth.ts';
 import { geometryOf, LiveGeometry } from '@/scene/parts/geometry.ts';
-import { GlowMaterial, SceneMaterial } from '@/scene/parts/materials.ts';
+import { GlowMaterial } from '@/scene/parts/materials.ts';
 import { handPlaced, place } from '@/scene/parts/placement.ts';
 import { type FrameState, SceneLayer } from '@/scene/parts/SceneLayer.ts';
 import { Grains } from '@/scene/tideGrains.ts';
@@ -98,16 +89,6 @@ const GROWS = 0.031;
 /** Jupiter throws back about half of the sunlight: its geometric albedo is 0.52. */
 const PLANETSHINE = 0.52;
 
-const createRocks = (defines: Record<string, number>) =>
-  new SceneMaterial({
-    defines,
-    vertexShader: crumbVertex,
-    fragmentShader: crumbFragment,
-    uniforms: {
-      ...{ uSample: 1e-3, uSize: 1.25, uLoose: 0, uStrength: 1 },
-      ...{ uSunView: new Vector3(), uPlanetView: new Vector3(), uPlanetshine: 0 },
-    },
-  });
 const createSpecks = () =>
   new GlowMaterial({
     vertexShader: crumbDustVertex,
@@ -137,21 +118,6 @@ const plumeUniforms = () => ({
   ...{ uRandom: randomVolume(), uThrown: new Vector3(0, 0, 1), uFlown: 1, uPull: PULL },
 });
 
-const createPlume = () =>
-  new GlowMaterial({
-    vertexShader: plumeVertex,
-    fragmentShader: plumeFragment,
-    side: BackSide,
-    depthTest: false,
-    ...COVERING,
-    uniforms: {
-      ...plumeUniforms(),
-      ...{ uMiddle: new Vector3(), uSite: new Vector3(), uGround: GROUND, uSunward: new Vector3() },
-      ...{ uLocal: null as unknown as readonly number[], uEdge: 1, uThick: 1, uStrength: 0 },
-      ...{ uGlow: new Vector3(), uHot: 1, uWarm: 0, uRolled: 0, uSteps: 40 },
-    },
-  });
-
 /** The scars lie so far above the clouds, in radii, that the flat sides of the planet do not cut through. */
 const ABOVE = 1.0007;
 const createScars = () =>
@@ -166,24 +132,6 @@ const createScars = () =>
       ...{ uDrift: driftTexture(), uBelt: 0, uDays: 0, uClose: 0 },
       ...{ uFlash: new Vector4(), uFlashAt: new Vector2(), uLanding: 0 },
     },
-  });
-
-const createTrail = () =>
-  new GlowMaterial({
-    vertexShader: trailVertex,
-    fragmentShader: trailFragment,
-    side: DoubleSide,
-    uniforms: {
-      ...{ uHead: new Vector3(), uTail: new Vector3(), uWide: new Vector2() },
-      ...{ uSeconds: 0, uThrough: 0, uGone: 0, uLong: 1 },
-    },
-  });
-const createFlash = () =>
-  new GlowMaterial({
-    vertexShader: flashVertex,
-    fragmentShader: burstOutFragment,
-    depthTest: false,
-    uniforms: { uStrength: 0, uSeconds: 0 },
   });
 
 const createPearls = () =>
@@ -206,22 +154,6 @@ const createWay = (color: Readonly<Vec3>) =>
     fragmentShader: wayFragment,
     uniforms: { uNow: 0, uStrength: 0, uFades: 100, uColor: new Vector3(...color) },
   });
-
-/** Grains of the pile, each with several smaller things around it. */
-function aroundGrains(
-  shape: BufferGeometry,
-  grains: Float32Array,
-  radii: Float32Array,
-  each: number,
-) {
-  const geometry = new InstancedBufferGeometry();
-  geometry.setAttribute('position', shape.getAttribute('position'));
-  const places = new InstancedBufferAttribute(grains, 4, false, each);
-  geometry.setAttribute('aGrain', places);
-  geometry.setAttribute('aRadius', new InstancedBufferAttribute(radii, 1, false, each));
-  geometry.instanceCount = radii.length * each;
-  return { geometry, places };
-}
 
 /** Steps along the sheet of dust and across it, up to three chains beyond its ends. */
 const SHEET = { along: 40, across: 6 } as const;
@@ -285,9 +217,8 @@ export class CometCrash extends SceneLayer {
   );
   private readonly sheet = handPlaced(new Mesh(sheetGeometry(), createSheet()), 1);
   private way: Line<BufferGeometry, ReturnType<typeof createWay>> | null = null;
-  private readonly trail = handPlaced(new Mesh(new PlaneGeometry(1, 2, 48, 8), createTrail()), 4);
-  private readonly flash = handPlaced(new Mesh(new PlaneGeometry(2, 2), createFlash()), 6);
-  private readonly plume = handPlaced(new Mesh(new SphereGeometry(1, 24, 16), createPlume()), 5);
+  private readonly site = new CrashSite();
+  private readonly falling = new FallingPiece();
   /** From 14 to 76 degrees south, where the scars are. */
   private readonly scars = handPlaced(
     new Mesh(
@@ -300,10 +231,10 @@ export class CometCrash extends SceneLayer {
 
   constructor(simulation: Simulation) {
     super(simulation);
-    this.object.add(this.sheet, this.pearls, this.scars, this.trail, this.plume, this.flash);
+    this.object.add(this.sheet, this.pearls, this.scars, this.site.object, this.falling.object);
   }
 
-  update({ camera, elapsed }: FrameState): void {
+  update({ camera }: FrameState): void {
     const view = this.simulation.collisionView;
     this.object.visible = view?.story.id === 'comet';
     // Asks for the data only once the story is open.
@@ -320,8 +251,9 @@ export class CometCrash extends SceneLayer {
     const strike = strikeAt(view.moment, view.seconds);
     const axes = jupiterAxes(view.tdb);
     this.updateScars(view, strike, axes, middle, sunward);
-    this.updatePlume(view, strike, axes, sunward);
-    this.updateFlash(view, strike, axes, elapsed);
+    const close = 1 - ramp(Math.log10(this.simulation.rig.distance), 3.45, 4);
+    this.site.show(view, tracks, strike, axes, sunward, close);
+    this.falling.show(view, tracks, strike, axes, sunward, camera.matrixWorldInverse);
   }
 
   /** The pile of rubble in the hours around the closest pass. */
@@ -416,9 +348,12 @@ export class CometCrash extends SceneLayer {
     );
     const jupiter = view.body('jupiter');
     all.forEach(({ at, tail, light, cloud, piece, drawn }, i) => {
-      heads.setXYZW(i, ...add([0, 0, 0], at, middle), light);
+      const away = length(view.seen(add([0, 0, 0], jupiter, at)));
+      // From inside its cloud there is nothing left of it to see but rocks.
+      const outside = ramp(Math.log(away / cloud), Math.log(1.5), Math.log(12));
+      heads.setXYZW(i, ...add([0, 0, 0], at, middle), light * outside);
       // One that falls stays large enough to follow, also from afar.
-      const mark = view.markAngle * drawn * length(view.seen(add([0, 0, 0], jupiter, at)));
+      const mark = view.markAngle * drawn * away;
       const longer = Math.max(1, (SMALLEST.tail * mark) / length(tail));
       tails.setXYZW(
         i,
@@ -536,94 +471,17 @@ export class CometCrash extends SceneLayer {
     const { material } = this.scars;
     if (!strike || strike.since < 0) return material.set({ uFlash: [0, 0, 0, 0], uLanding: 0 });
     const { piece, since, slowed } = strike;
-    const { kelvin, km } = fireballAt(since);
+    const { kelvin, km } = seenFireball(since);
     const color = drawnStarColor(kelvin);
     const strength = 1.9 * (kelvin / 6000) ** 1.5 * (1 - ramp(since, 60, 200));
     const flash = scale([0, 0, 0], color, slowed ? 2.2 * Math.exp(-since / 90) : strength);
-    const landing = ramp(since, 300, 520) * (1 - ramp(since, 800, 1300));
+    const landing = ramp(since, 300, 520) * (1 - ramp(since, 900, 1800));
     material.set({
       uFlash: [...flash, slowed ? 2600 : 70 + 2.6 * km + 6 * since],
       uFlashAt: [piece.lon * DEG, piece.lat * DEG],
       uLanding: (slowed ? 2.2 : 0.62) * landing,
-      ...{ uFlown: Math.max(1, since), uThrown: thrownBack(piece) },
+      // What fell last stays warm for a while.
+      ...{ uFlown: Math.min(900, Math.max(1, since)), uThrown: thrownBack(piece) },
     });
-  }
-
-  private updatePlume(
-    { seen, body }: CollisionView,
-    strike: Strike | null,
-    axes: Mat3,
-    sunward: Vec3,
-  ): void {
-    const { plume } = this;
-    plume.visible = strike !== null && strike.since > 0.4 && strike.since < FALLEN;
-    if (!strike || !plume.visible) return;
-    const { piece, since, site, slowed } = strike;
-    const local = multiply(axes, groundAxes(piece));
-    const ground = apply([0, 0, 0], axes, site);
-    const at = seen(add([0, 0, 0], body('jupiter'), ground));
-    const up: Vec3 = [local[2], local[5], local[8]];
-    const edge = plumeEdge(since);
-    place(plume, identity(), 1.05 * edge, at);
-    const { kelvin, km } = fireballAt(since);
-    const hot = 3.2 * (kelvin / 5000) ** 1.4 * (1 - ramp(since, 70, 260));
-    const settles = 1 - ramp(since, 900, FALLEN);
-    const { uniforms } = plume.material;
-    // Row by row here, column by column on the graphics card.
-    uniforms.uLocal.value = [0, 3, 6, 1, 4, 7, 2, 5, 8].map((i) => local[i]);
-    plume.material.set({
-      ...{ uSite: at, uMiddle: addScaled([0, 0, 0], at, up, -GROUND), uSunward: sunward },
-      ...{ uThrown: thrownBack(piece), uFlown: since + 0.5, uEdge: edge },
-      // It thins out while it grows.
-      uThick: (slowed ? 9 : 5.5) / edge / (1 + since / 420),
-      uGlow: scale([0, 0, 0], drawnStarColor(kelvin), hot),
-      uHot: 5 + 1.4 * km + 0.34 * edge,
-      uWarm: 0.55 * ramp(since, 20, 90) * (1 - ramp(since, 500, 1200)) + (slowed ? 0.8 : 0),
-      uRolled: 0.8 * Math.log(1 + since),
-      uStrength: ramp(since, 0.4, 3) * settles,
-      uSteps: Math.round(46 * detailNow().steps),
-    });
-  }
-
-  /** A piece on its last seconds through the air, and the light of its end. */
-  private updateFlash(
-    { seen, body }: CollisionView,
-    strike: Strike | null,
-    axes: Mat3,
-    elapsed: number,
-  ): void {
-    const { flash, trail } = this;
-    trail.visible = strike !== null && strike.since > -14 && strike.since < 40;
-    flash.visible = strike !== null && strike.since > -0.6 && strike.since < 45;
-    if (!strike) return;
-    const { piece, since, site, slowed } = strike;
-    const local = multiply(axes, groundAxes(piece));
-    const ground = add([0, 0, 0], body('jupiter'), apply([0, 0, 0], axes, site));
-    const back = apply([0, 0, 0], local, piece.from);
-    const away = length(seen(ground));
-    if (trail.visible) {
-      const high = Math.max(0, -since) * 60.4;
-      const long = slowed ? 9000 : 190 + 28 * Math.max(0, since + 10);
-      const wide = (slowed ? 0.006 : 0.0042) * away * (1 + 0.08 * Math.max(0, since));
-      trail.material.set({
-        uHead: seen(addScaled([0, 0, 0], ground, back, high)),
-        uTail: seen(addScaled([0, 0, 0], ground, back, high + long)),
-        ...{ uWide: [wide, 0.7 * wide], uSeconds: elapsed, uThrough: 0.8, uLong: long / wide },
-        uGone: ramp(since, -1, slowed ? 40 : 26),
-      });
-    }
-    // From behind the edge of Jupiter nothing of it can be seen.
-    const up = normalize([0, 0, 0], apply([0, 0, 0], axes, site));
-    const seenAt = seen(ground);
-    flash.visible &&= dot(up, seenAt) < 0.02 * away;
-    if (!flash.visible) return;
-    const strength = since < 0 ? ramp(since, -0.6, 0) : Math.exp(-since / (slowed ? 14 : 5.5));
-    place(
-      flash,
-      identity(),
-      (slowed ? 0.09 : 0.32) * away,
-      seen(addScaled([0, 0, 0], ground, back, 4)),
-    );
-    flash.material.set({ uStrength: (slowed ? 1.15 : 1.5) * strength, uSeconds: elapsed });
   }
 }

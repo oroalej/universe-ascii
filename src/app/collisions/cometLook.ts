@@ -116,7 +116,7 @@ export const hitSeconds: readonly number[] = fragments.map(({ hit }) => {
 /** Seconds of the story that the explosion of a piece takes where days fly by: longer than in reality. */
 const SHOWN = 1.1;
 /** After so many seconds everything has fallen back. */
-export const FALLEN = 1500;
+export const FALLEN = 1900;
 /** These two are told at length. */
 const TOLD = ['A', 'G'];
 
@@ -139,7 +139,7 @@ export function strikeAt(moment: number, seconds: number): Strike | null {
     if (!told && piece.mark === 0) continue;
     const past = seconds - hitSeconds[i];
     const since = told ? (moment - piece.hit) * SECONDS_PER_DAY : (past / SHOWN) ** 1.6 * 1100;
-    if (told ? since < -60 || since > FALLEN : past < 0 || past > SHOWN) continue;
+    if (told ? since < -400 || since > FALLEN : past < 0 || past > SHOWN) continue;
     return { piece, since, slowed: !told, site: siteOf(piece) };
   }
   return null;
@@ -165,7 +165,7 @@ const FIREBALL: readonly (readonly [seconds: number, kelvin: number, km: number]
   [75, 900, 190],
   [180, 600, 420],
 ];
-export function fireballAt(seconds: number): { kelvin: number; km: number } {
+export function seenFireball(seconds: number): { kelvin: number; km: number } {
   const after = FIREBALL.findIndex(([at]) => at > seconds);
   if (after === 0) return { kelvin: FIREBALL[0][1], km: FIREBALL[0][2] };
   const [to, from] = [FIREBALL.at(after)!, FIREBALL.at(after === -1 ? -1 : after - 1)!];
@@ -174,17 +174,8 @@ export function fireballAt(seconds: number): { kelvin: number; km: number } {
   return { kelvin: between(from[1], to[1]), km: between(from[2], to[2]) };
 }
 
-/** Pull of Jupiter at the clouds near 44 degrees south, km/s2: NASA fact sheet, 24.8 m/s2 at the equator. */
-export const PULL = 0.0255;
 /** Radius of the ground around an impact, km. */
 export const GROUND = JUPITER.radius.mean;
-/** How far out the plume can be after so many seconds, km. */
-export function plumeEdge(seconds: number): number {
-  const side = 14 * seconds;
-  const high = 14 * seconds - 0.5 * PULL * seconds ** 2;
-  return Math.hypot(0.92 * side, Math.max(high, 0.35 * side, 0)) + 40;
-}
-
 /** East of a place on Jupiter at an equal latitude, for scales: km along the ground from a site. */
 export function onGround(site: Readonly<Vec3>, east: number, north: number): Vec3 {
   const up = normalize([0, 0, 0], site);

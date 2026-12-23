@@ -92,16 +92,30 @@ export const COLLISION_NOTES: Readonly<Record<CollisionId, Notes>> = {
           by Sekanina 1996.
         </p>
         <p>
-          A sketch: the shape of the comet before it broke, its first tail, the lumps in the plumes,
-          how each mark looks in detail, and how the winds drew the marks out into a belt. The
-          smaller marks have the measured class of size, not their own shape.
+          Also computed: the fireball of piece G, as gas that moves in all three directions through
+          the air of Jupiter. It gets 2 × 10²⁰ joules, and estimates go from 10¹⁹ to 10²¹. It cools
+          about as fast as Galileo measured, and it rises about as high as Hubble saw. The other
+          pieces borrow the same fireball. After two and a half minutes the gas only flies and
+          falls.
+        </p>
+        <p>
+          An example: the clouds around the place where G hits. No camera saw them from close by.
+          They are folded like the clouds that the spacecraft Juno photographs near the poles, with
+          towers up to about 50 km high.
+        </p>
+        <p>
+          A sketch: the shape of the comet before it broke, its first tail, the rubble of piece G
+          and its glowing trail, the fine streaks in the plumes, how each mark looks in detail, and
+          how the winds drew the marks out into a belt. The smaller marks have the measured class of
+          size, not their own shape.
         </p>
         <p>
           Chosen: the clouds of dust around the pieces are drawn brighter and, from afar, larger
           than they were, or they would be too faint to see. The heated air is drawn in orange: it
-          shone in infrared light, which eyes cannot see. In the stage with six days of strikes the
-          plumes rise slower than the clock runs, or they would last a blink. Only strikes that left
-          a mark are shown there.
+          shone in infrared light, which eyes cannot see. The view gets used to dark and bright, as
+          eyes do: the clouds of the night side would be black next to the flash. In the stage with
+          six days of strikes the plumes rise slower than the clock runs, or they would last a
+          blink. Only strikes that left a mark are shown there.
         </p>
         <p>
           Dates are those at Jupiter. On the Earth everything was seen about 43 minutes later, the
@@ -117,6 +131,8 @@ export const COLLISION_NOTES: Readonly<Record<CollisionId, Notes>> = {
       'A larger comet: Sekanina 1996, IAU Colloquium 156, 55',
       'Shape of comets, dust of the pieces: NASA, Hubble pictures of the “gang of four”, 1994',
       'Fireball: Chapman 1996, IAU Colloquium 156, 121; Carlson et al. 1997, Icarus 128, 251',
+      'Computations of the fireball: Boslough et al. 1995, GRL 22, 1821; Crawford 1996, IAU Colloquium 156; Palotai et al. 2011, ApJ 731, 3',
+      'Clouds from close by: NASA, JunoCam pictures, 25 May 2017',
       'Plumes and marks: Hammel 1996, IAU Colloquium 156; Hammel et al. 1995, Science 267, 1288',
       'Falling gas and the crescent: Harrington et al. 2004, in Jupiter, Cambridge University Press; Deming & Harrington 2001, ApJ 561, 468',
       'Infrared light: Nicholson 1996, IAU Colloquium 156',
@@ -212,11 +228,19 @@ export const COLLISION_NOTES: Readonly<Record<CollisionId, Notes>> = {
           NASA’s own shape models are not used.
         </p>
         <p>
-          A sketch: the first seconds after the impact. No camera was close enough. How bright the
-          vapour glowed, how the crater grew, and the streams in the cone are examples that fit the
-          measured speeds. The dust of the tail is computed from the push of sunlight on grains of
-          different sizes. A short second tail, seen in October 2022, is left out: what caused it is
-          still open.
+          Computed: how the solar arrays meet the two boulders, from the size of the craft and the
+          places of the boulders. How fast the hole opens in the first seconds, and how fast the
+          rubble leaves it, follow laws from impacts in laboratories, with numbers for loose rubble
+          that were chosen for this impact. The dust of the tail is computed from the push of
+          sunlight on grains of different sizes. A short second tail, seen in October 2022, is left
+          out: what caused it is still open.
+        </p>
+        <p>
+          A sketch: the first seconds after the impact. No camera was close enough. The light and
+          the shape of the vapour, the splinters of the craft, and the streams and clumps of dust
+          are examples that fit the measured speeds and the cone. The spacecraft Lucy watched from
+          far away and saw no flash, so the real glow may have been much fainter. How the first hole
+          became the wide, flat crater is drawn as a smooth change.
         </p>
         <p>
           Not known yet: how deep the crater is, what the lump in it is, and how Dimorphos tumbles.
@@ -225,9 +249,10 @@ export const COLLISION_NOTES: Readonly<Record<CollisionId, Notes>> = {
         </p>
         <p>
           Chosen: the colours of the spacecraft where no picture shows them, and where LICIACube sat
-          on DART. The last pictures of DART are imitated by the camera. The impact is shown up to
-          1300 times slower than it was. The card says how much. Points of light mark the craft when
-          they are too small to see.
+          on DART. From far away the dust is drawn brighter, or it would be too thin to see. The
+          last pictures of DART are imitated by the camera. The impact is shown up to 7000 times
+          slower than it was. The card says how much. Points of light mark the craft when they are
+          too small to see.
         </p>
       </>
     ),
@@ -239,6 +264,7 @@ export const COLLISION_NOTES: Readonly<Record<CollisionId, Notes>> = {
       'Last hours: Chen et al. 2023, SMART Nav, performance in flight',
       'LICIACube: Dotto et al. 2021, Planet. Space Sci. 199, 105185; Dotto et al. 2024, Nature 627, 505',
       'Cone of debris: Hirabayashi et al. 2025, Nature Communications; Deshapriya et al. 2026, PSJ 7, 4',
+      'Hole and speed of the rubble: Housen & Holsapple 2011, Icarus 211, 856, with the numbers of Cheng et al. 2024, PSJ 5, 118',
       'Thrown boulders: Farnham et al. 2025, PSJ; Jewitt et al. 2023, ApJL 952, L12',
       'Hubble and the tail: Li et al. 2023, Nature 616, 452; Moreno et al. 2023, PSJ 4, 138; NOIRLab release 2223',
       'Brightening: Graykowski et al. 2023, Nature 616, 461; Weaver et al. 2024, PSJ 5, 43',

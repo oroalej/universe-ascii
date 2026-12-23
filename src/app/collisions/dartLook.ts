@@ -26,13 +26,9 @@ export const CONE = {
  */
 export const frontSpeed = (since: number): number => 500 * (1 + since / 8) ** -0.6;
 
-/** Radius of the ring of ground that the debris rises from. How the crater grew has not been seen: a sketch. */
-export const ringAt = (since: number): number =>
-  Math.min(58, 0.5 + 11 * Math.max(0, since) ** 0.36);
-
 /** Share of the crater that is there. */
 export const craterAt = (since: number): number =>
-  since <= 0 ? 0 : 0.04 + 0.96 * ramp(Math.log10(since), 0.3, 3.1) ** 1.4;
+  since <= 0 ? 0 : ramp(Math.log10(since), 1.3, 3.1) ** 1.4;
 
 /** Temperature and strength of the glow of the vapour. Nobody measured it: a sketch. */
 export const vapourAt = (since: number) => ({
@@ -49,6 +45,18 @@ const PUSH = 0.163;
 export function dustFlights(count: number, random: () => number) {
   const flights = new Float32Array(4 * count);
   const grains = new Float32Array(2 * count);
+  /** Uneven waves around the cone. */
+  const waves = (many: readonly number[]) => {
+    const parts = many.map((k) => ({ k, high: 0.5 + random(), from: 2 * Math.PI * random() }));
+    const all = parts.reduce((sum, { high }) => sum + high, 0);
+    return (turn: number) =>
+      parts.reduce((sum, { k, high, from }) => sum + high * Math.sin(k * turn + from), 0) / all;
+  };
+  const [bunches, edge, reach] = [
+    [5, 8, 13, 19, 31],
+    [2, 3, 7, 12, 23],
+    [3, 5, 9, 17, 26],
+  ].map(waves);
   for (let i = 0; i < count; i++) {
     // Equal light for every power of ten of the size, from a thousandth of a millimetre to three centimetres.
     const micrometres = 10 ** (4.5 * random());
@@ -58,13 +66,18 @@ export function dustFlights(count: number, random: () => number) {
       ? (0.2 + 2.6 / Math.sqrt(micrometres)) * 10 ** (0.9 * (random() + random() + random() - 1.5))
       : (225 / Math.sqrt(micrometres)) * 10 ** (0.9 * random() - 0.75);
     const turn = 2 * Math.PI * random();
-    const streams = 0.09 * Math.sin(18 * turn + 5 * Math.sin(3 * turn));
-    const around = turn + streams;
+    // Streams of uneven width, length and height.
+    const around = turn + 0.16 * bunches(turn);
     const half =
       (CONE.half[1] + (CONE.half[0] - CONE.half[1]) * Math.cos(around) ** 2) *
-      (slow ? Math.sqrt(random()) * 1.25 : 0.9 + 0.2 * random());
+      (slow ? Math.sqrt(random()) * 1.25 : 0.8 + 0.4 * random() + 0.3 * edge(around));
     flights.set(
-      [Math.cos(around) * Math.sin(half), Math.sin(around) * Math.sin(half), Math.cos(half), speed],
+      [
+        Math.cos(around) * Math.sin(half),
+        Math.sin(around) * Math.sin(half),
+        Math.cos(half),
+        speed * 2 ** (1.4 * reach(around)),
+      ],
       4 * i,
     );
     grains.set([PUSH / micrometres, random()], 2 * i);

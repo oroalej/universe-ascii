@@ -1,7 +1,9 @@
 import { readFileSync } from 'node:fs';
+import { gunzipSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 import { siteOf } from '@/app/collisions/comet.ts';
-import { fireballAt, hitSeconds } from '@/app/collisions/cometLook.ts';
+import { seenFireball, hitSeconds } from '@/app/collisions/cometLook.ts';
+import { impactSite } from '@/app/collisions/impactSite.ts';
 import { groundOf, parseAsteroids } from '@/core/collisions/asteroidShapes.ts';
 import { grainsAt, parseBreakUp } from '@/core/collisions/breakup.ts';
 import {
@@ -22,6 +24,8 @@ import {
   directionTo,
   HIT_SITE,
 } from '@/core/collisions/didymos.ts';
+import { CRATER_RADIUS, holeAt, leavesAt, leavesWith } from '@/core/collisions/ejecta.ts';
+import { fireballAt, parseFireball } from '@/core/collisions/fireball.ts';
 import { collisionStories } from '@/core/collisions/index.ts';
 import { endOf, parseTracks, placeOn, speedOn, startOf } from '@/core/collisions/tracks.ts';
 import { SECONDS_PER_DAY } from '@/core/constants.ts';
@@ -39,7 +43,10 @@ const read = (file: string): ArrayBuffer =>
 const [whole, ...pieces] = parseTracks(read('comet.bin'));
 const [didymos, dart, cube, hera, heraNear] = parseTracks(read('dart.bin'));
 const breakUp = parseBreakUp(read('breakup.bin'));
-const [, dimorphos] = parseAsteroids(read('asteroids.bin'));
+const [didymosShape, dimorphos] = parseAsteroids(read('asteroids.bin'));
+const fireball = parseFireball(
+  new Uint8Array(gunzipSync(readFileSync('public/data/collisions/fireball.bin'))).buffer,
+);
 
 const stories = Object.values(collisionStories);
 const tdbOf = (jd: number) => jd - 2_451_545;
@@ -166,14 +173,46 @@ describe('comet Shoemaker-Levy 9', () => {
   });
 
   it('cools as fast as Galileo saw', () => {
-    expect(fireballAt(0).kelvin).toBe(published.fireball.kelvin);
-    let last = fireballAt(0);
+    expect(seenFireball(0).kelvin).toBe(published.fireball.kelvin);
+    let last = seenFireball(0);
     for (let seconds = 1; seconds < 200; seconds++) {
-      const now = fireballAt(seconds);
+      const now = seenFireball(seconds);
       expect(now.kelvin).toBeLessThanOrEqual(last.kelvin);
       expect(now.km).toBeGreaterThanOrEqual(last.km);
       last = now;
     }
+  });
+
+  it.each(published.cooling.kelvin)(
+    'has a computed fireball that is about as hot after %f s as Galileo saw',
+    (seconds, kelvin) => {
+      const { lights } = fireballAt(fireball, seconds)!;
+      const all = lights.reduce((sum, light) => sum + light.share, 0);
+      const mean = lights.reduce((sum, light) => sum + light.share * light.kelvin, 0) / all;
+      expect(mean / kelvin).toBeGreaterThan(0.6);
+      expect(mean / kelvin).toBeLessThan(1.6);
+    },
+  );
+
+  it('throws the fireball as high as Hubble saw, and lets it fall back', () => {
+    expect(fireballAt(fireball, 0.1)).toBeNull();
+    // About 3000 km: Hammel 1996.
+    expect(fireballAt(fireball, 400)!.to[2]).toBeGreaterThan(3000);
+    expect(fireballAt(fireball, 1700)!.to[2]).toBeLessThan(0);
+  });
+
+  it('goes on smoothly after the last computed moment', () => {
+    const ends = fireball.frames.at(-1)!.time;
+    const [before, after] = [
+      fireballAt(fireball, ends - 1e-3)!,
+      fireballAt(fireball, ends + 1e-3)!,
+    ];
+    for (const side of ['from', 'to'] as const) {
+      expect(distance(before[side], after[side])).toBeLessThan(1);
+    }
+    before.lights.forEach(({ at }, i) => {
+      expect(distance(at, after.lights[i].at)).toBeLessThan(1);
+    });
   });
 });
 
@@ -225,6 +264,33 @@ describe('DART', () => {
   it.each(horizons.cube)('LICIACube follows JPL Horizons on JD $jd', ({ jd, position }) => {
     const place = placeOn(cube, tdbOf(jd) - dartStory.event, [0, 0, 0]);
     expect(distance(place, position as Vec3)).toBeLessThan(1);
+  });
+
+  it('opens a hole from the middle, and the edge leaves last and slowest', () => {
+    expect(holeAt(0)).toBe(0);
+    expect(holeAt(60)).toBe(CRATER_RADIUS);
+    let last = Infinity;
+    for (let away = 0.5; away < CRATER_RADIUS; away += 0.5) {
+      expect(holeAt(leavesAt(away))).toBeCloseTo(away, 6);
+      const speed = leavesWith(away);
+      expect(speed).toBeLessThan(last);
+      expect(speed).toBeGreaterThan(0);
+      last = speed;
+    }
+  });
+
+  it('hits level ground between the two boulders that the solar arrays touch', () => {
+    const way = directionTo(HIT_SITE.lat, HIT_SITE.lon);
+    const { away, up } = groundOf(dimorphos, way);
+    const at = way.map((share) => share * away) as Vec3;
+    const { height, atabaque, bodhran } = impactSite({
+      ...{ didymos: didymosShape, dimorphos, site: { at, up } },
+    });
+    expect(Math.abs(height(0, 0))).toBeLessThan(1);
+    const [a, b] = [atabaque.at, bodhran.at];
+    // On both sides, and both within the 18 metres from tip to tip.
+    expect(a[0] * b[0] + a[1] * b[1]).toBeLessThan(0);
+    for (const spot of [a, b]) expect(Math.hypot(spot[0], spot[1])).toBeLessThan(9);
   });
 
   it('is watched by LICIACube from the published distance', () => {

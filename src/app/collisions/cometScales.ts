@@ -8,12 +8,12 @@ import {
 import {
   onGround,
   pearlsAt,
-  PULL,
   Q_SPLITS,
   strikeAt,
   thrownBack,
   TWO_GONE,
 } from '@/app/collisions/cometLook.ts';
+import { PULL } from '@/core/collisions/fireball.ts';
 import type { CollisionView } from '@/app/collisions/index.ts';
 import type { MarkSpot, ScaleSpot } from '@/app/collisions/marks.ts';
 import {

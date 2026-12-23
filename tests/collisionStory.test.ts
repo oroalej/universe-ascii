@@ -55,17 +55,22 @@ function step(): void {
   advanceCollision(simulation, FRAME);
   simulation.tick(FRAME);
 }
-const settled = () =>
-  vi.waitFor(
+async function settled(): Promise<void> {
+  const { collision } = simulation;
+  const isReady = (seconds: number) => cameraOf(collision.story).ready(seconds);
+  // Also what the story needs later on.
+  await vi.waitFor(() => expect(isReady(collision.story.seconds)).toBe(true), { timeout: 20_000 });
+  await vi.waitFor(
     () => {
       step();
-      expect(cameraOf(simulation.collision.story).ready()).toBe(true);
+      expect(isReady(collision.seconds)).toBe(true);
       expect(simulation.store.hasPlanets(simulation.collision.tdb)).toBe(true);
       expect(simulation.collision.arrival).toBeNull();
       expect(simulation.rig.flying).toBe(false);
     },
     { interval: 0, timeout: 20_000 },
   );
+}
 const marksNow = () => {
   const { marks, scales } = collisionSpots(collisionView(simulation, 0.002)!);
   return [...marks, ...scales.flatMap(({ ticks }) => ticks)].map(({ id }) => id);

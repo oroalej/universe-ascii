@@ -12,10 +12,11 @@ import {
   toMoon,
 } from '@/app/collisions/dart.ts';
 import { CONE, frontSpeed } from '@/app/collisions/dartLook.ts';
+import { impactSite } from '@/app/collisions/impactSite.ts';
 import type { CollisionView } from '@/app/collisions/index.ts';
 import type { MarkSpot, ScaleSpot } from '@/app/collisions/marks.ts';
 import { CUBE_LEAVES, CUBE_PASSES, UNROLLS } from '@/core/collisions/dart.ts';
-import { ATABAQUE, BODHRAN, directionTo, orbitLine } from '@/core/collisions/didymos.ts';
+import { orbitLine } from '@/core/collisions/didymos.ts';
 import { SECONDS_PER_DAY } from '@/core/constants.ts';
 import { ICRF_TO_ECLIPTIC } from '@/core/math/frames.ts';
 import { apply } from '@/core/math/mat3.ts';
@@ -149,14 +150,16 @@ export function dartSpots(view: CollisionView): { marks: MarkSpot[]; scales: Sca
     case 'impact': {
       if (since > -0.02 && since < -0.0002) mark('dart-dart', onDart(0, 0, 0.8), 0.0013);
       if (into > 1 && since < -0.0009) {
-        for (const [id, { lat, lon, wide }] of [
-          ['dart-atabaque', ATABAQUE],
-          ['dart-bodhran', BODHRAN],
+        const { axes, atabaque, bodhran } = impactSite(known);
+        for (const [id, { at, wide }] of [
+          ['dart-atabaque', atabaque],
+          ['dart-bodhran', bodhran],
         ] as const) {
-          const place = scale([0, 0, 0], directionTo(lat, lon), length(known.site.at) + wide / 2);
-          mark(id, onMoon(place), 0.4 * wide * KM_PER_METRE, true);
+          const place = add([0, 0, 0], known.site.at, apply([0, 0, 0], axes, at));
+          mark(id, onMoon(place), 0.42 * wide * KM_PER_METRE, true);
         }
       }
+      if (into > 0.6 && into < 5) mark('dart-didymos', pair, 0.2);
       if (since > 0.0006 && since < 0.06) {
         const up = addScaled([0, 0, 0], known.site.at, known.site.up, 3 + 300 * since);
         mark('dart-vapour', onMoon(up));
@@ -171,7 +174,7 @@ export function dartSpots(view: CollisionView): { marks: MarkSpot[]; scales: Sca
       const ground = add([0, 0, 0], moon, [0, 0, 0]);
       const front = Math.min(0.5 * away.moon, frontSpeed(since) * since * KM_PER_METRE);
       if (since < 45 && since > 8)
-        mark('dart-cone', world(addScaled([0, 0, 0], ground, CONE.axis, 0.7 * front)));
+        mark('dart-cone', world(addScaled([0, 0, 0], ground, CONE.axis, 0.55 * front)));
       const passes = Math.abs(since - CUBE_PASSES * SECONDS_PER_DAY);
       if (passes < 22) mark('dart-cube', world(toCube(tracks, moment)), 0.0007);
       if (passes < 26) {

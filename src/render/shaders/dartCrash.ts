@@ -3,6 +3,15 @@ import { noiseGlsl } from '@/render/shaders/common.ts';
 
 /** Shaders for the spacecraft that hits an asteroid. Lengths are in metres, unless another unit is named. */
 
+/** A craft that flies into the ground: what has reached it, or a boulder, is gone. */
+const breaksGlsl = /* glsl */ `
+/** 1 while it does. */
+uniform float uBreaks;
+/** The place: its axes as columns, and where it is from the camera, km. */
+uniform mat3 uSiteAxes;
+uniform vec3 uSiteAt;
+`;
+
 /** Spacecraft: smooth parts, crumpled foil and solar cells. */
 export const craftVertex = /* glsl */ `
 #include <common>
@@ -12,12 +21,24 @@ varying vec3 vColor;
 varying vec3 vNormalWorld;
 varying vec3 vToCamera;
 varying vec3 vPart;
+varying vec3 vHere;
 flat varying float vCover;
+${breaksGlsl}
 void main() {
   vColor = color;
   vCover = aCover;
   vPart = position;
   vec4 world = modelMatrix * vec4(position, 1.0);
+  vHere = vec3(0.0, 0.0, 1e3);
+  if (uBreaks > 0.0) {
+    vHere = (world.xyz - uSiteAt) * uSiteAxes * 1000.0;
+    // The ground stops its front, and what comes after pushes it aside.
+    float low = smoothstep(0.9, -0.5, vHere.z) * uBreaks;
+    vec2 aside = vHere.xy * (0.55 + 0.5 * sin(9.0 * position.x + 7.0 * position.y)) + 0.16 * sin(vec2(23.0, 19.0) * position.yx);
+    vec3 push = vec3(aside * low * low, 0.35 * low) * exp(-0.12 * dot(vHere.xy, vHere.xy));
+    vHere += push;
+    world.xyz += uSiteAxes * push * 0.001;
+  }
   vNormalWorld = mat3(modelMatrix) * normal;
   vToCamera = -world.xyz;
   gl_Position = projectionMatrix * viewMatrix * world;
@@ -41,8 +62,27 @@ uniform vec3 uBackFrom;
 uniform vec2 uCell;
 uniform float uOpen;
 uniform float uPresence;
+varying vec3 vHere;
+uniform float uBreaks;
+/** Two boulders in its way: the middle and the radius of each, and which way it flies, all on the axes of the place. */
+uniform vec4 uBlocks[2];
+uniform vec3 uFlight;
 ${noiseGlsl}
+/** How far a part is from what stops it, m: below zero, it has already hit that. */
+float untilHit() {
+  float torn = 0.34 * (valueNoise(vPart * 2.6) - 0.5) + 0.2 * (valueNoise(vPart * 8.0 + 5.0) - 0.5);
+  float left = vHere.z - 0.05 + torn;
+  for (int i = 0; i < 2; i++) {
+    vec3 off = vHere - uBlocks[i].xyz;
+    float past = dot(off, uFlight);
+    float near = past > 0.0 ? sqrt(max(0.0, dot(off, off) - past * past)) : length(off);
+    left = min(left, near - uBlocks[i].w + torn);
+  }
+  return left;
+}
 void main() {
+  float left = uBreaks > 0.0 ? untilHit() : 1e3;
+  if (left < 0.0) discard;
   vec3 normal = normalize(vNormalWorld);
   vec3 toCamera = normalize(vToCamera);
   vec3 color = vColor;
@@ -71,7 +111,9 @@ void main() {
   float sun = max(dot(normal, uSun), 0.0);
   float shine = pow(max(dot(reflect(-uSun, normal), toCamera), 0.0), gloss) * mirror;
   vec3 back = uBackLight * pow(0.5 + 0.5 * dot(normal, uBackFrom), 1.5);
-  gl_FragColor = vec4((color * (0.09 + 0.92 * sun + back) + shine * mix(color, vec3(1.0), 0.5)) * uPresence, 1.0);
+  // Its torn edge is white hot, and the parts next to it glow.
+  vec3 hot = vec3(4.0, 2.6, 1.5) * exp(-left / 0.05) + vec3(1.7, 0.55, 0.12) * exp(-left / 0.28);
+  gl_FragColor = vec4((color * (0.09 + 0.92 * sun + back) + shine * mix(color, vec3(1.0), 0.5) + hot) * uPresence, 1.0);
   #include <logdepthbuf_fragment>
 }
 `;
@@ -210,10 +252,21 @@ uniform float uBackLight;
 uniform vec3 uFlash;
 uniform vec3 uFlashAt;
 uniform float uPresence;
+/** The place that DART hits, and radius of the ground around it that is drawn more finely, m. */
+uniform vec3 uSite;
+uniform float uCut;
+#ifdef PATCH
+  /** Radius of the hole, and how much its ground glows. */
+  uniform float uHole;
+  uniform vec3 uHeat;
+#endif
 ${noiseGlsl}
 ${stonesGlsl}
 ${sunFreeGlsl}
 void main() {
+  #ifdef CRATER
+    if (uCut > 0.0 && distance(vBefore, uSite) < uCut) discard;
+  #endif
   vec3 up = normalize(vUp);
   vec3 toCamera = normalize(uToHere * vToCamera);
   float away = length(vToCamera) * 1000.0;
@@ -250,6 +303,14 @@ void main() {
   vec3 toFlash = uFlashAt - vGround;
   float flashed = dot(uFlash, uFlash) > 0.0 ? max(0.0, 0.25 + dot(normal, normalize(toFlash))) / (1.0 + 0.1 * dot(toFlash, toFlash)) : 0.0;
   vec3 color = stone * (vec3(1.0, 0.97, 0.93) * sun + 0.03 + uBackLight * (0.5 + 0.5 * dot(normal, normalize(uOtherAt))) + uFlash * flashed);
+  #ifdef PATCH
+    float inside = distance(vGround, uSite) / max(uHole, 0.01);
+    // Ground that was just torn open is brighter, and glows in its cracks.
+    color *= 1.0 + 0.35 * smoothstep(1.7, 0.6, inside) * step(0.02, uHole);
+    float crack = 1.0 - abs(2.0 * valueNoise(vGround * 5.0 / max(uHole, 0.3)) - 1.0);
+    float finer = 1.0 - abs(2.0 * valueNoise(vGround * 13.0 / max(uHole, 0.3)) - 1.0);
+    color += uHeat * (smoothstep(1.0, 0.1, inside) * (0.25 + crack * crack) + 1.3 * smoothstep(2.6, 0.9, inside) * (pow(crack, 14.0) + 0.6 * pow(finer, 10.0)));
+  #endif
   gl_FragColor = vec4(color * uPresence, 1.0);
   #include <logdepthbuf_fragment>
 }
@@ -261,8 +322,10 @@ export const boulderVertex = /* glsl */ `
 #include <logdepthbuf_pars_vertex>
 /** Where it lies, m on the axes of the asteroid, and its longest side. */
 attribute vec4 aRock;
-/** How fast it leaves after the impact, m/s. */
+/** How fast it leaves, m/s. */
 attribute vec3 aLeaves;
+/** Seconds after the impact at which it does, and what it is: 0 lies there, 1 comes out of the ground, 2 breaks. */
+attribute vec2 aStarts;
 uniform float uSample;
 /** Seconds since the impact. */
 uniform float uSince;
@@ -272,6 +335,13 @@ varying vec3 vLuck;
 varying float vShown;
 /** How much of the Sun reaches the place where it lies. */
 varying float vSunFree;
+/** How much a boulder glows that was hit, and m from the middle of the strip that the solar array has hit. */
+varying float vHot;
+varying float vAside;
+uniform vec3 uSite;
+/** Across that strip, and against the flight of the craft, on the axes of the asteroid. */
+uniform vec3 uStrip;
+uniform vec3 uFront;
 ${sunFreeGlsl}
 ${chanceGlsl}
 ${turnedGlsl}
@@ -280,27 +350,36 @@ ${craterGlsl}
 void main() {
   int own = gl_InstanceID;
   vec3 luck = chance(vec2(float(own % 512), float(own / 512) + 17.5));
-  bool flies = dot(aLeaves, aLeaves) > 0.0 && uSince > 0.0;
-  vec3 middle = flies ? aRock.xyz + aLeaves * uSince : dug(aRock.xyz);
+  float age = uSince - aStarts.x;
+  bool flies = age > 0.0 && dot(aLeaves, aLeaves) > 0.0;
+  vec3 middle = flies ? aRock.xyz + aLeaves * age : dug(aRock.xyz);
   vSunFree = sunFree(middle);
   if (!flies) vSunFree *= smoothstep(-0.12, 0.1, dot(normalize(aRock.xyz), uSunHere));
   float long_ = 0.5 * aRock.w;
+  if (aStarts.y > 1.5) long_ *= uCrater > 0.0 ? 0.0 : 1.0 - smoothstep(0.8, 2.2, uSince / aStarts.x);
+  else if (aStarts.y > 0.5) long_ *= smoothstep(0.0, 0.5, age / aStarts.x);
   // What lay inside the crater has gone.
-  if (!flies && distance(middle, aRock.xyz) > 3.0) long_ *= luck.y < 0.3 ? 0.6 : 0.0;
+  else if (!flies && distance(middle, aRock.xyz) > 3.0) long_ *= luck.y < 0.3 ? 0.6 : 0.0;
+  vHot = aStarts.y > 1.5 && uSince > -0.0003 ? exp(-(uSince + 0.0003) / 0.0016) : 0.0;
   vec4 world = modelMatrix * vec4(middle, 1.0);
   float size = long_ * length(modelMatrix[0].xyz);
   float least = 0.55 * uSample * length(world.xyz);
-  vShown = flies ? min(1.0, size / least + 0.25) * smoothstep(2.0, 6.0, length(world.xyz) / size) : smoothstep(0.5, 1.0, size / least);
+  // Too close to the camera, a rock would fill the picture.
+  vShown = flies ? min(1.0, size / least + 0.4) * smoothstep(2.0, 6.0, length(world.xyz) / max(size, 1e-12)) : smoothstep(0.5, 1.0, size / least);
+  if (long_ <= 0.0) vShown = 0.0;
   size = flies ? max(size, least) : size;
   vec3 shape = vec3(1.0, 0.78, 0.62) + 0.22 * (luck.zxy - 0.5);
   float bulge = 0.74 + 0.6 * valueNoise(position * 1.2 + 40.0 * luck) - 0.2 * valueNoise(position * 2.7 + 23.0 * luck);
   mat3 axes = turned(luck);
   if (flies) {
-    float a = uSince * (luck.x - 0.5) * 3.0;
+    // Pieces turn as fast as they fly for their size. The film slows down and speeds up, so it is shown by powers of ten.
+    float a = 11.0 * (luck.x - 0.5) * log(1.0 + age / (0.35 * max(aStarts.x, 1e-4)));
     axes = axes * mat3(cos(a), sin(a), 0.0, -sin(a), cos(a), 0.0, 0.0, 0.0, 1.0);
   }
   vec3 at = axes * (position * shape * bulge) * size * step(0.02, vShown);
   world.xyz += mat3(modelMatrix) * at / length(modelMatrix[0].xyz);
+  vHot *= smoothstep(-0.35, 0.5, dot(normalize(at + 1e-9), uFront));
+  vAside = dot(aRock.xyz + axes * (position * shape * bulge) * long_ - uSite, uStrip);
   vPlace = position * 1.7 + 11.0 * luck;
   vView = (viewMatrix * world).xyz;
   vLuck = luck;
@@ -321,6 +400,8 @@ varying float vSunFree;
 uniform vec3 uFlash;
 uniform vec3 uFlashView;
 uniform float uPresence;
+varying float vHot;
+varying float vAside;
 ${noiseGlsl}
 void main() {
   vec3 normal = normalize(cross(dFdx(vView), dFdy(vView)));
@@ -330,101 +411,12 @@ void main() {
   vec3 stone = mix(vec3(0.44, 0.4, 0.37), vec3(0.66, 0.61, 0.56), vLuck.y) * (0.85 + 0.5 * grit);
   vec3 toFlash = uFlashView - vView;
   vec3 flashed = uFlash * max(0.0, 0.2 + dot(normal, normalize(toFlash))) / (1.0 + 0.1e6 * dot(toFlash, toFlash));
-  gl_FragColor = vec4(stone * (vec3(1.0, 0.97, 0.93) * 1.2 * sun + 0.035 + flashed) * uPresence * vShown, 1.0);
-  #include <logdepthbuf_fragment>
-}
-`;
-
-/**
- * Debris that leaves in a wide hollow cone. Every parcel keeps its speed, so the pattern only grows. Places on the axes
- * of the cone: x to where it is widest, z along its middle.
- */
-export const coneVertex = /* glsl */ `
-#include <common>
-#include <logdepthbuf_pars_vertex>
-/** Around the cone and outwards, from 0 to 1, and which of the layers. */
-attribute vec3 aSpot;
-/** Reach of the picture of it, from the slowest to the fastest, m. */
-uniform vec2 uReach;
-/** Half the opening at its widest and its narrowest, radians. */
-uniform vec2 uHalf;
-uniform float uRagged;
-uniform float uSeed;
-/** Radius of the ring of ground that it rises from, m. */
-uniform float uBase;
-/** Seconds since the impact. */
-uniform float uSince;
-varying vec3 vWorld;
-varying vec3 vWay;
-varying float vFast;
-varying float vFar;
-varying float vOut;
-flat varying float vLayer;
-${noiseGlsl}
-void main() {
-  float turn = 6.2831853 * aSpot.x;
-  float layer = aSpot.z;
-  float far = uReach.x * pow(uReach.y / uReach.x, aSpot.y);
-  // The pattern belongs to speeds, not to places.
-  float fast = log(far / max(uSince, 1e-5));
-  turn += 0.3 * (valueNoise(vec3(fast * 0.6, layer * 3.0, uSeed)) - 0.5);
-  vec2 way = vec2(cos(turn), sin(turn));
-  float half_ = mix(uHalf.y, uHalf.x, way.x * way.x);
-  float bent = valueNoise(vec3(way * 2.6, fast * 0.8 + 5.0 * layer + uSeed)) - 0.5 + 0.6 * (valueNoise(vec3(way * 7.0, fast * 1.6 + 9.0 * layer)) - 0.5);
-  half_ += (layer - 1.0) * 0.13 + uRagged * bent;
-  vec3 at = vec3(way * (sin(half_) * far + uBase), cos(half_) * far);
-  vWay = vec3(way, layer);
-  vFast = fast;
-  vFar = far;
-  vOut = aSpot.y;
-  vLayer = layer;
-  vec4 world = modelMatrix * vec4(at, 1.0);
-  vWorld = world.xyz;
-  gl_Position = projectionMatrix * viewMatrix * world;
-  #include <logdepthbuf_vertex>
-}
-`;
-export const coneFragment = /* glsl */ `
-precision highp float;
-#include <common>
-#include <logdepthbuf_pars_fragment>
-varying vec3 vWorld;
-varying vec3 vWay;
-varying float vFast;
-varying float vFar;
-varying float vOut;
-flat varying float vLayer;
-uniform vec2 uReach;
-uniform float uSeed;
-uniform float uStrength;
-/** How fast it thins out on the way. */
-uniform float uThins;
-uniform vec3 uColor;
-/** Light of its own while it is hot. */
-uniform vec3 uGlow;
-/** Towards the Sun, across the cone. */
-uniform vec2 uSunAside;
-${noiseGlsl}
-void main() {
-  vec3 around = vec3(normalize(vWay.xy), 0.0);
-  vec3 seed = vec3(0.0, 0.0, uSeed + 11.0 * vLayer);
-  // About eighteen bright streams, with gaps, forks and clumps on the way.
-  float bend = 0.35 * (valueNoise(vec3(around.xy * 2.0, vFast * 0.7) + seed) - 0.5);
-  vec2 swung = mat2(cos(bend), sin(bend), -sin(bend), cos(bend)) * around.xy;
-  float wide = valueNoise(vec3(swung * 5.2, vFast * 0.35) + seed);
-  float narrow = valueNoise(vec3(swung * 14.0, vFast * 0.6 + 4.0) + seed);
-  float fine = valueNoise(vec3(swung * 34.0, vFast * 1.3 + 8.0) + seed);
-  float streams = 0.05 + 3.2 * pow(wide, 5.0) + 2.6 * pow(narrow, 6.0) + 0.55 * pow(fine, 4.0);
-  float clumps = 0.35 + 1.5 * pow(valueNoise(vec3(swung * 11.0, vFast * 5.0) + seed), 2.0);
-  // A thin sheet looks brighter where the eye meets it at a low angle.
-  vec3 normal = normalize(cross(dFdx(vWorld), dFdy(vWorld)));
-  float slant = 1.0 / max(0.16, abs(dot(normal, normalize(vWorld))));
-  float front = smoothstep(1.0, 0.8, vOut + 0.22 * (wide - 0.5) + 0.12 * (fine - 0.5));
-  float thick = uStrength * pow(vFar / uReach.y, -uThins) * streams * clumps * min(slant, 5.0) * 0.4 * front;
-  float cover = 1.0 - exp(-thick);
-  // Near the ground the cloud is so thick that it throws a shadow on itself.
-  float dark = exp(-vFar / 90.0) * smoothstep(0.3, -0.6, dot(around.xy, uSunAside)) * 0.75;
-  gl_FragColor = vec4((uColor * (1.0 - dark) + uGlow * (0.4 + wide)) * cover, 0.72 * cover);
+  // Cracks that glow where a solar array went into it.
+  float crack = 1.0 - abs(2.0 * valueNoise(vPlace * 1.9 + 3.0) - 1.0);
+  float finer = 1.0 - abs(2.0 * valueNoise(vPlace * 4.3 + 8.0) - 1.0);
+  float struck = smoothstep(1.35, 0.7, abs(vAside + 1.1 * grit));
+  vec3 glow = vec3(3.4, 1.5, 0.55) * vHot * (struck * (0.18 + pow(crack, 5.0) + 0.7 * pow(finer, 6.0)) + 0.8 * smoothstep(3.4, 1.0, abs(vAside)) * pow(crack, 30.0));
+  gl_FragColor = vec4((stone * (vec3(1.0, 0.97, 0.93) * 1.2 * sun + 0.035 + flashed) + glow) * uPresence * vShown, 1.0);
   #include <logdepthbuf_fragment>
 }
 `;

@@ -8,6 +8,7 @@ import {
 } from '@/app/collisions/camera.ts';
 import type { CollisionCamera, CollisionMoment } from '@/app/collisions/index.ts';
 import { loadedOnce } from '@/app/collisions/tracks.ts';
+import { dataUrl, fetchPacked, onDemand } from '@/app/data.ts';
 import { parseBreakUp } from '@/core/collisions/breakup.ts';
 import {
   CLOSEST,
@@ -17,6 +18,7 @@ import {
   fragments,
   JUPITER,
 } from '@/core/collisions/comet.ts';
+import { parseFireball } from '@/core/collisions/fireball.ts';
 import { parseTracks, placeOn, type Track } from '@/core/collisions/tracks.ts';
 import { ICRF_TO_ECLIPTIC } from '@/core/math/frames.ts';
 import { apply, identity, type Mat3, multiply, transpose, turnBetween } from '@/core/math/mat3.ts';
@@ -36,6 +38,10 @@ export const cometTracks = loadedOnce('comet.bin', (data): CometTracks => {
   return { whole, pieces };
 });
 export const breakUp = loadedOnce('breakup.bin', parseBreakUp);
+/** The gas that a piece heats, second by second: tools/collisions/fireball.cpp. */
+export const fireballFilm = onDemand('fireball.bin', async () =>
+  parseFireball(await fetchPacked(dataUrl('collisions/fireball.bin'))),
+);
 
 /** From the middle of Jupiter, km on ecliptic axes. */
 export const alongTrack = (track: Track, moment: number): Vec3 =>
@@ -76,7 +82,7 @@ const SUNNY_SIDE = scale([0, 0, 0], NORMAL, -1);
 /** Where the camera stands around a site: degrees from north over east. The Sun is about to rise behind it. */
 const SITE_VIEW = 82;
 
-type Place = 'jupiter' | 'comet' | 'first' | 'falling' | 'largest';
+type Place = 'jupiter' | 'comet' | 'first' | 'falling' | 'piece' | 'largest';
 type View =
   | 'orbit'
   | 'pass'
@@ -124,21 +130,27 @@ const SHOTS: readonly ShotRow[] = [
   row('falling-back', 10, 6.5e6, 0, 0),
   row('first-strike', 0, 6e5, 0, 0),
   row('first-strike', 3.8, 4.2e4, 0, 3),
-  row('first-strike', 8.6, 1.6e4, -2, 5),
+  row('first-strike', 8.6, 1.7e4, -2, 5),
   row('first-strike', 13, 2.4e4, 0, 6),
   row('first-strike', 14.8, 1.2e5, 0, 3),
   row('first-strike', 16, 1.9e5, 0, 0),
   row('largest', 2, 2.5e5, 0, 0),
-  row('largest', 4.4, 2.2e5, 0, 8),
-  row('largest', 6, 4.6e4, -4, 10),
-  row('largest', 8, 3e3, -6, 7),
-  row('largest', 10.4, 9e2, -2, 6),
-  row('largest', 12.6, 7.2e2, 2, 6),
-  row('largest', 14.6, 1.3e3, 4, 6),
-  row('largest', 17, 2.8e3, 6, 6),
-  row('largest', 22, 9e3, 10, 6),
-  row('largest', 27, 1.25e4, 6, 8),
-  row('largest', 32, 1.7e4, 0, 16),
+  row('largest', 4.2, 2.2e5, 0, 8),
+  row('largest', 5.8, 1.6e4, -4, 10),
+  row('largest', 7.6, 5, -14, 14),
+  row('largest', 9.6, 3.6, -24, 18),
+  row('largest', 11.3, 5, -16, 22),
+  row('largest', 12.6, 26, -8, 20),
+  row('largest', 14.2, 120, 0, 20),
+  row('largest', 15.4, 150, 2, 21),
+  row('largest', 17.4, 175, 4, 18),
+  row('largest', 20, 235, 5, 13),
+  row('largest', 23, 520, 7, 9),
+  row('largest', 25, 1.0e3, 8, 7),
+  row('largest', 27, 1.9e3, 9, 6),
+  row('largest', 31, 6.6e3, 10, 7),
+  row('largest', 36, 1.2e4, 6, 10),
+  row('largest', 40, 1.7e4, 0, 18),
   row('bullseye', 4, 4e4, -10, 62),
   row('bullseye', 11, 4.6e4, -14, 66),
   row('six-days', 0, 4.8e4, -14, 66),
@@ -155,7 +167,8 @@ const PLACES: readonly Change<Place>[] = [
   [at('falling-back', 9.5), 5, 'first'],
   [at('first-strike', 13.5), 4, 'jupiter'],
   [at('largest', 2.6), 2, 'falling'],
-  [at('largest', 7), 2, 'largest'],
+  [at('largest', 4.2), 2.2, 'piece'],
+  [at('largest', 13.4), 1.6, 'largest'],
   [at('six-days', 0), 3, 'jupiter'],
 ];
 const VIEWS: readonly Change<View>[] = [
@@ -173,18 +186,37 @@ const VIEWS: readonly Change<View>[] = [
 const shotAt = cameraWay(SHOTS);
 const siteAxes = groundAxes(largest);
 
+/** How far above the ground the camera looks while the fireball rises, km. */
+const raised = (seconds: number): number => {
+  const share = (from: number, to: number) => smootherstep(ramp(seconds, from, to));
+  if (seconds < at('largest', 0))
+    return 2500 * share(at('first-strike', 5), at('first-strike', 10));
+  const rises =
+    share(at('largest', 18), at('largest', 23)) - share(at('largest', 37), at('bullseye', 1.5));
+  return 0.4 * shotAt(seconds).distance * rises;
+};
+
 /** From the middle of Jupiter, km on ecliptic axes. */
-function placeOf(place: Place, { tdb, moment }: CollisionMoment): Vec3 | null {
+function placeOf(place: Place, { tdb, moment, seconds }: CollisionMoment): Vec3 | null {
   if (place === 'jupiter') return [0, 0, 0];
   if (place === 'comet') {
     const tracks = cometTracks();
     return tracks && middleOfComet(tracks, moment);
   }
   const site = apply([0, 0, 0], jupiterAxes(tdb), siteOf(place === 'first' ? first : largest));
-  if (place !== 'falling' || moment > largest.hit) return site;
-  // Halfway between the piece and the place that it falls to.
+  const rises = raised(seconds);
+  if (rises > 0) {
+    // The fireball is in the middle of the picture, and not the ground below it.
+    const piece = place === 'first' ? first : largest;
+    const [east, north, up] = scale([0, 0, 0], piece.from, rises);
+    const over = apply([0, 0, 0], groundAxes(piece), [east, north, up]);
+    return add(site, site, apply(over, jupiterAxes(tdb), over));
+  }
+  if (!['falling', 'piece'].includes(place) || moment > largest.hit) return site;
   const tracks = cometTracks();
-  return tracks && lerp(site, alongTrack(tracks.pieces[G], moment), site, 0.5);
+  // At first halfway between the piece and the place that it falls to.
+  const share = place === 'falling' ? 0.5 : 0;
+  return tracks && lerp(site, alongTrack(tracks.pieces[G], moment), site, share);
 }
 
 function axesOf(view: View, now: CollisionMoment): Mat3 | null {
@@ -240,9 +272,10 @@ export const cometCamera: CollisionCamera = {
     return from && add(from, from, now.body('jupiter'));
   },
   axes: (view, now) => axesOf(view as View, now),
-  closest: (seconds) => (seconds < at('pearls', 0) ? 2.2 : 400),
+  closest: (seconds) => (seconds < at('pearls', 0) ? 2.2 : seconds < at('bullseye', 0) ? 3 : 400),
   farthest: 3e8,
-  ready: () => [cometTracks(), breakUp()].every(Boolean),
+  ready: (seconds) =>
+    [cometTracks(), breakUp(), fireballFilm() || seconds < at('falling-back', 6)].every(Boolean),
   ridesOn: (seconds) => (seconds > at('first-strike', 13.2) ? 'jupiter' : null),
 };
 

@@ -150,8 +150,8 @@ export function craftAxes(toSun: Readonly<Vec3>): Mat3 {
   return [x[0], y[0], z[0], x[1], y[1], z[1], x[2], y[2], z[2]];
 }
 /** Towards the Sun from the asteroids at the impact: 26 September 2022, JPL Horizons. */
-const SUN_THEN = ecliptic(normalize([0, 0, 0], [-1.559e8, -1.368e7, 3.585e6]));
-const CRAFT_AXES = craftAxes(SUN_THEN);
+export const SUN_THEN = ecliptic(normalize([0, 0, 0], [-1.559e8, -1.368e7, 3.585e6]));
+export const CRAFT_AXES = craftAxes(SUN_THEN);
 
 type Place =
   | 'sun'
@@ -196,14 +196,19 @@ const SHOTS: readonly ShotRow[] = [
   row('last-pictures', 9, 2.3, 0, 0),
   row('last-pictures', 13, 0.52, 0, 0),
   row('last-pictures', 16, 0.17, 0, 4),
-  row('impact', 2.6, 0.034, 4, 16),
-  row('impact', 7, 0.021, -10, 14),
-  row('impact', 9.8, 0.026, -16, 15),
-  row('impact', 12, 0.075, -20, 17),
-  row('impact', 15, 0.45, -26, 16),
-  row('impact', 18, 2.6, -32, 18),
-  row('cone', 3, 13, -30, 20),
-  row('cone', 5.4, 20, -12, 9),
+  row('impact', 2.6, 0.034, -14, 18),
+  row('impact', 7, 0.022, -28, 21),
+  row('impact', 10.4, 0.0185, -36, 25),
+  row('impact', 13, 0.023, -42, 29),
+  row('impact', 15.4, 0.034, -48, 32),
+  row('impact', 18, 0.054, -53, 34),
+  row('impact', 21, 0.085, -57, 34),
+  row('impact', 24.5, 0.15, -56, 30),
+  row('impact', 27, 0.6, -48, 24),
+  row('impact', 29.6, 3, -36, 18),
+  row('cone', 1.4, 8, -34, 17),
+  row('cone', 3.4, 16, -30, 16),
+  row('cone', 5.4, 24, -14, 10),
   row('cone', 8.4, 0.0026, 11, 9),
   row('cone', 14, 0.0024, -11, 9),
   row('cone', 17.4, 62, 0, 0),

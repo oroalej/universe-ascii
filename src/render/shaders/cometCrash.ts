@@ -40,6 +40,10 @@ uniform float uSample;
 uniform float uSize;
 /** How far the finer rocks have drifted from their grain, km. */
 uniform float uLoose;
+#ifdef TUMBLES
+/** Seconds for which they have turned. */
+uniform float uTurned;
+#endif
 varying vec3 vView;
 varying vec3 vPlace;
 varying float vLit;
@@ -66,7 +70,12 @@ void main() {
   vec3 p = position;
   float bulge = 0.7 + 0.62 * valueNoise(p * 1.25 + 40.0 * luck) - 0.16 * valueNoise(p * 2.9 + 23.0 * luck);
   vPlace = p * 1.7 + 11.0 * luck;
-  vec3 at = turned(luck) * (p * shape * bulge) * radius;
+  vec3 at = p * shape * bulge * radius;
+  #ifdef TUMBLES
+    float turn = uTurned * (0.12 + 0.5 * luck.x * luck.y);
+    at.xy = mat2(cos(turn), sin(turn), -sin(turn), cos(turn)) * at.xy;
+  #endif
+  at = turned(luck) * at;
   world.xyz += mat3(modelMatrix) * at;
   vView = (viewMatrix * world).xyz;
   vLit = aGrain.w;
@@ -88,6 +97,11 @@ varying vec3 vLuck;
 uniform vec3 uSunView;
 uniform vec3 uPlanetView;
 uniform float uPlanetshine;
+/** Towards a fire, and how bright it is. */
+uniform vec3 uFireView;
+uniform float uFire;
+/** Light from the whole sky. */
+uniform float uSky;
 uniform float uStrength;
 ${noiseGlsl}
 void main() {
@@ -102,6 +116,9 @@ void main() {
   stone *= 0.8 + 0.5 * grit + 0.25 * vLuck.z;
   float back = 0.5 + 0.5 * dot(normal, uPlanetView);
   vec3 light = vec3(1.0, 0.97, 0.92) * 2.05 * sun + vec3(1.0, 0.84, 0.66) * uPlanetshine * back * back + 0.035;
+  float hot = max(dot(normal, uFireView) * 0.8 + 0.2, 0.0);
+  light += vec3(1.0, 0.6, 0.3) * uFire * hot * hot;
+  light += vec3(0.86, 0.92, 1.0) * uSky * (0.55 - 0.45 * dot(normal, uPlanetView));
   gl_FragColor = vec4(stone * light * uStrength, uStrength);
   #include <logdepthbuf_fragment>
 }
@@ -324,109 +341,6 @@ float launched(vec3 v, float rough) {
 }
 `;
 
-/** A box around the plume that rays start from. */
-export const plumeVertex = /* glsl */ `
-varying vec3 vRay;
-void main() {
-  vec4 world = modelMatrix * vec4(position, 1.0);
-  vRay = world.xyz;
-  gl_Position = projectionMatrix * viewMatrix * world;
-}
-`;
-
-export const plumeFragment = /* glsl */ `
-precision highp float;
-varying vec3 vRay;
-/** From the camera to the middle of Jupiter and to the place of the impact. */
-uniform vec3 uMiddle;
-uniform vec3 uSite;
-/** East, north and up there, as columns on the axes of the world. */
-uniform mat3 uLocal;
-uniform float uGround;
-uniform vec3 uSunward;
-/** Seconds for which parcels have flown, and km/s2. */
-uniform float uFlown;
-uniform float uPull;
-/** Beyond this from the site there is nothing of it. */
-uniform float uEdge;
-uniform float uThick;
-/** The colour of its own glow, and how far out it glows, km. */
-uniform vec3 uGlow;
-uniform float uHot;
-/** Infrared glow of what is still warm. */
-uniform float uWarm;
-/** How far the gas has rolled over in itself. */
-uniform float uRolled;
-uniform float uStrength;
-uniform int uSteps;
-${noiseGlsl}
-${quickNoiseGlsl}
-${plumeGlsl}
-
-/** The speed with which a parcel left that is here now. */
-vec3 speedOf(vec3 from, float high) {
-  // Along the ground and up. Over thousands of km the ground bends away.
-  vec3 local = from * uLocal;
-  float flat_ = length(local.xy);
-  float along = uGround * atan(flat_, uGround + local.z);
-  return vec3(local.xy / max(flat_, 1e-3) * along, high + 0.5 * uPull * uFlown * uFlown) / uFlown;
-}
-
-void main() {
-  vec3 ray = normalize(vRay);
-  float along = dot(uSite, ray);
-  float reach = uEdge * uEdge - max(dot(uSite, uSite) - along * along, 0.0);
-  if (reach <= 0.0) discard;
-  float from = max(0.0, along - sqrt(reach));
-  float to = along + sqrt(reach);
-  // Jupiter hides what is behind it.
-  float nearest = dot(uMiddle, ray);
-  float under = uGround * uGround - max(dot(uMiddle, uMiddle) - nearest * nearest, 0.0);
-  if (under > 0.0 && nearest > 0.0) to = min(to, nearest - sqrt(under));
-  if (to <= from) discard;
-
-  vec3 light = vec3(0.0);
-  float open = 1.0;
-  float stride = (to - from) / float(uSteps);
-  float t = from + stride * hash3(vec3(gl_FragCoord.xy, 1.0));
-  for (int i = 0; i < uSteps; i++) {
-    vec3 at = ray * t - uMiddle;
-    float high = length(at) - uGround;
-    vec3 p = ray * t - uSite;
-    vec3 v = speedOf(p, high);
-    float dense = high < -30.0 ? 0.0 : launched(v, 1.0);
-    if (dense > 0.004) {
-      float lets = exp(-dense * uThick * stride);
-      // Sunlight passes over the edge of Jupiter, and gets redder close to it.
-      float up = dot(at, uSunward);
-      float over = length(at - up * uSunward) - uGround;
-      float day = up > 0.0 ? 1.0 : smoothstep(-20.0, 90.0, over);
-      vec3 sun = mix(vec3(1.0, 0.55, 0.3), vec3(1.0, 0.95, 0.88), up > 0.0 ? 1.0 : smoothstep(0.0, 420.0, over));
-      // Less light deeper inside, seen from the Sun.
-      vec3 ahead = speedOf(p + uSunward * uEdge * 0.09, high + dot(at / length(at), uSunward) * uEdge * 0.09);
-      float shade = exp(-1.7 * launched(ahead, 0.0));
-      vec3 dust = vec3(0.78, 0.71, 0.63) * sun * day * (0.24 + 1.15 * shade) + 0.012;
-      float hot = exp(-pow(length(p) / uHot, 2.0));
-      vec3 glow = vec3(0.0);
-      if (uGlow.r > 0.002) {
-        // Billows: the gas inside is hot and bright, and what has cooled lies over it as a dark red crust.
-        vec3 q = v * vec3(0.95, 0.95, 0.75) - vec3(0.0, 0.0, uRolled);
-        float bend = quickNoise(0.6 * q + 21.0);
-        float churn = quickFractalNoise(q + 1.7 * bend) + 0.34 * (quickNoise(3.7 * q + 5.0) - 0.5);
-        float heat = smoothstep(0.36, 0.72, churn);
-        glow = uGlow * mix(vec3(0.34, 0.13, 0.07), vec3(1.7, 1.95, 2.2), heat * heat) * hot * (0.5 + 1.5 * dense);
-      }
-      glow += vec3(0.42, 0.075, 0.025) * uWarm * (0.35 + dense) * exp(-max(high, 0.0) / 900.0);
-      light += open * (1.0 - lets) * (dust + glow);
-      open *= lets;
-      if (open < 0.03) break;
-    }
-    t += stride;
-  }
-  gl_FragColor = vec4(light * uStrength, (1.0 - open) * uStrength);
-}
-`;
-
 /** Most impacts that can have left a mark. */
 export const MOST_STRIKES = 23;
 
@@ -591,30 +505,5 @@ void main() {
   if (cover < 0.004 && dot(light, vec3(1.0)) < 0.004) discard;
   gl_FragColor = vec4(light, cover);
   #include <logdepthbuf_fragment>
-}
-`;
-
-/** The light of the hit: it breaks out of the clouds upwards, in uneven jets. The square faces the camera. */
-export const burstOutFragment = /* glsl */ `
-precision highp float;
-varying vec2 vPlace;
-uniform float uStrength;
-uniform float uSeconds;
-${noiseGlsl}
-void main() {
-  // The clouds hide its lower half.
-  vec2 p = vec2(vPlace.x, vPlace.y > 0.0 ? 0.8 * vPlace.y : 3.4 * vPlace.y);
-  float away = length(p);
-  if (away > 1.0) discard;
-  vec2 way = p / max(away, 1e-4);
-  float jets = valueNoise(vec3(way * 3.1, 0.35 * uSeconds)) * 0.62 + valueNoise(vec3(way * 9.0, 0.6 * uSeconds + 5.0)) * 0.38;
-  float torn = away / (0.35 + 1.5 * jets * jets);
-  float ends = pow(1.0 - away, 2.0);
-  float core = 3.4 * exp(-pow(torn / 0.105, 2.0));
-  float halo = 0.75 * exp(-torn / 0.085);
-  // Light on the haze above the clouds.
-  float haze = 0.5 * exp(-abs(vPlace.y - 0.012) / 0.016) * exp(-abs(vPlace.x) / 0.26);
-  vec3 color = vec3(1.0, 0.97, 0.9) * core + vec3(1.0, 0.62, 0.28) * halo + vec3(1.0, 0.8, 0.55) * haze;
-  gl_FragColor = vec4(color * ends * uStrength, 1.0);
 }
 `;
