@@ -1,5 +1,5 @@
 import type { CameraPose } from '@/app/CameraRig.ts';
-import { LIFE_POSES, shotDistance } from '@/app/life.ts';
+import { LIFE_POSES, shotNow } from '@/app/life.ts';
 import { loadMeetingStars, meetingPose } from '@/app/meeting.ts';
 import { MERGER_VIEWS } from '@/app/merger.ts';
 import type { SharedView } from '@/app/shareLink.ts';
@@ -8,6 +8,7 @@ import { GALAXY_VIEWS, visitCosmicView, visitCosmos } from '@/app/visits/cosmos.
 import { followPaths } from '@/app/visits/paths.ts';
 import { visitSize } from '@/app/visits/sizes.ts';
 import { visitStar } from '@/app/visits/stars.ts';
+import { showTide } from '@/app/visits/tides.ts';
 import { visit } from '@/app/visits/visit.ts';
 import { weatherById } from '@/app/weather.ts';
 import { type OutcomeId, outcomes } from '@/core/galaxy/meeting.ts';
@@ -27,6 +28,7 @@ export function applyView(simulation: Simulation, view: SharedView): void {
   else if (view.merger) showMerger(simulation, view);
   else if (view.meeting) showMeeting(simulation, view, view.meeting);
   else if (view.life) showLife(simulation, view, view.life);
+  else if (view.tide) showTide(simulation, view.tide, poseOf(view));
   else if (view.focus) showFocus(simulation, view, view.focus);
   else followPaths(simulation, 'planets', true);
   setLook(view.look);
@@ -97,12 +99,14 @@ function showLife(
   life.story = lifeById(star);
   life.setAge(age);
   life.playing = false;
-  life.shot = shotDistance(life.story, life.seconds);
+  // The cut through a star has a distance of its own.
+  useSettings.getState().setLook(view.look);
+  life.shot = shotNow(simulation);
   life.active = true;
   const { distance = simulation.fitDistance(life.shot), ...angles } = poseOf(view);
   const { yaw, pitch } = LIFE_POSES[life.story.id];
   visit(simulation, {
-    place: { life: true, motion: view.motion },
+    place: { life: true, look: view.look, motion: view.motion },
     fly: (navigator) => navigator.flyTo('sun', { yaw, pitch, ...angles }, true),
   });
   // A white dwarf is seen from closer than the Sun of today allows.

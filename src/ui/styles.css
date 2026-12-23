@@ -497,6 +497,16 @@ input::placeholder {
   color: var(--sun);
 }
 
+.moment:disabled {
+  background: none;
+  cursor: default;
+}
+
+.moment .source {
+  opacity: 0.75;
+  font-size: 11px;
+}
+
 .swatch {
   flex: none;
   width: 2ch;
@@ -691,7 +701,7 @@ summary {
   justify-content: center;
   gap: 4px 16px;
   bottom: max(6px, env(safe-area-inset-bottom));
-  width: 960px;
+  width: 1100px;
   padding: 6px 14px 8px;
 }
 
@@ -703,6 +713,20 @@ summary {
 .scrubber {
   position: relative;
   flex: 0 0 100%;
+}
+
+/* Always as high as its longest text, so that the bar does not jump from step to step. */
+.scrubber-step {
+  height: 48px;
+  margin: 0 8px 4px;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.scrubber-step b {
+  color: var(--ink);
 }
 
 .scrubber input {
@@ -757,9 +781,9 @@ summary {
 }
 
 /* The names of the stages make the time bar taller. */
-.hud:has(.time-bar-story) .panel {
-  bottom: 122px;
-  max-height: calc(100dvh - 56px - 122px);
+.hud:has(.time-bar-life) .panel {
+  bottom: 174px;
+  max-height: calc(100dvh - 56px - 174px);
 }
 
 /* The line-up of sizes: every name stands below its mark. */
@@ -964,7 +988,11 @@ summary {
 }
 
 @media (max-width: 999px) {
-  .time-bar-story .date {
+  .scrubber-step {
+    display: none;
+  }
+
+  .time-bar-life .date {
     width: 100%;
     text-align: center;
   }
@@ -1028,6 +1056,28 @@ summary {
 
 .wave-chart .wave-now {
   stroke: var(--sun);
+}
+
+.tide-chart text {
+  fill: var(--muted);
+  font-size: 11px;
+}
+
+.tide-chart circle {
+  fill: var(--sun);
+}
+
+.tide-chart .tide-other {
+  stroke: #ff9a4d;
+}
+
+.tide-chart .tide-limit {
+  stroke: var(--muted);
+  stroke-dasharray: 4 4;
+}
+
+.tide-gas {
+  color: #ff9a4d;
 }
 
 .wave-stretch {

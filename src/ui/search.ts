@@ -5,6 +5,7 @@ import {
   visitLife,
   visitMeeting,
   visitSize,
+  visitTide,
   visitWeather,
 } from '@/app/actions.ts';
 import {
@@ -30,7 +31,9 @@ import { plumes } from '@/core/plumes/io.ts';
 import { darkPlumes } from '@/core/plumes/triton.ts';
 import { sizes } from '@/core/sizes/index.ts';
 import { allStarPlaces, starMatches } from '@/core/stars/catalogue.ts';
+import { lifeEvents } from '@/core/stars/lifeEvents.ts';
 import { lives } from '@/core/stars/lives.ts';
+import { tideStories } from '@/core/tides/index.ts';
 import { kindText } from '@/ui/bodyKinds.ts';
 import { pastEvents, upcomingEvents } from '@/ui/events.ts';
 import { timeUntil } from '@/ui/format.ts';
@@ -110,6 +113,15 @@ const FIXED: readonly Entry[] = [
     ),
   ),
   ...lives.flatMap((life) =>
+    lifeEvents[life.id].map((event) =>
+      entry(`${life.id} ${event.title}`, {
+        title: event.title,
+        what: life.title,
+        go: (simulation) => visitLife(simulation, life, event.age),
+      }),
+    ),
+  ),
+  ...lives.flatMap((life) =>
     life.stages.map((stage) =>
       entry(
         `${life.id} ${stage.id}`,
@@ -129,6 +141,19 @@ const FIXED: readonly Entry[] = [
         what: `Milky Way and Andromeda: ${outcome.name.toLowerCase()}`,
         go: (simulation) => visitMeeting(simulation, outcome, stage.start),
       }),
+    ),
+  ),
+  ...Object.values(tideStories).flatMap(({ id, title, stages, stageStarts }) =>
+    stages.map((stage, i) =>
+      entry(
+        `${id} ${stage.id}`,
+        {
+          title: stage.name,
+          what: title,
+          go: (simulation) => visitTide(simulation, id, stageStarts[i]),
+        },
+        stage.also,
+      ),
     ),
   ),
   ...landingSites.map((site) =>

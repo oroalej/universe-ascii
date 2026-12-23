@@ -51,11 +51,12 @@ export class LiveGeometry<Name extends string> extends BufferGeometry<
     return new LiveGeometry(attributes, index);
   }
 
-  /** Sends the points to the graphics card. With `count`, only the first ones, and only draws those. */
+  /** Sends what changes to the graphics card, not attributes that were added later. With `count`, only the first ones, and only draws those. */
   send(count?: number): void {
     if (count !== undefined) this.setDrawRange(0, count);
     for (const name in this.attributes) {
       const attribute = this.attributes[name];
+      if (attribute.usage !== DynamicDrawUsage) continue;
       attribute.clearUpdateRanges();
       if (count !== undefined) attribute.addUpdateRange(0, count * attribute.itemSize);
       attribute.needsUpdate = true;

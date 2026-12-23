@@ -38,6 +38,8 @@ import { SpacecraftMesh } from '@/scene/SpacecraftMesh.ts';
 import { StarMap } from '@/scene/StarMap.ts';
 import { StarSystem } from '@/scene/StarSystem.ts';
 import { StarLife } from '@/scene/StarLife.ts';
+import { TornMoon } from '@/scene/TornMoon.ts';
+import { TornStar } from '@/scene/TornStar.ts';
 import { SunMesh } from '@/scene/SunMesh.ts';
 import { WindBoundaries } from '@/scene/WindBoundaries.ts';
 import { Winds } from '@/scene/Winds.ts';
@@ -109,6 +111,8 @@ export function Universe({ onReady, onError }: UniverseProps) {
       </Nearby>
       <OneByOne atOnce={elsewhere}>
         <Layer of={StarLife} />
+        <Layer of={TornStar} />
+        <Layer of={TornMoon} />
         <Layer of={StarSystem} />
         <Layer of={StarMap} />
         <Layer of={SizeLine} />

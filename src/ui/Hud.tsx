@@ -120,7 +120,8 @@ export function Hud() {
   const copyLink = () => {
     const { rig, clock, drift, galaxyTime, mergerTime, meetingTime } = simulation;
     const { focusId, siteId, weatherId, star, size, cosmos } = useSettings.getState();
-    const { motion, trueLength, galaxy, merger, meeting, life, look } = useSettings.getState();
+    const { motion, trueLength, galaxy, merger, meeting, life, tide, look } =
+      useSettings.getState();
     const hash = formatView({
       tdb: clock.tdb,
       focus: size ?? star ?? focusId,
@@ -135,6 +136,7 @@ export function Hud() {
       // Zoomed out from the Sun, it still looks at the Sun.
       galaxy: galaxy && rig.focusId !== 'sun',
       life: life ? { star: simulation.life.story.id, age: simulation.life.age } : null,
+      tide: tide && { id: tide, day: simulation.tides.moment },
       mergerSeconds: merger ? mergerTime.seconds : null,
       meeting: meeting ? meetingTime.outcome.id : null,
       years: meeting

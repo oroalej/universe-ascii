@@ -33,7 +33,15 @@ those with planets. A click flies there.
 ## Lives of stars
 
 Pick "Life of a star" under Stories, or type "red giant" or "white dwarf". The story
-plays in about two minutes. The time bar has a second slider for any point in it, and the card a button for each stage.
+plays in under three minutes. The time bar has a second slider for any point in it, with a line about what just happened,
+and the card a button for each stage.
+
+- **Birth:** a cloud falls in, a star grows inside a disc, throws out two jets, and planets cut rings into the disc. Times come
+  from counts of young stars and from meteorites (`src/core/stars/birth.ts`).
+- **"Step by step"** on the card lists what happens when, with a source for each step (`src/core/stars/lifeEvents.ts`).
+- **"Deep inside"** tells what the core does, and cuts the star open (`src/core/stars/inside.ts`). The layers of the Sun while it
+  burns hydrogen steadily and the crust of a neutron star are to scale. In all other stars only their order is right.
+- **"Real ones like this"** leads to stars and nebulae in the app that are at the same stage now.
 
 - **From models of the Sun:** size, light, warmth and mass (`src/core/stars/sunLife.json`). The giant is the one of
   Schröder & Smith 2008, 256 times as wide as the Sun today. Between the published points the course follows the tracks of
@@ -41,10 +49,14 @@ plays in about two minutes. The time bar has a second slider for any point in it
   moment it swallows the Earth was not put in, and comes out right.
 - **To scale:** everything. The Sun of today stands next to the older one, and the Earth next to the white dwarf. Orbits
   widen as the Sun loses mass.
+- **The camera stands still** while a star swells or shrinks, so that the orbits are a measure. They only widen as the Sun loses mass.
+  In the disc of planets the orbits of today serve as a measure, and the edge of the dust and of the ice are where they were.
 - **Time slows down** where a lot happens, from 400 million years per second to a few thousand. The time bar says how fast it goes.
 - **Disputed:** how large the giant gets, 170 to 256 Suns, and with it whether the Earth survives. Here it does not.
 - **Not known:** where a planet is on its orbit billions of years ahead, so only the orbits are drawn.
-- **Sketched:** the pattern on the surface, the last pulses, and the shape of the shell of gas.
+- **Sketched:** the pattern on the surface, the gas that rises from a swelling star and sinks onto a shrinking one
+  (`src/scene/starMantle.ts`), the pulsing of giants, the clouds of gas and dust, the last pulses, how planets spiral into the giant, and
+  the disc of dust around the white dwarf.
 
 Plasma above the surface follows the age of the star (`src/core/stars/plasma.ts`): magnetic arcs and flares on young
 stars, a slow wind on giants, a fast one on hot stars, a ring and jets around a young neutron star, and nothing on white
@@ -54,7 +66,7 @@ because the story runs too fast to show real ones. `W` hides them.
 The buttons at the top of the card tell the lives of three other stars. Mass decides how a star ends:
 
 - **Red dwarf, a tenth of the Sun:** burns for six trillion years and never becomes a giant.
-- **15 Suns:** a red supergiant that explodes after 14 million years and leaves a neutron star. The explosion follows the
+- **15 Suns:** blows a bubble into its cloud, and becomes a red supergiant that explodes after 14 million years and leaves a neutron star. The explosion follows the
   measured supernova SN 1999em.
 - **40 Suns:** loses its outer layers and falls into a black hole. The real sky behind it is bent by the usual formula.
 
@@ -137,6 +149,27 @@ Buttons on the card choose between two futures: they merge, or they miss. The ca
 - **Examples:** the arms, the stars of the two small galaxies, which keep their shape until they are swallowed, and the colours.
 
 [tools/meeting](../tools/meeting/README.md) builds the paths and the stars.
+
+## A star torn apart
+
+"A black hole tears a star apart" under Stories shows AT2019qiz: in 2019 a black hole of about 780,000 Suns in a
+galaxy 215 million light-years away pulled a star to pieces, and telescopes followed the light for half a year.
+Time runs slowly while the star breaks and fast while the gas falls back; the time bar says how fast.
+
+- **Measured:** the light, its warmth, the speed of the cloud, and the bursts of X-rays every 48.4 hours that began to be
+  seen in December 2023 (Nicholl et al. 2020 and 2024). The masses, and how close the star came, follow from a fit to
+  that light. Other ways to weigh the hole give 0.6 to 3.3 million Suns.
+- **Computed:** the star as 20,035 pieces of gas with their own gravity and pressure, around a hole that does not spin.
+  From the thirtieth unit of time on (about ten hours), each piece falls along its own orbit, which turns as Einstein's
+  theory asks to first order (`src/core/tides/fall.ts`).
+- **They differ:** the star loses 89% of its gas here, and 75% in the fit. The first gas is back after 24 days, and the
+  most after 45; the light was greatest after 31.
+- **A sketch:** how the gas becomes a disc, how the disc grows, the patterns in the gas and the cloud, and what the
+  bursts look like and what causes them. The cloud is drawn far clearer than it was.
+- **Chosen:** the colours, how the orbit lies, and the sky, which is ours. The light of the sky and of the disc bends
+  around the hole as in the view of the first gravitational wave.
+
+[tools/tides](../tools/tides/README.md) computes the gas.
 
 ## Milky Way
 

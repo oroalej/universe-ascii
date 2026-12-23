@@ -1,3 +1,4 @@
+import { LETTER_WIDTH } from '@/scene/labels/LabelBoard.ts';
 import { NameGroup, type View } from '@/scene/labels/NameGroup.ts';
 import { lifeMarks, locateLifeMarks } from '@/scene/lifeMarks.ts';
 
@@ -10,7 +11,8 @@ export class LifeNames extends NameGroup {
       const screen = mark && this.board.project(...mark.at);
       if (!screen) continue;
       this.board.write(id, mark.text);
-      this.board.place(id, screen.x + 8, screen.y);
+      const x = mark.ends ? screen.x - 8 - LETTER_WIDTH * mark.text.length : screen.x + 8;
+      this.board.place(id, x, screen.y);
     }
   }
 }

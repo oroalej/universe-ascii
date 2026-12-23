@@ -1,12 +1,12 @@
 import type { CameraPose } from '@/app/CameraRig.ts';
-import { GALACTIC_TO_ECLIPTIC, GALAXY_POSITION } from '@/app/galaxy.ts';
+import { facingGalaxy } from '@/app/galaxy.ts';
 import type { Simulation } from '@/app/Simulation.ts';
 import { ramp } from '@/app/winds.ts';
 import { DEG } from '@/core/constants.ts';
 import { LENGTH_KM } from '@/core/gravity/firstWave.ts';
 import type { Mat3 } from '@/core/math/mat3.ts';
 import { readTable } from '@/core/math/table.ts';
-import { addScaled, cross, length, normalize, scale, type Vec3 } from '@/core/math/vec3.ts';
+import { length, type Vec3 } from '@/core/math/vec3.ts';
 
 /** The place that the camera circles there. */
 export const MERGER_PLACE = 'first-wave';
@@ -16,22 +16,8 @@ const PITCH = 0.3;
 /** Lean of the Milky Way behind the holes in that view, radians. */
 const LEAN = 0.5;
 
-/**
- * Axes of the orbit: x to where the camera starts, z out of its plane. How it really lies is not known.
- * This way the middle of the Milky Way stands behind the holes at first.
- */
-export const MERGER_AXES: Mat3 = (() => {
-  const back = normalize([0, 0, 0], scale([0, 0, 0], GALAXY_POSITION, -1));
-  const north: Vec3 = [GALACTIC_TO_ECLIPTIC[2], GALACTIC_TO_ECLIPTIC[5], GALACTIC_TO_ECLIPTIC[8]];
-  const aside = cross([0, 0, 0], north, back);
-  const up = addScaled([0, 0, 0], scale([0, 0, 0], north, Math.cos(LEAN)), aside, Math.sin(LEAN));
-  addScaled(up, up, back, -up.reduce((sum, value, i) => sum + value * back[i], 0));
-  normalize(up, up);
-  const z = addScaled([0, 0, 0], scale([0, 0, 0], back, Math.sin(PITCH)), up, Math.cos(PITCH));
-  const x = addScaled([0, 0, 0], scale([0, 0, 0], back, Math.cos(PITCH)), up, -Math.sin(PITCH));
-  const y = cross([0, 0, 0], z, x);
-  return [x[0], y[0], z[0], x[1], y[1], z[1], x[2], y[2], z[2]];
-})();
+/** Axes of the orbit. How it really lies is not known. */
+export const MERGER_AXES: Mat3 = facingGalaxy(PITCH, LEAN);
 
 /** From outside the widest orbit to outside the waves, km. */
 export const MERGER_ZOOM = { min: 20 * LENGTH_KM, max: 1500 * LENGTH_KM };

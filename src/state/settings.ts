@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import type { MotionFrameId } from '@/core/physics/solarMotion.ts';
+import type { TideId } from '@/core/tides/index.ts';
 
 export type ToggleId =
   | 'orbits'
@@ -22,6 +23,8 @@ export const LOOKS = [
   ...(['field', 'shield', 'spiral', 'eruptions', 'plumes', 'tails', 'eclipse', 'shower'] as const),
   ...(['above', 'side', 'stars', 'hole', 'nebulae'] as const),
   ...(['holes', 'waves'] as const),
+  // A cut through a star, in the story of its life.
+  ...(['inside'] as const),
 ] as const;
 export type LookId = (typeof LOOKS)[number];
 
@@ -49,6 +52,8 @@ export interface Place {
   meeting: boolean;
   /** Shows the Sun at any age, from its birth to its end, instead of the solar system today. */
   life: boolean;
+  /** Shows a star or a moon that comes so close to something heavier that it is torn apart. */
+  tide: TideId | null;
   /** Shows how the Sun's field winds up between the planets. It hides the streams of meteors. */
   spiral: boolean;
   /**
@@ -107,6 +112,7 @@ const START: Place = {
   merger: false,
   meeting: false,
   life: false,
+  tide: null,
   spiral: false,
   eruptions: false,
   motion: null,

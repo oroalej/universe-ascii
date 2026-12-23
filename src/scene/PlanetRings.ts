@@ -12,7 +12,7 @@ import { surfaceMap } from '@/scene/textures.ts';
 const SEGMENTS = 256;
 
 /** x, y = unit direction; z = 0 at the inner edge and 1 at the outer edge. */
-const annulus = (() => {
+export const annulus = (() => {
   const positions: number[] = [];
   const indices: number[] = [];
   for (let i = 0; i <= SEGMENTS; i++) {
@@ -45,14 +45,21 @@ const createMaterial = (rings: RingSystem) =>
     },
   });
 
+/** A flat disc of rubble that a planet casts its shadow on. */
+export class RingDisc extends Mesh<BufferGeometry, ReturnType<typeof createMaterial>> {
+  constructor(rings: RingSystem) {
+    super(annulus, createMaterial(rings));
+    handPlaced(this, 2);
+  }
+}
+
 /** The rings of a planet, in the plane of its equator. */
-export class PlanetRings extends Mesh<BufferGeometry, ReturnType<typeof createMaterial>> {
+export class PlanetRings extends RingDisc {
   private readonly rings: RingSystem;
 
   constructor(rings: RingSystem) {
-    super(annulus, createMaterial(rings));
+    super(rings);
     this.rings = rings;
-    handPlaced(this, 2);
   }
 
   /** @param axes of the planet */
