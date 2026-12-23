@@ -1,5 +1,6 @@
 import { missions, type MissionId } from '@/core/missions/index.ts';
 import { landmarks } from '@/core/missions/launchPad.ts';
+import { seenAfloat } from '@/core/missions/recovery.ts';
 import { things, walkers } from '@/core/missions/moonwalk.ts';
 
 /** Ids of the names in the replay of a mission. */
@@ -8,6 +9,8 @@ export const placeMark = (mission: MissionId, label: string): string =>
   `mission-place-${mission}-${label}`;
 /** Something around the launch pad. */
 export const landmarkMark = (id: string): string => `mission-landmark-${id}`;
+/** Something around Columbia in the Pacific. */
+export const afloatMark = (id: string): string => `mission-afloat-${id}`;
 /** Somebody or something next to Eagle on the Moon. */
 export const moonwalkMark = (id: string): string => `mission-moonwalk-${id}`;
 
@@ -17,5 +20,6 @@ export const missionMarks: readonly { id: string; label: string }[] = [
     ...mission.marks.map(({ label }) => ({ id: placeMark(mission.id, label), label })),
   ]),
   ...landmarks.map(({ id, name }) => ({ id: landmarkMark(id), label: name })),
+  ...seenAfloat.map(({ id, name }) => ({ id: afloatMark(id), label: name })),
   ...[...walkers, ...things].map(({ id, name }) => ({ id: moonwalkMark(id), label: name })),
 ];

@@ -28,6 +28,8 @@ const FIRST_CITY_LIGHTS = calendarToTdb(1882, 1, 1);
 const PLAIN = { from: 0.45, over: 0.35 };
 /** The ground of a measured shape gets made-up details below this height, radii. */
 const ROUGH_BELOW = 3;
+/** Waves are drawn below this height, radii, and are gone at twice that. */
+const SEA_BELOW = 0.0004;
 /** How bright the edge of a body with air is. */
 const AIR = 0.7;
 /** Sunlight bent through Earth's atmosphere turns the eclipsed Moon copper red. */
@@ -93,12 +95,12 @@ export class BodyMesh extends SceneLayer {
     if (this.rings) this.object.add(this.rings);
   }
 
-  update({ delta }: FrameState): void {
+  update({ delta, elapsed }: FrameState): void {
     const { simulation, view, ground, rings } = this;
     const sun = simulation.views.get('sun');
     if (!sun) return;
     ground.visible = view.presence > 0;
-    if (ground.visible) this.updateGround(sun, delta);
+    if (ground.visible) this.updateGround(sun, delta, elapsed);
     rings?.show(view, this.axes, sun);
   }
 
@@ -112,7 +114,10 @@ export class BodyMesh extends SceneLayer {
     const { simulation, view } = this;
     const { appearance, radius } = view.body;
     const beside = simulation.missionCamera.fromAfar < 0.5;
-    const height = Math.hypot(...view.local) / radius.mean - 1;
+    const place = applyTranspose([0, 0, 0], this.axes, view.local);
+    const radii = semiAxes(radius);
+    // In radii, above the flattened ground.
+    const height = Math.hypot(...place.map((value, i) => value / radii[i])) - 1;
     const plain = near
       ? 1
       : beside
@@ -124,11 +129,13 @@ export class BodyMesh extends SceneLayer {
       uPlain: appearance.site ? 0 : 0.85 * plain,
       // Close to a craft the air is drawn by itself.
       uAtmosphereStrength: appearance.atmosphere ? AIR * (beside ? 1 - airStrength(height) : 1) : 0,
+      // Waves are only as large as a sample from this low.
+      uSea: beside ? Math.min(1, Math.max(0, 2 - height / SEA_BELOW)) : 0,
       uRough: beside && appearance.shape && height < ROUGH_BELOW ? 1 : 0,
     };
   }
 
-  private updateGround(sun: BodyView, delta: number): void {
+  private updateGround(sun: BodyView, delta: number, elapsed: number): void {
     const { simulation, view, ground, weather } = this;
     const { id, appearance, radius } = view.body;
     const { material } = ground;
@@ -165,6 +172,7 @@ export class BodyMesh extends SceneLayer {
       uPresence: view.presence,
       uClose: near ? 1 : 0,
       ...this.closeLook(near),
+      uTime: elapsed % 3600,
     });
     if (view.pixels < DETAIL_PIXELS) {
       for (const slot of uniforms.uOccluders.value) slot.set(0, 0, 0, 0);

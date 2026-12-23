@@ -13,13 +13,17 @@ import {
   type Climb,
   fallingIce,
   padSmoke,
+  rotorWash,
   type Shade,
+  splash,
   trailSmoke,
 } from '@/core/missions/smoke.ts';
+import { RECOVERY } from '@/core/missions/recovery.ts';
+import { helicopterAt } from '@/scene/recoveryModel.ts';
 import { bodyAxes } from '@/core/orientation/index.ts';
 import { ramp } from '@/core/stories/stages.ts';
 import { Puffs } from '@/scene/Puffs.ts';
-import { SceneLayer } from '@/scene/parts/SceneLayer.ts';
+import { type FrameState, SceneLayer } from '@/scene/parts/SceneLayer.ts';
 
 const TONES: Readonly<Record<Shade, Readonly<Vec3>>> = {
   smoke: [0.66, 0.58, 0.49],
@@ -46,7 +50,7 @@ export class MissionSmoke extends SceneLayer {
     this.object.add(this.puffs.object);
   }
 
-  update(): void {
+  update({ elapsed }: FrameState): void {
     const { simulation, puffs } = this;
     const { mission, flight, views } = simulation;
     puffs.clear();
@@ -61,15 +65,26 @@ export class MissionSmoke extends SceneLayer {
     const tower = flight.get('launch-tower');
     if (tower?.available && tower.axes) this.launch(mission.story, tower, t);
 
+    const sea = flight.get('columbia-afloat');
+    if (sea?.available && sea.axes) {
+      const add = this.adderFor(sea);
+      const since = sea.age - RECOVERY.lead;
+      splash(since, add);
+      for (const which of [0, 1] as const) {
+        rotorWash(elapsed, helicopterAt(which, since, elapsed), add);
+      }
+    }
+
     const up = normalize([0, 0, 0], sub([0, 0, 0], main.position, near.position));
     const toSun = normalize([0, 0, 0], sub([0, 0, 0], sun.position, near.position));
     const high = dot(up, toSun);
     const day = ramp(high, -0.03, 0.2);
+    const dawn = ramp(high, -0.2, -0.05) * (1 - ramp(high, 0, 0.12));
     const ground = this.groundBelow(up);
     puffs.show({
       ...{ sun: toSun, up, ground },
       sunlight: [0.98 * day, (0.6 + 0.34 * day) * day, (0.4 + 0.48 * day) * day],
-      skylight: scale([0, 0, 0], [0.32, 0.36, 0.43], 0.35 + 0.65 * day),
+      skylight: scale([0, 0, 0], [0.32, 0.36, 0.43], 0.35 + 0.65 * day + 1.2 * dawn),
     });
   }
 

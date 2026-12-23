@@ -15,12 +15,16 @@ import { type CraftView, relativeTo } from '@/app/MissionFlight.ts';
 import { followed } from '@/app/missionPath.ts';
 import type { Simulation } from '@/app/Simulation.ts';
 import { bodyById } from '@/core/bodies/index.ts';
+import { semiAxes } from '@/core/bodies/shape.ts';
+import { applyTranspose } from '@/core/math/mat3.ts';
+import { bodyAxes } from '@/core/orientation/index.ts';
 import type { CraftLook } from '@/core/missions/index.ts';
 import { addScaled, dot, length, normalize, scale, sub, type Vec3 } from '@/core/math/vec3.ts';
 import { sunlitFraction } from '@/core/physics/sunlight.ts';
 import { fireFragment, fireVertex } from '@/render/shaders/fire.ts';
 import { shadowFragment, shadowVertex } from '@/render/shaders/spacecraft.ts';
 import { CraftModel } from '@/scene/CraftModel.ts';
+import { airLight } from '@/scene/MissionAir.ts';
 import { LandingDust } from '@/scene/LandingDust.ts';
 import { type LoosePart, missionModel, preparations } from '@/scene/missionModels.ts';
 import { GlowMaterial, SceneMaterial } from '@/scene/parts/materials.ts';
@@ -167,6 +171,7 @@ class Figure {
     this.craft.show({
       ...{ local, enlargement, drawRadius, pixels, axes, toSun, up, sunlight },
       earthlight: glow,
+      ...airLight(near.body.id, (away - 1) * near.body.radius.mean, dot(up, toSun)),
       strength: pixels < 3 && view.look === 'launch-tower' ? 0 : followed(simulation, view),
     });
     for (const { mesh, move } of this.loose) mesh.visible = move(mesh, view.age, elapsed);
@@ -289,7 +294,7 @@ export class MissionCraft extends SceneLayer {
     const same =
       before && (before.look === look || (FAMILY[look] && FAMILY[look] === FAMILY[before.look]));
     // Whatever stands on the ground must not rise out of it.
-    const from = same && look !== 'huygens-landed' ? before.middle : wanted;
+    const from = same && look !== 'huygens-landed' && look !== 'afloat' ? before.middle : wanted;
     const middle = from + (wanted - from) * (1 - Math.exp(-SETTLES * delta));
     this.last.set(craft.id, { look, middle });
     return middle;
@@ -299,10 +304,15 @@ export class MissionCraft extends SceneLayer {
   private roomBelow({ look, position }: CraftView): number {
     const range = PARACHUTE_KM[look];
     if (!range) return 1;
-    const { mission, views } = this.simulation;
+    const { mission, views, snapshot } = this.simulation;
     const near = views.get(mission.stage.center);
     if (!near?.available) return 1;
-    const height = length(sub([0, 0, 0], position, near.position)) - near.body.radius.mean;
+    // Above the flattened ground.
+    const place = sub([0, 0, 0], position, near.position);
+    applyTranspose(place, bodyAxes(near.body, snapshot.tdb), place);
+    const radii = semiAxes(near.body.radius);
+    const share = Math.hypot(...place.map((value, i) => value / radii[i]));
+    const height = length(place) * (1 - 1 / share);
     return Math.min(1, Math.max(0, (height - range.craft) / (range.parachute - range.craft)));
   }
 }

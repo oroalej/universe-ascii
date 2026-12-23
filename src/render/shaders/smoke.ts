@@ -8,7 +8,7 @@ export const smokeVertex = /* glsl */ `
 #include <common>
 #include <logdepthbuf_pars_vertex>
 attribute vec3 aPlace;
-/** Radius in km, how dense it is, how much it glows, and a number of its own. */
+/** Radius in km, how dense it is, how much it glows, or less than 0 for mist, and a number of its own. */
 attribute vec4 aLook;
 attribute vec3 aTone;
 varying vec2 vCorner;
@@ -53,6 +53,8 @@ void main() {
   float lumps = 0.45 * large + 0.55 * quickFractalNoise(at * 3.4) / 0.94;
   float beside = 0.45 * quickNoise((at + 0.3 * sun) * 1.6) + 0.55 * quickFractalNoise((at + 0.14 * sun) * 3.4) / 0.94;
   float thick = smoothstep(0.12, 0.55, 1.05 * out_ + 2.1 * (lumps - 0.5) - 0.2);
+  // Mist has no surface.
+  if (vLook.z < 0.0) thick = (1.0 - away) * (1.0 - away) * smoothstep(0.25, 0.75, lumps);
   float hidden = 1.0 - exp(-3.6 * vLook.y * thick);
   float above = dot(vPlace, uUp) + uGround;
   hidden *= smoothstep(-0.02, 0.3, above / vLook.x);

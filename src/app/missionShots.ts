@@ -117,8 +117,25 @@ const SHOTS: Readonly<Record<MissionId, Readonly<Record<string, Shot>>>> = {
     },
     homeward: { of: 'earth', axes: 'ecliptic', yaw: -60, pitch: 48, distance: 9.5e5, turn: 12 },
     splashdown: {
-      ...{ axes: 'ground', yaw: -70, pitch: 14, distance: 0.014, to: 0.12, turn: 20 },
+      ...{ axes: 'ground', yaw: -110, pitch: 14, distance: 0.014, to: 0.1, turn: -14, lift: -7 },
       path: [0.02, 0],
+    },
+    // Towards the sunrise, just above the waves.
+    recovery: {
+      ...{ axes: 'ground', yaw: -128, pitch: 9, lift: 5, distance: 0.03, to: 0.031, turn: 40 },
+      ...{
+        path: [0, 0],
+        aims: [
+          [0, [2, 0, 0]],
+          [0.6, [1.5, 0, -1]],
+          [0.88, [5, 0, -3]],
+        ],
+      },
+      via: [
+        [0.2, 0.021],
+        [0.62, 0.017],
+        [0.78, 0.019],
+      ],
     },
   },
   cassini: {

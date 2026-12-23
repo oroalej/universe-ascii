@@ -48,6 +48,8 @@ interface Air {
   around: Vec3;
   /** Share of the light that the haze throws back. It swallows the rest. */
   thrown: Vec3;
+  /** Colour and strength of the light that a craft gets from the sky. */
+  skylight: Readonly<Vec3>;
   /** How bright it is drawn with a high Sun, and in the twilight. */
   exposure: readonly [day: number, dusk: number];
 }
@@ -58,6 +60,7 @@ const AIRS: Readonly<Record<string, Air>> = {
     ...{ top: 80, air: [5.8e-3, 13.5e-3, 33.1e-3], haze: [4e-3, 4e-3, 4e-3] },
     ...{ around: [0.12, 0.24, 0.5], thrown: [1, 1, 1] },
     ...{ fall: [8, 1.2], hazeFlat: 0, forward: 0.76, exposure: [13, 170] },
+    skylight: [0.2, 0.25, 0.33],
   },
   // Its haze only gets a few times thicker from 150 km down to the ground (Tomasko et al. 2005). Colours after the
   // pictures of Huygens.
@@ -65,6 +68,7 @@ const AIRS: Readonly<Record<string, Air>> = {
     ...{ top: 420, air: [0.2e-3, 0.4e-3, 0.9e-3], haze: [9e-3, 9e-3, 9e-3] },
     ...{ around: [1.35, 0.8, 0.29], thrown: [0.97, 0.62, 0.24] },
     ...{ fall: [40, 60], hazeFlat: 90, forward: 0.5, exposure: [15, 15] },
+    skylight: [0.4, 0.24, 0.1],
   },
 };
 
@@ -98,6 +102,24 @@ const FADES = [0.35, 0.8] as const;
 
 /** How much of the air is drawn at a height, radii. */
 export const airStrength = (height: number): number => 1 - ramp(height, ...FADES);
+
+/** Light on something inside of the air: from the sky, and what is left of that of the Sun. Heights in km. */
+export function airLight(
+  center: string,
+  height: number,
+  high: number,
+): { sky: Vec3; sunTint: Vec3 } | null {
+  const air = AIRS[center];
+  if (!air) return null;
+  const thick = Math.exp(-Math.max(0, height) / air.fall[0]);
+  // The eye gets used to the twilight here too.
+  const day = ramp(high, -0.2, 0.05);
+  const low = (1 - ramp(high, 0, 0.3)) * thick;
+  return {
+    sky: scale([0, 0, 0], air.skylight, thick * day),
+    sunTint: [1, 1 - 0.36 * low, 1 - 0.62 * low],
+  };
+}
 
 const material = () =>
   new SceneMaterial({

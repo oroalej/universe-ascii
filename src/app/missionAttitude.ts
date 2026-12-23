@@ -119,6 +119,7 @@ export function attitude(simulation: Simulation, view: CraftView): Mat3 | null {
     }
     case 'launch-tower':
     case 'parachutes':
+    case 'afloat':
       return axesAlong(up, NORTH);
     case 'eagle':
     case 'eagle-landed':

@@ -15,6 +15,8 @@ const FIRST_RING = 0.08;
 /** How far past the horizon it goes, as a share of the way there. */
 const BEYOND = 1.12;
 
+/** The map of the waves starts anew after this many km. */
+const WATER_REPEATS = 50;
 /** The launch pad is as high as the map says, and the land around it lower, km. Further away that no longer matters. */
 const LOWER = { by: PAD_HEIGHT * 1e-3, near: 20, far: 60 };
 
@@ -33,7 +35,9 @@ export function uprightAt(latitude: number, longitude: number): Mat3 {
  * The ground around the camera, when that is so close that a sphere of flat triangles would be kilometres off. Its
  * points are worked out in doubles, relative to the camera.
  */
-export class GroundPatch extends LiveGeometry<'position' | 'aLocal' | 'aGround' | 'aSite'> {
+export class GroundPatch extends LiveGeometry<
+  'position' | 'aLocal' | 'aGround' | 'aSite' | 'aWater'
+> {
   private readonly site: Mat3 | null;
 
   /** @param site a place that has a map of its own */
@@ -48,7 +52,10 @@ export class GroundPatch extends LiveGeometry<'position' | 'aLocal' | 'aGround' 
     }
     const count = (RINGS + 1) * AROUND;
     const room = (size: number) => [new Float32Array(count * size), size] as const;
-    super({ position: room(3), aLocal: room(3), aGround: room(3), aSite: room(3) }, corners);
+    super(
+      { position: room(3), aLocal: room(3), aGround: room(3), aSite: room(3), aWater: room(2) },
+      corners,
+    );
     // Latitudes on maps follow the slope of the flattened ground, and those here do not.
     const latitude = site ? Math.atan((radii[2] / radii[0]) * Math.tan(site.latitude * DEG)) : 0;
     this.site = site ? uprightAt(latitude, site.longitude * DEG) : null;
@@ -72,9 +79,13 @@ export class GroundPatch extends LiveGeometry<'position' | 'aLocal' | 'aGround' 
     const north = cross([0, 0, 0], up, east);
     const horizon = Math.acos(1 / (1 + height)) * BEYOND + height;
     const first = height * FIRST_RING;
-    const { position, aLocal, aGround, aSite } = this.attributes;
+    const { position, aLocal, aGround, aSite, aWater } = this.attributes;
     const [unit, near, ground, fromSite] = [position, aLocal, aGround, aSite].map(
       ({ array }) => array,
+    );
+    const cosine = Math.hypot(up[0], up[1]);
+    const corner = [Math.atan2(up[1], up[0]) * cosine, Math.asin(up[2])].map(
+      (value) => Math.round((value * radii[0]) / WATER_REPEATS) * WATER_REPEATS,
     );
     const point: Vec3 = [0, 0, 0];
     const place: Vec3 = [0, 0, 0];
@@ -93,6 +104,10 @@ export class GroundPatch extends LiveGeometry<'position' | 'aLocal' | 'aGround' 
           ground[at + k] = (cell - Math.floor(camera[k] / GROUND_REPEATS)) * GROUND_REPEATS;
           unit[at + k] = point[k];
         }
+        // Waves need a flat map: along the sides of a cylinder, from a corner that rarely changes.
+        aWater.array[(ring * AROUND + i) * 2] =
+          Math.atan2(point[1], point[0]) * radii[0] * cosine - corner[0];
+        aWater.array[(ring * AROUND + i) * 2 + 1] = Math.asin(point[2]) * radii[0] - corner[1];
         if (this.site) {
           applyTranspose(place, this.site, point);
           for (let k = 0; k < 3; k++) fromSite[at + k] = (place[k] - (k === 2 ? 1 : 0)) * radii[0];

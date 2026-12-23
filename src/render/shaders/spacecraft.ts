@@ -25,6 +25,9 @@ uniform float uSunlight;
 uniform float uEarthlight;
 uniform float uFill;
 uniform float uPresence;
+/** Light from the sky, for a craft inside of the air, and the colour of the sunlight there. */
+uniform vec3 uSky;
+uniform vec3 uSunTint;
 varying vec3 vColor;
 varying vec3 vNormalWorld;
 varying vec3 vToCamera;
@@ -36,7 +39,7 @@ void main() {
   float shine = pow(max(dot(reflect(-uSun, normal), normalize(vToCamera)), 0.0), 24.0) * uSunlight;
   // A little more than an eye would see in the dark, so that the shape stays readable.
   float dim = mix(0.34, uFill, uSunlight);
-  vec3 color = vColor * (dim + 1.05 * sun + earth * vec3(0.24, 0.32, 0.45)) + shine * 0.5;
+  vec3 color = vColor * (dim + 1.05 * sun * uSunTint + uSky * (0.62 + 0.38 * dot(normal, uUp)) + earth * vec3(0.24, 0.32, 0.45)) + shine * 0.5 * uSunTint;
   gl_FragColor = vec4(color * uPresence, 1.0);
   #include <logdepthbuf_fragment>
 }

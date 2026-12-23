@@ -19,6 +19,7 @@ import {
   rosettaBody,
   rosettaWings,
 } from '@/scene/probeModels.ts';
+import { recovery } from '@/scene/recoveryModel.ts';
 import { CABIN, landerBase, landerCabin } from '@/scene/eagleModel.ts';
 import { launchPad, towerArms } from '@/scene/launchPadModel.ts';
 import { moonwalk } from '@/scene/moonwalkModels.ts';
@@ -631,6 +632,12 @@ const LOOKS: Readonly<Record<CraftLook, () => MissionModel>> = {
     geometry: build(commandModule(0, BURNT)),
     origin: 24,
     loose: parachutes(),
+  }),
+  afloat: () => ({
+    // All of it moves with the waves.
+    geometry: build([box([0.02, 0.02, 0.02], [-1, 0, 0], BLACK)]),
+    origin: 0,
+    loose: recovery(() => commandModule(0, BURNT)),
   }),
   eagle: () => ({
     geometry: build([...landerBase(), ...landerCabin(CABIN)]),

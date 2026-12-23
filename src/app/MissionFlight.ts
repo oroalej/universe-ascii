@@ -6,7 +6,7 @@ import { longestRadius, semiAxes } from '@/core/bodies/shape.ts';
 import { createState, type StateVector } from '@/core/ephemeris/types.ts';
 import { ICRF_TO_ECLIPTIC } from '@/core/math/frames.ts';
 import { apply, applyTranspose, type Mat3 } from '@/core/math/mat3.ts';
-import { add, copy, distance, length, scale, sub, type Vec3 } from '@/core/math/vec3.ts';
+import { add, addScaled, copy, distance, length, scale, sub, type Vec3 } from '@/core/math/vec3.ts';
 import {
   burnAt,
   type Craft,
@@ -68,6 +68,7 @@ const RADIUS: Readonly<Record<CraftLook, number>> = {
   columbia: 0.0056,
   capsule: 0.002,
   parachutes: 0.025,
+  afloat: 0.003,
   eagle: 0.0047,
   'eagle-landed': 0.0047,
   'eagle-upper': 0.0022,
@@ -84,7 +85,7 @@ const RADIUS: Readonly<Record<CraftLook, number>> = {
 
 /** These turn exactly with the ground, however fast time goes. */
 const STANDING: ReadonlySet<CraftLook> = new Set<CraftLook>([
-  ...(['launch-tower', 'eagle-landed', 'eagle-base', 'huygens-landed'] as const),
+  ...(['launch-tower', 'eagle-landed', 'eagle-base', 'huygens-landed', 'afloat'] as const),
 ]);
 
 /** Two craft this close are docking. */
@@ -171,8 +172,16 @@ export class MissionFlight {
       view.name = phase.name;
       view.age = (tdb - phase.from) * SECONDS_PER_DAY;
       view.radius = RADIUS[phase.look];
+      const { lowers } = craft;
+      if (lowers?.look === phase.look)
+        this.lower(view, lowers.by * Math.min(1, view.age / lowers.over));
       view.burning = GLOW[phase.look] ? this.glows(view) : burnAt(craft, tdb) !== undefined;
     }
+  }
+
+  private lower(view: CraftView, by: number): void {
+    const own = relativeTo(this.simulation, view, this.simulation.mission.stage.center);
+    if (own) addScaled(view.position, view.position, own.position, -by / length(own.position));
   }
 
   /** Whether a capsule is in air that is thick enough, and still fast enough, to glow. */

@@ -2,6 +2,7 @@ import { SECONDS_PER_DAY } from '@/core/constants.ts';
 import { COUNTDOWN_SECONDS } from '@/core/missions/launchPad.ts';
 import { HATCH_OPENS } from '@/core/missions/moonwalk.ts';
 import { Mission } from '@/core/missions/Mission.ts';
+import { RECOVERY } from '@/core/missions/recovery.ts';
 import { utcMsToTdb } from '@/core/time/index.ts';
 
 const RANGE_ZERO = utcMsToTdb(Date.parse('1969-07-16T13:32:00Z'));
@@ -16,6 +17,9 @@ function at(elapsed: string): number {
 const COUNTDOWN = RANGE_ZERO - COUNTDOWN_SECONDS / SECONDS_PER_DAY;
 /** The rocket begins to move, and its path with it. */
 const MOVES = at('0:00:00.64');
+const SPLASHDOWN = at('195:18:35');
+/** The view waits for the capsule where it will come down. */
+const AWAITED = SPLASHDOWN - RECOVERY.lead / SECONDS_PER_DAY;
 const LIFTOFF = at('124:22:00.79');
 /** Where Eagle stood. */
 const LANDED = { on: 'moon', of: 'eagle', at: at('110:00:00') };
@@ -26,7 +30,7 @@ export const apollo11 = new Mission({
   name: 'Apollo 11',
   title: 'Apollo 11',
   launch: RANGE_ZERO,
-  end: at('195:18:35'),
+  end: at('196:01:00'),
   craft: [
     {
       id: 'apollo-11',
@@ -54,6 +58,13 @@ export const apollo11 = new Mission({
         [at('135:23:42.28'), at('135:26:13.69')],
       ],
       rest: { on: 'earth', of: 'apollo-11', at: MOVES, from: COUNTDOWN, to: MOVES, aloft: true },
+      lowers: { look: 'parachutes', by: 0.0296, over: 380 },
+    },
+    {
+      id: 'columbia-afloat',
+      phases: [{ from: AWAITED, look: 'afloat', name: 'Columbia' }],
+      burns: [],
+      rest: { on: 'earth', of: 'apollo-11', at: SPLASHDOWN, from: AWAITED, to: Infinity },
     },
     {
       id: 'eagle',
@@ -239,6 +250,26 @@ export const apollo11 = new Mission({
       craft: 'apollo-11',
       center: 'earth',
       text: 'Only the capsule comes back. It meets the air at 11 km/s, slows down behind its heat shield, and lands in the Pacific under parachutes on 24 July, 21 km from the ship USS Hornet.',
+    },
+    {
+      id: 'recovery',
+      name: 'Picked up',
+      start: AWAITED,
+      seconds: 32,
+      beats: [
+        [3.6, SPLASHDOWN],
+        [6.4, at('195:18:45')],
+        [8, at('195:20:00')],
+        [11, at('195:25:50')],
+        [14, at('195:26:40')],
+        [17, at('195:29:00')],
+        [20, at('195:34:00')],
+        [24.5, at('195:53:00')],
+        [28.5, at('195:58:00')],
+      ],
+      craft: 'columbia-afloat',
+      center: 'earth',
+      text: 'The capsule floats upside down for 7.6 minutes, until three air bags turn it over. At dawn swimmers put a collar around it. The crew climbs into a raft in suits that keep germs in, and a helicopter pulls them up.',
     },
   ],
   marks: [

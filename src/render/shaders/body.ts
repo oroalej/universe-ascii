@@ -26,7 +26,10 @@ attribute vec3 aGround;
 varying vec3 vGround;
 /** East, north and up from a place with a map of its own, km. */
 attribute vec3 aSite;
+attribute vec2 aWater;
 varying vec3 vSite;
+/** East and north from the point below the camera, but fixed to the ground, km. */
+varying vec2 vWater;
 
 #ifdef MEASURED_SHAPE
 uniform vec3 uSunBody;
@@ -57,6 +60,7 @@ void main() {
   vec4 world = uClose > 0.5 ? vec4(aLocal, 1.0) : modelMatrix * vec4(position, 1.0);
   vGround = aGround;
   vSite = aSite;
+  vWater = aWater;
   mat3 rotation = mat3(modelMatrix);
   // On a unit sphere scaled by radii the normal is position / radii. The model matrix holds
   // rotation * radii, so dividing by radii twice cancels its scale and leaves one division.
@@ -120,8 +124,13 @@ uniform float uCraters;
 uniform float uPlain;
 /** 1 for a camera next to the ground of a measured shape, which is much coarser than that. */
 uniform float uRough;
+/** 1 for a camera close to the sea, which then has waves and mirrors the sky. Seconds that they have moved. */
+uniform float uSea;
+uniform float uTime;
 varying vec3 vGround;
 varying vec3 vSite;
+/** East and north from the point below the camera, but fixed to the ground, km. */
+varying vec2 vWater;
 varying vec3 vSurface;
 varying vec3 vNormalWorld;
 varying vec3 vRelative;
@@ -239,7 +248,7 @@ float crawlerRoad(vec2 at) {
 }
 
 /** Land, water and roads around the launch pad of Apollo 11. The coast is measured, the rest is a sketch. */
-vec3 launchSite(vec3 surface, float span) {
+vec3 launchSite(vec3 surface, float span, inout float water) {
   float away = length(vSite);
   float known = 1.0 - smoothstep(80.0, 112.0, away);
   if (known <= 0.0) return surface;
@@ -268,7 +277,58 @@ vec3 launchSite(vec3 surface, float span) {
   land = mix(land, tar, 1.0 - smoothstep(0.003, 0.004 + span, path));
   land = mix(land, vec3(0.62, 0.59, 0.51) * (0.85 + 0.3 * fine), 1.0 - smoothstep(0.115, 0.12 + span, fence));
   land = mix(land, mix(stones, scrub * 1.15, between), gravel);
+  water = mix(water, 1.0 - smoothstep(-0.04, 0.04, inland), known);
   return mix(surface, mix(sea, land, smoothstep(-0.04, 0.04, inland)), known);
+}
+
+/** Slope of the waves at a place: a swell, and smaller ones on top of it, down to the width of a sample. */
+vec2 waves(vec2 at, float span) {
+  vec2 slope = vec2(0.0);
+  float size = 0.045;
+  vec2 way = vec2(0.86, 0.5);
+  for (int i = 0; i < 8; i++) {
+    float seen = 1.0 - smoothstep(0.3, 0.9, span / size);
+    if (seen <= 0.0) break;
+    // Speed of a wave in deep water.
+    float phase = 6.2832 * dot(at, way) / size - sqrt(61.6 / (size * 1000.0)) * uTime;
+    vec3 where = vec3(at / size * 0.55 - way * uTime * 0.2, float(i) * 7.0);
+    float bend = valueNoise(where) * 6.0;
+    slope += way * cos(phase + bend) * (0.08 + 0.13 * valueNoise(where + 31.0)) * seen;
+    size *= 0.47;
+    way = vec2(way.x * 0.36 - way.y * 0.93, way.x * 0.93 + way.y * 0.36);
+  }
+  return slope;
+}
+
+/** Colour of the sky in a direction, for what the sea mirrors: blue by day, and warm around a low Sun. */
+vec3 mirrored(vec3 way, vec3 up, vec3 toSun) {
+  float high = dot(up, toSun);
+  float day = smoothstep(-0.12, 0.22, high);
+  float rise = max(dot(way, up), 0.0);
+  vec3 sky = mix(vec3(0.6, 0.74, 0.86), vec3(0.17, 0.36, 0.66), pow(rise, 0.45)) * mix(0.35, 0.9, day);
+  float near = max(dot(way, toSun), 0.0);
+  vec3 warm = vec3(1.0, 0.52, 0.24) * (0.55 * pow(near, 5.0) + 0.5 * pow(near, 40.0));
+  return sky + warm * (1.0 - smoothstep(0.08, 0.35, high)) * smoothstep(-0.16, -0.02, high);
+}
+
+vec3 sea(vec3 up, vec3 toSun, vec3 toCamera, float span) {
+  // The two axes along the ground that change the least from place to place.
+  vec3 east = normalize(cross(vec3(0.0, 0.0, 1.0), up));
+  vec3 north = cross(up, east);
+  vec2 slope = waves(vWater, span);
+  vec3 normal = normalize(up - east * slope.x - north * slope.y);
+  float cosine = max(dot(normal, toCamera), 0.03);
+  float mirror = 0.02 + 0.98 * pow(1.0 - cosine, 5.0);
+  vec3 way = reflect(-toCamera, normal);
+  float day = smoothstep(-0.14, 0.25, dot(up, toSun));
+  // Light that comes back out of the water is greenest where a wave is thin.
+  vec3 deep = mix(vec3(0.012, 0.05, 0.085), vec3(0.03, 0.17, 0.27), day) * (1.0 + 1.6 * max(0.0, dot(slope, vec2(0.7, 0.7))));
+  vec3 color = mix(deep, mirrored(way, up, toSun), min(mirror, 0.75));
+  float glitter = pow(max(dot(way, toSun), 0.0), 160.0) * smoothstep(-0.02, 0.06, dot(up, toSun));
+  color += mix(vec3(1.0, 0.6, 0.3), vec3(1.0, 0.97, 0.9), smoothstep(0.05, 0.3, dot(up, toSun))) * glitter * 1.5;
+  // A few crests break in this wind.
+  float foam = smoothstep(0.74, 0.86, valueNoise(vec3(vWater * 55.0 + 0.05 * uTime, 3.0)) * 0.6 + 0.5 * valueNoise(vec3(vWater * 420.0, 0.35 * uTime)));
+  return color + foam * 0.5 * (0.25 + 0.75 * day) * (1.0 - smoothstep(0.004, 0.02, span));
 }
 
 void main() {
@@ -311,6 +371,7 @@ void main() {
   vec3 plain = uColor / dot(uColor, vec3(0.3333)) * dot(surface, vec3(0.3333));
   surface = mix(surface, plain, uPlain);
   float slopes = uHasReliefMap ? relief(p, uv, sun) * (1.0 - smoothed) : 0.0;
+  float water = uSea > 0.0 && uHasCloudMap ? smoothstep(0.35, 0.65, textureLod(uCloudMap, uv, uMapLod).g) : 0.0;
   if (uClose > 0.5) {
     float span = length(fwidth(vGround));
     if (uCraters > 0.5) {
@@ -320,7 +381,7 @@ void main() {
       surface *= 0.8 + 0.25 * stains(vGround, 3.0) + 0.15 * stains(vGround, 90.0);
     } else {
       surface *= 0.8 + 0.25 * stains(vGround, 1.0) + 0.15 * stains(vGround, 14.0);
-      if (uHasSiteMap) surface = launchSite(surface, span);
+      if (uHasSiteMap) surface = launchSite(surface, span, water);
     }
   }
 #ifdef MEASURED_SHAPE
@@ -368,6 +429,10 @@ void main() {
   if (uHasRingMap) light *= ringShadow(p * uRadii, sun);
 
   vec3 color = surface * (light * tint * 1.08 + uNightLight);
+  if (uClose > 0.5 && uSea > 0.0 && water > 0.0) {
+    color = mix(color, sea(normal, toSun, toCamera, length(fwidth(vWater))), water * uSea * (1.0 - cloud));
+    glint = 0.0;
+  }
   color += vec3(1.0, 0.9, 0.7) * glint * light * tint;
   if (uHasNightMap) {
     float night = 1.0 - smoothstep(-0.12, 0.05, sunHeight);

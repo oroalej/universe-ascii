@@ -63,6 +63,8 @@ const uniformsFor = (appearance: BodyAppearance, umbra: Readonly<Vec3>) => ({
   uNightLight: 0.022,
   uPlain: 0,
   uRough: 0,
+  uSea: 0,
+  uTime: 0,
   uCraters: appearance.atmosphere ? 0 : 1,
 });
 

@@ -5,7 +5,15 @@ import { add, addScaled, distance, dot, length, scale, type Vec3 } from '@/core/
 import type { CraftLook } from '@/core/missions/index.ts';
 import { landmarks, PAD_HEIGHT } from '@/core/missions/launchPad.ts';
 import { LEAVES, paceAt, things, walkers } from '@/core/missions/moonwalk.ts';
-import { craftMark, landmarkMark, moonwalkMark, placeMark } from '@/scene/missionMarks.ts';
+import { RECOVERY, seenAfloat } from '@/core/missions/recovery.ts';
+import { helicopterAt } from '@/scene/recoveryModel.ts';
+import {
+  afloatMark,
+  craftMark,
+  landmarkMark,
+  moonwalkMark,
+  placeMark,
+} from '@/scene/missionMarks.ts';
 import { NameGroup, type View } from '@/scene/labels/NameGroup.ts';
 
 /** Two craft this close on the screen share a name, CSS pixels. */
@@ -43,6 +51,7 @@ export class MissionNames extends NameGroup {
       if (at) placed.push(at);
       if (view.available && view.pixels > MOONWALK_PIXELS) this.placeMoonwalk(view, at);
       if (view.available && view.look === 'launch-tower') this.placeLandmarks(view);
+      if (view.available && view.look === 'afloat') this.placeAfloat(view);
     }
     for (const [label, place] of missionMarks ?? []) {
       const at = this.board.project(...place);
@@ -61,6 +70,24 @@ export class MissionNames extends NameGroup {
       ]);
       const at = this.board.project(...add(from, from, local));
       if (at) this.board.place(landmarkMark(id), at.x + 6, at.y - 10);
+    }
+  }
+
+  /** What is around Columbia in the Pacific. */
+  private placeAfloat({ local, axes, age }: CraftView): void {
+    if (!axes) return;
+    const now = age - RECOVERY.lead;
+    for (const { id, place, from, to } of seenAfloat) {
+      if (now < from || now >= to) continue;
+      let at = place;
+      if (at === 'helicopter') {
+        const { up, east, north } = helicopterAt(1, now, 0);
+        at = [up, east, north];
+      }
+      const [x, y, z] = at;
+      const there = apply([0, 0, 0], axes, [x * 1e-3, y * 1e-3, z * 1e-3]);
+      const seen = this.board.project(...add(there, there, local));
+      if (seen) this.board.place(afloatMark(id), seen.x + 10, seen.y);
     }
   }
 
@@ -120,6 +147,8 @@ export class MissionNames extends NameGroup {
     if (!at || followed(simulation, view) < 0.5 || this.isBehind(view.local)) return null;
     if (view.look === 'launch-tower' && length(view.local) > NEAR_PAD_KM) return null;
     if (others.some(({ x, y }) => Math.hypot(x - at.x, y - at.y) < TOGETHER)) return null;
+    // Only the place where Columbia will come down.
+    if (view.look === 'afloat' && view.age < RECOVERY.lead) return null;
     const id = craftMark(view.craft.id);
     board.write(id, view.name);
     const aside = this.aside(view, at.x) + 14;
