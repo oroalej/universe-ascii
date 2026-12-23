@@ -162,8 +162,8 @@ function CentralStars({ tdb }: { tdb: number }) {
     <>
       <p>
         These stars circle something with the mass of {format.number(BLACK_HOLE.mass / 1e6)} million
-        Suns that gives off almost no light. That is how the black hole was found, and it earned the
-        2020 Nobel Prize in Physics.
+        Suns that gives off almost no light. Following them for decades earned a half of the 2020
+        Nobel Prize in Physics.
       </p>
       <Chapter title="The four best known">
         {named.map((star) => (

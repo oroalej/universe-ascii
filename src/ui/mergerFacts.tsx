@@ -128,8 +128,8 @@ export function MergerInspector() {
           space.
         </p>
         <p>
-          Not known: in which galaxy it happened, and how the orbit was tilted. The stars and the
-          Milky Way behind it are our own sky and examples, so that there is light to bend.
+          Not known: in which galaxy it happened, and exactly how the orbit was tilted. The stars
+          and the Milky Way behind it are our own sky and examples, so that there is light to bend.
         </p>
         <Sources sources={SOURCES} />
       </Chapter>

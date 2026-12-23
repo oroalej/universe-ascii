@@ -156,7 +156,7 @@ export const sizes: readonly SizeEntry[] = [
     mass: BLACK_HOLE.mass,
     range: [4.285e6, 4.309e6],
     lightYears: 27_000,
-    text: 'The black hole that our whole Galaxy turns around weighs as much as four million Suns, but many stars are wider.',
+    text: 'The black hole at the centre of our Galaxy weighs as much as four million Suns, but many stars are wider.',
     measured: 'The mass comes from the orbits of the stars around it, to better than one percent.',
     looks:
       'We probably look at its gas from fairly far above: a tilt of more than 50 degrees is unlikely. It is drawn with 32.',
@@ -173,7 +173,7 @@ export const sizes: readonly SizeEntry[] = [
     masses: [180, 340],
     temperature: 46_000,
     lightYears: LMC,
-    text: 'The heaviest star known. It shines as bright as six million Suns, and blows itself away in a strong wind. The heaviest stars are not the widest: those are lighter ones that have swollen.',
+    text: 'The heaviest star known. It shines as bright as six or seven million Suns, and blows itself away in a strong wind. The heaviest stars are not the widest: those are lighter ones that have swollen.',
     measured:
       'Worked out from its brightness and temperature. Published masses run from about 180 to 340 Suns.',
     looks: 'Its wind blows at 3,150 km/s and is full of lumps, which is why it looks torn here.',
@@ -209,7 +209,7 @@ export const sizes: readonly SizeEntry[] = [
     text: 'The bright blue foot of Orion. Where the Sun is, it would almost reach Mercury.',
     measured: 'Its width on the sky is known well. Its distance is less certain.',
     looks:
-      'One arm in its wind turns with the star, and starts to shine at a quarter of its radius above the surface.',
+      'Its wind is uneven: something like a single arm close to the star seems to turn with it.',
     sources: [
       'Arm: Chesneau et al. 2014, A&A, doi 10.1051/0004-6361/201322894',
       'Radius: Moravveji et al. 2012, ApJ 747, 108, from the width measured by Aufdenberg et al. 2008',
@@ -277,7 +277,7 @@ export const sizes: readonly SizeEntry[] = [
     text: 'One of the largest stars in the Milky Way. It throws off so much gas and dust that it hides behind its own clouds.',
     measured: 'Its width on the sky and its distance were both measured directly, which is rare.',
     looks:
-      'The big clumps that it threw off about a hundred years ago are now far outside this picture. The dust close to it is an example.',
+      'The big clumps that it threw off between about 1930 and 1950 are now far outside this picture. The dust close to it is an example.',
     sources: [
       'Clumps: Humphreys et al. 2024, arXiv 2401.14467',
       'Radius and temperature: Wittkowski et al. 2012, A&A 540, L12',
@@ -297,7 +297,7 @@ export const sizes: readonly SizeEntry[] = [
     measured:
       'Worked out from its brightness and temperature in 2009. The star has changed since then: one team calls it a yellow star half as wide, another still finds a red supergiant. The famous UY Scuti was once given 1,700 Suns, but it is closer than thought and has about 909. Stephenson 2-18 is often listed with 2,150, but its distance may be wrong by half.',
     looks:
-      'A photo from 2024 shows an egg of dust around it, about 13 times as wide as the star. That would fill this picture, so only a little dust is drawn.',
+      'A photo from 2024 shows an egg of dust around it, about 13 times as long and 9 times as wide as the star. That would fill this picture, so only a little dust is drawn.',
     sources: [
       'Dust: Ohnaka et al. 2024, A&A, doi 10.1051/0004-6361/202451820',
       'Radius and temperature: Levesque et al. 2009, AJ 137, 4744',
@@ -340,10 +340,13 @@ export const sizes: readonly SizeEntry[] = [
     mass: 10 ** 10.56,
     range: [10 ** 10.42, 10 ** 10.7],
     lightAge: 4.7e9,
-    text: 'The heaviest black hole whose pull on its surroundings was measured. Its galaxy bends the light of another one behind it into a horseshoe.',
+    text: 'One of the heaviest black holes whose pull on the stars around them was measured. Its galaxy bends the light of another one behind it into a horseshoe.',
     measured:
-      'The mass comes from the speed of the stars and from the bent light. It may be a quarter lower or a third higher.',
-    sources: ['Mass: Melo-Carneiro et al. 2025, MNRAS, doi 10.1093/mnras/staf1036'],
+      'The mass comes from the speed of the stars and from the bent light. It may be about a quarter lower or a third higher. The one in the galaxy Holmberg 15A was measured at about 40 billion Suns.',
+    sources: [
+      'Mass: Melo-Carneiro et al. 2025, MNRAS, doi 10.1093/mnras/staf1036',
+      'Holmberg 15A: Mehrgan et al. 2019, ApJ 887, 195',
+    ],
   }),
   hole({
     id: 'size-ton-618',
@@ -351,7 +354,7 @@ export const sizes: readonly SizeEntry[] = [
     type: 'Black hole of a quasar',
     mass: 10 ** 10.61,
     lightAge: 10.8e9,
-    text: 'Usually called the largest black hole known. So much hot gas falls towards it that it outshines whole galaxies.',
+    text: 'Often called the largest black hole known. So much hot gas falls towards it that its light drowns out the whole galaxy around it.',
     measured:
       'An estimate from the light of the gas around it, which can be off by a factor of two or more. An older one gives 66 billion Suns. Phoenix A is sometimes listed with 100 billion, but that comes from a model and nobody has measured it.',
     looks:

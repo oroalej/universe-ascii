@@ -210,7 +210,8 @@ const RECORDS: readonly {
     visit: 'newHorizons',
     from: calendarToTdb(2007, 2, 24),
     to: calendarToTdb(2007, 3, 4),
-    heights: { tvashtar: 350, masubi: 80 },
+    // Tvashtar on 1 March: NASA/JPL, “Tvashtar in Motion”, PIA09665.
+    heights: { tvashtar: 330, masubi: 80 },
   },
 ];
 const recordAt = (tdb: number) => RECORDS.find(({ from, to }) => tdb >= from && tdb < to);

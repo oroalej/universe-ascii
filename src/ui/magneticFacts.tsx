@@ -22,11 +22,11 @@ const NOTES: Record<MagneticPlanet, ReactNode> = {
   earth:
     'Fitted to satellites and observatories, and before 1900 to the logs of ships. It drifts slowly, and so do the lines when you change the year.',
   jupiter:
-    'Measured from orbit by Juno. No planet has a stronger field. Its edge is mostly at 63 or 92 radii, because the pressure inside changes too.',
+    'Measured from orbit by Juno. No planet has a stronger field. Its edge is mostly at 63 or 92 radii, as thicker and thinner solar wind sweeps past.',
   saturn:
-    'Measured from orbit by Cassini. It lines up with the rotation to within a hundredth of a degree, and nobody knows for sure why. Its edge is mostly at 22 or 27 radii.',
+    'Measured from orbit by Cassini. It lines up with the rotation to within a hundredth of a degree, and nobody knows for sure why. Its edge is mostly at 22 or 27 radii, probably because it fills up with gas and empties again.',
   uranus:
-    'Measured only once, when Voyager 2 flew past in 1986. The length of a day there was not known well enough to keep count since, so which side the field is turned to today is not certain.',
+    'Measured only once, when Voyager 2 flew past in 1986. In 2025 Hubble found that a day there is 28 seconds longer than thought. The older value is still used here, so the side that the field is turned to today is not right.',
   neptune:
     'Measured only once, when Voyager 2 flew past in 1989. The length of a day there was not known well enough to keep count since, so which side the field is turned to today is not certain.',
 };
@@ -70,9 +70,10 @@ function BareSection({ id }: { id: BarePlanet }) {
       </p>
       {mars && (
         <p>
-          Mars lost its global field about four billion years ago. Old ground in the south is still
-          magnetic, and small loops stand on it. Mars Global Surveyor mapped the region, but the
-          place of each loop is made up.
+          Mars lost its global field long ago, about four billion years by older estimates. Newer
+          measurements suggest that it still had one 3.7 billion years ago. Old ground in the south
+          is still magnetic, and small loops stand on it. Mars Global Surveyor mapped the region,
+          but the place of each loop is made up.
         </p>
       )}
     </Chapter>
@@ -106,8 +107,8 @@ function SolarSection({ tdb }: { tdb: number }) {
         ]}
       />
       <p>
-        {SOLAR_NOTES[record]} From 2.5 solar radii on, the solar wind pulls the lines straight out.
-        Orange lines leave the Sun and blue ones return.
+        {SOLAR_NOTES[record]} From about 2.5 solar radii on, the solar wind pulls the lines straight
+        out. Orange lines leave the Sun and blue ones return.
       </p>
       <p>
         The number and latitude of the sunspot groups follow the cycle, but the place of each one,
