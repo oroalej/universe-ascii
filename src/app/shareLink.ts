@@ -8,6 +8,7 @@ import { sizeEntry } from '@/core/sizes/index.ts';
 import { starPlace } from '@/core/stars/catalogue.ts';
 import { lifeById } from '@/core/stars/lives.ts';
 import type { LifeId } from '@/core/stars/starLife.ts';
+import { moonStory } from '@/core/moon/story.ts';
 import { type TideId, tideStories } from '@/core/tides/index.ts';
 import { formatUtc, utcMsToTdb } from '@/core/time/index.ts';
 
@@ -35,6 +36,8 @@ export interface SharedView {
   life: { star: LifeId; age: number } | null;
   /** Your fall into a black hole: from where it is seen, and the second of that story. */
   fall: { view: FallViewId; seconds: number } | null;
+  /** Days since the collision, in the story of the Moon. Null outside it. */
+  moonStory: number | null;
   /** What is torn apart, and the day in that story. Null outside such a story. */
   tide: { id: TideId; day: number } | null;
   /** The black holes of the first gravitational wave. */
@@ -75,6 +78,8 @@ function parseTide(params: URLSearchParams): SharedView['tide'] {
   return story ? { id: story.id, day: finite(params.get('day')) ?? story.momentAt(0) } : null;
 }
 
+const MOON_STORY = 'moon-story';
+
 /** How the ids of places far outside are written. The list of galaxies may not be loaded yet. */
 const PLACE = /^[a-z0-9-]+$/;
 
@@ -100,6 +105,10 @@ export function parseView(hash: string): SharedView {
     galaxy: params.get('view') === 'galaxy',
     life: params.get('view') === 'life' ? parseLife(params) : null,
     fall: parseFall(params),
+    moonStory:
+      params.get('view') === MOON_STORY
+        ? (finite(params.get('day')) ?? moonStory.momentAt(0))
+        : null,
     tide: parseTide(params),
     merger: params.get('view') === 'black-holes',
     kilonova: params.get('view') === 'neutron-stars',
@@ -123,6 +132,7 @@ export function formatView(view: {
   galaxy: boolean;
   life?: SharedView['life'];
   fall?: SharedView['fall'];
+  moonStory?: SharedView['moonStory'];
   tide?: SharedView['tide'];
   /** Seconds before or after two black holes collide, while that is in view. */
   mergerSeconds?: number | null;
@@ -144,13 +154,15 @@ export function formatView(view: {
               ? { view: 'life', star: view.life.star, age: fine(view.life.age) }
               : view.fall
                 ? { view: FALL_VIEW + view.fall.view, seconds: view.fall.seconds.toFixed(2) }
-                : view.tide
-                  ? { view: TIDE_VIEW + view.tide.id, day: fine(view.tide.day) }
-                  : view.site
-                    ? { site: view.site }
-                    : view.weather
-                      ? { storm: view.weather }
-                      : { focus: view.focus }),
+                : typeof view.moonStory === 'number'
+                  ? { view: MOON_STORY, day: fine(view.moonStory) }
+                  : view.tide
+                    ? { view: TIDE_VIEW + view.tide.id, day: fine(view.tide.day) }
+                    : view.site
+                      ? { site: view.site }
+                      : view.weather
+                        ? { storm: view.weather }
+                        : { focus: view.focus }),
     d: view.distance.toPrecision(5),
     yaw: view.yaw.toFixed(3),
     pitch: view.pitch.toFixed(3),

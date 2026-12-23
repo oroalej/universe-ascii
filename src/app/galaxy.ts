@@ -92,7 +92,8 @@ const ONLY_SKY: GalaxyParts = {
 
 const NOTHING: GalaxyParts = { ...ONLY_SKY, sky: 0 };
 
-export function galaxyParts({ rig, cosmos, life, tides, fallPicture }: Simulation): GalaxyParts {
+export function galaxyParts(simulation: Simulation): GalaxyParts {
+  const { rig, cosmos, life, moonTime, tides, fallPicture } = simulation;
   // The dying Sun throws its gas out over light-years, where a map of today's stars would only confuse.
   if (life.active) return ONLY_SKY;
   // The fall into the black hole has a sky of its own.
@@ -100,8 +101,8 @@ export function galaxyParts({ rig, cosmos, life, tides, fallPicture }: Simulatio
   const open = 1 - (fallPicture?.strength ?? 0);
   const fromSun = length(rig.position);
   const home = fromSun < HOME_REACH_KM;
-  // What is torn apart has a place of its own, with no other stars close by.
-  if (tides.active && !home) return ONLY_SKY;
+  // These stories have places of their own, with no other stars close by.
+  if ((moonTime.active || tides.active) && !home) return ONLY_SKY;
   const outside = ramp(fromSun, NEIGHBOURHOOD_FADES);
   const sky = 1 - outside;
   // On the way between two stars the camera is far from both, so the map shows then too.

@@ -15,6 +15,7 @@ import {
   visitLife,
   visitMerger,
   visitPlumes,
+  visitMoonStory,
   visitShield,
   visitSpiral,
   visitTails,
@@ -111,7 +112,7 @@ export const FALL_VIEWS: readonly PlaceView[] = [
 ];
 
 export interface Story {
-  id: 'life' | 'sizes' | 'merger' | 'kilonova' | 'fall' | 'torn-star' | 'torn-moon';
+  id: 'life' | 'sizes' | 'merger' | 'kilonova' | 'fall' | 'moon' | 'torn-star' | 'torn-moon';
   title: string;
   detail: string;
   /** Other words to find it by, in small letters. */
@@ -120,6 +121,13 @@ export interface Story {
 }
 /** Views that tell something from start to end, most with a bar of their own at the bottom. */
 export const STORIES: readonly Story[] = [
+  {
+    id: 'moon',
+    title: 'Story of the Moon',
+    detail: 'A collision, a slow drift away, and days that get longer',
+    words: 'theia giant impact birth of the moon formation tides day length recession moving away',
+    go: (simulation) => visitMoonStory(simulation),
+  },
   {
     id: 'life',
     title: 'Life of a star',

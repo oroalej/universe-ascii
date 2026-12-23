@@ -5,6 +5,7 @@ import {
   visitKilonovaStage,
   visitLanding,
   visitLife,
+  visitMoonStory,
   visitSize,
   visitTide,
   visitWeather,
@@ -32,6 +33,7 @@ import { kilonovaStory } from '@/core/kilonova/story.ts';
 import { landingSites } from '@/core/landings/index.ts';
 import { theirs, yours } from '@/core/gravity/fallStory.ts';
 import { plumes } from '@/core/plumes/io.ts';
+import { moonStory } from '@/core/moon/story.ts';
 import { darkPlumes } from '@/core/plumes/triton.ts';
 import { sizes } from '@/core/sizes/index.ts';
 import { allStarPlaces, starMatches } from '@/core/stars/catalogue.ts';
@@ -136,6 +138,17 @@ const FIXED: readonly Entry[] = [
         },
         stage.also,
       ),
+    ),
+  ),
+  ...moonStory.stages.map((stage, i) =>
+    entry(
+      `moon ${stage.id}`,
+      {
+        title: stage.name,
+        what: 'Story of the Moon',
+        go: (simulation) => visitMoonStory(simulation, moonStory.stageStarts[i]),
+      },
+      stage.also,
     ),
   ),
   ...kilonovaStory.stages.map((stage, i) =>

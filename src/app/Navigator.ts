@@ -12,6 +12,7 @@ import {
   kilonovaZoom,
 } from '@/app/kilonova.ts';
 import { MERGER_AXES, MERGER_PLACE, MERGER_ZOOM } from '@/app/merger.ts';
+import { MOON_PLACE, moonAxes, moonZoom } from '@/app/moonStory.ts';
 import { TIDE_PLACE, tideAxes, tideZoom } from '@/app/tides.ts';
 import { orbitalAxes } from '@/app/orbits.ts';
 import { bodyPose, cosmicPose, OVERVIEW, starPose } from '@/app/poses.ts';
@@ -291,6 +292,19 @@ export class Navigator {
       zoom: tideZoom(tides),
       pose,
       pace: this.pace(TIDE_PLACE, pose.distance),
+      instant,
+    });
+  }
+
+  /** Flies to the story of the Moon, as far as it has got. */
+  flyToMoonStory(pose: CameraPose, instant = prefersReducedMotion()): void {
+    const { moonTime } = this.simulation;
+    this.leave({
+      id: MOON_PLACE,
+      axes: moonAxes(moonTime),
+      zoom: moonZoom(moonTime),
+      pose,
+      pace: this.pace(MOON_PLACE, pose.distance),
       instant,
     });
   }

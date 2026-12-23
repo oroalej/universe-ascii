@@ -56,6 +56,8 @@ export interface Place {
   fall: FallViewId | null;
   /** Shows the Sun at any age, from its birth to its end, instead of the solar system today. */
   life: boolean;
+  /** Tells how the Moon was born and drifts away, far from the solar system of today. */
+  moonStory: boolean;
   /** Shows a star or a moon that comes so close to something heavier that it is torn apart. */
   tide: TideId | null;
   /** Shows how the Sun's field winds up between the planets. It hides the streams of meteors. */
@@ -73,6 +75,8 @@ export interface Settings extends Place {
   trueLength: boolean;
   /** Draws the gas that may have been around the black holes that collide. */
   gas: boolean;
+  /** Colours the debris of the Moon's birth by the planet that it comes from. */
+  origins: boolean;
   /** Character size in CSS pixels. */
   fontPx: number;
   /** Whether a slow computer gets less detail. */
@@ -85,6 +89,7 @@ export interface Settings extends Place {
   setTrueLength: (value: boolean) => void;
   setGalaxy: (value: boolean) => void;
   setGas: (value: boolean) => void;
+  setOrigins: (value: boolean) => void;
   setLook: (look: LookId | null) => void;
   setFontPx: (fontPx: number) => void;
   setAdapts: (adapts: boolean) => void;
@@ -117,6 +122,7 @@ const START: Place = {
   kilonova: false,
   fall: null,
   life: false,
+  moonStory: false,
   tide: null,
   spiral: false,
   eruptions: false,
@@ -139,6 +145,7 @@ export const useSettings = create<Settings>()((set) => ({
   },
   trueLength: false,
   gas: true,
+  origins: false,
   fontPx: CHARACTER_SIZES[1].px,
   adapts: true,
   level: 0,
@@ -148,6 +155,7 @@ export const useSettings = create<Settings>()((set) => ({
   setTrueLength: (trueLength) => set({ trueLength }),
   setGalaxy: (galaxy) => set({ galaxy }),
   setGas: (gas) => set({ gas }),
+  setOrigins: (origins) => set({ origins }),
   setLook: (look) => set({ look }),
   setFontPx: (fontPx) => set({ fontPx }),
   setAdapts: (adapts) => set({ adapts }),
