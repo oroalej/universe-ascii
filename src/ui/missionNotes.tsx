@@ -72,7 +72,8 @@ export const missionNotes: Readonly<Record<MissionId, MissionNotes>> = {
         <p>
           <strong>Made up:</strong> which way the ships were turned at each moment, how the empty
           stages tumble away, and how Columbia turns around to fetch Eagle. They follow what the
-          crew did, but not a record of it. {FLAMES}
+          crew did, but not a record of it. So is how dense the dust under Eagle looks, and each
+          step and reach of the two men in between. {FLAMES}
         </p>
         <p>
           <strong>Estimated:</strong> the ways that Armstrong and Aldrin walked, their footprints,
@@ -87,6 +88,8 @@ export const missionNotes: Readonly<Record<MissionId, MissionNotes>> = {
       'Last minutes of the landing: NASA, Apollo 11 Lunar Surface Journal, “The First Lunar Landing”',
       'Places on the Moon: LROC, “Coordinates of Lunar Anthropogenic Targets”, 2016; Wagner et al., “Revised coordinates for Apollo hardware”; TV camera: Apollo 11 Lunar Surface Journal, “Apollo 11 Photogrammetry”',
       'Flag, mirror and foil: Wikipedia, “Lunar Flag Assembly”, “Laser Ranging Retroreflector” and “Solar Wind Composition Experiment”',
+      'Shape of Eagle: NASA, Apollo News Reference, “Lunar Module”; its legs: NASA TN D-6850; suits: Apollo 11 Lunar Surface Journal, “Buzz Aldrin’s Apollo 11 suit” and “Portable Life Support System”; Wikipedia, “Primary life support system”',
+      'Dust under Eagle: what Armstrong and Aldrin said, in the Lunar Surface Journal; its angle of 2.6 degrees: Immer et al., “Apollo video photogrammetry estimation of plume impingement effects”',
       'Orbits of the third stage and of Eagle: Adamo, “Apollo 11 trajectory”; Meador 2021, Planetary and Space Science 205',
       'Events: NASA, “Apollo 11 Mission Overview”; docking and landing: NASA TN D-6846',
       'Sizes: Wikipedia, “Saturn V”, “Apollo command and service module”, “Apollo Lunar Module” and “Mobile launcher platform”; launch platform: apollomaniacs.com',
@@ -140,7 +143,7 @@ export const missionNotes: Readonly<Record<MissionId, MissionNotes>> = {
       'Huygens leaves: ESA, “Huygens Probe Separation and Coast Phase”',
       'Fall to Titan: Lebreton et al. 2005, Nature 438, 758; planned height of the last parachute, and its size: Kazeminejad 2005, thesis, TU Wien',
       'Pebbles: ESA, “First colour view of Titan’s surface”',
-      'Sizes and first pass of Titan: Wikipedia, “Cassini–Huygens”; ESA, “Cassini spacecraft”',
+      'Sizes and first pass of Titan: Wikipedia, “Cassini–Huygens” and “GPHS-RTG”; ESA, “Cassini spacecraft”',
     ],
   },
   rosetta: {
@@ -186,7 +189,7 @@ export const missionNotes: Readonly<Record<MissionId, MissionNotes>> = {
       'Events: ESA, “Rosetta successfully swings by Mars”, “Rosetta triumphs at asteroid Lutetia”, “Sleeping beauty wakes up”, “Rosetta arrives at comet destination”, “Three touchdowns”, “Rosetta’s big day in the Sun”, “Philae found” and “Mission complete”',
       'Philae: Boehnhardt et al. 2017, Phil. Trans. R. Soc. A 375, 20160248; ESA, “Landing on a comet” and “Reconstructing Philae’s trajectory”',
       'Jets and the speed of their dust: Max Planck Institute for Solar System Research, 20 April 2015',
-      'Sizes: ESA, “Rosetta factsheet”; Wikipedia, “Rosetta (spacecraft)”',
+      'Sizes, and what is on which side: ESA, “Rosetta factsheet” and “The Rosetta orbiter”; NASA Planetary Data System, description of the Rosetta orbiter; Wikipedia, “Rosetta (spacecraft)”',
     ],
   },
 };

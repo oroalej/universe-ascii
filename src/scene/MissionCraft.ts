@@ -20,7 +20,8 @@ import { sunlitFraction } from '@/core/physics/sunlight.ts';
 import { fireFragment, fireVertex } from '@/render/shaders/fire.ts';
 import { shadowFragment, shadowVertex } from '@/render/shaders/spacecraft.ts';
 import { CraftModel } from '@/scene/CraftModel.ts';
-import { type LoosePart, missionModel } from '@/scene/missionModels.ts';
+import { LandingDust } from '@/scene/LandingDust.ts';
+import { type LoosePart, missionModel, preparations } from '@/scene/missionModels.ts';
 import { GlowMaterial, SceneMaterial } from '@/scene/parts/materials.ts';
 import { alwaysDrawn, handPlaced } from '@/scene/parts/placement.ts';
 import { type FrameState, SceneLayer } from '@/scene/parts/SceneLayer.ts';
@@ -34,8 +35,12 @@ const PARACHUTE_KM: Partial<Record<CraftLook, { craft: number; parachute: number
   parachutes: { craft: 2, parachute: 8 },
   'huygens-parachute': { craft: 15, parachute: 60 },
 };
+/** Seconds between two steps of making the models of a mission. */
+const PREPARES_EVERY = 0.15;
 /** Shadows are drawn this far from the ground, m, and in km. */
 const SHADOW = { above: 0.06, below: 0.4 };
+/** How much dust the engines of Eagle raise. When it leaves, its lower half is in between. */
+const RAISES_DUST: Partial<Record<CraftLook, number>> = { eagle: 1, 'eagle-upper': 0.4 };
 /** The Moon and the comet throw back little light, and the sunlit Earth a lot. */
 const FILL = 0.2;
 
@@ -52,7 +57,7 @@ const createFireMaterial = () =>
     side: DoubleSide,
     uniforms: {
       ...{ uAt: 0, uWidth: 1, uLength: 1, uSpread: 1 },
-      ...{ uColor: new Vector3(), uPower: 0, uTime: 0 },
+      ...{ uColor: new Vector3(), uNose: 0, uPower: 0, uTime: 0 },
     },
   });
 
@@ -77,6 +82,7 @@ class Figure {
   private readonly shadow: Mesh;
   private readonly flat = new Matrix4();
   private power = 0;
+  private readonly dust: LandingDust | null;
 
   constructor(look: CraftLook) {
     const { geometry, fires = [], loose = [] } = missionModel(look);
@@ -87,11 +93,12 @@ class Figure {
       if (flat) mesh.renderOrder = -1;
       return { mesh, move, shadow: casts ? handPlaced(new Mesh(part, shadowMaterial), 1) : null };
     });
-    this.fires = fires.map(({ at, width, length: far, spread, color, light, aside }) => {
+    this.fires = fires.map(({ at, width, length: far, spread, color, light, nose, aside }) => {
       const mesh = alwaysDrawn(new Mesh(fireGeometry, createFireMaterial()), 3);
       mesh.material.set({
         ...{ uAt: at, uWidth: width, uLength: far, uSpread: spread },
         uColor: scale([0, 0, 0], color, light),
+        uNose: nose ?? 0,
       });
       if (aside) {
         mesh.position.set(...aside.from);
@@ -102,6 +109,8 @@ class Figure {
     });
     this.shadow = handPlaced(new Mesh(geometry.hull, shadowMaterial), 1);
     this.object.add(this.craft.object, this.shadow);
+    this.dust = RAISES_DUST[look] ? new LandingDust(RAISES_DUST[look]) : null;
+    if (this.dust) this.object.add(this.dust.object);
     for (const { shadow } of this.loose) if (shadow) this.object.add(shadow);
   }
 
@@ -147,9 +156,9 @@ class Figure {
       earthlight: glow,
       strength: followed(simulation, view),
     });
-    for (const { mesh, move } of this.loose) mesh.visible = move(mesh, view.age);
+    for (const { mesh, move } of this.loose) mesh.visible = move(mesh, view.age, elapsed);
     this.burn(view, delta, elapsed);
-    this.cast(simulation, view, toSun, sunlight);
+    this.cast(simulation, view, { toSun, sunlight, delta });
   }
 
   private burn({ burning }: CraftView, delta: number, elapsed: number): void {
@@ -160,15 +169,15 @@ class Figure {
     }
   }
 
-  /** The shadow on level ground right below. */
+  /** The shadow on level ground right below, and the dust that the engine raises there. */
   private cast(
     simulation: Simulation,
     view: CraftView,
-    toSun: Readonly<Vec3>,
-    sunlight: number,
+    { toSun, sunlight, delta }: { toSun: Readonly<Vec3>; sunlight: number; delta: number },
   ): void {
-    const { shadow, craft, flat, loose } = this;
+    const { shadow, craft, flat, loose, dust, power } = this;
     shadow.visible = false;
+    dust?.hide();
     for (const part of loose) if (part.shadow) part.shadow.visible = false;
     const { center } = simulation.mission.stage;
     const body = bodyById(center);
@@ -181,6 +190,7 @@ class Figure {
     // Only the Moon is round enough for this.
     if (center !== 'moon' || height > SHADOW.below || slant < 0.03 || sunlight === 0) return;
     const ground = addScaled([0, 0, 0], view.local, up, SHADOW.above * 1e-3 - height);
+    dust?.show(ground, up, { height: height * 1e3, power, sunlight, delta });
     const level = dot(up, ground);
     const [a, b, c] = [0, 1, 2].map((row) =>
       [0, 1, 2].map((k) => (row === k ? 1 : 0) - (toSun[row] * up[k]) / slant),
@@ -208,9 +218,12 @@ export class MissionCraft extends SceneLayer {
   private readonly figures = new Map<CraftLook, Figure>();
   /** For each craft, its look in the last frame, and the place on its axis that was in the middle of the view, m. */
   private readonly last = new Map<string, { look: CraftLook; middle: number }>();
+  /** The mission whose models are being made, and what is left to do. */
+  private preparing: { id: string; steps: (() => void)[]; wait: number } | null = null;
 
   update({ delta, elapsed }: FrameState): void {
     const { simulation, figures, last } = this;
+    this.prepare(delta);
     const { list } = simulation.flight;
     const shown = new Set<CraftLook>();
     for (const view of list) {
@@ -229,6 +242,20 @@ export class MissionCraft extends SceneLayer {
     }
     for (const [look, figure] of figures) if (!shown.has(look)) figure.hide();
     if (list.length === 0) last.clear();
+  }
+
+  /** Makes one model after another while the first stage plays, and not when each of them comes into view. */
+  private prepare(delta: number): void {
+    const { active, story } = this.simulation.mission;
+    if (!active) return;
+    if (this.preparing?.id !== story.id) {
+      this.preparing = { id: story.id, steps: preparations(story), wait: 0 };
+    }
+    const { preparing } = this;
+    preparing.wait -= delta;
+    if (preparing.wait > 0) return;
+    preparing.wait = PREPARES_EVERY;
+    preparing.steps.shift()?.();
   }
 
   /** When a stage falls off, what is left stays where it was, and only then moves to the middle of the view. */

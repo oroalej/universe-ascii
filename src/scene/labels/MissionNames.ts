@@ -16,7 +16,7 @@ const CARD = 322;
 /** Radius of Eagle in marks from which there is room for the names of what stands next to it. */
 const MOONWALK_PIXELS = 9;
 /** Heights at which their names are, m. */
-const TALL = { walker: 1.9, thing: 1.2, flag: 2.6 };
+const TALL = { walker: 2.35, thing: 1.2, flag: 2.6 };
 
 /** Looks that are much longer than they are wide. */
 const SLIM: ReadonlySet<CraftLook> = new Set<CraftLook>([
@@ -37,7 +37,7 @@ export class MissionNames extends NameGroup {
     for (const view of ordered) {
       const at = view.available ? this.placeCraft(view, placed) : null;
       if (at) placed.push(at);
-      if (at && view.pixels > MOONWALK_PIXELS) this.placeMoonwalk(view, at);
+      if (view.available && view.pixels > MOONWALK_PIXELS) this.placeMoonwalk(view, at);
     }
     for (const [label, place] of missionMarks ?? []) {
       const at = this.board.project(...place);
@@ -46,7 +46,7 @@ export class MissionNames extends NameGroup {
   }
 
   /** Who and what is next to Eagle on the Moon. */
-  private placeMoonwalk(view: CraftView, eagle: { x: number; y: number }): void {
+  private placeMoonwalk(view: CraftView, eagle: { x: number; y: number } | null): void {
     const { look, age, local, axes } = view;
     if (!axes || (look !== 'eagle-landed' && look !== 'eagle-base')) return;
     const now = age + (look === 'eagle-base' ? LEAVES : 0);
@@ -55,6 +55,7 @@ export class MissionNames extends NameGroup {
       const at = this.board.project(...add(from, from, local));
       const hidden =
         at &&
+        eagle &&
         length(from) > length(local) &&
         Math.hypot(at.x - eagle.x, at.y - eagle.y) < 0.6 * view.pixels * this.board.markPx;
       if (at && !hidden) this.board.place(moonwalkMark(id), at.x + 14, at.y);

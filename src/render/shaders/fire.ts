@@ -11,6 +11,7 @@ uniform float uAt;
 uniform float uWidth;
 uniform float uLength;
 uniform float uSpread;
+uniform float uNose;
 uniform float uTime;
 varying float vAlong;
 varying float vAround;
@@ -18,13 +19,20 @@ varying vec3 vNormalWorld;
 varying vec3 vToCamera;
 ${noiseGlsl}
 void main() {
-  vAlong = position.x;
+  // The round front of a glowing capsule needs more of the points than its long tail.
+  float x = uNose > 0.0 ? pow(position.x, 2.4) : position.x;
+  vAlong = x;
   vAround = atan(position.z, position.y);
-  float beat = valueNoise(vec3(position.x * 5.0 - uTime * 9.0, 2.0 * position.y, 2.0 * position.z));
-  float radius = 0.5 * uWidth * (1.0 + uSpread * pow(position.x, 0.7)) * (0.86 + 0.28 * beat);
+  float beat = valueNoise(vec3(x * 5.0 - uTime * 9.0, 2.0 * position.y, 2.0 * position.z));
+  float radius = 0.5 * uWidth * (1.0 + uSpread * pow(x, 0.7)) * (0.86 + 0.28 * beat);
+  // Air that piles up in front of a heat shield is round there, and glows most.
+  if (uNose > 0.0) {
+    float ahead = 1.0 - min(x / uNose, 1.0);
+    radius *= sqrt(1.0 - ahead * ahead);
+  }
   // It ends in a point, or the open end would show.
-  radius *= 1.0 - 0.75 * smoothstep(0.55, 1.0, position.x);
-  vec4 world = modelMatrix * vec4(uAt - position.x * uLength, position.yz * radius, 1.0);
+  radius *= 1.0 - 0.75 * smoothstep(0.55, 1.0, x);
+  vec4 world = modelMatrix * vec4(uAt - x * uLength, position.yz * radius, 1.0);
   vNormalWorld = normalize(mat3(modelMatrix) * vec3(0.0, position.yz));
   vToCamera = -world.xyz;
   gl_Position = projectionMatrix * viewMatrix * world;
@@ -37,6 +45,7 @@ precision highp float;
 #include <common>
 #include <logdepthbuf_pars_fragment>
 uniform vec3 uColor;
+uniform float uNose;
 uniform float uPower;
 uniform float uTime;
 varying float vAlong;
@@ -51,6 +60,13 @@ void main() {
   float fade = pow(1.0 - vAlong, 1.7);
   float light = deep * fade * (0.25 + 1.3 * streaks * streaks + 0.5 * streaks);
   vec3 hot = mix(uColor, vec3(max(uColor.r, uColor.b)), 0.8 * exp(-9.0 * vAlong) * deep);
+  if (uNose > 0.0) {
+    // Seen from the side, the shock is a bright bow, and behind the craft the gas flickers in tongues.
+    float bow = exp(-1.8 * vAlong / uNose);
+    float tongues = smoothstep(0.3, 0.75, streaks);
+    light = 0.5 * bow * (0.2 + 0.8 * (1.0 - deep)) + 0.75 * deep * fade * mix(0.3, tongues, smoothstep(0.5 * uNose, 3.0 * uNose, vAlong));
+    hot = mix(uColor, vec3(1.0, 0.86, 0.68), 0.75 * bow);
+  }
   gl_FragColor = vec4(hot * light * uPower * 1.25, 1.0);
   #include <logdepthbuf_fragment>
 }

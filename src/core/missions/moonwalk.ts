@@ -144,7 +144,7 @@ export const walkers: readonly Walker[] = [
 ];
 
 /** A walk takes no longer than this, and the rest of the time he stands where he works. */
-const LONGEST_WALK = 420;
+const LONGEST_WALK = 600;
 /** Share of a walk in which he turns to where he goes, and at its end to what he does there. */
 const TURNS = 0.15;
 /** They hopped along rather than walked: how far, and how high, m. Drawn a little longer than they were. */
@@ -155,6 +155,12 @@ export interface Pace {
   place: Vec3;
   /** Where he looks, as an angle from west to north, radians. */
   heading: number;
+  /** Half turns of his legs since the walk began, radians: he lands on a foot whenever this is a multiple of pi. */
+  stride: number;
+  /** How much of a full stride he makes, 0 while he stands to 1 in the middle of a walk. */
+  effort: number;
+  /** Height above the ground of the rung on which he stands, m. */
+  rung: number;
 }
 
 const headingTo = (from: Stop['place'], to: Stop['place']): number =>
@@ -193,15 +199,15 @@ export function paceAt({ stops }: Walker, at: number): Pace | null {
       : turnBy(along, b, (share - 1 + TURNS) / TURNS);
   // Whole hops, so that he stands on the ground at both ends.
   const hops = Math.max(1, Math.round(way / HOP.length));
-  const hop = walks ? HOP.height * Math.abs(Math.sin(Math.PI * hops * share)) : 0;
+  const stride = Math.PI * hops * share;
+  // He gets going and comes to a halt within a hop.
+  const effort = walks ? Math.min(1, 2.5 * way * share * (1 - share)) : 0;
+  const hop = HOP.height * effort * Math.abs(Math.sin(stride));
   const mix = (p: number, q: number) => p + (q - p) * share;
+  const rung = mix(from.up ?? 0, to.up ?? 0);
   return {
-    place: [
-      mix(from.up ?? 0, to.up ?? 0) + hop,
-      mix(from.place[0], to.place[0]),
-      mix(from.place[1], to.place[1]),
-    ],
-    heading,
+    place: [rung + hop, mix(from.place[0], to.place[0]), mix(from.place[1], to.place[1])],
+    ...{ heading, stride, effort, rung },
   };
 }
 

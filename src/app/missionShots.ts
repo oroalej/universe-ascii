@@ -1,4 +1,5 @@
 import { AU_KM } from '@/core/constants.ts';
+import type { Vec3 } from '@/core/math/vec3.ts';
 import type { Mission, MissionId, MissionStage } from '@/core/missions/index.ts';
 
 /** How the camera films a stage. Angles are in degrees, distances in km. */
@@ -21,6 +22,11 @@ export interface Shot {
   to?: number;
   /** Distances on the way, for a view that closes in and backs off again, by the place in the stage from 0 to 1. */
   via?: readonly (readonly [at: number, distance: number])[];
+  /**
+   * What it looks at next to a craft that stands on the ground, by the place in the stage: m up, to the north and to the
+   * west of it. In between it moves from one to the next.
+   */
+  aims?: readonly (readonly [at: number, aim: Readonly<Vec3>])[];
   /** How far the camera goes around in this stage. */
   turn?: number;
   /** How far it rises over the craft, or sinks. */
@@ -71,11 +77,29 @@ const SHOTS: Readonly<Record<MissionId, Readonly<Record<string, Shot>>>> = {
     surface: {
       ...{ axes: 'ground', yaw: 128, pitch: 20, lift: 9, turn: -28, path: [0, 0] },
       ...{ distance: 0.017, to: 0.047 },
+      // The first steps, the camera and the flag, the two experiments, and all of it.
       via: [
-        [0.28, 0.018],
-        [0.42, 0.03],
-        [0.56, 0.026],
-        [0.72, 0.052],
+        [0.1, 0.0088],
+        [0.27, 0.0088],
+        [0.4, 0.027],
+        [0.5, 0.0115],
+        [0.58, 0.0125],
+        [0.65, 0.034],
+        [0.75, 0.0125],
+        [0.81, 0.0125],
+        [0.92, 0.047],
+      ],
+      aims: [
+        [0, [2.4, 0, 0]],
+        [0.1, [1.3, 0.8, 5]],
+        [0.27, [0.9, 0.8, 6]],
+        [0.4, [0.4, 8, 8]],
+        [0.5, [0.7, 3.8, 7.6]],
+        [0.58, [0.7, 4, 7.8]],
+        [0.65, [1, -9, 3]],
+        [0.73, [0.2, -23, 0.4]],
+        [0.81, [0.2, -22.8, 0.8]],
+        [0.92, [1, -2, 2]],
       ],
     },
     ascent: {
@@ -172,13 +196,28 @@ const SHOTS: Readonly<Record<MissionId, Readonly<Record<string, Shot>>>> = {
   },
 };
 
+const eased = (at: number, from: number, to: number): number => {
+  const s = Math.min(1, Math.max(0, (at - from) / (to - from)));
+  return s * s * (3 - 2 * s);
+};
+
+/** What the camera looks at next to the craft at a place in a stage from 0 to 1, m. */
+export function shotAim({ aims }: Shot, at: number): Vec3 {
+  if (!aims) return [0, 0, 0];
+  const next = aims.findIndex(([place]) => at < place);
+  if (next === -1) return [...aims[aims.length - 1][1]];
+  if (next === 0) return [...aims[0][1]];
+  const [[start, from], [end, to]] = [aims[next - 1], aims[next]];
+  const share = eased(at, start, end);
+  return from.map((value, i) => value + (to[i] - value) * share) as Vec3;
+}
+
 /** Distance of the camera at a place in a stage from 0 to 1, km. It changes at an even rate for the eye. */
 export function shotDistance({ distance, to = distance, via = [] }: Shot, at: number): number {
   let from: readonly [number, number] = [0, distance];
   for (const next of [...via, [1, to] as const]) {
     if (at < next[0]) {
-      const s = Math.max(0, (at - from[0]) / (next[0] - from[0]));
-      return from[1] * (next[1] / from[1]) ** (s * s * (3 - 2 * s));
+      return from[1] * (next[1] / from[1]) ** eased(at, from[0], next[0]);
     }
     from = next;
   }

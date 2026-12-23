@@ -39,10 +39,14 @@ The stories are in `src/core/missions`, and [tools/missions](../tools/missions/R
   Rosetta follow JPL Horizons, see [Accuracy](accuracy.md). So do the light, the shadows, and every planet and moon in the picture.
 - **Worked out:** what lies between the measured points, the ways of Huygens and Philae from the moment they were let go, and the
   fall of Huygens through the heights that were published.
-- **Real shapes, simple models:** the sizes of the craft are published ones. The coast of Cape Canaveral is a real one too.
+- **Real sizes:** the craft are built after published sizes, and after pictures where no sizes are published, such as the foil on
+  Eagle. The coast of Cape Canaveral is a real one too.
 - **The moonwalk of Apollo 11:** the seismometer and the laser mirror stand where the Lunar Reconnaissance Orbiter measured them,
   and everything happens at the times in NASA's record. The walks in between, the footprints, the cable, and the side of Eagle on
-  which the flag and the solar wind foil stood are estimates. See `src/core/missions/moonwalk.ts`.
+  which the flag and the solar wind foil stood are estimates, and each step and reach of the two men is made up. See
+  `src/core/missions/moonwalk.ts`.
+- **Dust under Eagle:** Armstrong saw it from less than 100 feet as a transparent sheet that moved outwards, and films of the
+  landing show that it rose at 2.6 degrees. How dense it looks is made up.
 - **Made up:** how the craft are turned at each moment, how empty stages tumble away, the brightness of the flames, small
   craters and stones on the ground, and the leap of Philae after its first touch.
 - **Left out:** the first 1.3 hours of Cassini and 2.2 hours of Rosetta, for which no positions are published.

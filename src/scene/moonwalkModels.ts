@@ -1,28 +1,30 @@
 import {
   type BufferGeometry,
-  ConeGeometry,
+  CatmullRomCurve3,
   Float32BufferAttribute,
   type Mesh,
   PlaneGeometry,
-  SphereGeometry,
+  TubeGeometry,
+  Vector3,
 } from 'three';
 import { DEG } from '@/core/constants.ts';
 import {
   footprints,
   LEAVES,
-  paceAt,
   type ThingId,
   things,
   type Walker,
   walkers,
 } from '@/core/missions/moonwalk.ts';
+import { astronaut } from '@/scene/astronautModel.ts';
 import type { LoosePart } from '@/scene/missionModels.ts';
 import {
   beam,
   box,
   build,
-  GOLD,
+  copyOf,
   paint,
+  sheet,
   SILVER,
   type Triple,
   tube,
@@ -35,25 +37,8 @@ const DARK: Triple = [0.16, 0.16, 0.18];
 const RED: Triple = [0.85, 0.1, 0.12];
 const NAVY: Triple = [0.1, 0.14, 0.5];
 /** Dust that their boots turned over is darker than what lies on top. */
-const PRINT: Triple = [0.19, 0.19, 0.2];
-
-/** He faces +z: a white suit with its backpack, and a visor covered with gold. */
-function astronaut(): BufferGeometry[] {
-  return [
-    ...([-1, 1] as const).flatMap((side) => [
-      box([0.16, 0.17, 0.36], [0.08, side * 0.15, 0.05], SILVER),
-      tube('x', 0.72, 0.23, [0.5, side * 0.15, 0], WHITE),
-      beam([1.45, side * 0.3, 0], [1.12, side * 0.4, 0.2], 0.16, WHITE),
-      beam([1.12, side * 0.4, 0.2], [1.16, side * 0.3, 0.46], 0.14, WHITE),
-      box([0.1, 0.1, 0.12], [1.17, side * 0.29, 0.5], DARK),
-    ]),
-    box([0.62, 0.5, 0.32], [1.14, 0, 0], WHITE),
-    box([0.22, 0.3, 0.12], [1.26, 0, 0.2], SILVER),
-    box([0.8, 0.5, 0.28], [1.3, 0, -0.3], [0.8, 0.82, 0.86]),
-    paint(new SphereGeometry(0.19, 14, 10), WHITE, [1.66, 0, 0]),
-    paint(new SphereGeometry(0.15, 12, 8).scale(1, 1, 0.7), GOLD, [1.67, 0, 0.12]),
-  ];
-}
+const PRINT: Triple = [0.2, 0.2, 0.21];
+const RIM: Triple = [0.36, 0.355, 0.35];
 
 /** 3 by 5 feet of nylon, held out by a rod along its top. The rod did not come out all the way, so it has waves. */
 function flag(): BufferGeometry[] {
@@ -184,29 +169,42 @@ const moveThing =
     return true;
   };
 
-const moveWalker =
-  (walker: Walker) =>
-  (mesh: Mesh, age: number): boolean => {
-    const pace = paceAt(walker, age);
-    if (!pace) return false;
-    mesh.position.set(...pace.place);
-    mesh.rotation.set(-pace.heading, 0, 0);
-    return true;
-  };
+/** A boot of 33 by 13 cm, with bars across its sole, in dust that is pushed up around it. */
+const print = (): BufferGeometry[] => {
+  const outline = (grow: number): Triple[] =>
+    [
+      [0.045, -0.165],
+      [0.055, 0.02],
+      [0.066, 0.09],
+      [0.03, 0.165],
+      [-0.03, 0.165],
+      [-0.066, 0.09],
+      [-0.055, 0.02],
+      [-0.045, -0.165],
+    ].map(([y, z]) => [0, y * grow, z * grow]);
+  return [
+    sheet(outline(1.35), RIM),
+    ...[sheet(outline(1), PRINT)].map((part) => part.translate(0.002, 0, 0)),
+    ...[-0.11, -0.05, 0.01, 0.07, 0.13].map((z) =>
+      sheet(
+        [
+          [0.004, -0.045, z - 0.012],
+          [0.004, 0.045, z - 0.012],
+          [0.004, 0.045, z + 0.012],
+          [0.004, -0.045, z + 0.012],
+        ],
+        RIM,
+      ),
+    ),
+  ];
+};
 
 /** The prints of one of them. They stay, so more and more of them are drawn. */
 function trail(walker: Walker, later: number): LoosePart {
   const prints = footprints(walker);
   const geometry = build(
     prints.map(({ place: [north, west], heading }) =>
-      paint(
-        new ConeGeometry(0.15, 0.02, 6, 1)
-          .rotateZ(-Math.PI / 2)
-          .scale(1, 0.55, 1)
-          .rotateX(-heading),
-        PRINT,
-        [0.012, north, west],
-      ),
+      copyOf('footprint', print).rotateX(-heading).translate(0.012, north, west),
     ),
   ).hull;
   const each = geometry.getAttribute('position').count / prints.length;
@@ -227,16 +225,9 @@ function trail(walker: Walker, later: number): LoosePart {
  */
 export function moonwalk(left = false): LoosePart[] {
   const later = left ? LEAVES : 0;
-  const cable = build(
-    CABLE.slice(1).map((to, i) =>
-      beam(
-        [0.03, ...CABLE[i]] as unknown as Triple,
-        [0.03, ...to] as unknown as Triple,
-        0.05,
-        WHITE,
-      ),
-    ),
-  ).hull;
+  // It kept the curls of its reel.
+  const way = new CatmullRomCurve3(CABLE.map(([north, west]) => new Vector3(0.03, north, west)));
+  const cable = paint(new TubeGeometry(way, 90, 0.02, 5), WHITE, [0, 0, 0]);
   const camera = things.find(({ id }) => id === 'television')!;
   return [
     ...things.map(({ id, place, from, to }) => ({
@@ -246,12 +237,6 @@ export function moonwalk(left = false): LoosePart[] {
     })),
     { geometry: cable, flat: true, move: (_: Mesh, age: number) => age + later >= camera.from },
     ...walkers.map((walker) => trail(walker, later)),
-    ...(left
-      ? []
-      : walkers.map((walker) => ({
-          geometry: build(astronaut()).hull,
-          casts: true,
-          move: moveWalker(walker),
-        }))),
+    ...(left ? [] : walkers.flatMap(astronaut)),
   ];
 }

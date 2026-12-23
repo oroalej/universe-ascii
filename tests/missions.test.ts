@@ -1,10 +1,11 @@
 import { readFile } from 'node:fs/promises';
+import { Box3, type BufferAttribute, Mesh } from 'three';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { applyView, showMission, focusBody, visitMission } from '@/app/actions.ts';
 import { relativeTo } from '@/app/MissionFlight.ts';
 import { attitude, groundSpeed } from '@/app/missionAttitude.ts';
 import { followed } from '@/app/missionPath.ts';
-import { shotDistance, shotOf } from '@/app/missionShots.ts';
+import { shotAim, shotDistance, shotOf } from '@/app/missionShots.ts';
 import { formatView, parseView } from '@/app/shareLink.ts';
 import { Simulation } from '@/app/Simulation.ts';
 import { bodyById } from '@/core/bodies/index.ts';
@@ -13,7 +14,13 @@ import { AU_KM } from '@/core/constants.ts';
 import { ICRF_TO_ECLIPTIC } from '@/core/math/frames.ts';
 import { applyTranspose } from '@/core/math/mat3.ts';
 import { distance, length, sub, type Vec3 } from '@/core/math/vec3.ts';
-import { type Mission, missionById, type MissionId, missions } from '@/core/missions/index.ts';
+import {
+  type CraftLook,
+  type Mission,
+  missionById,
+  type MissionId,
+  missions,
+} from '@/core/missions/index.ts';
 import {
   footprints,
   LEAVES,
@@ -24,6 +31,8 @@ import {
 } from '@/core/missions/moonwalk.ts';
 import { bodyAxes } from '@/core/orientation/index.ts';
 import { calendarToTdb, utcMsToTdb } from '@/core/time/index.ts';
+import { astronaut } from '@/scene/astronautModel.ts';
+import { type LoosePart, missionModel, preparations } from '@/scene/missionModels.ts';
 import { useSettings } from '@/state/settings.ts';
 import { missionNotes } from '@/ui/missionNotes.tsx';
 import { search } from '@/ui/search.ts';
@@ -273,6 +282,35 @@ describe('the replay', () => {
   });
 });
 
+describe('the models of the missions', () => {
+  it('has Eagle and Rosetta in their published sizes', () => {
+    const sizeOf = (look: CraftLook) => {
+      const { hull, panels } = missionModel(look).geometry;
+      const box = new Box3();
+      for (const part of [hull, panels]) {
+        if (part) box.expandByObject(new Mesh(part));
+      }
+      return { x: box.max.x - box.min.x, y: box.max.y - box.min.y, z: box.max.z - box.min.z };
+    };
+    // 31 feet across the legs, between feet that are 37 inches wide.
+    expect(Math.abs(sizeOf('eagle').y - 9.4)).toBeLessThan(0.15);
+    // 32.7 m from tip to tip.
+    expect(Math.abs(sizeOf('rosetta').y - 32.3)).toBeLessThan(1.2);
+    // The capsule, 3.9 m wide and 3.5 m high.
+    expect(Math.abs(sizeOf('capsule').z - 3.9)).toBeLessThan(0.1);
+    expect(Math.abs(sizeOf('capsule').x - 3.6)).toBeLessThan(0.25);
+  });
+
+  it('makes all of them in steps before they are needed', () => {
+    for (const story of missions) {
+      const looks = new Set(story.craft.flatMap(({ phases }) => phases.map(({ look }) => look)));
+      const steps = preparations(story);
+      expect(steps.length).toBeGreaterThanOrEqual(looks.size);
+      for (const step of steps) step();
+    }
+  });
+});
+
 describe('the moonwalk of Apollo 11', () => {
   it('has the experiments where the Lunar Reconnaissance Orbiter measured them', () => {
     // Latitude and longitude, degrees: LROC 2016 for Eagle and the seismometer, laser ranging for the mirror.
@@ -319,6 +357,46 @@ describe('the moonwalk of Apollo 11', () => {
       }
     }
     expect(LEAVES).toBeGreaterThan(sinceHatch('111:39:13'));
+  });
+
+  it('keeps their feet on the ground, and their legs in step', () => {
+    const [chest, , shin, , otherShin] = astronaut(walkers[0], 0);
+    const lowest = (part: LoosePart, age: number): number => {
+      const mesh = new Mesh(part.geometry);
+      expect(part.move(mesh, age, 0)).toBe(true);
+      mesh.updateMatrix();
+      return new Box3().setFromBufferAttribute(
+        part.geometry.clone().applyMatrix4(mesh.matrix).getAttribute('position') as BufferAttribute,
+      ).min.x;
+    };
+    let strides = 0;
+    for (let t = sinceHatch('109:25:00'); t < sinceHatch('111:32:00'); t += 7) {
+      const pace = paceAt(walkers[0], t)!;
+      const feet = Math.min(lowest(shin, t), lowest(otherShin, t));
+      // Up to a hop above the ground, and never far below it when he stands on his toes.
+      expect(feet - pace.place[0], `at ${t}`).toBeGreaterThan(-0.12);
+      expect(feet - pace.place[0], `at ${t}`).toBeLessThan(0.06);
+      expect(lowest(chest, t)).toBeGreaterThan(0.6);
+      if (pace.effort > 0.9) strides++;
+      if (pace.effort === 0) expect(pace.place[0]).toBe(0);
+    }
+    expect(strides).toBeGreaterThan(50);
+  });
+
+  it('is filmed from close by, without a jump', () => {
+    const { stages } = mission('apollo-11');
+    const shot = shotOf(
+      mission('apollo-11'),
+      stages.find(({ id }) => id === 'surface')!,
+    );
+    let last = shotAim(shot, 0);
+    for (let at = 0.001; at <= 1; at += 0.001) {
+      const aim = shotAim(shot, at);
+      expect(distance(aim, last)).toBeLessThan(0.6);
+      last = aim;
+    }
+    expect(shotAim(shot, 1)).toEqual(shot.aims!.at(-1)![1]);
+    expect(shotAim({ ...shot, aims: undefined }, 0.5)).toEqual([0, 0, 0]);
   });
 
   it('stands on the turning ground, with the ladder to the west', async () => {

@@ -1,12 +1,12 @@
 import type { CameraPose } from '@/app/CameraRig.ts';
 import { type CraftView, craftPlace, relativeTo } from '@/app/MissionFlight.ts';
 import { axesAlong } from '@/app/missionAttitude.ts';
-import { shotDistance, shotOf } from '@/app/missionShots.ts';
+import { shotAim, shotDistance, shotOf } from '@/app/missionShots.ts';
 import type { Simulation } from '@/app/Simulation.ts';
 import { bodyById } from '@/core/bodies/index.ts';
 import { longestRadius } from '@/core/bodies/shape.ts';
 import { DEG } from '@/core/constants.ts';
-import { applyTranspose, identity, type Mat3 } from '@/core/math/mat3.ts';
+import { apply, applyTranspose, identity, type Mat3 } from '@/core/math/mat3.ts';
 import { length, scale, sub, type Vec3 } from '@/core/math/vec3.ts';
 import { bodyAxes } from '@/core/orientation/index.ts';
 import { useSettings } from '@/state/settings.ts';
@@ -92,6 +92,7 @@ export class MissionCamera {
     const shot = shotOf(mission.story, stage);
     const place = this.place;
     const axes = this.axes();
+    this.aim(axes);
     const at: Vec3 = [0, 0, 0];
     if (!axes || !simulation.locate(place, at)) return;
     this.shown = this.key;
@@ -138,6 +139,7 @@ export class MissionCamera {
     const { rig, mission } = this.simulation;
     const axes = this.axes();
     if (axes) rig.followAxes(axes);
+    this.aim(axes);
     const { progress } = this;
     const distance = this.distanceAt(progress);
     rig.carry(distance / this.distance, rig.minDistance);
@@ -155,6 +157,13 @@ export class MissionCamera {
     const { mission } = this.simulation;
     const { of } = shotOf(mission.story, mission.stage);
     return of ?? craftPlace(mission.stage.craft);
+  }
+
+  /** Points the camera at something next to the craft, on axes that point east, north and up. */
+  private aim(axes: Mat3 | null): void {
+    const { mission, flight } = this.simulation;
+    const [up, north, west] = shotAim(shotOf(mission.story, mission.stage), this.progress);
+    if (axes) apply(flight.aim, axes, [-west * 1e-3, north * 1e-3, up * 1e-3]);
   }
 
   private get craft(): CraftView | undefined {
