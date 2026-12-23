@@ -16,7 +16,7 @@ import { followed } from '@/app/missionPath.ts';
 import type { Simulation } from '@/app/Simulation.ts';
 import { bodyById } from '@/core/bodies/index.ts';
 import { semiAxes } from '@/core/bodies/shape.ts';
-import { apply, applyTranspose } from '@/core/math/mat3.ts';
+import { apply, applyTranspose, type Mat3, multiply, transpose } from '@/core/math/mat3.ts';
 import { bodyAxes } from '@/core/orientation/index.ts';
 import type { CraftLook } from '@/core/missions/index.ts';
 import { addScaled, dot, length, normalize, scale, sub, type Vec3 } from '@/core/math/vec3.ts';
@@ -43,7 +43,7 @@ const FIRE_PACE = 5;
 const SETTLES = 1.1;
 /** Heights above the mean ground up to which the craft is in the middle of the view, and from which its parachute is, km. */
 const PARACHUTE_KM: Partial<Record<CraftLook, { craft: number; parachute: number }>> = {
-  parachutes: { craft: 2, parachute: 8 },
+  parachutes: { craft: 0.25, parachute: 1 },
   'orion-mains': { craft: 0.25, parachute: 1 },
   'huygens-parachute': { craft: 15, parachute: 60 },
 };
@@ -85,7 +85,7 @@ const createFireMaterial = () =>
     side: DoubleSide,
     uniforms: {
       ...{ uAt: 0, uWidth: 1, uLength: 1, uSpread: 1 },
-      ...{ uColor: new Vector3(), uNose: 0, uPower: 0, uTime: 0, uSoot: 0, uRagged: 0 },
+      ...{ uColor: new Vector3(), uNose: 0, uPower: 0, uTime: 0, uSoot: 0, uRagged: 0, uEmpty: 0 },
     },
   });
 
@@ -120,6 +120,9 @@ class Figure {
     /** Its place among the fires. */
     glow: number;
   }[];
+  /** Holds what has left the craft, turned as the craft was at that moment. */
+  private readonly adrift = handPlaced(new Group());
+  private left: { axes: Mat3; age: number } | null = null;
   private readonly shadow: Mesh<BufferGeometry, ReturnType<typeof createShadowMaterial>>;
   private readonly flat = new Matrix4();
   private power = 0;
@@ -133,8 +136,10 @@ class Figure {
     this.ground = ground;
     this.craft = new CraftModel(geometry, [1, 0.95, 0.85], dusty ? 0.055 : FILL, dusty);
     let glows = own.length;
-    this.loose = loose.map(({ geometry: part, move, casts, flat, glow }) => {
+    this.craft.model.add(this.adrift);
+    this.loose = loose.map(({ geometry: part, move, casts, flat, glow, gone }) => {
       const mesh = this.craft.attach(part);
+      if (gone) this.adrift.add(mesh);
       // Before the shadows that fall on it.
       if (flat) mesh.renderOrder = -1;
       const shadow = casts ? handPlaced(new Mesh(part, shadowMaterial), 1) : null;
@@ -171,6 +176,7 @@ class Figure {
   hide(): void {
     this.object.visible = false;
     this.power = 0;
+    this.left = null;
   }
 
   /** @param shift where the place of the craft is on the axis of the model, m */
@@ -219,6 +225,7 @@ class Figure {
           : followed(simulation, view),
     });
     for (const { mesh, move } of this.loose) mesh.visible = move(mesh, view.age, elapsed);
+    this.letGo(view, shift);
     const height = away * near.body.radius.mean - near.body.radius.mean;
     this.burn(view, 1 - Math.exp(-Math.max(0, height) / AIR_KM), { delta, elapsed });
     // The glow goes along with a part that burns up, and gets smaller with it, but does not turn.
@@ -230,6 +237,19 @@ class Figure {
       fire.scale.setScalar(Math.sqrt(mesh.scale.x));
     }
     this.cast(simulation, view, { toSun, sunlight, delta });
+  }
+
+  /** Turns back what no longer belongs to the craft, around the middle of that. */
+  private letGo({ axes, age }: CraftView, shift: number): void {
+    if (!axes) return;
+    if (!this.left || age < this.left.age) this.left = { axes: [...axes], age };
+    const back = multiply(transpose(axes), this.left.axes);
+    const [a, b, c, d, e, f, g, h, i] = back;
+    this.adrift.matrix.set(
+      ...([a, b, c, shift - a * shift, d, e, f, -d * shift, g, h, i, -g * shift] as const),
+      ...([0, 0, 0, 1] as const),
+    );
+    this.adrift.matrixWorldNeedsUpdate = true;
   }
 
   /** @param empty how little air is around it, 0 to 1 */
@@ -245,7 +265,7 @@ class Figure {
       const power = this.power * ramp(age, from - 0.05, from + grows);
       fire.visible = power > 0.01;
       fire.material.set({
-        ...{ uPower: power, uTime: elapsed },
+        ...{ uPower: power, uTime: elapsed, uEmpty: empty },
         uSpread: spread + unbound * empty ** 2,
       });
     });
@@ -410,6 +430,7 @@ const FAMILY: Partial<Record<CraftLook, string>> = {
   'orion-drogues': 'orion',
   'orion-mains': 'orion',
   capsule: 'capsule',
+  drogues: 'capsule',
   parachutes: 'capsule',
   huygens: 'huygens',
   'huygens-parachute': 'huygens',

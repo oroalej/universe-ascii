@@ -48,7 +48,7 @@
   },
   "exhaust": 4.565,
   "atMoon": ["2026-04-06T06:00:00Z", "2026-04-07T16:00:00Z"],
-  "entry": { "height": 121.92, "source": "400,000 feet at 23:53 UTC on 10 April: NASA press kit." },
+  "entry": { "height": 121.92, "lift": 0.27, "load": 375, "most": 3.9, "source": "400,000 feet at 23:53 UTC on 10 April: NASA press kit." },
   "drogues": {
     "at": "2026-04-11T00:04:00Z",
     "altitude": 6.7,

@@ -15,6 +15,7 @@ uniform float uNose;
 uniform float uTime;
 /** Pieces that tumble as they burn have no smooth bow in front of them. */
 uniform float uRagged;
+uniform float uSoot;
 varying float vAlong;
 varying float vAround;
 varying vec3 vNormalWorld;
@@ -27,14 +28,16 @@ void main() {
   vAround = atan(position.z, position.y);
   float beat = valueNoise(vec3(x * 5.0 - uTime * 9.0, 2.0 * position.y, 2.0 * position.z));
   float radius = 0.5 * uWidth * (1.0 + uSpread * pow(x, 0.7)) * (0.86 + 0.28 * beat);
-  radius *= 1.0 + uRagged * (1.9 * valueNoise(vec3(x * 7.0 - uTime * 4.0, 1.7 * position.yz + uAt)) - 0.95);
+  // Next to an engine it is as wide as that.
+  float torn = uNose > 0.0 ? uRagged : uRagged * smoothstep(0.02, 0.35, x);
+  radius *= 1.0 + torn * (1.9 * valueNoise(vec3(x * 7.0 - uTime * 4.0, 1.7 * position.yz + uAt)) - 0.95);
   // Air that piles up in front of a heat shield is round there, and glows most.
   if (uNose > 0.0) {
     float ahead = 1.0 - min(x / uNose, 1.0);
     radius *= sqrt(1.0 - ahead * ahead);
   }
-  // It ends in a point, or the open end would show.
-  radius *= 1.0 - 0.75 * smoothstep(0.55, 1.0, x);
+  // It ends in a point, or the open end would show. Glowing soot breaks up before that.
+  if (uSoot == 0.0) radius *= 1.0 - 0.75 * smoothstep(0.55, 1.0, x);
   vec4 world = modelMatrix * vec4(uAt - x * uLength, position.yz * radius, 1.0);
   vNormalWorld = normalize(mat3(modelMatrix) * vec3(0.0, position.yz));
   vToCamera = -world.xyz;
@@ -54,6 +57,8 @@ uniform float uTime;
 uniform float uRagged;
 /** Glowing soot hides what is behind it, and clear gas does not. */
 uniform float uSoot;
+/** How empty the air is, 0 to 1: up there the soot spreads until it hides little. */
+uniform float uEmpty;
 varying float vAlong;
 varying float vAround;
 varying vec3 vNormalWorld;
@@ -78,7 +83,8 @@ void main() {
     hot = mix(hot, mix(uColor, vec3(1.0, 0.93, 0.8), deep * bow), uRagged);
   }
   vec3 color = hot * light * uPower * 1.25;
-  float hides = uSoot * (1.0 - exp(-5.0 * deep * uPower * (1.0 - smoothstep(0.35, 1.0, vAlong))));
+  float whole = 1.0 - smoothstep(0.3, 0.95, vAlong + 0.9 * (0.5 - streaks) * smoothstep(0.05, 0.5, vAlong));
+  float hides = uSoot * (1.0 - exp(-mix(5.0, 1.6, uEmpty) * deep * (0.5 + streaks) * uPower * whole));
   // White-hot in the middle and next to the engines, and orange around that.
   vec3 soot = mix(vec3(1.0, 0.42, 0.1), vec3(1.0, 0.93, 0.72), smoothstep(0.25, 1.0, deep * (0.55 + 0.9 * streaks) + 0.35 * exp(-7.0 * vAlong)));
   color = mix(color, soot * (0.75 + 0.5 * streaks), hides);

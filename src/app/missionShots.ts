@@ -34,12 +34,16 @@ export interface Shot {
   aims?: readonly (readonly [at: number, aim: Readonly<Vec3>])[];
   /** Another craft that it keeps in view while that is close: it looks at the middle between the two. */
   beside?: string;
+  /** Another craft that comes down to it, and that the view goes along with until then. */
+  awaits?: string;
   /** How far the camera goes around in this stage. */
   turn?: number;
   /** How far it rises over the craft, or sinks. */
   lift?: number;
   /** The same for a view that does so and comes back, by the place in the stage: degrees on top of the pitch. */
   tilts?: readonly (readonly [at: number, degrees: number])[];
+  /** The same for the yaw. */
+  swings?: Shot['tilts'];
   /** Days of the path to show behind the craft and ahead of it. All of it without this. */
   path?: readonly [behind: number, ahead: number];
 }
@@ -61,6 +65,14 @@ const past = (distance: number, more: Partial<Shot> = {}): Shot => ({
   ...{ axes: 'flight', yaw: 150, pitch: 0, facing: true, distance, turn: 25, path: [2, 2] },
   ...more,
 });
+
+/** A capsule as it meets the air. From behind it would look like a ball. */
+const FROM_THE_SIDE: Pick<Shot, 'swings'> = {
+  swings: [
+    [0.36, 44],
+    [0.62, 0],
+  ],
+};
 
 /** Next to a craft at first, with a body behind it, and then so far back that all of its path is in view. */
 const backsOff = (from: Shot['from'], near: number, distance: number): Shot => ({
@@ -139,22 +151,36 @@ const SHOTS: Readonly<Record<MissionId, Readonly<Record<string, Shot>>>> = {
     },
     homeward: { of: 'earth', axes: 'ecliptic', yaw: -60, pitch: 48, distance: 9.5e5, turn: 12 },
     splashdown: {
-      ...{ axes: 'ground', yaw: -110, pitch: 14, distance: 0.014, to: 0.1, turn: -14, lift: -7 },
+      ...{ axes: 'ground', yaw: -110, pitch: 14, distance: 0.014, to: 0.12, turn: -14, lift: -7 },
       path: [0.02, 0],
+      via: [
+        [0.5, 0.02],
+        [0.64, 0.056],
+        [0.72, 0.064],
+        [0.8, 0.115],
+      ],
+      ...FROM_THE_SIDE,
+      aims: [
+        [0.86, [0, 0, 0]],
+        [1, [14, 0, 0]],
+      ],
     },
-    // Towards the sunrise, just above the waves.
+    // Down with the capsule, and then towards the sunrise, just above the waves.
     recovery: {
-      ...{ axes: 'ground', yaw: -128, pitch: 9, lift: 5, distance: 0.03, to: 0.031, turn: 40 },
+      ...{ axes: 'ground', yaw: -128, pitch: 9, lift: 5, distance: 0.115, to: 0.031, turn: 40 },
+      awaits: 'apollo-11',
       ...{
         path: [0, 0],
         aims: [
-          [0, [2, 0, 0]],
+          [0, [14, 0, 0]],
+          [0.11, [2, 0, 0]],
           [0.6, [1.5, 0, -1]],
           [0.88, [5, 0, -3]],
         ],
       },
       via: [
-        [0.2, 0.021],
+        [0.12, 0.034],
+        [0.22, 0.021],
         [0.62, 0.017],
         [0.78, 0.019],
       ],
@@ -197,22 +223,33 @@ const SHOTS: Readonly<Record<MissionId, Readonly<Record<string, Shot>>>> = {
     splashdown: past(0.03, {
       ...{ axes: 'ground', yaw: -110, to: 0.125, turn: -14, lift: -7, path: [0.02, 0] },
       via: [
-        [0.25, 0.022],
-        [0.6, 0.02],
-        [0.72, 0.06],
-        [0.84, 0.115],
+        [0.3, 0.022],
+        [0.62, 0.02],
+        [0.74, 0.06],
+        [0.85, 0.115],
+      ],
+      ...FROM_THE_SIDE,
+      tilts: [
+        [0.26, -20],
+        [0.36, 0],
+      ],
+      aims: [
+        [0.9, [0, 0, 0]],
+        [1, [15, 0, 0]],
       ],
     }),
     recovery: {
-      ...{ axes: 'ground', yaw: -76, pitch: 10, lift: 4, distance: 0.034, to: 0.036, turn: 44 },
-      path: [0, 0],
+      ...{ axes: 'ground', yaw: -76, pitch: 10, lift: 4, distance: 0.12, to: 0.036, turn: 44 },
+      ...{ awaits: 'artemis-2', path: [0, 0] },
       aims: [
-        [0, [2, 0, 0]],
+        [0, [15, 0, 0]],
+        [0.13, [2, 0, 0]],
         [0.55, [1.6, 0, -1.5]],
         [0.82, [4, -6, -8]],
       ],
       via: [
-        [0.22, 0.024],
+        [0.13, 0.038],
+        [0.25, 0.024],
         [0.6, 0.019],
         [0.8, 0.026],
       ],
@@ -249,8 +286,9 @@ const SHOTS: Readonly<Record<MissionId, Readonly<Record<string, Shot>>>> = {
       ...{ axes: 'ground', yaw: -150, turn: 62, to: 0.0062, path: [0.5, 0.5] },
       // Back for the parachute, and close to what stands on the ground.
       via: [
-        [0.3, 0.027],
-        [0.45, 0.045],
+        [0.27, 0.027],
+        [0.33, 0.045],
+        [0.45, 0.05],
         [0.62, 0.062],
         [0.77, 0.062],
         [0.91, 0.0062],
@@ -357,11 +395,11 @@ export function shotAim({ aims }: Shot, at: number): Vec3 {
 }
 
 /** How much further it looks down at a place in a stage from 0 to 1, degrees. */
-export function shotTilt({ tilts = [] }: Shot, at: number): number {
-  const next = tilts.findIndex(([place]) => at < place);
-  if (next === -1) return tilts.at(-1)?.[1] ?? 0;
-  if (next === 0) return tilts[0][1];
-  const [[start, from], [end, to]] = [tilts[next - 1], tilts[next]];
+export function shotTurn(turns: Shot['tilts'] = [], at: number): number {
+  const next = turns.findIndex(([place]) => at < place);
+  if (next === -1) return turns.at(-1)?.[1] ?? 0;
+  if (next === 0) return turns[0][1];
+  const [[start, from], [end, to]] = [turns[next - 1], turns[next]];
   return from + (to - from) * eased(at, start, end);
 }
 

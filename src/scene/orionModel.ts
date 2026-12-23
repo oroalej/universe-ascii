@@ -1,5 +1,6 @@
 import { type BufferGeometry, Object3D, SphereGeometry } from 'three';
 import type { LoosePart } from '@/scene/missionModels.ts';
+import { swaying } from '@/scene/parts/parachute.ts';
 import {
   aroundHull,
   beam,
@@ -370,21 +371,15 @@ function onLines(
     });
     return {
       geometry: build([dome, ...lines]).hull,
-      move: (mesh, _, clock) => {
-        const sway = (pace: number, phase: number) => Math.sin(clock * pace + phase + 2.1 * i);
-        mesh.rotation.set(0, 0.03 * sway(0.8, 0), 0.03 * sway(0.65, 1.3));
-        const breath = 1 + 0.025 * sway(1.5, 0.4);
-        mesh.scale.set(1, breath, breath);
-        return true;
-      },
+      move: swaying(i, 8, 0.03),
     } satisfies LoosePart;
   });
 }
 
-/** Two of 7 m, which steady the capsule. */
-export const drogues = (): LoosePart[] =>
-  onLines(2, { radius: 3.5, away: 26, out: 4.2, thick: 0.05 }, (_, ring) =>
-    ring % 3 === 1 ? ORANGE : CLOTH,
+/** Two that steady the capsule, of 7 m for Orion and of 5 m for Apollo. */
+export const drogues = (radius: number, rings: Triple = GREY): LoosePart[] =>
+  onLines(2, { radius, away: 26, out: 1.2 * radius, thick: 0.05 }, (_, ring) =>
+    ring % 3 === 1 ? rings : CLOTH,
   );
 /** Three of 35 m. Laid flat they are that wide, and full of air only about two thirds of it. */
 export const mainParachutes = (): LoosePart[] =>

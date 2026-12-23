@@ -1,5 +1,6 @@
 import type { Simulation } from '@/app/Simulation.ts';
-import { attitude, turnTowards } from '@/app/missionAttitude.ts';
+import { attitude } from '@/app/missionAttitude.ts';
+import { Turning } from '@/app/Turning.ts';
 import { bodyById } from '@/core/bodies/index.ts';
 import { SECONDS_PER_DAY } from '@/core/constants.ts';
 import { longestRadius, semiAxes } from '@/core/bodies/shape.ts';
@@ -51,8 +52,11 @@ export interface CraftView {
   age: number;
   /** Whether its main engine runs, or the air glows around it. */
   burning: boolean;
+  /** Whether that engine runs now or in a moment, so that the craft turns for it before it starts. */
+  aims: boolean;
   /** Its own axes as columns: ahead, to the left, up. Null until it is shown. */
-  axes: Mat3 | null;
+  readonly axes: Mat3 | null;
+  readonly turning: Turning;
   /** Half its length. */
   radius: number;
   drawRadius: number;
@@ -73,6 +77,7 @@ const RADIUS: Readonly<Record<CraftLook, number>> = {
   'apollo-reunited': 0.0075,
   columbia: 0.0056,
   capsule: 0.002,
+  drogues: 0.0145,
   parachutes: 0.025,
   afloat: 0.003,
   eagle: 0.0047,
@@ -108,9 +113,18 @@ const RADIUS: Readonly<Record<CraftLook, number>> = {
   lutetia: 61,
 };
 
+/** A model with this look is measured from the other end of the craft than the one before it. */
+const OTHER_END: ReadonlySet<CraftLook> = new Set<CraftLook>(['apollo-stack', 'huygens-parachute']);
+/** Its model begins turned as the craft was before, so that its axes can point along the flight at once. */
+const TURNED_INSIDE: CraftLook = 'cassini-breaking';
+/** A craft gets ready for a burn so many seconds of the replay before it. */
+const TURNS_BEFORE = 3.4;
+/** The replay jumped if it is this far from where it was in the last picture, seconds. */
+const SEEKS = 0.6;
+
 /** These turn exactly with the ground, however fast time goes. */
 const STANDING: ReadonlySet<CraftLook> = new Set<CraftLook>([
-  ...(['launch-tower', 'eagle-landed', 'eagle-base', 'tranquility'] as const),
+  ...(['launch-tower', 'eagle-base', 'tranquility'] as const),
   ...(['huygens-landed', 'afloat', 'abydos', 'sais'] as const),
   ...(['mobile-launcher', 'orion-afloat', 'steins', 'lutetia'] as const),
 ]);
@@ -121,6 +135,7 @@ export const ROCKS: ReadonlySet<CraftLook> = new Set<CraftLook>(['tranquility', 
 /** Launch pads, with all that stands on them. */
 export const PADS: ReadonlySet<CraftLook> = new Set<CraftLook>(['launch-tower', 'mobile-launcher']);
 
+const NOWHERE_ELSE: Readonly<Vec3> = [0, 0, 0];
 /** Two craft this close are docking. */
 const DOCKING_KM = 0.05;
 
@@ -129,11 +144,13 @@ export class MissionFlight {
   list: readonly CraftView[] = [];
   private story: Mission | null = null;
   private readonly state = createState();
+  /** Where the replay was in the last picture, seconds. */
+  private shownAt = 0;
   /** From the main craft to the one in view, while they are about to dock and shortly after that, km. */
   private readonly gap: Vec3 = [0, 0, 0];
 
-  /** What the camera looks at, from the place of the craft in view, km. */
-  readonly aim: Vec3 = [0, 0, 0];
+  /** What the camera looks at next to each craft that it is at or has just left, from the place of that, km. */
+  readonly aims = new Map<string, Readonly<Vec3>>();
 
   /** The craft that the camera was at last, so that it can fly away from there when the mission is no longer shown. */
   private left: { place: string; center: string; offset: Vec3 } | null = null;
@@ -158,7 +175,7 @@ export class MissionFlight {
     if (!view?.available) return this.locateLeft(place, out);
     copy(out, view.position);
     if (view.craft.id !== id) add(out, out, this.gap);
-    add(out, out, this.aim);
+    add(out, out, this.aims.get(place) ?? NOWHERE_ELSE);
     const { center } = this.simulation.mission.stage;
     const middle = this.simulation.views.get(center);
     if (middle) this.left = { place, center, offset: sub([0, 0, 0], out, middle.position) };
@@ -205,6 +222,7 @@ export class MissionFlight {
       this.list = mission.story.craft.map(createView);
     }
     const { tdb } = snapshot;
+    const soon = mission.story.dateAt(mission.story.secondsAt(tdb) + TURNS_BEFORE);
     for (const view of this.list) {
       const { craft } = view;
       view.available = tdb >= craft.phases[0].from && this.stateAt(craft, tdb, this.state);
@@ -212,8 +230,10 @@ export class MissionFlight {
       apply(view.position, ICRF_TO_ECLIPTIC, this.state.position);
       apply(view.velocity, ICRF_TO_ECLIPTIC, this.state.velocity);
       const phase = phaseAt(craft, tdb);
-      // Another look may measure its axes from the other end.
-      if (view.look !== phase.look) view.axes = null;
+      if (view.look !== phase.look) {
+        if (OTHER_END.has(phase.look)) view.turning.swapEnds();
+        if (phase.look === TURNED_INSIDE) view.turning.reset();
+      }
       view.look = phase.look;
       view.name = phase.name;
       view.age = (tdb - phase.from) * SECONDS_PER_DAY;
@@ -222,6 +242,7 @@ export class MissionFlight {
       if (craft.docks) this.dock(view, craft.docks, tdb);
       if (craft.trails) this.trail(view, craft.trails, tdb);
       view.burning = GLOW[phase.look] ? this.glows(view) : burnAt(craft, tdb) !== undefined;
+      view.aims = view.burning || burnAt(craft, soon) !== undefined;
     }
   }
 
@@ -271,16 +292,21 @@ export class MissionFlight {
   /** @param markAngle angle covered by one mark at the centre of the view, radians */
   updateCamera(camera: Readonly<Vec3>, markAngle: number, seconds: number): void {
     this.updateGap(seconds);
+    const { mission } = this.simulation;
+    // Whoever moves the slider finds everything in its place.
+    const jumped = Math.abs(mission.seconds - this.shownAt) > SEEKS;
+    this.shownAt = mission.seconds;
     for (const view of this.list) {
+      if (!view.available || jumped) view.turning.reset();
       if (!view.available) continue;
       sub(view.local, view.position, camera);
       const away = Math.max(1e-6, length(view.local));
       view.drawRadius = Math.max(view.radius, LEAST_MARKS * markAngle * away);
       view.pixels = view.drawRadius / (away * markAngle);
       const wanted = attitude(this.simulation, view);
-      if (wanted) {
-        view.axes = STANDING.has(view.look) ? wanted : turnTowards(view.axes, wanted, seconds);
-      }
+      if (!wanted) continue;
+      if (STANDING.has(view.look)) view.turning.reset();
+      view.turning.follow(wanted, seconds);
     }
   }
 
@@ -352,6 +378,11 @@ export class MissionFlight {
 
 const createView = (craft: Craft): CraftView => ({
   craft,
+  turning: new Turning(),
+  get axes() {
+    return this.turning.axes;
+  },
+  aims: false,
   available: false,
   position: [0, 0, 0],
   velocity: [0, 0, 0],
@@ -360,7 +391,6 @@ const createView = (craft: Craft): CraftView => ({
   name: craft.phases[0].name,
   age: 0,
   burning: false,
-  axes: null,
   radius: 1,
   drawRadius: 1,
   pixels: 0,

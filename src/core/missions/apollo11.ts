@@ -17,6 +17,8 @@ function at(elapsed: string): number {
 const COUNTDOWN = RANGE_ZERO - COUNTDOWN_SECONDS / SECONDS_PER_DAY;
 /** The rocket begins to move, and its path with it. */
 const MOVES = at('0:00:00.64');
+const DROGUES = at('195:12:06.9');
+const MAINS = at('195:12:57');
 const SPLASHDOWN = at('195:18:35');
 /** The view waits for the capsule where it will come down. */
 const AWAITED = SPLASHDOWN - RECOVERY.lead / SECONDS_PER_DAY;
@@ -46,7 +48,8 @@ export const apollo11 = new Mission({
         { from: at('128:03:00'), look: 'apollo-reunited', name: 'Columbia and Eagle' },
         { from: at('130:09:31.2'), look: 'columbia', name: 'Columbia' },
         { from: at('194:49:12.7'), look: 'capsule', name: 'Columbia, the capsule' },
-        { from: at('195:12:06.9'), look: 'parachutes', name: 'Columbia, the capsule' },
+        { from: DROGUES, look: 'drogues', name: 'Columbia, the capsule' },
+        { from: MAINS, look: 'parachutes', name: 'Columbia, the capsule' },
       ],
       burns: [
         [RANGE_ZERO - 6.4 / SECONDS_PER_DAY, at('0:02:41.63')],
@@ -59,7 +62,7 @@ export const apollo11 = new Mission({
       ],
       rest: { on: 'earth', of: 'apollo-11', at: MOVES, from: COUNTDOWN, to: MOVES, aloft: true },
       lowers: [
-        [at('195:12:06.9'), 0],
+        [DROGUES, 0],
         [at('195:18:27'), 0.0296],
       ],
     },
@@ -251,12 +254,13 @@ export const apollo11 = new Mission({
       id: 'splashdown',
       name: 'Splashdown',
       start: at('195:00:00'),
-      seconds: 22,
+      seconds: 25,
       beats: [
         [4, at('195:03:05')],
         [12, at('195:10:30')],
-        [15, at('195:12:07')],
-        [20, at('195:17:20')],
+        [15, DROGUES],
+        [18, MAINS],
+        [23, at('195:17:45')],
       ],
       craft: 'apollo-11',
       center: 'earth',

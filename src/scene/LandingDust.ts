@@ -1,5 +1,5 @@
 import { DoubleSide, Group, Mesh, RingGeometry } from 'three';
-import { axesAlong } from '@/app/missionAttitude.ts';
+import { axesAlong } from '@/app/Turning.ts';
 import { DEG } from '@/core/constants.ts';
 import { addScaled, type Vec3 } from '@/core/math/vec3.ts';
 import { dustFragment, dustVertex } from '@/render/shaders/dust.ts';

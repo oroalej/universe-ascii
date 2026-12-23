@@ -1,5 +1,6 @@
 import { type CraftView, craftDistance, relativeTo } from '@/app/MissionFlight.ts';
 import type { Simulation } from '@/app/Simulation.ts';
+import { axesAlong, column } from '@/app/Turning.ts';
 import { bodyById, gmOf } from '@/core/bodies/index.ts';
 import { SECONDS_PER_DAY } from '@/core/constants.ts';
 import { createState } from '@/core/ephemeris/types.ts';
@@ -27,42 +28,27 @@ const MEETING_KM = 3;
 /** A comet pulls on what is close to it, and the instruments of Rosetta look at it, km. */
 const AT_COMET_KM = 5000;
 /** Speed over the ground from which a rocket leans into its flight, km/s. */
-const LEANS_FROM = 0.1;
-/** Seconds after the lift-off over which the Space Launch System rolls. */
-const ROLLS = [8, 26] as const;
+const LEANS_FROM = 0.01;
+/**
+ * Seconds after the lift-off over which a rocket rolls to the direction of its flight. It begins above the tower.
+ * Saturn V: NASA SP-4029. Space Launch System: NASA, live updates of 1 April 2026, and the end of it is an estimate.
+ */
+const ROLLS = { saturn: [13.2, 31.1], sls: [7, 22] } as const;
 /** Seconds after it was let go: Orion turns to its upper stage, and later that shows its side. */
 const TURNS_AROUND = 290;
 const SHOWS_SIDE = 2150;
+/** So long after it left the third stage, Apollo 11 still points at that, seconds. Its next burn came after 23 minutes. */
+const LOOKS_BACK = 1200;
 /** Stages in which Cassini flies through the plane of the rings, with its dish as a shield. */
 const SHIELDED: ReadonlySet<string> = new Set(['arrival', 'first-dive']);
-/** How fast a drawn craft turns to a new direction, per second. */
-const TURN_PACE = 3;
 
 const unit = (v: Readonly<Vec3>): Vec3 => normalize([0, 0, 0], v);
 const minus = (v: Readonly<Vec3>): Vec3 => scale([0, 0, 0], v, -1);
 
-/** Axes as columns, from the way ahead and a direction that is about up. */
-export function axesAlong(ahead: Readonly<Vec3>, up: Readonly<Vec3>): Mat3 {
-  const x = unit(ahead);
-  let y = cross([0, 0, 0], up, x);
-  if (length(y) < 1e-3 * length(up)) y = cross([0, 0, 0], [0.6, 0.64, 0.48], x);
-  normalize(y, y);
-  const z = cross([0, 0, 0], x, y);
-  return [x[0], y[0], z[0], x[1], y[1], z[1], x[2], y[2], z[2]];
-}
-
-const column = (m: Readonly<Mat3>, i: 0 | 1 | 2): Vec3 => [m[i], m[i + 3], m[i + 6]];
-
-/** A step from one attitude to another, so that nothing on the screen turns in a jump. */
-export function turnTowards(from: Mat3 | null, to: Mat3, seconds: number): Mat3 {
-  if (!from) return to;
-  const share = 1 - Math.exp(-TURN_PACE * seconds);
-  const ahead = lerp([0, 0, 0], column(from, 0), column(to, 0), share);
-  const up = lerp([0, 0, 0], column(from, 2), column(to, 2), share);
-  // Half a turn has no shortest way, so it gets a push to one side.
-  if (dot(column(from, 0), column(to, 0)) < -0.99) addScaled(ahead, ahead, column(from, 1), 0.05);
-  return axesAlong(ahead, up);
-}
+/** In the plane of its orbit, with its left side to the same stars wherever in that plane it points. */
+const inOrbit = (ahead: Readonly<Vec3>, { position, velocity }: Orbiting): Mat3 =>
+  axesAlong(ahead, cross([0, 0, 0], ahead, cross([0, 0, 0], position, velocity)));
+type Orbiting = Readonly<Record<'position' | 'velocity', Readonly<Vec3>>>;
 
 /** Speed over the turning ground of a body, km/s. */
 export function groundSpeed(
@@ -85,13 +71,14 @@ export function groundSpeed(
  * the real attitudes into a form that the app could use, so these are what each of them did at such moments.
  */
 export function attitude(simulation: Simulation, view: CraftView): Mat3 | null {
-  const { look, burning } = view;
+  const { look, aims } = view;
   const { center } = simulation.mission.stage;
   const own = relativeTo(simulation, view, center);
   if (!own) return null;
   const up = unit(own.position);
   switch (look) {
     case 'saturn-v':
+      return climbing(simulation, own.position, own.velocity, up, ROLLS.saturn);
     case 'saturn-v-upper':
     case 'saturn-v-bare':
     case 'third-stage':
@@ -102,7 +89,7 @@ export function attitude(simulation: Simulation, view: CraftView): Mat3 | null {
     case 'sls':
     case 'sls-core':
     case 'sls-bare':
-      return boosterAxes(simulation, own.position, own.velocity, up);
+      return climbing(simulation, own.position, own.velocity, up, ROLLS.sls);
     case 'icps-orion':
       return axesAlong(own.velocity, up);
     case 'icps': {
@@ -113,34 +100,33 @@ export function attitude(simulation: Simulation, view: CraftView): Mat3 | null {
     case 'orion': {
       const stage = simulation.flight.get('icps');
       const near = stage?.available ? craftDistance(stage, view) : Infinity;
-      if (!burning && near < MEETING_KM && view.age > TURNS_AROUND) {
-        return axesAlong(sub([0, 0, 0], stage!.position, view.position), up);
+      if (!aims && near < MEETING_KM && view.age > TURNS_AROUND) {
+        return inOrbit(sub([0, 0, 0], stage!.position, view.position), own);
       }
-      if (burning || near < MEETING_KM) return axesAlong(own.velocity, up);
+      if (aims || near < MEETING_KM) return inOrbit(own.velocity, own);
       // Its engine points at the Sun, and with that the cells of its wings.
       const sun = relativeTo(simulation, view, 'sun');
-      return sun && axesAlong(sun.position, up);
+      return sun && axesAlong(sun.position, NORTH);
     }
-    case 'apollo-stack': {
-      // Columbia now looks back at the third stage.
-      const over = groundSpeed(center, simulation.snapshot.tdb, own.position, own.velocity);
-      return axesAlong(minus(addScaled(over, over, up, LEANS_FROM)), up);
-    }
+    case 'apollo-stack':
+      return lookingBack(simulation, own, up);
     case 'apollo-reunited':
       // As they were when they met.
       return axesAlong(minus(own.velocity), up);
     case 'apollo-docked':
     case 'columbia': {
+      if (look === 'apollo-docked' && view.age < LOOKS_BACK)
+        return lookingBack(simulation, own, up);
       const eagle = simulation.flight.get('eagle');
       const near = eagle?.available ? craftDistance(eagle, view) : Infinity;
       if (look === 'columbia' && near < MEETING_KM) {
-        return axesAlong(sub([0, 0, 0], eagle!.position, view.position), up);
+        return inOrbit(sub([0, 0, 0], eagle!.position, view.position), own);
       }
       const { stage } = simulation.mission;
       // Around the Moon the engine brakes at first, and pushes on the way home.
       const braking = stage.id === 'arrival' || stage.id === 'orbits';
-      if (burning || stage.center === 'moon') {
-        return axesAlong(braking ? minus(own.velocity) : own.velocity, up);
+      if (aims || stage.center === 'moon') {
+        return inOrbit(braking ? minus(own.velocity) : own.velocity, own);
       }
       // Between Earth and Moon it lies across the sunlight and turns slowly, like meat on a spit.
       return axesAlong(NORTH, up);
@@ -149,11 +135,13 @@ export function attitude(simulation: Simulation, view: CraftView): Mat3 | null {
     case 'orion-capsule':
     case 'orion-burnt':
     case 'capsule': {
+      // At the end a capsule falls straight down, where its top points up.
       const over = groundSpeed(center, simulation.snapshot.tdb, own.position, own.velocity);
-      return axesAlong(minus(over), up);
+      return axesAlong(minus(over), look === 'cassini-breaking' ? up : NORTH);
     }
     case 'launch-tower':
     case 'mobile-launcher':
+    case 'drogues':
     case 'parachutes':
     case 'orion-drogues':
     case 'orion-mains':
@@ -187,7 +175,7 @@ export function attitude(simulation: Simulation, view: CraftView): Mat3 | null {
       return bodyAxes(asteroids[look], simulation.snapshot.tdb);
     case 'cassini':
     case 'cassini-huygens': {
-      if (burning) return axesAlong(minus(own.velocity), up);
+      if (aims) return axesAlong(minus(own.velocity), up);
       // The dish goes first through the plane of the rings, as a shield.
       if (SHIELDED.has(simulation.mission.stage.id)) return axesAlong(own.velocity, up);
       const earth = relativeTo(simulation, view, 'earth');
@@ -209,22 +197,32 @@ export function attitude(simulation: Simulation, view: CraftView): Mat3 | null {
   }
 }
 
-/** The boosters stand to the east and west of the core stage, and later fly at its left and its right. */
-function boosterAxes(
+/** On the pad its left side is to the west, and later it flies with its back to the ground. */
+function climbing(
   { mission, snapshot }: Simulation,
   place: Readonly<Vec3>,
   velocity: Readonly<Vec3>,
   up: Readonly<Vec3>,
+  rolls: readonly [from: number, to: number],
 ): Mat3 {
   const over = groundSpeed(mission.stage.center, snapshot.tdb, place, velocity);
   const ahead = addScaled([0, 0, 0], over, up, LEANS_FROM);
   const since = (snapshot.tdb - mission.story.launch) * SECONDS_PER_DAY;
-  const share = ramp(since, ROLLS[0], ROLLS[1]);
+  const share = ramp(since, ...rolls);
   if (share === 1) return axesAlong(ahead, up);
   const north = column(bodyAxes(bodyById(mission.stage.center)!, snapshot.tdb), 2);
   const level = addScaled([0, 0, 0], over, up, -dot(over, up));
   const back = length(level) > 1e-6 ? minus(unit(level)) : cross([0, 0, 0], up, unit(north));
   return axesAlong(ahead, lerp([0, 0, 0], unit(north), back, share * share * (3 - 2 * share)));
+}
+
+/** Columbia flies backwards, with its nose to the third stage. */
+function lookingBack(
+  { mission, snapshot }: Simulation,
+  { position, velocity }: Orbiting,
+  up: Readonly<Vec3>,
+): Mat3 {
+  return axesAlong(minus(groundSpeed(mission.stage.center, snapshot.tdb, position, velocity)), up);
 }
 
 /** Philae falls with its feet ahead. At Abydos it lies on its side, with its lid away from the cliff. */

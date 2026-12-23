@@ -2186,7 +2186,7 @@
      "id": "apollo-11",
      "center": "earth",
      "offset": 4035,
-     "segments": 9,
+     "segments": 14,
      "terms": 12,
      "start": -11119.68565121814,
      "end": -11117.797746125547
@@ -2194,7 +2194,7 @@
     {
      "id": "eagle",
      "center": "moon",
-     "offset": 4369,
+     "offset": 4554,
      "segments": 50,
      "terms": 12,
      "start": -11121.760651218141,
@@ -2203,7 +2203,7 @@
     {
      "id": "eagle",
      "center": "moon",
-     "offset": 6220,
+     "offset": 6405,
      "segments": 4,
      "terms": 12,
      "start": -11120.512373440362,
@@ -2222,7 +2222,7 @@
      "id": "artemis-2",
      "center": "earth",
      "offset": 0,
-     "segments": 78,
+     "segments": 76,
      "terms": 12,
      "start": 9587.441911851853,
      "end": 9591.750800740741
@@ -2230,7 +2230,7 @@
     {
      "id": "artemis-2",
      "center": "moon",
-     "offset": 2887,
+     "offset": 2813,
      "segments": 53,
      "terms": 12,
      "start": 9591.750800740741,
@@ -2239,8 +2239,8 @@
     {
      "id": "artemis-2",
      "center": "earth",
-     "offset": 4849,
-     "segments": 33,
+     "offset": 4775,
+     "segments": 36,
      "terms": 12,
      "start": 9593.167467407407,
      "end": 9596.505974351852

@@ -12,12 +12,11 @@ from pathlib import Path
 
 import numpy as np
 
-from flight import EARTH_SPIN, Flight, bezier, direction
+from flight import EARTH_SPIN, EQUATOR, POLES, Flight, bezier, direction, turned
 from paths import DAY, GM_SUN, Gravity, Joined, Table, along, carry, pole
 
 FACTS = json.loads(Path(__file__).with_name("artemis-2.json").read_text())
 GM_EARTH, GM_MOON = 398600.43550702266, 4902.80011845755
-EQUATOR, POLES = 6378.137, 6356.7523
 # TDB and UTC were this far apart in 2026.
 AHEAD_OF_UTC = 69.184
 
@@ -31,10 +30,6 @@ def sea_level(lat):
     lat = np.radians(lat)
     n = EQUATOR**2 / np.hypot(EQUATOR * np.cos(lat), POLES * np.sin(lat))
     return n * np.cos(lat), n * (POLES / EQUATOR) ** 2 * np.sin(lat)
-
-
-def turned(v, axis, angle):
-    return v * np.cos(angle) + np.cross(axis, v) * np.sin(angle) + axis * (axis @ v) * (1 - np.cos(angle))
 
 
 class Artemis(Flight):
@@ -158,7 +153,8 @@ class Artemis(Flight):
     def climb(self, pad, insertion, p1, v1):
         """Up from the pad, through the published heights, in the direction of the orbit."""
         points = [(self.zero, pad[0], pad[1])]
-        above = pad[2]
+        # From the middle of the Earth, as the heights are. At right angles to the ground it would be 18 km further north.
+        above = pad[0] / np.linalg.norm(pad[0])
         ahead = p1 - (p1 @ above) * above
         ahead /= np.linalg.norm(ahead)
         for facts in FACTS["climb"]:
@@ -215,7 +211,8 @@ class Artemis(Flight):
             day = day_of(facts["at"])
             place, speed, up = self.on_earth(lat, lon, facts.get("altitude", 0), day)
             places.append((day, place, speed - up * facts["sink"]))
-        (t0, a, u), (t1, b, w), (t2, c, s) = places
+        (t0, a, _), (t1, b, w), (t2, c, s) = places
         self.report["from the entry to the sea, km"] = EQUATOR * np.arccos(p @ a / np.linalg.norm(p) / np.linalg.norm(a))
-        self.craft.append(("earth", entry, t0, self.glide(entry, t0, p, v, a, u)))
+        flown, u = self.through_air(entry, t0, p, v, a, FACTS["entry"])
+        self.craft.append(("earth", entry, t0, flown))
         self.craft += [("earth", t0, t1, bezier(t0, t1, a, u, b, w)), ("earth", t1, t2, bezier(t1, t2, b, w, c, s))]

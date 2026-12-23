@@ -23,6 +23,7 @@ import {
   rosettaWings,
 } from '@/scene/probeModels.ts';
 import { recovery } from '@/scene/recoveryModel.ts';
+import { swaying } from '@/scene/parts/parachute.ts';
 import { CABIN, landerBase, landerCabin } from '@/scene/eagleModel.ts';
 import { launcherArms, launchPadB } from '@/scene/mobileLauncherModel.ts';
 import {
@@ -431,13 +432,7 @@ const parachutes = (): LoosePart[] =>
     });
     return {
       geometry: build([dome, ...lines]).hull,
-      move: (mesh, _, clock) => {
-        const sway = (pace: number, phase: number) => Math.sin(clock * pace + phase + 2.1 * i);
-        mesh.rotation.set(0, 0.035 * sway(0.9, 0), 0.035 * sway(0.7, 1.3));
-        const breath = 1 + 0.025 * sway(1.7, 0.4);
-        mesh.scale.set(1, breath, breath);
-        return true;
-      },
+      move: swaying(i, 8),
     } satisfies LoosePart;
   });
 
@@ -479,6 +474,8 @@ export interface LoosePart {
   /** Whether it throws a shadow on the ground, or lies flat on it. */
   casts?: boolean;
   flat?: boolean;
+  /** Whether it has left the craft for good. It then goes its own way, and does not turn with the craft. */
+  gone?: boolean;
 }
 
 export interface MissionModel {
@@ -572,8 +569,9 @@ const CORE_FIRE: Fire = {
 };
 const boosterFires = (): Fire[] =>
   [-1, 1].map((side) => ({
-    ...{ at: -0.8, width: 4.2, length: 165, color: RP1, spread: 1.5, unbound: 3, light: 1.25 },
-    ...{ soot: 0.97, from: LIGHTS, aside: { from: [0, side * BESIDE, 0] as const, way: 0 } },
+    ...{ at: -0.8, width: 4.4, length: 165, color: RP1, spread: 2.5, unbound: 3, light: 1.25 },
+    ...{ soot: 0.97, ragged: 0.35, from: LIGHTS },
+    aside: { from: [0, side * BESIDE, 0] as const, way: 0 },
   }));
 /** All of the rocket above its core stage. */
 const orionOnTop = (): BufferGeometry[] => [...upperStage(), ...holder()];
@@ -588,6 +586,7 @@ const ORION_GLOW: Fire = {
 };
 /** An empty booster is pushed to the side by small engines, and falls back. */
 const fallingBooster = (side: number): LoosePart => ({
+  gone: true,
   geometry: build(booster()).hull,
   move: (mesh, seconds) => {
     const out = 7 * ease(seconds / 1.2) * Math.max(0.4, seconds) + 0.4 * seconds;
@@ -598,6 +597,7 @@ const fallingBooster = (side: number): LoosePart => ({
 });
 /** The covers around the service module fall to three sides. */
 const fallingCover = (which: 0 | 1 | 2): LoosePart => ({
+  gone: true,
   geometry: build(cover(which)).hull,
   move: (mesh, seconds) => {
     const angle = ((which + 0.5) * 2 * Math.PI) / 3;
@@ -617,8 +617,8 @@ const LOOKS: Readonly<Record<CraftLook, () => MissionModel>> = {
     // Its trench leads all of the fire to the north.
     fires: [
       {
-        ...{ at: 0, width: 13, length: 95, color: [1, 0.72, 0.45], spread: 1, light: 0.9 },
-        ...{ soot: 0.6, from: LIGHTS, aside: { from: [-4, 0, 4], way: Math.PI / 2 } },
+        ...{ at: 0, width: 12, length: 80, color: [1, 0.72, 0.45], spread: 0.9, light: 0.9 },
+        ...{ soot: 0.6, ragged: 0.5, from: LIGHTS, aside: { from: [-4, 0, 4], way: Math.PI / 2 } },
       },
     ],
   }),
@@ -651,6 +651,7 @@ const LOOKS: Readonly<Record<CraftLook, () => MissionModel>> = {
       {
         // Its engine pulls the tower and the cover of the capsule away.
         geometry: build(escapeSystem()).hull,
+        gone: true,
         move: (mesh, seconds) => {
           const s = Math.max(0, seconds - 5);
           mesh.position.set(16 * s + 9 * s ** 2, 0, 3 * s + 2.4 * s ** 2);
@@ -664,7 +665,10 @@ const LOOKS: Readonly<Record<CraftLook, () => MissionModel>> = {
     origin: LEFT - 3,
     fires: [{ at: SLS.bell, width: 2.1, length: 34, color: HYDROGEN, spread: 5, light: 0.8 }],
     loose: [
-      { geometry: build([...coreStage(), ...stageAdapter()]).hull, move: dropped(0.02, 0.0015) },
+      {
+        geometry: build([...coreStage(), ...stageAdapter()]).hull,
+        ...{ move: dropped(0.02, 0.0015), gone: true },
+      },
       // They unfold after 20 minutes, and this look begins at 8 minutes 13 seconds.
       ...unfoldingWings(SLS.capsule, 707, 720),
     ],
@@ -690,6 +694,7 @@ const LOOKS: Readonly<Record<CraftLook, () => MissionModel>> = {
     loose: [
       {
         geometry: build([...serviceModule(0), ...openWings(0)]).hull,
+        gone: true,
         move: (mesh, seconds) => {
           mesh.position.set(-0.9 * seconds - 0.004 * seconds ** 2, 0.25 * seconds, 0);
           mesh.rotation.set(0, 0.004 * seconds, 0.006 * seconds);
@@ -701,7 +706,7 @@ const LOOKS: Readonly<Record<CraftLook, () => MissionModel>> = {
   'orion-drogues': () => ({
     geometry: build(crewModule(0, true)),
     origin: 12,
-    loose: drogues(),
+    loose: drogues(3.5, ORANGE),
   }),
   'orion-mains': () => ({
     geometry: build(crewModule(0, true)),
@@ -723,11 +728,12 @@ const LOOKS: Readonly<Record<CraftLook, () => MissionModel>> = {
     fires: [-1, 1].map((way) => ({
       ...{
         at: 0,
-        width: 13,
-        length: 150,
+        width: 12,
+        length: 95,
         color: [1, 0.72, 0.45] as const,
-        spread: 1.3,
+        spread: 1,
         light: 0.8,
+        ragged: 0.5,
       },
       ...{ soot: 0.85, aside: { from: [-4, 0, way * 4] as const, way: (way * Math.PI) / 2 } },
     })),
@@ -741,7 +747,7 @@ const LOOKS: Readonly<Record<CraftLook, () => MissionModel>> = {
     fires: [
       {
         ...{ at: -1.5, width: 11, length: 230, color: RP1, spread: 1.1, light: 1.1 },
-        ...{ unbound: 5, soot: 0.95 },
+        ...{ unbound: 6, soot: 0.95, ragged: 0.3 },
       },
     ],
   }),
@@ -752,17 +758,18 @@ const LOOKS: Readonly<Record<CraftLook, () => MissionModel>> = {
     ]),
     origin: 76,
     fires: [{ at: 44.4, width: 7, length: 70, color: HYDROGEN, spread: 4, light: 0.9 }],
-    loose: [{ geometry: build(firstStage()).hull, move: dropped(5, 0.02) }],
+    loose: [{ geometry: build(firstStage()).hull, move: dropped(5, 0.02), gone: true }],
   }),
   'saturn-v-bare': () => ({
     geometry: build([secondStage(), thirdStage(), adapter(), commandShip(service)].flat()),
     origin: 73,
     fires: [{ at: 44.4, width: 7, length: 70, color: HYDROGEN, spread: 4, light: 0.9 }],
     loose: [
-      { geometry: build(skirt()).hull, move: dropped(4, 0.05) },
+      { geometry: build(skirt()).hull, move: dropped(4, 0.05), gone: true },
       {
         // The tower flies ahead and aside with an engine of its own.
         geometry: build(escapeTower()).hull,
+        gone: true,
         move: (mesh, seconds) => {
           mesh.position.set(14 * seconds + 6 * seconds ** 2, 0, 5 * seconds + 2 * seconds ** 2);
           return seconds < 30;
@@ -774,7 +781,7 @@ const LOOKS: Readonly<Record<CraftLook, () => MissionModel>> = {
     geometry: build([thirdStage(), adapter(), commandShip(service)].flat()),
     origin: 85,
     fires: [{ at: third - 3.3, width: 2, length: 42, color: HYDROGEN, spread: 5, light: 0.9 }],
-    loose: [{ geometry: build(secondStage()).hull, move: dropped(4, 0.02) }],
+    loose: [{ geometry: build(secondStage()).hull, move: dropped(4, 0.02), gone: true }],
   }),
   turnaround: () => ({
     geometry: build([...thirdStage(), ...lander(LANDER.at)]),
@@ -790,6 +797,7 @@ const LOOKS: Readonly<Record<CraftLook, () => MissionModel>> = {
     loose: [
       {
         geometry: thirdStageAhead(),
+        gone: true,
         // Springs push the pair off the third stage.
         move: (mesh, seconds) => {
           mesh.position.set(1 + 0.3 * seconds, 0, 0);
@@ -815,6 +823,11 @@ const LOOKS: Readonly<Record<CraftLook, () => MissionModel>> = {
     fires: [
       { at: -1.15, width: 4.9, length: -30, color: RP1, spread: 0.55, light: 0.6, nose: 0.07 },
     ],
+  }),
+  drogues: () => ({
+    geometry: build(commandModule(0, BURNT)),
+    origin: 12,
+    loose: drogues(2.5),
   }),
   parachutes: () => ({
     geometry: build(commandModule(0, BURNT)),

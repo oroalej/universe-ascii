@@ -19,6 +19,7 @@ export type CraftLook =
       | 'apollo-reunited'
       | 'columbia'
       | 'capsule'
+      | 'drogues'
       | 'parachutes'
       | 'afloat'
     )

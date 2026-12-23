@@ -1,7 +1,7 @@
 import { type CameraPose, farSeconds } from '@/app/CameraRig.ts';
 import { type CraftView, craftPlace, relativeTo } from '@/app/MissionFlight.ts';
-import { axesAlong } from '@/app/missionAttitude.ts';
-import { type Shot, shotAim, shotDistance, shotOf, shotTilt } from '@/app/missionShots.ts';
+import { axesAlong } from '@/app/Turning.ts';
+import { type Shot, shotAim, shotDistance, shotOf, shotTurn } from '@/app/missionShots.ts';
 import type { Simulation } from '@/app/Simulation.ts';
 import { bodyById } from '@/core/bodies/index.ts';
 import { longestRadius } from '@/core/bodies/shape.ts';
@@ -120,7 +120,7 @@ export class MissionCamera {
       least,
       pose: {
         yaw:
-          (shot.yaw + this.share * (shot.turn ?? 0)) * DEG +
+          (shot.yaw + this.share * (shot.turn ?? 0) + shotTurn(shot.swings, this.share)) * DEG +
           (shot.from ? this.yawOf(shot.from, axes, at) : 0),
         pitch: (this.pitch + this.share * (shot.lift ?? 0)) * DEG,
         distance: simulation.fitDistance(this.distance),
@@ -155,10 +155,11 @@ export class MissionCamera {
     const distance = this.distanceAt(progress);
     rig.carry(distance / this.distance, rig.minDistance);
     const shot = shotOf(mission.story, mission.stage);
-    const { turn = 0, lift = 0 } = shot;
+    const { turn = 0, lift = 0, swings } = shot;
     const step = progress - this.share;
+    const swing = shotTurn(swings, progress) - shotTurn(swings, this.share);
     const pitch = this.pitchOf(shot);
-    rig.turn(step * turn * DEG, (step * lift + pitch - this.pitch) * DEG);
+    rig.turn((step * turn + swing) * DEG, (step * lift + pitch - this.pitch) * DEG);
     this.pitch = pitch;
     this.distance = distance;
     this.share = progress;
@@ -176,12 +177,16 @@ export class MissionCamera {
     const { mission, flight } = this.simulation;
     const shot = shotOf(mission.story, mission.stage);
     const [up, north, west] = shotAim(shot, this.progress);
-    if (axes) apply(flight.aim, axes, [-west * 1e-3, north * 1e-3, up * 1e-3]);
+    if (!axes) return;
+    const aim = apply([0, 0, 0], axes, [-west * 1e-3, north * 1e-3, up * 1e-3]);
+    flight.aims.set(this.place, aim);
     const { craft } = this;
-    const other = shot.beside && flight.get(shot.beside);
-    if (!other || !other.available || !craft) return;
+    const id = shot.awaits ?? shot.beside;
+    const other = id && flight.get(id);
+    if (!other || !other.available || !craft?.available) return;
     const way = sub([0, 0, 0], other.position, craft.position);
-    addScaled(flight.aim, flight.aim, way, 0.5 * (1 - ramp(length(way), ...BESIDE_KM)));
+    const share = shot.awaits ? 1 : 0.5 * (1 - ramp(length(way), ...BESIDE_KM));
+    addScaled(aim, aim, way, share);
   }
 
   private get craft(): CraftView | undefined {
@@ -194,7 +199,7 @@ export class MissionCamera {
   }
 
   private pitchOf(shot: Shot): number {
-    return (shot.facing ? this.facingPitch : shot.pitch) + shotTilt(shot, this.progress);
+    return (shot.facing ? this.facingPitch : shot.pitch) + shotTurn(shot.tilts, this.progress);
   }
 
   /** Looks so far down at the body that it is just below the craft, or that its horizon is just above, degrees. */

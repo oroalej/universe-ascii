@@ -11,7 +11,7 @@ from pathlib import Path
 
 import numpy as np
 
-from flight import EARTH_SPIN, Flight, bezier, direction, upright
+from flight import EARTH_SPIN, Flight, bezier, direction, turned, upright
 from paths import DAY, GM_SUN, Gravity, Joined, Table, aim, pole
 
 FACTS = json.loads(Path(__file__).with_name("apollo-11.json").read_text())
@@ -240,11 +240,24 @@ class Apollo(Flight):
         # Through the air: the parachutes open above the place where the capsule comes down.
         splash, sea, _ = self.points["splashdown"]
         opened = self.day(FACTS["parachutes"]["get"])
-        spin = EARTH_SPIN * np.cross([0, 0, 1.0], sea)
-        up = sea / np.linalg.norm(sea)
-        high = sea + spin * (opened - splash) * DAY + up * FACTS["parachutes"]["altitude"] * NAUTICAL_MILE
-        self.craft.append(("earth", entry, opened, self.glide(entry, opened, low, speed, high, spin)))
-        self.craft.append(("earth", opened, splash, bezier(opened, splash, high, spin - up * 0.02, sea, spin)))
+        axis = self.earth_axes[:, 2]
+
+        def above(day, height, sink):
+            """Above the place in the sea, which turns with the Earth."""
+            place = turned(sea * (1 + height * NAUTICAL_MILE / np.linalg.norm(sea)), axis, EARTH_SPIN * (day - splash) * DAY)
+            return day, place, EARTH_SPIN * np.cross(axis, place) - place / np.linalg.norm(place) * sink
+
+        opened, high, _ = above(opened, FACTS["parachutes"]["altitude"], 0)
+        flown, falls = self.through_air(entry, opened, low, speed, high, FACTS["parachutes"])
+        self.craft.append(("earth", entry, opened, flown))
+        slowed = FACTS["parachutes"]["main"]
+        steps = [
+            (opened, high, falls),
+            above(self.day(slowed["get"]), slowed["altitude"], slowed["sink"] * FOOT),
+            above(splash, 0, slowed["sea"] * FOOT),
+        ]
+        for (t0, a, u), (t1, b, w) in zip(steps, steps[1:]):
+            self.craft.append(("earth", t0, t1, bezier(t0, t1, a, u, b, w)))
 
     def on_moon(self, place, start=None):
         """Turns a curve on the axes of the Moon, in seconds from `start`, into one of dates."""

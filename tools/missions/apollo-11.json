@@ -225,5 +225,12 @@
       ]
     }
   },
-  "parachutes": { "get": "195:12:06.9", "altitude": 3.8 }
+  "parachutes": {
+    "get": "195:12:06.9",
+    "altitude": 3.8,
+    "lift": 0.3,
+    "load": 350,
+    "most": 6.56,
+    "main": { "get": "195:12:57", "altitude": 1.72, "sink": 90, "sea": 31 }
+  }
 }

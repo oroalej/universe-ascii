@@ -5,7 +5,7 @@ import { SECONDS_PER_DAY } from '@/core/constants.ts';
 import { createState } from '@/core/ephemeris/types.ts';
 import { ICRF_TO_ECLIPTIC } from '@/core/math/frames.ts';
 import { apply, applyTranspose, type Mat3 } from '@/core/math/mat3.ts';
-import { dot, normalize, scale, sub, type Vec3 } from '@/core/math/vec3.ts';
+import { addScaled, dot, normalize, scale, sub, type Vec3 } from '@/core/math/vec3.ts';
 import type { CraftLook, Mission } from '@/core/missions/index.ts';
 import { PAD_HEIGHT } from '@/core/missions/launchPad.ts';
 import {
@@ -13,6 +13,8 @@ import {
   ARTEMIS,
   type Climb,
   fallingIce,
+  type Flame,
+  flameAt,
   padSmoke,
   rotorWash,
   SATURN,
@@ -39,7 +41,9 @@ const TONES: Readonly<Record<Shade, Readonly<Vec3>>> = {
 };
 
 /** Enough for the launch, where most of them are in view. */
-const MOST = 1100;
+const MOST = 1400;
+/** What a flame sheds on the smoke around it. */
+const FIRELIGHT: Readonly<Vec3> = [1, 0.62, 0.3];
 /** The climb is worked out once for so many moments, seconds. */
 const CLIMB = { from: 0.65, every: 0.5, until: 170 };
 
@@ -54,6 +58,8 @@ export class MissionSmoke extends SceneLayer {
   readonly object = new Group();
   private readonly puffs = new Puffs(MOST);
   private climb: { revision: number; at: Climb } | null = null;
+  /** That of a rocket that leaves its pad, with its two ends relative to the camera, km. */
+  private flame: Flame | null = null;
 
   constructor(...args: ConstructorParameters<typeof SceneLayer>) {
     super(...args);
@@ -72,6 +78,7 @@ export class MissionSmoke extends SceneLayer {
       return;
     }
     const t = (mission.tdb - mission.story.launch) * SECONDS_PER_DAY;
+    this.flame = null;
     for (const view of flight.list) {
       if (!view.available || !view.axes) continue;
       if (PADS.has(view.look)) this.launch(mission.story, view, t);
@@ -91,10 +98,15 @@ export class MissionSmoke extends SceneLayer {
     const day = ramp(high, -0.03, 0.2);
     const dawn = ramp(high, -0.2, -0.05) * (1 - ramp(high, 0, 0.12));
     const ground = this.groundBelow(up);
+    const flame = this.flame as Flame | null;
     puffs.show({
       ...{ sun: toSun, up, ground },
       sunlight: [0.98 * day, (0.6 + 0.34 * day) * day, (0.4 + 0.48 * day) * day],
       skylight: scale([0, 0, 0], [0.32, 0.36, 0.43], 0.35 + 0.65 * day + 1.2 * dawn),
+      flame: flame && {
+        ...{ from: flame.from, to: flame.to },
+        light: scale([0, 0, 0], FIRELIGHT, flame.strength),
+      },
     });
   }
 
@@ -116,7 +128,14 @@ export class MissionSmoke extends SceneLayer {
     const climb = this.climbOf(story, tower);
     if (!climb) return;
     trailSmoke(t, climb, start, add);
-    fallingIce(t, climb, add);
+    fallingIce(t, climb, start, add);
+    const flame = flameAt(t, climb, start);
+    if (!flame) return;
+    const seen = (place: Readonly<Vec3>): Vec3 => {
+      const at = apply([0, 0, 0], tower.axes!, place);
+      return addScaled(at, tower.local, at, 1e-3);
+    };
+    this.flame = { from: seen(flame.from), to: seen(flame.to), strength: flame.strength };
   }
 
   /** Puts balls next to a craft, on its axes, m. */
