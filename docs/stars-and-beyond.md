@@ -136,6 +136,42 @@ Time runs slowly while the star breaks and fast while the gas falls back; the ti
 
 [tools/tides](../tools/tides/README.md) computes the gas.
 
+## How far our light gets
+
+"How far our light gets" under Stories starts at the Earth and goes out in three parts, which the card switches between.
+
+**A flash of light** leaves the Earth and passes the Moon, the planets, the stars, the galaxies, and at the end comes near to the
+furthest place that light can still get to. The first seconds are in real time, then time speeds up. The slowest
+speed in the time bar keeps real time all the way.
+
+- **Real:** the speed, the distances and the arrival times. The planets move on while the light is on its way to them; the
+  times agree with JPL Horizons to a thousandth of a second. Voyager 1 is one light-day away since November 2026.
+- **Growing space:** from a million light-years on, the flash is drawn where it will be on a map of where galaxies are
+  today. That is why it slows down and stops 16.6 billion light-years from here (`src/core/cosmos/cosmology.ts`).
+- **An example:** the flash itself, its colour, streaks and glitter.
+
+**Our radio** follows the years from 1895 to 2070: which stars lie within the bubble, what each of them hears now, and 26
+messages that people aimed at stars.
+
+- **Real:** the dates, stars and distances, and from how far away a telescope as good as ours could notice each sign of us
+  (Sheikh et al. 2025). Ordinary television is far too weak for that.
+- **A choice:** the edge of the bubble is 22 March 1935, when regular television began in Berlin. Radio before that was
+  mostly held back by the upper air, and is a dim red shell.
+- **A sketch:** the sheet of waves, its colours, and how loud each year is. Nobody has added that up.
+
+**What they see** turns it around. Whoever is 66 million light-years away gets the light of the last dinosaurs now.
+Any star of the map, and well-known stars up to 220 light-years away, can also look back: the camera then stands on the line to
+that star, on the date when the light left.
+
+- **Real:** the direction, the date, how much of the lit side they see, how much brighter the Sun is, and how wide a mirror
+  would have to be to see more than a dot. The stars from which the Earth passes in front of the Sun are worked out
+  after Kaltenegger & Faherty 2021, with the stars moving.
+- **Uncertain:** the distances of many bright stars, by a tenth or more. For those the season is only an example.
+- **An example:** which side of the Earth faces them at the moment, and its clouds and lights, which are those of today.
+  Nobody is known to live out there.
+
+[tools/reach](../tools/reach/README.md) builds the list of bright stars.
+
 ## Milky Way
 
 "Milky Way" at the top shows the Galaxy from above and from the side, the stars around its black hole, and the

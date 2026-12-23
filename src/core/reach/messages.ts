@@ -76,7 +76,7 @@ export const messages: readonly Message[] = [
   message(
     ...(['altair', 'Message to Altair', [1983, 8, 15]] as const),
     { star: 'altair' },
-    'Two Japanese astronomers sent 13 pictures from a dish at Stanford, about atoms, DNA and how life evolved. It arrived in the spring of 2000. In August 2023 a dish in Japan listened for an answer.',
+    'Two Japanese astronomers sent 13 pictures from a dish at Stanford, about atoms, DNA and how life evolved. In August 2023 a dish in Japan listened for an answer.',
   ),
   message(
     'cosmic-call-1a',

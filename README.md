@@ -36,6 +36,7 @@ browser, in real time, from public astronomical data.
 - The life of the Sun and of three other stars, from birth to end
 - The biggest stars and black holes next to the Sun, at their true size
 - Two black holes that collide, in slow motion and with sound
+- How far a flash of light, our radio and our messages to the stars get, and what anybody out there sees of the Earth
 - A black hole that tears a star apart, and Mars' moon Phobos on its way to becoming a ring
 
 ## Find your way

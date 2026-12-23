@@ -96,14 +96,14 @@ const STAGES: readonly StageText[] = [
   {
     id: 'first',
     name: 'First radio',
-    also: 'marconi long waves ionosphere',
+    also: 'radio bubble marconi long waves ionosphere',
     seconds: 9,
     text: 'The first radio waves are long. The upper air reflects them like a mirror, so hardly any get out. If a trace of them did, it is the dim edge of the bubble.',
   },
   {
     id: 'television',
     name: 'Television gets out',
-    also: 'bbc 1936 olympics broadcast radio bubble',
+    also: 'bbc 1936 olympics broadcast',
     seconds: 9,
     text: 'Television needs short waves, and those go straight out into space. From 1935 on, a bubble of radio grows around the Earth, by one light-year each year.',
   },

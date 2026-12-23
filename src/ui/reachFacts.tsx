@@ -250,7 +250,9 @@ function MessageList({ today, go }: { today: number; go: (year: number) => void 
     <MomentList
       moments={messages.map((message) => ({
         id: message.id,
-        title: `${message.name} to ${message.target}`,
+        title: message.name.includes(message.target)
+          ? message.name
+          : `${message.name} to ${message.target}`,
         aside: String(Math.floor(message.sent)),
         detail: (
           <>
@@ -393,7 +395,7 @@ function WatcherList({ current }: { current?: string }) {
   );
 }
 
-/** "since the year 1909", "in the years 2044 to 2458" */
+/** "until 2458", "from 2044 on", "long ago" */
 const windowText = (from: number, to: number, year: number): string => {
   const start = Math.round(2000 + from);
   const end = Math.round(2000 + to);
@@ -402,9 +404,20 @@ const windowText = (from: number, to: number, year: number): string => {
   return `until ${end}`;
 };
 
+const WHEN = ['now', 'later', 'before'];
+
 function TransitChapter() {
   const simulation = useLive();
   const { today, todayTdb } = simulation.reach;
+  const now = today - 2000;
+  // Those who see it now, then those who will, then those who did, each from near to far.
+  const watchers = transitWatchers(today)
+    .map((one) => ({
+      ...one,
+      when: one.to < now ? 'before' : one.from > now ? 'later' : 'now',
+      away: starDistanceKm(one.star),
+    }))
+    .sort((p, q) => WHEN.indexOf(p.when) - WHEN.indexOf(q.when) || p.away - q.away);
   return (
     <Chapter title="Who sees the Earth cross the Sun">
       <p>
@@ -417,16 +430,15 @@ function TransitChapter() {
         ones on our map, with those that were or will be in it within 5,000 years.
       </p>
       <MomentList
-        moments={transitWatchers(today).flatMap(({ star, from, to }) => {
+        moments={watchers.flatMap(({ star, from, to, when, away }) => {
           const watcher = watcherAt(star.id, todayTdb);
-          const now = today - 2000;
           return watcher
             ? [
                 {
                   id: star.id,
                   title: star.name,
-                  aside: from <= now && to >= now ? 'now' : to < now ? 'before' : 'later',
-                  detail: `${format.lightYears(starDistanceKm(star))} away, ${windowText(from, to, today)}`,
+                  aside: when,
+                  detail: `${format.lightYears(away)} away, ${windowText(from, to, today)}`,
                   go: () => lookBackFrom(simulation, watcher),
                 },
               ]
@@ -538,7 +550,7 @@ export function SeenFromStar({ star }: { star: NearbyStar }) {
       <FactList
         facts={[
           ['They see the year', String(Math.floor(today - distance))],
-          ['Our first television came by in', String(Math.floor(FIRST_ESCAPE + distance))],
+          ['First television came by', String(Math.floor(FIRST_ESCAPE + distance))],
           ['An answer takes', `${format.number(2 * distance)} years there and back`],
           ['Mirror to see it as a disc', mirrorText(distance)],
           window && ['The Earth crosses the Sun', windowText(window.from, window.to, today)],
