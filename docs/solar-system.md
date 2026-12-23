@@ -43,6 +43,17 @@ date of the landing. `S` hides them together with the spacecraft.
   NASA wrote down for Apollo, and the time of day on Mars against NASA's Mars24.
 - Eros has a simpler shape here than in reality, so only the direction of the place is right.
 
+## Solar eclipses
+
+"Events" lists the eclipses to come. A click goes to just before the shadow arrives. It then moves over
+the Earth with the clock, along the path on which the Moon covers the whole Sun or leaves a ring of it.
+
+- **Calculated** from the positions of JPL DE440, for any eclipse from 1800 to 2200 (`src/core/physics/eclipse.ts`).
+- **Checked** against NASA's tables: the middle of the path of the eclipses of 2026 and 2027 lies within about 2 km.
+- **Uncertain:** after about 2040 a path may lie further east or west, because nobody knows exactly how fast the Earth will
+  turn. The card says so.
+- **Left out:** the mountains at the edge of the Moon.
+
 ## Solar wind and heliosphere
 
 "Heliosphere" on the card of the solar system (or the `4` key) backs out to where the solar wind ends. The grains move

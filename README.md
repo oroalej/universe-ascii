@@ -15,12 +15,12 @@ browser, in real time, from public astronomical data.
 
 ## What is in it
 
-**Solar system**, for any moment from 1800 to 2200
+**Solar system**, for any moment from 1800 to 2200, and spacecraft from their launch on
 
 - 51 bodies: the Sun, the planets, dwarf planets, moons, asteroids and comets, plus the orbits of 7,074 more asteroids
 - 40 spacecraft: 2 space stations, 16 satellites, 18 space telescopes and 4 probes, on their real paths
 - 13 flybys of the Voyagers and New Horizons to ride along with, and 54 landing sites from Luna 9 to Athena
-- Every solar eclipse, 13 meteor showers, auroras, the solar storm of May 2024, Jupiter's Great Red Spot, dust storms on
+- Every solar eclipse with the path of its shadow, 13 meteor showers, auroras, the solar storm of May 2024, Jupiter's Great Red Spot, dust storms on
   Mars, volcanoes on Io, comet tails
 - Magnetic fields, the solar wind and the edges of the heliosphere
 
@@ -41,9 +41,10 @@ browser, in real time, from public astronomical data.
 - **Where:** the five steps on top go from near to far: Solar system, Stars, Milky Way, Galaxies, Universe. Each has a
   list on the left. "Stories" is next to them.
 - **What:** the card on the right is about the place in view: other ways to look at it, facts, stories and sources.
-- **When:** the bar at the bottom sets the date and the speed, forwards or backwards. "Events" lists what comes next.
+- **When:** the bar at the bottom sets the date and the speed, forwards or backwards. "Events" lists what comes next
+  and what has been.
 - **Anything:** press `/` and type a name, such as "Titan", "Apollo" or "red giant".
-- **Share** copies a link to the exact view.
+- **Share** copies a link to the exact view, or the picture as text.
 
 Drag to look around, scroll to zoom, and click a body or its name to fly there.
 
@@ -61,12 +62,12 @@ Drag to look around, scroll to zoom, and click a body or its name to fly there.
 
 ## How accurate it is
 
-The Sun, the Moon and the planets are within 0.32 km of JPL's ephemeris DE440. Moons, small bodies and spacecraft are
-checked against JPL Horizons, and stars and galaxies against published measurements. The tests keep a sample of these
+The Sun, the Moon and the planets are within 0.32 km of JPL's ephemeris DE440. Moons, the named small bodies and spacecraft
+are checked against JPL Horizons, and stars and galaxies against published measurements. The tests keep a sample of these
 checks. [Accuracy](docs/accuracy.md) has the full tables and the known limits.
 
-Not everything can be measured. Where the app shows an example, a model or an assumption, the card says so. These pages
-tell what is measured and what is not, view by view:
+Not everything can be measured. Where the app shows an example, a model or an assumption, the card or one of these
+pages says so, view by view:
 
 - [The solar system](docs/solar-system.md)
 - [Stars and beyond](docs/stars-and-beyond.md)

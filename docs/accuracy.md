@@ -20,6 +20,8 @@ Differences from JPL's own values, measured when the data was built. The tests k
 | Other probes                         | Horizons states, integrated  | under 740 km                                       |
 | Space stations, satellites           | SGP4, fitted to Horizons     | 1.2 km (Chandra 33 km) on 21 and 22 Dec 2026       |
 
+The paths of the solar eclipses of 2026 and 2027 lie within about 2 km of NASA's tables.
+
 Horizons has no stars or galaxies. The tests compare them with other published measurements instead:
 
 | What                                              | Compared with                          | Largest difference           |
