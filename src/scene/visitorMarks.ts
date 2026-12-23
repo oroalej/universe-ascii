@@ -225,7 +225,9 @@ function fanInView(simulation: Simulation): { reach: number; tip: Vec3; shown: n
 
 /** How far from the middle of a visitor its name would lie on something bright, km. */
 export function glareOf(simulation: Simulation, id: VisitorId): number {
-  if (id === 'borisov') return 0.6 * (spotsInView(simulation)[0]?.radius ?? 0);
+  // Only while there are two spots to look at. On the way out the camera passes through the glow.
+  const [spot, second] = id === 'borisov' ? spotsInView(simulation) : [];
+  if (spot && second) return 0.6 * spot.radius * second.shown;
   const fan = id === 'atlas-3i' ? fanInView(simulation) : null;
   return fan ? fan.reach * fan.shown : 0;
 }
