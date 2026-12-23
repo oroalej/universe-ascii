@@ -58,7 +58,9 @@ export function reachPace({ reach }: Simulation): string {
   const speed = reach.course.perSecond(reach.seconds) * reach.rate;
   const back = speed < 0 ? 'Back ' : '';
   const size = Math.abs(speed);
-  if (reach.id !== 'flash') return `${back}${yearsText(Math.max(0.1, size), 2)} / s`;
+  if (reach.id !== 'flash') {
+    return size < 0.095 ? 'Almost still' : `${back}${yearsText(size, 2)} / s`;
+  }
   if (reach.seconds < COUNTDOWN || size < 1.05) return `${back}Real time`;
   return `${back}${flightText(size)} / s`;
 }
