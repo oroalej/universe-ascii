@@ -90,6 +90,12 @@ export const planets: readonly BodyDefinition[] = [
       texture: 'earth.webp',
       reliefTexture: 'earth-relief.webp',
       nightTexture: 'earth-night.webp',
+      // Launch Complex 39A.
+      site: {
+        ...{ texture: 'cape-canaveral.webp', latitude: 28.6084, longitude: -80.6041 },
+        // The launch pad is as high as the map says, and stands 12 m above the land around it.
+        lower: 0.012,
+      },
       cloudTexture: 'earth-clouds.webp',
       note: 'The clouds are from one satellite picture, not the weather on this date. The city lights are from NASA’s map of 2016, and are left out before 1882, when the first power stations for street lighting opened.',
       atmosphere: { color: [0.42, 0.65, 1], height: 100 },

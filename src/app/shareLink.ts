@@ -5,6 +5,7 @@ import { type LookId, LOOKS, type ReachId } from '@/state/settings.ts';
 import { bodyById } from '@/core/bodies/index.ts';
 import { outcomeById, type OutcomeId } from '@/core/galaxy/meeting.ts';
 import { landingById } from '@/core/landings/index.ts';
+import { type MissionId, missionById } from '@/core/missions/index.ts';
 import { motionFrames, type MotionFrameId } from '@/core/physics/solarMotion.ts';
 import { isWatcher } from '@/core/reach/watchers.ts';
 import { sizeEntry } from '@/core/sizes/index.ts';
@@ -40,6 +41,8 @@ export interface SharedView {
   galaxy: boolean;
   /** The star whose life is told, and its age in years. Null outside such a story. */
   life: { star: LifeId; age: number } | null;
+  /** The space mission that is replayed. The date says where in it. */
+  mission: MissionId | null;
   /** The part of the story about our light and our radio, and seconds into it. Null outside that. */
   reach: { part: ReachId; seconds: number } | null;
   /** The star from which it looks back at the Earth. */
@@ -157,6 +160,10 @@ export function parseView(hash: string): SharedView {
     trueLength: params.get('length') === 'true',
     galaxy: params.get('view') === 'galaxy',
     life: params.get('view') === 'life' ? parseLife(params) : null,
+    mission:
+      params.get('view') === 'mission'
+        ? (missionById(params.get('mission') ?? '')?.id ?? null)
+        : null,
     reach: params.get('view') === 'light' ? parseReach(params) : null,
     seenFrom: focus === 'earth' && isWatcher(params.get('from') ?? '') ? params.get('from') : null,
     fall: parseFall(params),
@@ -206,6 +213,7 @@ export function formatView(view: {
   trueLength: boolean;
   galaxy: boolean;
   life?: SharedView['life'];
+  mission?: SharedView['mission'];
   reach?: SharedView['reach'];
   seenFrom?: string | null;
   fall?: SharedView['fall'];
@@ -233,27 +241,33 @@ export function formatView(view: {
             ? { view: 'andromeda', outcome: view.meeting }
             : typeof view.kilonovaSeconds === 'number'
               ? { view: 'neutron-stars', seconds: String(Number(view.kilonovaSeconds.toFixed(5))) }
-              : view.life
-                ? { view: 'life', star: view.life.star, age: fine(view.life.age) }
-                : view.fall
-                  ? { view: FALL_VIEW + view.fall.view, seconds: view.fall.seconds.toFixed(2) }
-                  : typeof view.moonStory === 'number'
-                    ? { view: MOON_STORY, day: fine(view.moonStory) }
-                    : view.reach
-                      ? { view: 'light', part: view.reach.part, at: view.reach.seconds.toFixed(1) }
-                      : view.tide
-                        ? { view: TIDE_VIEW + view.tide.id, day: fine(view.tide.day) }
-                        : view.earth
-                          ? { view: EARTH_VIEW, ...sharedYears(view.earth) }
-                          : view.birthday
-                            ? birthdayParams(view.birthday)
-                            : typeof view.apophis === 'number'
-                              ? { view: 'apophis', at: view.apophis.toFixed(1) }
-                              : view.site
-                                ? { site: view.site }
-                                : view.weather
-                                  ? { storm: view.weather }
-                                  : { focus: view.focus }),
+              : view.mission
+                ? { view: 'mission', mission: view.mission }
+                : view.life
+                  ? { view: 'life', star: view.life.star, age: fine(view.life.age) }
+                  : view.fall
+                    ? { view: FALL_VIEW + view.fall.view, seconds: view.fall.seconds.toFixed(2) }
+                    : typeof view.moonStory === 'number'
+                      ? { view: MOON_STORY, day: fine(view.moonStory) }
+                      : view.reach
+                        ? {
+                            view: 'light',
+                            part: view.reach.part,
+                            at: view.reach.seconds.toFixed(1),
+                          }
+                        : view.tide
+                          ? { view: TIDE_VIEW + view.tide.id, day: fine(view.tide.day) }
+                          : view.earth
+                            ? { view: EARTH_VIEW, ...sharedYears(view.earth) }
+                            : view.birthday
+                              ? birthdayParams(view.birthday)
+                              : typeof view.apophis === 'number'
+                                ? { view: 'apophis', at: view.apophis.toFixed(1) }
+                                : view.site
+                                  ? { site: view.site }
+                                  : view.weather
+                                    ? { storm: view.weather }
+                                    : { focus: view.focus }),
     d: view.distance.toPrecision(5),
     yaw: view.yaw.toFixed(3),
     pitch: view.pitch.toFixed(3),

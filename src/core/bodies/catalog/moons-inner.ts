@@ -42,6 +42,8 @@ export const innerMoons: readonly BodyDefinition[] = [
       color: [0.57, 0.56, 0.54],
       texture: 'moon.webp',
       reliefTexture: 'moon-relief.webp',
+      // Eagle, the lander of Apollo 11, as measured by the Lunar Reconnaissance Orbiter.
+      site: { latitude: 0.67416, longitude: 23.47314 },
     },
     sources: [
       SOURCE.gm,

@@ -7,6 +7,7 @@ import {
   visitKilonovaStage,
   visitLanding,
   visitLife,
+  visitMission,
   visitMeeting,
   visitMoonStory,
   visitReach,
@@ -41,6 +42,7 @@ import type { CosmicPlace } from '@/core/cosmos/places.ts';
 import { outcomes } from '@/core/galaxy/meeting.ts';
 import { kilonovaStory } from '@/core/kilonova/story.ts';
 import { landingSites } from '@/core/landings/index.ts';
+import { missions } from '@/core/missions/index.ts';
 import { theirs, yours } from '@/core/gravity/fallStory.ts';
 import { plumes } from '@/core/plumes/io.ts';
 import { moonStory } from '@/core/moon/story.ts';
@@ -173,6 +175,15 @@ const FIXED: readonly Entry[] = [
         },
         stage.also,
       ),
+    ),
+  ),
+  ...missions.flatMap((story) =>
+    story.stages.map((stage) =>
+      entry(`${story.id} ${stage.id}`, {
+        title: stage.name,
+        what: story.title,
+        go: (simulation) => visitMission(simulation, story, stage.id),
+      }),
     ),
   ),
   ...Object.values(outcomes).flatMap((outcome) =>

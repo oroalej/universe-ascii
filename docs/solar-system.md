@@ -28,6 +28,50 @@ without a story, apart from stars that are only listed for their planets.
   the night side, as it was for the probes.
 - **Will age:** what is said about working spacecraft was read in December 2026.
 
+## Space missions
+
+"Space missions" under "Stories" replays Apollo 11, Cassini with Huygens, Rosetta with Philae, and Artemis II, from the launch
+to the end. A mission takes three to five minutes, in 56 stages altogether. Years between the planets go by in seconds, and a
+landing takes half a minute. The bar at the bottom shows all stages, and the card counts height, speed and distance along the
+way. The stories are in `src/core/missions`, and [tools/missions](../tools/missions/README.md) builds the paths.
+
+- **Real:** the paths. Apollo 11 follows what NASA wrote down for the climb, the orbits, the burns and the way back. Cassini,
+  Rosetta and Artemis II follow JPL Horizons, see [Accuracy](accuracy.md). So do the light, the shadows, and every planet and
+  moon in the picture.
+- **Worked out:** what lies between the measured points, the ways of Huygens and Philae from the moment they were let go, the
+  fall of Huygens through the heights that were published, and the first three and a half hours of Artemis II, from heights,
+  speeds and times that NASA gave. Both capsules come back through a standard atmosphere, with their own drag, lift and weight.
+- **Real sizes:** the craft are built after published sizes, and after pictures where no sizes are published, such as the foil on
+  Eagle. So are the launch pads 39A and 39B, their towers, and the ships that wait in the Pacific.
+- **The moonwalk of Apollo 11:** the seismometer and the laser mirror stand where the Lunar Reconnaissance Orbiter measured them,
+  and everything happens at the times in NASA's record. The walks in between, the footprints, the cable, and the side of Eagle on
+  which the flag and the solar wind foil stood are estimates, and each step and reach of the two men is made up. See
+  `src/core/missions/moonwalk.ts`.
+- **Dust under Eagle:** Armstrong saw it from less than 100 feet as a transparent sheet that moved outwards, and films of the
+  landing show that it rose at 2.6 degrees. How dense it looks is made up.
+- **The air:** the blue of the sky, its haze and the colours at sunset are worked out from how air scatters light (Bruneton and
+  Neyret 2008), and the orange haze of Titan from what Huygens measured. Clouds, waves and the wind that carries the smoke are
+  made up.
+- **Smoke and splashes:** drawn after pictures and films. The clouds at a launch pad flow in cells of 8 m, where light of the Sun
+  gets lost on its way through them, and the shader adds the billows. Drops fly like stones, and the rings around a capsule
+  follow the rule for waves in deep water: long ones are faster than short ones. How a parachute comes down once it carries
+  nothing is an estimate. See `src/core/missions/smoke.ts`, `src/scene/SmokeVolume.ts` and `src/scene/Splashdown.ts`.
+- **The end of Cassini:** its last signal came from about 1,900 km above the clouds, and nobody saw what came after that. It
+  breaks up as its thermal engineer had predicted: the blankets first, the dish at 1,100 km, the frame at 700 km, and nothing is
+  left at 350 km. How the pieces tumble and glow is made up. See `src/scene/breakUpModel.ts`.
+- **Šteins and Lutetia:** their sizes, their spin, their craters with names, and the time, distance and speed of each pass were
+  measured. Flat sides, hills and small craters are drawn after Rosetta's pictures, because the measured shapes are not in the
+  app. You see them from the side of Rosetta, but from much closer. See `src/core/missions/asteroids.ts`.
+- **The eclipse of Artemis II:** the Moon hides the Sun for 54 minutes, as it did for the crew. The glow around the dark Moon is
+  brighter than it was.
+- **Made up:** how the craft are turned at each moment, how empty stages tumble away, how fast the parachutes open, the
+  brightness of the flames, what grows around the launch pads, the places of boats, divers and helicopters, small craters, rocks
+  and streaks in the clouds of Saturn, the hills and rivers of Titan, which only have the right size, and the leap of Philae
+  after its first touch.
+- **Left out:** the first 1.3 hours of Cassini and 2.2 hours of Rosetta, for which no positions are published.
+
+Winds, magnetic fields and meteors are hidden during a replay, because nobody could see them.
+
 ## Your birthday in space
 
 "Your birthday in space" under Stories asks for a date, a city and, if known, the local time. It then shows the Earth,
@@ -360,6 +404,9 @@ sunlight takes away part of the Sun's pull, more so for small grains, and that b
 carried by the solar wind. Lengths come from formulas fitted to visual observations, good to about 30 percent.
 Hale-Bopp's come out at 16 to 28 degrees on the sky of 1 April 1997, where observers saw 20. Encke has no dust tail and
 67P none of gas, because none was seen. The strands, the bands and the waves are examples.
+
+Close to 67P, jets of dust rise from its day side while the Sun warms it, as they did for Rosetta. From which places, and how
+bright, is made up. They bend because the comet turns while the dust flies, at 8 m/s.
 
 ## Meteor showers
 

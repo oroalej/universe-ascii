@@ -5,8 +5,9 @@ import {
   InterleavedBufferAttribute,
 } from 'three';
 import { dataUrl, fetchBinary } from '@/app/data.ts';
+import { shapeModels } from '@/app/shapeModels.ts';
 import type { BodyAppearance } from '@/core/bodies/types.ts';
-import { HORIZON_DIRECTIONS, parseShape } from '@/core/bodies/shapeModel.ts';
+import { HORIZON_DIRECTIONS, parseShape, type ShapeModel } from '@/core/bodies/shapeModel.ts';
 
 const cache = new Map<string, BufferGeometry | null>();
 
@@ -19,14 +20,17 @@ export function shapeGeometry({
   if (cached !== undefined) return cached;
   cache.set(file, null);
   fetchBinary(dataUrl(`shapes/${file}`)).then(
-    (data) => cache.set(file, build(data, step)),
+    (data) => {
+      const shape = parseShape(data, step);
+      shapeModels.set(file, shape);
+      cache.set(file, build(shape));
+    },
     () => console.warn(`Could not load ${file}; using a simple shape`),
   );
   return null;
 }
 
-function build(data: ArrayBuffer, step: number): BufferGeometry {
-  const { positions, corners, horizons } = parseShape(data, step);
+function build({ positions, corners, horizons }: ShapeModel): BufferGeometry {
   const geometry = new BufferGeometry();
   geometry.setAttribute('position', new BufferAttribute(positions, 3));
   geometry.setIndex(new BufferAttribute(corners, 1));

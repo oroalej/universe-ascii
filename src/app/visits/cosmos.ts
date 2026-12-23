@@ -127,9 +127,9 @@ export function visitMeeting(
 
 /** Zooming out from the Sun goes on through the Milky Way to everything there is, and back. */
 export function followZoom(simulation: Simulation): void {
-  const { rig, cosmos, life } = simulation;
+  const { rig, cosmos, life, mission } = simulation;
   const { galaxy, setGalaxy } = useSettings.getState();
-  if (rig.focusId === 'sun') {
+  if (rig.focusId === 'sun' && !mission.active) {
     // The story of a star's life stays among the closest stars.
     rig.maxDistance = life.active ? FARTHEST : EVERYTHING_KM;
     const outside = rig.distance > NEIGHBOURHOOD_KM;

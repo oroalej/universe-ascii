@@ -7,21 +7,32 @@ import { semiAxes } from '@/core/bodies/shape.ts';
 import { SPEED_OF_LIGHT_KMS } from '@/core/constants.ts';
 import { ICRF_TO_ECLIPTIC } from '@/core/math/frames.ts';
 import { apply, applyTranspose, identity } from '@/core/math/mat3.ts';
-import { addScaled, distance, normalize, scale, sub, type Vec3 } from '@/core/math/vec3.ts';
+import { add, addScaled, distance, normalize, scale, sub, type Vec3 } from '@/core/math/vec3.ts';
 import { bodyAxes } from '@/core/orientation/index.ts';
 import { calendarToTdb } from '@/core/time/index.ts';
 import { BodyMaterial } from '@/scene/BodyMaterial.ts';
+import { GroundPatch } from '@/scene/GroundPatch.ts';
 import { handPlaced, place } from '@/scene/parts/placement.ts';
 import { type FrameState, SceneLayer } from '@/scene/parts/SceneLayer.ts';
 import { PlanetRings } from '@/scene/PlanetRings.ts';
 import { shapeGeometry } from '@/scene/shapes.ts';
 import { sphereFor, unitSphere } from '@/scene/spheres.ts';
+import { airStrength } from '@/scene/MissionAir.ts';
+import { stirredSea } from '@/scene/stirredSea.ts';
 import { approach, createWeather, type Weather } from '@/scene/weather.ts';
 
 /** Below this size on screen a body is a dot, and eclipses and maps cannot be seen. */
 const DETAIL_PIXELS = 3;
 /** The first power stations for street lighting opened in London and New York in 1882. */
 const FIRST_CITY_LIGHTS = calendarToTdb(1882, 1, 1);
+/** Heights in radii at which a map begins to lose its colours, and over which it does. */
+const PLAIN = { from: 0.45, over: 0.35 };
+/** Radius on the screen from which the measured shape of a comet gets made-up details, marks. */
+const ROUGH_PIXELS = 6;
+/** Waves are drawn below this height, radii, and are gone at twice that. */
+const SEA_BELOW = 0.0004;
+/** How bright the edge of a body with air is. */
+const AIR = 0.7;
 /** Sunlight bent through Earth's atmosphere turns the eclipsed Moon copper red. */
 const COPPER = [0.24, 0.07, 0.03] as const;
 /** Fills the uniform array with the moons or planet that could cast a shadow here. */
@@ -67,6 +78,8 @@ export class BodyMesh extends SceneLayer {
   private readonly rings: PlanetRings | null;
   readonly object = new Group();
   private axes = identity();
+  /** Made when the camera first comes close to the ground. */
+  private patch: GroundPatch | null = null;
   private visited = false;
 
   constructor(simulation: Simulation, id: string) {
@@ -84,16 +97,63 @@ export class BodyMesh extends SceneLayer {
     if (this.rings) this.object.add(this.rings);
   }
 
-  update({ delta }: FrameState): void {
+  update({ delta, elapsed }: FrameState): void {
     const { simulation, view, ground, rings } = this;
     const sun = simulation.views.get('sun');
     if (!sun) return;
     ground.visible = view.presence > 0;
-    if (ground.visible) this.updateGround(sun, delta);
+    if (ground.visible) this.updateGround(sun, delta, elapsed);
     rings?.show(view, this.axes, sun);
   }
 
-  private updateGround(sun: BodyView, delta: number): void {
+  private isNear(): boolean {
+    const { local, enlargement, body } = this.view;
+    return enlargement === 1 && GroundPatch.fits(local, this.axes, semiAxes(body.radius));
+  }
+
+  /** What changes for a camera next to a craft in a mission. */
+  private closeLook(near: boolean) {
+    const { simulation, view } = this;
+    const { appearance, radius } = view.body;
+    const beside = simulation.missionCamera.fromAfar < 0.5;
+    const place = applyTranspose([0, 0, 0], this.axes, view.local);
+    const radii = semiAxes(radius);
+    // In radii, above the flattened ground.
+    const height = Math.hypot(...place.map((value, i) => value / radii[i])) - 1;
+    const plain = near
+      ? 1
+      : beside
+        ? Math.min(1, Math.max(0, (PLAIN.from - height) / PLAIN.over))
+        : 0;
+    return {
+      // Over the night side there is not much else to see.
+      uNightLight: beside ? 0.2 : 0.022,
+      uPlain: appearance.site?.texture ? 0 : 0.85 * plain,
+      uMoon: beside && view.body.id === 'moon' ? 1 : 0,
+      // Close to a craft the air is drawn by itself.
+      uAtmosphereStrength: appearance.atmosphere ? AIR * (beside ? 1 - airStrength(height) : 1) : 0,
+      // Waves are only as large as a sample from this low.
+      uSea: beside ? Math.min(1, Math.max(0, 2 - height / SEA_BELOW)) : 0,
+      uRough: appearance.shape && view.body.kind === 'comet' && view.pixels > ROUGH_PIXELS ? 1 : 0,
+    };
+  }
+
+  /** Tells the sea where a capsule has fallen into it, and where the wind of helicopters blows on it. */
+  private stir(seen: boolean, elapsed: number): void {
+    const { uStir, uStirRadius } = this.ground.material.uniforms;
+    const sea = seen ? stirredSea(this.simulation, elapsed) : null;
+    for (const slot of uStir.value) slot.w = 0;
+    if (!sea) return;
+    const { local, axes } = sea.view;
+    uStirRadius.value = sea.radius;
+    uStir.value[0].set(...local, sea.age);
+    sea.wash.forEach(([east, north, strength], i) => {
+      const at = apply([0, 0, 0], axes!, [0, east * 1e-3, north * 1e-3]);
+      uStir.value[i + 1].set(...add(at, at, local), strength);
+    });
+  }
+
+  private updateGround(sun: BodyView, delta: number, elapsed: number): void {
     const { simulation, view, ground, weather } = this;
     const { id, appearance, radius } = view.body;
     const { material } = ground;
@@ -104,7 +164,14 @@ export class BodyMesh extends SceneLayer {
     // A dot needs no measured shape, so that is only loaded for whoever comes closer.
     if (view.pixels >= DETAIL_PIXELS || this.settings.focusId === id) this.visited = true;
     const shape = this.visited && appearance.shape ? shapeGeometry(appearance.shape) : null;
-    if (!shape) ground.geometry = sphereFor(samples);
+    const near = !shape && this.isNear();
+    if (near) {
+      this.patch ??= new GroundPatch(semiAxes(radius), appearance.site);
+      material.show('site', appearance.site?.texture);
+      if (appearance.site?.rivers) material.showRivers();
+      this.patch.follow(view.local, this.axes, semiAxes(radius));
+      ground.geometry = this.patch;
+    } else if (!shape) ground.geometry = sphereFor(samples);
     else if (ground.geometry !== shape) {
       ground.geometry = shape;
       material.defines.MEASURED_SHAPE = '';
@@ -124,7 +191,11 @@ export class BodyMesh extends SceneLayer {
       uRadii: size,
       uShadowScale: 1 / view.enlargement,
       uPresence: view.presence,
+      uClose: near ? 1 : 0,
+      ...this.closeLook(near),
+      uTime: elapsed % 3600,
     });
+    if (id === 'earth') this.stir(uniforms.uSea.value > 0, elapsed);
     if (view.pixels < DETAIL_PIXELS) {
       for (const slot of uniforms.uOccluders.value) slot.set(0, 0, 0, 0);
       return;

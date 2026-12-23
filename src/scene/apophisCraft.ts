@@ -7,7 +7,7 @@ import {
   Vector2,
 } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import type { SpacecraftGeometry } from '@/scene/spacecraftModels.ts';
+import type { SpacecraftGeometry } from '@/scene/parts/craft.ts';
 
 /**
  * The two probes that visit Apophis, in metres. Axes: z away from the asteroid, y along the solar panels, which lie

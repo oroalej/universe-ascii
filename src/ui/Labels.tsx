@@ -19,6 +19,7 @@ import { ECLIPSE_LABEL, FLARE_LABEL, WEATHER_LABEL } from '@/scene/labels/EventN
 import { meetingMarks } from '@/scene/meetingMarks.ts';
 import { mergerMarks } from '@/scene/mergerMarks.ts';
 import { kilonovaMarks } from '@/scene/kilonovaMarks.ts';
+import { missionMarks } from '@/scene/missionMarks.ts';
 import { HOME_LABEL, reachLabels } from '@/scene/labels/ReachNames.ts';
 import { lifeMarks } from '@/scene/lifeMarks.ts';
 import { moonStoryMarks } from '@/scene/moonStoryMarks.ts';
@@ -162,6 +163,7 @@ export const Labels = memo(function Labels() {
         ...pointMarks,
         ...beltMarks,
         ...lifeMarks,
+        ...missionMarks,
         ...meetingMarks,
         ...fallMarks,
         ...moonStoryMarks,

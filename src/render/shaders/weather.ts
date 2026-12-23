@@ -169,6 +169,21 @@ export const weatherGlsl = /* glsl */ `
 #if defined(WEATHER_JUPITER)
 ${jupiterGlsl}
 #elif defined(WEATHER_SATURN)
+
+/** Streaks and small storms between the winds of Saturn, which no map shows. Made up, and only seen from close by. */
+float smallClouds(vec3 p) {
+  float span = length(fwidth(p));
+  float seen = 1.0 - smoothstep(0.002, 0.01, span);
+  if (seen <= 0.0) return 1.0;
+  // The winds of each latitude pull them along at another speed.
+  float shear = 0.35 * valueNoise(vec3(0.0, 0.0, p.z * 60.0));
+  vec3 at = vec3(cos(shear) * p.x - sin(shear) * p.y, sin(shear) * p.x + cos(shear) * p.y, p.z);
+  vec3 bent = at + 0.006 * (vec3(valueNoise(at * 90.0), valueNoise(at * 90.0 + 31.0), 0.45 * valueNoise(at * 90.0 + 67.0)) - 0.4);
+  float bands = fractalNoise(bent * vec3(14.0, 14.0, 230.0));
+  float puffs = fractalNoise(bent * vec3(210.0, 210.0, 620.0));
+  float fine = 1.0 - smoothstep(0.0004, 0.002, span);
+  return 1.0 + seen * (0.75 * (bands - 0.47) + fine * 0.6 * (puffs - 0.47)) - 0.1 * seen;
+}
 ${saturnGlsl}
 #elif defined(WEATHER_MARS)
 ${marsGlsl}

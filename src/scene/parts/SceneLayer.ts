@@ -31,9 +31,12 @@ export abstract class SceneLayer {
     return sceneSettings(this.simulation);
   }
 
-  /** Whether winds, fields and dust show around the planets. Next to ways through space they would clutter. */
+  /**
+   * Whether winds, fields and dust show around the planets, which nobody can see with their eyes. Next to ways through
+   * space they would clutter, and in the replay of a mission as well.
+   */
   protected get surroundings(): boolean {
-    const { motion, birthday, apophis } = this.settings;
-    return motion === null && !birthday && !apophis;
+    const { motion, birthday, apophis, mission } = this.settings;
+    return motion === null && !birthday && !apophis && mission === null;
   }
 }

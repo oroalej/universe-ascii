@@ -71,7 +71,7 @@ import { GlowMaterial, SceneMaterial } from '@/scene/parts/materials.ts';
 import { alwaysDrawn, handPlaced, place } from '@/scene/parts/placement.ts';
 import { type FrameState, SceneLayer } from '@/scene/parts/SceneLayer.ts';
 import { Strokes } from '@/scene/parts/Strokes.ts';
-import type { SpacecraftGeometry } from '@/scene/spacecraftModels.ts';
+import type { SpacecraftGeometry } from '@/scene/parts/craft.ts';
 import { unitSphere } from '@/scene/spheres.ts';
 
 const GOLD: Readonly<Vec3> = [1, 0.8, 0.36];
