@@ -166,6 +166,15 @@ describe('places', () => {
     }
   });
 
+  it('says nothing twice about a nebula', () => {
+    // The card starts with these for all of them.
+    const given = ['Distance', 'Width', 'Also called'];
+    for (const { id, facts } of nebulae) {
+      const labels = [...given, ...facts.map(([label]) => label)];
+      expect(new Set(labels).size, id).toBe(labels.length);
+    }
+  });
+
   it('names a source for every nebula and landmark', () => {
     for (const { sources, story } of [...nebulae, ...superclusters, ...farObjects]) {
       expect(sources.length).toBeGreaterThan(0);

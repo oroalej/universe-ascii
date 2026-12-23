@@ -1,14 +1,23 @@
+import { PerspectiveCamera } from 'three';
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { applyView, focusBody, showStarMap, visitLanding, watchPass } from '@/app/actions.ts';
+import {
+  applyView,
+  focusBody,
+  showStarMap,
+  visitLanding,
+  visitWeather,
+  watchPass,
+} from '@/app/actions.ts';
 import { galaxyParts } from '@/app/galaxy.ts';
 import { FarTime } from '@/app/FarTime.ts';
 import { formatView, parseView } from '@/app/shareLink.ts';
 import { Simulation } from '@/app/Simulation.ts';
 import { StarSky } from '@/app/starSky.ts';
 import { StarViews } from '@/app/StarViews.ts';
+import { weatherById } from '@/app/weather.ts';
 import { bodyById } from '@/core/bodies/index.ts';
-import { AU_KM, DEG, TAU } from '@/core/constants.ts';
+import { AU_KM, DEG, SECONDS_PER_DAY, TAU } from '@/core/constants.ts';
 import { landingSites } from '@/core/landings/index.ts';
 import { ECLIPTIC_TO_ICRF, direction, ICRF_TO_ECLIPTIC } from '@/core/math/frames.ts';
 import { apply } from '@/core/math/mat3.ts';
@@ -33,6 +42,7 @@ import {
 import { stories } from '@/core/stars/stories.ts';
 import { bulkOf, isLocked, isWeighed, transitDepth } from '@/core/stars/worlds.ts';
 import { jdToTdb } from '@/core/time/index.ts';
+import { StarSystem } from '@/scene/StarSystem.ts';
 import { useSettings } from '@/state/settings.ts';
 import measured from './fixtures/stars.json' with { type: 'json' };
 
@@ -378,6 +388,21 @@ describe('trips to other stars', () => {
     expect(simulation.drift.years).toBe(36_300);
   });
 
+  it('leave the clock as it runs, only slower next to a planet', async () => {
+    const simulation = await start();
+    const { clock } = simulation;
+    clock.setRate(-SECONDS_PER_DAY);
+    focusBody(simulation, 'trappist-1-e');
+    expect(clock.rate).toBe(-1800);
+    // Above the Red Spot the clock would speed up, but the camera leaves before it gets there.
+    visitWeather(simulation, weatherById('great-red-spot')!);
+    const { rate } = clock;
+    simulation.tick(0.1);
+    focusBody(simulation, 'proxima-centauri-b');
+    fly(simulation);
+    expect(clock.rate).toBe(rate);
+  });
+
   it('are kept in a link', async () => {
     const simulation = await start();
     const link = {
@@ -398,5 +423,24 @@ describe('trips to other stars', () => {
     expect(useSettings.getState().star).toBe('trappist-1-e');
     expect(simulation.rig.distance).toBeCloseTo(60_000, 3);
     expect(parseView('#focus=trappist-1-z').focus).toBeNull();
+  });
+});
+
+describe('systems on the screen', () => {
+  it('are built once, however often the camera comes by', () => {
+    const starViews = new StarViews();
+    const simulation = { starViews, clock: { tdb: 0 }, rig: { distance: AU_KM } };
+    const layer = new StarSystem(simulation as Simulation);
+    const size = { width: 1000, height: 600, top: 0, left: 0 };
+    const visit = (id: string) => {
+      starViews.update(starPosition(place(id).star, 0), 1e-3, 0);
+      layer.update({ camera: new PerspectiveCamera(), size, delta: 0, elapsed: 0 });
+      return layer.object.children.map(({ uuid }) => uuid);
+    };
+    const first = visit('trappist-1');
+    // The star, seven planets on their paths, and the belt where water could be liquid.
+    expect(first).toHaveLength(1 + 2 * 7 + 1);
+    expect(visit('ross-248')).not.toContain(first[0]);
+    expect(visit('trappist-1')).toEqual(first);
   });
 });

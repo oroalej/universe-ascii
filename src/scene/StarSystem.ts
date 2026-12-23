@@ -184,16 +184,24 @@ export class StarSystem extends SceneLayer {
   readonly object = new Group();
   private system: StarSystemView | null = null;
   private parts: SystemPart[] = [];
+  /** The systems visited so far, which are kept for the next visit. */
+  private readonly built = new Map<StarSystemView, SystemPart[]>();
 
   update(frame: FrameState): void {
     const { simulation, object } = this;
     const { current } = simulation.starViews;
     if (current !== this.system) {
       this.system = current;
-      this.parts = current ? partsOf(simulation, current) : [];
+      this.parts = current ? this.build(current) : [];
       object.clear();
       for (const part of this.parts) object.add(part.object);
     }
     for (const part of this.parts) part.update(frame);
+  }
+
+  private build(system: StarSystemView): SystemPart[] {
+    const parts = this.built.get(system) ?? partsOf(this.simulation, system);
+    this.built.set(system, parts);
+    return parts;
   }
 }

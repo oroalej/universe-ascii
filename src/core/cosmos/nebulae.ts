@@ -172,7 +172,7 @@ export const nebulae: readonly Nebula[] = [
     ...{ id: 'veil', name: 'Veil Nebula', also: 'Cygnus Loop NGC 6960 NGC 6992 Witch’s Broom' },
     ...{ kind: 'Remains of an exploded star', ...at(20, 51, 0, 30, 40, 0) },
     ...{ distance: 725, radius: 18.5 },
-    facts: [['Width', '120 light-years']],
+    facts: [],
     story:
       'A star about 20 times as heavy as the Sun blew up here 10,000 to 20,000 years ago. The blast is still running.',
     shape:
