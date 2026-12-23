@@ -1,16 +1,10 @@
+import { ClockLoan } from '@/app/ClockLoan.ts';
 import type { SimulationClock } from '@/app/SimulationClock.ts';
 import { StagedTime } from '@/app/TimeControl.ts';
 
-/** What the clock of the solar system did before a story borrowed it. */
-interface Borrowed {
-  tdb: number;
-  rate: number;
-  playing: boolean;
-}
-
-/** A story that plays in the real solar system: it sets the clock. */
+/** A story that plays in the real solar system: it sets the clock, and gives it back once it is left. */
 export abstract class DatedTime extends StagedTime {
-  private borrowed: Borrowed | null = null;
+  private readonly loan = new ClockLoan();
 
   /** What the clock shows, TDB days since J2000. */
   abstract get tdb(): number;
@@ -18,19 +12,18 @@ export abstract class DatedTime extends StagedTime {
   /** Simulated seconds per second at the moment. */
   abstract get clockRate(): number;
 
-  /** Keeps what the clock showed when the story opened. */
-  borrowClock({ tdb, rate, playing }: SimulationClock): void {
-    this.borrowed ??= { tdb, rate, playing };
+  /** The date that the clock goes back to, while the story has it. */
+  get dateBefore(): number | null {
+    return this.loan.date;
   }
 
-  /** Once the story is left, the clock goes on where it was, unless it was just set to another date. */
+  borrowClock(clock: SimulationClock): void {
+    this.loan.take(clock);
+  }
+
   giveClockBack(clock: SimulationClock): void {
     this.active = false;
-    if (!this.borrowed) return;
-    if (clock.tdb === this.tdb) clock.set(this.borrowed.tdb);
-    clock.setRate(this.borrowed.rate);
-    clock.playing = this.borrowed.playing;
-    this.borrowed = null;
+    this.loan.giveBack(clock, this.tdb);
   }
 
   now(): void {

@@ -67,6 +67,7 @@ export class BodyMesh extends SceneLayer {
   private readonly rings: PlanetRings | null;
   readonly object = new Group();
   private axes = identity();
+  private visited = false;
 
   constructor(simulation: Simulation, id: string) {
     super(simulation);
@@ -100,7 +101,9 @@ export class BodyMesh extends SceneLayer {
     if (!Number.isNaN(tdb)) this.axes = bodyAxes(view.body, tdb);
 
     const samples = view.pixels * simulation.views.samplesPerMark;
-    const shape = appearance.shape ? shapeGeometry(appearance.shape) : null;
+    // A dot needs no measured shape, so that is only loaded for whoever comes closer.
+    if (view.pixels >= DETAIL_PIXELS || this.settings.focusId === id) this.visited = true;
+    const shape = this.visited && appearance.shape ? shapeGeometry(appearance.shape) : null;
     if (!shape) ground.geometry = sphereFor(samples);
     else if (ground.geometry !== shape) {
       ground.geometry = shape;

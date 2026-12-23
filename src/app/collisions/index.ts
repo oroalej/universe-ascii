@@ -149,8 +149,7 @@ export function collisionView(simulation: Simulation, markAngle: number): Collis
 }
 
 /** Next to a collision, the orbits of the planets only show from far away. The others would hide the story. */
-export function orbitInCollision({ collision, rig }: Simulation, kind: BodyDefinition['kind']) {
-  if (!collision.active) return 1;
+export function orbitStrength({ rig }: Simulation, kind: BodyDefinition['kind']): number {
   return kind === 'planet' ? ramp(Math.log10(rig.distance), 6.6, 7.4) : 0;
 }
 
@@ -169,13 +168,13 @@ export function clearSky(simulation: Simulation, left: number): void {
     const { id } = view.body;
     if (id !== ridden) view.presence *= left;
     if (id === 'sun' || view.enlargement <= 1) continue;
-    if (story.id === 'comet' && namedInCollision(story, id)) continue;
+    if (story.id === 'comet' && isNamed(story, id)) continue;
     view.presence *= far;
   }
 }
 
 /** Which bodies have a name in these stories. */
-export const namedInCollision = (story: CollisionStory, id: string): boolean =>
+export const isNamed = (story: CollisionStory, id: string): boolean =>
   cameraNames[story.id].includes(id);
 const cameraNames: Readonly<Record<CollisionId, readonly string[]>> = {
   comet: ['sun', 'earth', 'jupiter', 'io', 'europa', 'ganymede', 'callisto'],

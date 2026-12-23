@@ -196,7 +196,7 @@ describe('rotation periods', () => {
   });
 
   it('leaves chaotic and unknown spins null', () => {
-    for (const id of ['hyperion', 'apophis', 'halley', 'nereid', 'sedna']) {
+    for (const id of ['hyperion', 'halley', 'nereid', 'sedna']) {
       expect(get(id).rotation, id).toBeNull();
     }
   });

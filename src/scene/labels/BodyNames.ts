@@ -1,9 +1,8 @@
 import type { BodyView } from '@/app/BodyViews.ts';
-import { namedBodies } from '@/app/birthday.ts';
-import { namedInCollision } from '@/app/collisions/index.ts';
 import { locateInGalaxy } from '@/app/galaxy.ts';
 import { isAside } from '@/app/lagrange.ts';
 import type { Simulation } from '@/app/Simulation.ts';
+import { namedBodies } from '@/app/subjects.ts';
 import { isSatellite } from '@/core/bodies/index.ts';
 import { distance, dot, scale, sub } from '@/core/math/vec3.ts';
 import { galaxyMoment, sunPlaceAt } from '@/scene/galaxyMarks.ts';
@@ -49,12 +48,11 @@ export class BodyNames extends NameGroup {
     if (outside || !settings.toggles.labels) return;
     const { focusId } = settings;
     const named = namedBodies(this.simulation);
-    const { views, rig, collision } = this.simulation;
+    const { views, rig } = this.simulation;
     const { board } = this;
     const ordered = [...views.list].sort((a, b) => priority(a, focusId) - priority(b, focusId));
     for (const view of ordered) {
       const { screen, body } = view;
-      if (collision.active && !namedInCollision(collision.story, body.id)) continue;
       if (!named(body) || !screen || view.presence * view.steady <= 0.5) continue;
       if (!isRelevant(view, focusId, rig.distance) || isAside(settings, body)) continue;
       if (this.isCovered(view)) continue;

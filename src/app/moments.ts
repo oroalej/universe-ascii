@@ -47,6 +47,8 @@ export interface Moment {
   kilonova?: boolean;
   /** A comet or a spacecraft that hits something: which story, and the stage that it starts with. */
   collision?: { id: CollisionId; stage: string };
+  /** The asteroid Apophis on its way past the Earth. */
+  apophis?: boolean;
   /** The plumes of a moon, from where they are seen best. */
   plumes?: ActiveMoon;
   /** The belts of particles around this planet, cut open. */
@@ -217,11 +219,11 @@ export const moments: readonly Moment[] = [
   {
     id: 'apophis-2029',
     title: 'Apophis passes Earth, 13 Apr 2029',
-    detail: 'A 340 m asteroid comes closer than the ring of geostationary satellites.',
-    tdb: calendarToTdb(2029, 4, 13, 15, 0),
-    focus: 'earth',
-    distance: 190_000,
-    rate: 1800,
+    detail: 'A 420 m asteroid comes closer than the ring of TV satellites.',
+    tdb: calendarToTdb(2029, 4, 13, 19, 27),
+    focus: 'apophis',
+    rate: 1,
+    apophis: true,
   },
   {
     id: 'storm-1989',

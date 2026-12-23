@@ -1,3 +1,5 @@
+import { APOPHIS_PATH, locateApophisPath } from '@/app/apophis.ts';
+import { ApophisTime } from '@/app/ApophisTime.ts';
 import { AuroraModel } from '@/app/AuroraModel.ts';
 import { Cosmos } from '@/app/Cosmos.ts';
 import { EclipseModel } from '@/app/EclipseModel.ts';
@@ -93,6 +95,8 @@ export class Simulation {
   lifeView: LifeView | null = null;
   /** The story of somebody's birthday, and of the way since then. */
   readonly birthday: BirthdayTime;
+  /** The story of the asteroid Apophis, which passes the Earth in 2029. */
+  readonly apophis = new ApophisTime(!prefersReducedMotion());
   /** Where the story of how far our light and our radio get is, and what that looks like from the camera. */
   readonly reach = new ReachTime(!prefersReducedMotion());
   reachView: ReachView | null = null;
@@ -161,7 +165,8 @@ export class Simulation {
    * What the time bar controls: the clock, the thousands of years on the map of stars, the millions of
    * years in which the Galaxy turns, the billions that the Sun lives or that Andromeda takes to get here,
    * the last second before two black holes collide, the story of two neutron stars, your fall into a black
-   * hole, the story of a birthday, of the Earth, of a collision or of something that is torn apart, or that of our light and our radio.
+   * hole, the story of a birthday, of Apophis, of the Earth, of a collision or of something that is torn apart, or
+   * that of our light and our radio.
    */
   get time(): { control: TimeControl; speeds: readonly Speed[] } {
     if (this.life.active) return { control: this.life, speeds: LIFE_SPEEDS };
@@ -172,6 +177,7 @@ export class Simulation {
     if (this.earth.active) return { control: this.earth, speeds: LIFE_SPEEDS };
     if (this.collision.active) return { control: this.collision, speeds: LIFE_SPEEDS };
     if (this.birthday.active) return { control: this.birthday, speeds: LIFE_SPEEDS };
+    if (this.apophis.active) return { control: this.apophis, speeds: LIFE_SPEEDS };
     if (this.fallTime.active) return { control: this.fallTime, speeds: LIFE_SPEEDS };
     if (this.reach.active) {
       const speeds = this.reach.id === 'flash' ? FLASH_SPEEDS : LIFE_SPEEDS;
@@ -199,6 +205,7 @@ export class Simulation {
     const pivot = locatePivot(this, id, out);
     if (pivot !== null) return pivot;
     if (id === BIRTHDAY_PATH) return locateBirthdayPath(this, out);
+    if (id === APOPHIS_PATH) return locateApophisPath(this, out);
     if (id === FALL_PLACE) {
       copy(out, FALL_POSITION);
       return true;
@@ -245,8 +252,8 @@ export class Simulation {
   /** One frame: time, then positions, then the camera. */
   tick(realSeconds: number): void {
     // A date whose data is still downloading holds the clock instead of losing every planet.
-    // The stories of a birthday and of the collisions set the clock by themselves.
-    const told = this.birthday.active || this.collision.active;
+    // The stories of a birthday, of Apophis and of the collisions set the clock by themselves.
+    const told = this.birthday.active || this.apophis.active || this.collision.active;
     if (this.store.hasPlanets(this.clock.tdb) && !told) this.clock.advance(realSeconds);
     this.store.prefetch(this.clock.tdb);
     // Have the next chunk ready about 20 real seconds before the clock gets there.

@@ -125,6 +125,7 @@ describe('links and dates', () => {
       tide: null,
       collision: null,
       earth: null,
+      apophis: null,
       birthday: null,
       moonStory: null,
       look: null,

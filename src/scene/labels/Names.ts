@@ -5,6 +5,7 @@ import { sceneSettings } from '@/app/sceneSettings.ts';
 import type { Simulation } from '@/app/Simulation.ts';
 import { pickCosmic } from '@/scene/cosmicMarks.ts';
 import { ApexName } from '@/scene/labels/ApexName.ts';
+import { ApophisNames } from '@/scene/labels/ApophisNames.ts';
 import { BeltNames } from '@/scene/labels/BeltNames.ts';
 import { BirthdayNames } from '@/scene/labels/BirthdayNames.ts';
 import { BodyNames, locateOnScreen, SunFromOutside } from '@/scene/labels/BodyNames.ts';
@@ -35,7 +36,8 @@ const IN_ORDER = [
   // Before the names of satellites, which would take their place.
   ...[EclipseName, FlareName, WeatherName],
   ...[ReachNames, SunFromOutside, FallNames, SizeNames, LifeNames],
-  ...[MoonStoryNames, KilonovaNames, TideNames, CollisionNames, BirthdayNames, EarthNames],
+  ...[MoonStoryNames, KilonovaNames, TideNames, CollisionNames, BirthdayNames, ApophisNames],
+  EarthNames,
   ...[StarNames, GalaxyNames, CosmosNames],
   ...[LandingNames, PlumeNames, PointNames, BeltNames, BodyNames],
   ...[CometNames, WindNames, StreamNames, MergerNames, MeetingNames, ApexName],
@@ -61,12 +63,13 @@ export class Names {
     const settings = sceneSettings(simulation);
     const { toggles, motion, merger, moonStory, kilonova, meeting, fall, tide, birthday, earth } =
       settings;
+    const { apophis } = settings;
     const galaxy = galaxyParts(simulation);
     const story =
       merger || moonStory || kilonova || meeting || fall !== null || tide !== null || earth;
     const outside = settings.galaxy || story || !galaxy.home;
-    const { collision } = settings;
-    const atRest = toggles.labels && motion === null && !birthday && collision === null && !outside;
+    const dated = birthday || apophis || settings.collision !== null;
+    const atRest = toggles.labels && motion === null && !dated && !outside;
     const view: View = { settings, outside, atRest, galaxy, cosmos: cosmosParts(simulation) };
     board.begin(camera, size, pixelRatio);
     locateOnScreen(simulation, board, view);

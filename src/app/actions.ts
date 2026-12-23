@@ -1,4 +1,5 @@
 /** Everything that the interface can ask for. Each view is in the file for its part of the universe. */
+export { visitApophis } from '@/app/visits/apophis.ts';
 export * from '@/app/visits/birthday.ts';
 export * from '@/app/visits/bodies.ts';
 export * from '@/app/visits/cosmos.ts';
