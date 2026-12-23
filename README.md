@@ -33,7 +33,7 @@ browser, in real time, from public astronomical data.
 
 **Stories** that play from start to end
 
-- The life of the Sun and of three other stars, from birth to end
+- The life of the Sun and of three other stars, from the falling cloud to the end, step by step and cut open
 - Apollo 11, Cassini and Rosetta, from launch to the end, on their real paths
 - The biggest stars and black holes next to the Sun, at their true size
 - Two black holes that collide, in slow motion and with sound
