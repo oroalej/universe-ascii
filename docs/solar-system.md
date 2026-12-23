@@ -57,12 +57,12 @@ oldest light. The numbers on top count how far it has got and how long that take
 on the card, from Parker Solar Probe to a car (`src/core/trip/machines.ts`). A change of vehicle keeps the place in the
 film. It is not a race: each trip is about the way.
 
-- **Published:** the top speed of each vehicle, with its source on the card, and what it was measured against: the Sun,
+- **Published:** the top speed of each vehicle, and for Voyager 1 its speed of today, with its source on the card, and what it was measured against: the Sun,
   the Earth, the ground or the air. The parts "The record" and "How far it got" show what each really did. Parker,
   Voyager 1 and New Horizons fly on their paths from JPL, New Horizons from an hour after its launch.
 - **True to scale:** every size and distance. Between the Earth and the Moon, as many Earths are put next to each other
   as really fit.
-- **An assumption:** that a vehicle holds its top speed all the way. Nothing pulls at it or brakes it, and no fuel runs
+- **An assumption:** that a vehicle holds this speed all the way. Nothing pulls at it or brakes it, and no fuel runs
   out. The card says for each whether it could really go there.
 - **Rearranged:** the planets glide into one line for the trip. Each stays on its real orbit, at a distance from the Sun
   that it really has, but they never stand like that. The line points to where the edge of the solar wind is closest. The

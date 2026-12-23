@@ -57,7 +57,7 @@ export class BirthdayTime extends StagedTime {
   readonly center: Vec3 = [0, 0, 0];
   /** From that point towards the camera, and up on the screen. */
   view: { backward: Vec3; up: Vec3 } = { backward: [0, -1, 0], up: [0, 0, 1] };
-  private readonly loan = new ClockLoan();
+  readonly loan = new ClockLoan();
 
   constructor(
     private readonly system: SolarSystem,
@@ -122,11 +122,6 @@ export class BirthdayTime extends StagedTime {
     for (const path of [this.life, ...this.companions]) {
       while (!path.complete) if (!path.extend(AT_A_TIME) || performance.now() > until) return;
     }
-  }
-
-  /** The date that the clock goes back to, while the story has it. */
-  get dateBefore(): number | null {
-    return this.loan.date;
   }
 
   borrowClock(clock: SimulationClock): void {

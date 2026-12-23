@@ -155,7 +155,7 @@ export function TripInspector() {
           moments={GOALS.map((goal) => ({
             id: goal,
             title: format.capitalised(GOAL_NAMES[goal]),
-            detail: `${farText(goalKm(goal))}${still(goal)}. Light: ${lightNeeds(goalKm(goal))}`,
+            detail: `${farText(goalKm(goal))}. Light: ${lightNeeds(goalKm(goal))}${still(goal)}`,
             aside: timeText(secondsFor(machine, goalKm(goal))),
             current: goal === stage.id,
             go: () => visitTrip(simulation, goal),

@@ -2,6 +2,7 @@ import { farWay, TRIP_PLACE } from '@/app/trip.ts';
 import {
   EXTENT,
   type MachineSight,
+  machineInView,
   machinesInView,
   tripEyes,
   type TripEyes,
@@ -267,15 +268,17 @@ function drawFloor(
   { lines }: Drawing,
 ): void {
   const { trip } = simulation;
-  const { seconds, machine } = trip;
-  const own = sights.find(({ chosen }) => chosen);
+  const { seconds } = trip;
+  const seen = machineInView(trip);
+  // The last one, for the camera may just leave the same machine at another place.
+  const own = sights.findLast(({ machine }) => machine === seen);
   if (!own || !trip.road || seconds < BEATS.start.leave || seconds > COAST.from + 2) return;
   const km = kmAt(seconds);
   const ahead = trip.road.ahead(km);
   const right = rightOf(ahead);
   const up = cross([0, 0, 0], right, ahead);
-  const { side, down } = EXTENT[machine.id];
-  const size = machine.size * METRE;
+  const { side, down } = EXTENT[own.machine.id];
+  const size = own.machine.size * METRE;
   // Until the camera is close, the floor would be a single spot.
   const shown = 1 - ramp(Math.log10(length(own.local) / size), 1.6, 2.3);
   if (shown <= 0) return;

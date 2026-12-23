@@ -5,7 +5,7 @@ import { type Settings, type ToggleId, useSettings } from '@/state/settings.ts';
 /** What would hide a flash of light, or a machine, on its way past the Earth and the planets. */
 const DISTRACTING: readonly ToggleId[] = ['satellites', 'magnetism', 'skyLights', 'solarWind'];
 /** From this far away the edge of the solar wind is in view, which both get to. */
-const EDGE_VIEW = 90 * AU_KM;
+export const EDGE_VIEW = 90 * AU_KM;
 
 let last: { from: Settings; far: boolean; settings: Settings } | null = null;
 

@@ -100,7 +100,7 @@ export const machines: readonly Machine[] = [
       ],
       [
         'Seven times past Venus',
-        'Each time, Venus took some of its speed around the Sun, so that it fell closer in. On 1 December 2026 it flew its 30th close pass, in the middle of eleven days without contact, as planned.',
+        'Each time, Venus took some of its speed around the Sun, so that it fell closer in. At the start of December 2026 it flew its 30th close pass, in the middle of eleven days without contact, as planned.',
       ],
       [
         'Named after a living person',
@@ -144,7 +144,7 @@ export const machines: readonly Machine[] = [
       ],
       [
         'Faster in the past',
-        'For a few hours on 5 March 1979, deep in the pull of Jupiter, it did 37.1 km/s, measured from the Sun. Jupiter took most of that back within weeks and left it with about 23.5. The Sun has slowed it since. The trip uses its speed of today.',
+        'For a few hours on 5 March 1979, deep in the pull of Jupiter, it did 37.1 km/s, measured from the Sun. As it left, Jupiter pulled it back to about 23.5, still 10 more than before. The Sun has slowed it since. The trip uses its speed of today.',
       ],
       [
         'Where it goes',
@@ -297,6 +297,7 @@ export const machines: readonly Machine[] = [
     id: 'x43',
     name: 'X-43A',
     short: 'X-43A',
+    inText: { name: 'the X-43A', short: 'the X-43A' },
     kind: 'air',
     speed: 3,
     official: 'Mach 9.68, about 10,800 km/h',
@@ -337,6 +338,7 @@ export const machines: readonly Machine[] = [
     id: 'x15',
     name: 'X-15',
     short: 'X-15',
+    inText: { name: 'the X-15', short: 'the X-15' },
     kind: 'air',
     speed: 7_274 * KMH,
     official: '7,274 km/h',
@@ -386,6 +388,7 @@ export const machines: readonly Machine[] = [
     id: 'blackbird',
     name: 'SR-71 Blackbird',
     short: 'Blackbird',
+    inText: { name: 'the SR-71 Blackbird', short: 'the Blackbird' },
     kind: 'air',
     speed: 3_529.56 * KMH,
     official: '3,529.56 km/h',
@@ -549,6 +552,7 @@ export const machines: readonly Machine[] = [
     id: 'car',
     name: 'Yangwang U9 Xtreme',
     short: 'U9 Xtreme',
+    inText: { name: 'the Yangwang U9 Xtreme', short: 'the U9 Xtreme' },
     kind: 'ground',
     speed: 503.17 * KMH,
     official: '503.17 km/h',

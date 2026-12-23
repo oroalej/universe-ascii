@@ -79,7 +79,7 @@ export class TripTime extends StagedTime {
   waits = false;
   /** This very moment when the story was opened, TDB days since J2000. */
   today = utcMsToTdb(Date.now());
-  private readonly loan = new ClockLoan();
+  readonly loan = new ClockLoan();
 
   constructor(
     private readonly system: SolarSystem,
@@ -129,11 +129,6 @@ export class TripTime extends StagedTime {
     this.road ??= buildRoad(system, dateAtStop);
     this.homeInLine ??= placeInLine(system, 'earth', TRIP_TDB);
     return this.road !== null && this.homeInLine !== null;
-  }
-
-  /** The date that the clock goes back to, while the story has it. */
-  get dateBefore(): number | null {
-    return this.loan.date;
   }
 
   borrowClock(clock: SimulationClock): void {

@@ -134,7 +134,7 @@ export function Hud() {
     const { reach: reachTime, trip: tripTime, birthday: birthdayTime } = simulation;
     const hash = formatView({
       // Some stories move the clock. The link has the date that it goes back to.
-      tdb: reachTime.held?.tdb ?? tripTime.dateBefore ?? birthdayTime.dateBefore ?? clock.tdb,
+      tdb: reachTime.held?.tdb ?? tripTime.loan.date ?? birthdayTime.loan.date ?? clock.tdb,
       focus: size ?? star ?? focusId,
       place: cosmos,
       site: siteId,

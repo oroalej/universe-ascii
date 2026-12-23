@@ -1,4 +1,5 @@
 import { leadOver, TRIP_PLACE } from '@/app/trip.ts';
+import { machineInView } from '@/app/tripView.ts';
 import { releaseClock } from '@/app/reach.ts';
 import type { SharedView } from '@/app/shareLink.ts';
 import type { Simulation } from '@/app/Simulation.ts';
@@ -35,7 +36,7 @@ export function tripWith(simulation: Simulation, id: MachineId): void {
 }
 
 function changeTo(simulation: Simulation, id: MachineId): void {
-  leadOver(simulation, simulation.trip.machine);
+  leadOver(simulation, machineInView(simulation.trip));
   simulation.trip.choose(id);
   useSettings.setState({ trip: id });
 }
@@ -52,6 +53,7 @@ export function showTrip(
   trip.seek(seconds);
   // The camera is on its way there already.
   if (trip.move) trip.filmed = trip.seconds;
+  trip.setRate(1);
   trip.playing = seconds <= JUST_PAST;
 }
 

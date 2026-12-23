@@ -1,5 +1,6 @@
 import { earthPlace, TRIP_PLACE } from '@/app/trip.ts';
 import type { Simulation } from '@/app/Simulation.ts';
+import type { TripTime } from '@/app/TripTime.ts';
 import type { BodyDefinition } from '@/core/bodies/index.ts';
 import type { Mat3 } from '@/core/math/mat3.ts';
 import { add, cross, dot, normalize, scale, sub, type Vec3 } from '@/core/math/vec3.ts';
@@ -97,6 +98,17 @@ function directions(simulation: Simulation, machine: Machine, seconds: number) {
   return craft && { ahead: craft.ahead, up: craft.up, low: craft.anchor === 'earth' };
 }
 
+/** On the road both machines are at one place. There they change half way, or one would stand inside the other. */
+const swaps = ({ move, machine, seconds }: TripTime): boolean =>
+  move !== null &&
+  move.leaving !== machine &&
+  [move.at, seconds].every(onRoad) &&
+  kmAt(move.at) === kmAt(seconds);
+
+/** The machine that can be seen, which is still the last one for a while after another was chosen. */
+export const machineInView = (trip: TripTime): Machine =>
+  trip.move && trip.move.share < 0.5 && swaps(trip) ? trip.move.leaving : trip.machine;
+
 /** The machine, and on the way to another one also the one that is left behind. */
 export function machinesInView(simulation: Simulation, eyes: TripEyes): MachineSight[] {
   const { trip } = simulation;
@@ -105,19 +117,14 @@ export function machinesInView(simulation: Simulation, eyes: TripEyes): MachineS
   const { craft, left } = picture.shot;
   const { reach } = BEATS;
   const sights: MachineSight[] = [];
-  // On the road both are at one place. There they change half way, or one would stand inside the other.
-  const swaps =
-    move !== null &&
-    move.leaving !== chosen &&
-    [move.at, seconds].every(onRoad) &&
-    kmAt(move.at) === kmAt(seconds);
+  const only = swaps(trip) ? machineInView(trip) : null;
   const show = (machine: Machine, from: Vec3, at: number, own: boolean): void => {
     const way = directions(simulation, machine, at);
     if (!way) return;
     const { ahead, up, low } = way;
     const axes = stance(machine.id, ahead, up);
     let strength = own || move ? 1 : 1 - ramp(at, reach.arrive - 2.5, reach.arrive - 0.5);
-    if (swaps && own !== move.share >= 0.5) strength = 0;
+    if (only && machine !== only) strength = 0;
     sights.push({ machine, local: eyes.near(from), axes, up, low, chosen: own, strength });
   };
   if (left) show(move?.leaving ?? chosen, left, move?.at ?? seconds, false);

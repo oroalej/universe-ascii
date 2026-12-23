@@ -1,3 +1,4 @@
+import { EDGE_VIEW } from '@/app/sceneSettings.ts';
 import type { Simulation } from '@/app/Simulation.ts';
 import { stepOf } from '@/app/whereabouts.ts';
 import { bodyById } from '@/core/bodies/index.ts';
@@ -26,7 +27,9 @@ export function layersInView(simulation: Simulation): ToggleId[] {
     ];
   }
   if (trip) {
-    return ['orbits', 'labels', 'asteroids', 'clouds', 'constellations', 'strongColors'];
+    // The road ends where the solar wind does, but on the way there it would only be in the way.
+    const edge = simulation.rig.distance > EDGE_VIEW ? (['solarWind'] as const) : [];
+    return ['orbits', 'labels', 'asteroids', 'clouds', ...edge, 'constellations', 'strongColors'];
   }
   if (fall) return ['labels', 'strongColors'];
   if (merger || step !== 'solar') {

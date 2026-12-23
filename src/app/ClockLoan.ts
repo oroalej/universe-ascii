@@ -9,6 +9,11 @@ export class ClockLoan {
     return this.before?.tdb ?? null;
   }
 
+  /** Changes the date to go back to, for a link that was opened in the middle of the story. */
+  goBackTo(tdb: number): void {
+    if (this.before) this.before.tdb = tdb;
+  }
+
   /** Keeps what the clock shows when the story opens. */
   take({ tdb, rate, playing }: SimulationClock): void {
     this.before ??= { tdb, rate, playing };

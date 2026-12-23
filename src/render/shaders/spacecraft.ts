@@ -31,7 +31,7 @@ varying vec3 vColor;
 varying vec3 vNormalWorld;
 varying vec3 vToCamera;
 void main() {
-  vec3 normal = normalize(vNormalWorld) * (gl_FrontFacing ? 1.0 : -1.0);
+  vec3 normal = vNormalWorld / max(length(vNormalWorld), 1e-6) * (gl_FrontFacing ? 1.0 : -1.0);
   float sun = max(dot(normal, uSun), 0.0) * uSunlight;
   // The sunlit Earth below fills the shadows with blue.
   float earth = max(0.25 - 0.75 * dot(normal, uUp), 0.0) * uEarthlight;
@@ -40,8 +40,10 @@ void main() {
   float dim = mix(0.34, uFill, uSunlight);
   vec3 color = vColor * (dim + 1.05 * sun + earth * vec3(0.24, 0.32, 0.45)) + shine * 0.5;
   // It also gives the edges a shine, or black paint could not be told from the black of space.
-  float facing = abs(dot(normal, normalize(vToCamera)));
-  color += uLamp * (vColor * (0.25 + 0.75 * facing) + vec3(0.2, 0.22, 0.26) * pow(1.0 - facing, 2.0));
+  // Never above 1: rounding alone would do that, and one pixel that is no number blurs into a patch.
+  float facing = min(abs(dot(normal, normalize(vToCamera))), 1.0);
+  float edge = 1.0 - facing;
+  color += uLamp * (vColor * (0.25 + 0.75 * facing) + vec3(0.2, 0.22, 0.26) * edge * edge);
   gl_FragColor = vec4(color * uPresence, 1.0);
   #include <logdepthbuf_fragment>
 }

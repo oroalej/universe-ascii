@@ -34,6 +34,10 @@ export function applyView(simulation: Simulation, view: SharedView): void {
   const { setMotion, setTrueLength, setLook } = useSettings.getState();
   setMotion(view.motion);
   setTrueLength(view.trueLength);
+  // A story that is open goes back to the date of the link, not to the one from before it.
+  if (view.tdb !== null) {
+    for (const { loan } of [simulation.trip, simulation.birthday]) loan.goBackTo(view.tdb);
+  }
   if (view.place) showPlace(simulation, view.place, poseOf(view));
   else if (view.galaxy) showGalaxy(simulation, view);
   else if (view.merger) showMerger(simulation, view);

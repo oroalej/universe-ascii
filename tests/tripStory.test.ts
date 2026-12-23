@@ -361,6 +361,25 @@ describe('opening the trip', () => {
     expect(seen).toEqual(['parker', 'station']);
   });
 
+  it('goes straight to the last of several vehicles', async () => {
+    visitTrip(simulation, 'jupiter');
+    await arrive();
+    const { trip } = simulation;
+    const seen: string[] = [];
+    const look = () => {
+      step();
+      for (const { machine, strength } of drawTrip(simulation).sights) {
+        if (strength > 0 && seen.at(-1) !== machine.id) seen.push(machine.id);
+      }
+    };
+    for (const id of ['station', 'car'] as const) {
+      tripWith(simulation, id);
+      for (let i = 0; i < 12; i++) look();
+    }
+    while (trip.move) look();
+    expect(seen).toEqual(['parker', 'car']);
+  });
+
   it('shows how fast time passes at the speed that is set', async () => {
     visitTrip(simulation, 'mars');
     await arrive();
@@ -405,13 +424,26 @@ describe('a link to the trip', () => {
     expect(trip.move?.leaving.id).toBe('parker');
   });
 
+  it('takes over the date of the link, and plays from the start', async () => {
+    const { trip, clock } = simulation;
+    visitTrip(simulation, 'mars');
+    await arrive();
+    trip.setRate(-1);
+    const link = '#t=2030-01-01T00:00:00Z&view=trip&machine=voyager&at=0.0';
+    applyView(simulation, parseView(link));
+    await arrive();
+    expect(trip.playing).toBe(true);
+    focusBody(simulation, 'mars');
+    expect(clock.tdb).toBeCloseTo(calendarToTdb(2030, 1, 1), 6);
+  });
+
   it('knows the date from before the story', async () => {
     const { tdb } = simulation.clock;
-    expect(simulation.trip.dateBefore).toBeNull();
+    expect(simulation.trip.loan.date).toBeNull();
     tripWith(simulation, 'apollo');
     await arrive();
     expect(simulation.clock.tdb).not.toBe(tdb);
-    expect(simulation.trip.dateBefore).toBe(tdb);
+    expect(simulation.trip.loan.date).toBe(tdb);
   });
 
   it('starts with the fastest where the address makes no sense', () => {
