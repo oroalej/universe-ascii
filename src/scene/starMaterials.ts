@@ -36,6 +36,8 @@ export const createDiscMaterial = (colors: StarColors) =>
       uFlat: 0,
       uGrain: 1,
       uSmooth: 0,
+      uSpots: 0,
+      uCells: 0,
       ...tones(colors.disc),
     },
   });

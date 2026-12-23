@@ -8,11 +8,13 @@ import {
   MeshBasicMaterial,
   Vector3,
 } from 'three';
+import { detailNow } from '@/app/detail.ts';
 import { type LifeView, shellView } from '@/app/life.ts';
 import type { Simulation } from '@/app/Simulation.ts';
 import { bodyById } from '@/core/bodies/index.ts';
-import { add, cross, scale, type Vec3 } from '@/core/math/vec3.ts';
-import { SOLAR_TEMPERATURE, type StarKind } from '@/core/stars/starLife.ts';
+import { add, cross, length, scale, type Vec3 } from '@/core/math/vec3.ts';
+import { type GasShell, ramp, SOLAR_TEMPERATURE, type StarKind } from '@/core/stars/starLife.ts';
+import { randomVolume } from '@/render/noiseVolume.ts';
 import {
   beamFragment,
   beamVertex,
@@ -22,12 +24,15 @@ import {
 } from '@/render/shaders/life.ts';
 import { BodyMaterial } from '@/scene/BodyMaterial.ts';
 import { EllipseLine } from '@/scene/EllipseLine.ts';
+import { Magnet, MildZone, Plunge } from '@/scene/lifeExtras.ts';
 import { GlowMaterial, OverlayMaterial } from '@/scene/parts/materials.ts';
 import { alwaysDrawn } from '@/scene/parts/placement.ts';
 import { type FrameState, SceneLayer } from '@/scene/parts/SceneLayer.ts';
 import { unitSphere } from '@/scene/spheres.ts';
 import { flatness, Star } from '@/scene/Star.ts';
 import { starColors } from '@/scene/starMaterials.ts';
+import { StarInside } from '@/scene/StarInside.ts';
+import { StarNursery } from '@/scene/StarNursery.ts';
 import { StarPlasma } from '@/scene/starPlasma.ts';
 
 /** The scene is drawn this many km deep: light-years would not fit into the depth of the picture. */
@@ -51,7 +56,8 @@ class AgingStar extends Star {
     uFlat.value = Math.max(flat, 0.45 * uSmooth.value);
   }
 
-  look(kelvin: number, radius: number, kind: StarKind, strength: number): void {
+  /** @param spots how much of its surface they cover */
+  look(kelvin: number, radius: number, kind: StarKind, strength: number, spots = 0): void {
     const dimmed = (color: Readonly<Vec3>) => scale([0, 0, 0], color, strength);
     const { disc, corona } = starColors(kelvin);
     this.recolor({
@@ -63,9 +69,22 @@ class AgingStar extends Star {
     this.disc.material.set({
       uGrain: burning ? 0.6 : grainOf(radius),
       uSmooth: burning ? 0.15 : smoothnessOf(radius),
+      // Hot stars have no spots, and only cool giants have such cells.
+      uSpots: kind === 'star' ? spots : 0,
+      uCells:
+        kind === 'star' ? ramp(Math.log10(radius), 0.9, 1.7) * ramp(7000 - kelvin, 0, 1200) : 0,
     });
   }
 }
+
+/** In the order that the shader knows them by. */
+const KINDS: readonly GasShell['kind'][] = ['planetary', 'wreck', 'bubble', 'swept'];
+/** How far out there is anything to see, in radii of the shell. */
+const BOUNDS: Readonly<Record<GasShell['kind'], number>> = {
+  ...{ planetary: 1.95, wreck: 1.05, bubble: 1.4, swept: 1.05 },
+};
+/** Steps through one radius to either side along each line of sight. */
+const SHELL_STEPS = 30;
 
 const createShellMaterial = () =>
   new OverlayMaterial({
@@ -76,7 +95,10 @@ const createShellMaterial = () =>
       uCenter: new Vector3(),
       uStrength: 0,
       uGlow: 0,
-      uWreck: 0,
+      uKind: 0,
+      uBound: 1,
+      uSteps: 1,
+      uRandom: randomVolume(),
       uPulsar: 0,
       uTime: 0,
     },
@@ -99,11 +121,16 @@ class Beams extends Group {
     uniforms: { uLength: BEAM.length, uStrength: 0 },
   });
 
+  private readonly field = new Magnet();
+
   constructor() {
     super();
     const geometry = new ConeGeometry(BEAM.width, BEAM.length, 40, 1, true);
     // With the tip in the middle of the star.
     geometry.rotateX(Math.PI).translate(0, BEAM.length / 2, 0);
+    // The beams come out where the lines of its magnetic field do.
+    this.field.rotation.x = -BEAM_TILT;
+    this.add(this.field);
     for (const turn of [0, Math.PI]) {
       const beam = alwaysDrawn(new Mesh(geometry, this.material), 5);
       beam.rotation.x = Math.PI / 2 - BEAM_TILT + turn;
@@ -118,6 +145,7 @@ class Beams extends Group {
     this.scale.setScalar(size);
     this.rotation.z = 2 * Math.PI * BEAM_PACE * seconds;
     this.material.set({ uStrength: strength });
+    this.field.material.opacity = 0.8 * strength;
   }
 }
 
@@ -163,17 +191,32 @@ export class StarLife extends SceneLayer {
   };
   private readonly plasma = new StarPlasma();
   private readonly beams = new Beams();
+  private readonly nursery = new StarNursery();
+  private readonly inside = new StarInside();
   private readonly hole = alwaysDrawn(new Mesh(unitSphere, new MeshBasicMaterial({ color: 0 })));
   private readonly shell = alwaysDrawn(new Mesh(unitSphere, createShellMaterial()), 4);
+  private readonly mild = new MildZone();
+  private readonly plunges = new Map<string, Plunge>();
   private readonly rings = new Map<string, EllipseLine>();
   readonly object = new Group();
 
   constructor(simulation: Simulation) {
     super(simulation);
-    const { star, today, worlds, plasma, beams, hole, shell } = this;
+    const { star, today, worlds, plasma, beams, nursery, inside, hole, shell } = this;
     today.corona.visible = false;
     today.look(SOLAR_TEMPERATURE, 1, 'star', 1);
-    this.object.add(star, today, ...Object.values(worlds), plasma, beams, hole, shell);
+    this.object.add(
+      star,
+      today,
+      ...Object.values(worlds),
+      plasma,
+      beams,
+      nursery,
+      inside,
+      hole,
+      shell,
+      this.mild,
+    );
   }
 
   update({ elapsed }: FrameState): void {
@@ -185,32 +228,47 @@ export class StarLife extends SceneLayer {
     this.showStar(lifeView, zoom, elapsed);
     this.showCompanion(lifeView, zoom, elapsed);
     this.showOrbits(lifeView, zoom);
+    const shown = this.settings.toggles.orbits && !lifeView.inside ? lifeView.mild : null;
+    this.mild.show(shown, scale([0, 0, 0], lifeView.local, zoom), zoom, elapsed);
     this.showGas(lifeView, elapsed);
+    this.nursery.show(lifeView, DEEPEST_KM, elapsed);
   }
 
   private showStar(view: LifeView, zoom: number, seconds: number): void {
-    const { star, plasma, hole, beams } = this;
+    const { star, plasma, hole, beams, inside } = this;
     const { state, kind, strength, local, pixels } = view;
     const at = scale([0, 0, 0], local, zoom);
     const size = view.drawRadius * zoom;
     const dark = kind === 'black-hole';
     star.visible = !dark && strength > 0;
-    star.look(state.temperature, state.radius, kind, strength);
+    star.look(state.temperature, state.radius, kind, strength, view.plasma.spots);
     star.place(at, size, flatness(pixels), seconds);
+    const { uGrain, uSmooth, uSpots, uCells } = star.disc.material.uniforms;
+    inside.show(
+      view,
+      at,
+      size,
+      { uGrain: uGrain.value, uSmooth: uSmooth.value, uSpots: uSpots.value, uCells: uCells.value },
+      seconds,
+      this.settings.toggles.labels,
+    );
+    star.disc.visible = !view.inside;
+    if (view.inside) star.corona.material.set({ uStrength: 0.3 * haloOf(state.radius) });
     plasma.update(
       view.plasma,
       {
         ...{ local: at, size, pixels, radius: state.radius, light: state.light },
         tint: starColors(state.temperature).corona.hot,
       },
-      this.settings.toggles.solarWind,
+      this.settings.toggles.solarWind && !view.inside,
       seconds,
     );
     hole.visible = dark;
     hole.position.set(...at);
     hole.scale.setScalar(size);
     // From far away the star is only a dot, larger than in reality.
-    const beaming = kind === 'neutron-star' ? Math.min(1, Math.max(0, (pixels - 3) / 8)) : 0;
+    const beaming =
+      kind === 'neutron-star' && !view.inside ? Math.min(1, Math.max(0, (pixels - 3) / 8)) : 0;
     beams.show(at, size, beaming, seconds);
   }
 
@@ -227,12 +285,23 @@ export class StarLife extends SceneLayer {
     else worlds[companion.id].show(at, size, simulation, marks, seconds);
   }
 
-  private showOrbits({ orbits, borrowed }: LifeView, zoom: number): void {
-    const { rings, object } = this;
+  private showOrbits({ orbits, borrowed, local, drawRadius }: LifeView, zoom: number): void {
+    const { rings, plunges, object } = this;
     for (const ring of rings.values()) ring.visible = false;
+    for (const plunge of plunges.values()) plunge.visible = false;
     if (!this.settings.toggles.orbits) return;
     const near = (place: Readonly<Vec3>): Vec3 => scale([0, 0, 0], place, zoom);
-    for (const { id, color, center, major, minor, strength, doomed } of orbits) {
+    for (const { id, color, center, major, minor, strength, doomed, fall } of orbits) {
+      if (fall !== null) {
+        let plunge = plunges.get(id);
+        if (!plunge) {
+          plunge = new Plunge();
+          plunges.set(id, plunge);
+          object.add(plunge);
+        }
+        plunge.visible = true;
+        plunge.show(near(local), length(major) * zoom, 0.15 * drawRadius * zoom, fall);
+      }
       let ring = rings.get(id);
       if (!ring) {
         ring = new EllipseLine(color, ringFragment);
@@ -257,14 +326,17 @@ export class StarLife extends SceneLayer {
     shell.visible = gas !== null;
     if (!gas) return;
     // It ignores depth, so it can have a scale of its own.
-    const fit = DEEPEST_KM / Math.max(gas.radius, simulation.rig.distance);
+    const fit = DEEPEST_KM / Math.max(2 * gas.radius, simulation.rig.distance);
+    const bound = BOUNDS[gas.kind];
     shell.position.set(...scale([0, 0, 0], local, fit));
-    shell.scale.setScalar(gas.radius * fit * 1.02);
+    shell.scale.setScalar(gas.radius * fit * bound * 1.02);
     shell.material.set({
       uCenter: scale([0, 0, 0], local, 1 / gas.radius),
       uStrength: 1.2 * gas.strength,
       uGlow: gas.glow,
-      uWreck: gas.kind === 'wreck' ? 1 : 0,
+      uKind: KINDS.indexOf(gas.kind),
+      uBound: bound,
+      uSteps: Math.round(SHELL_STEPS * Math.sqrt(bound) * detailNow().steps),
       uPulsar: gas.pulsar,
       uTime: seconds,
     });

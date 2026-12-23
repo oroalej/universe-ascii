@@ -1,15 +1,19 @@
+import { CLOUD_FALLS, DISC_GONE, OUT_OF_CLOUD, sunNursery } from '@/core/stars/birth.ts';
+import { SUN_RADIUS_KM } from '@/core/stars/position.ts';
 import record from '@/core/stars/sunLife.json';
 import {
   type GasShell,
+  type Nursery,
   ramp,
   SECONDS_PER_YEAR,
+  type StarKind,
   type StarState,
   tellLife,
   type TrackRow,
 } from '@/core/stars/starLife.ts';
 
 /**
- * The life of the Sun, from its first million years to a cold white dwarf. tools/life builds the numbers and
+ * The life of the Sun, from the cloud that it was born in to a cold white dwarf. tools/life builds the numbers and
  * says where each comes from. Ages count from the start of steady hydrogen burning, in years.
  */
 
@@ -37,9 +41,16 @@ export const swallowedAt = (planet: string): number => SWALLOWED[planet] ?? Infi
  */
 export const orbitGrowth = ({ mass }: StarState): number => 1 / mass;
 
-/** Sunlight at the Earth, compared with today. Null once the Earth is gone. */
+/** Sunlight at the Earth, compared with today. Null before and after the time of the Earth. */
 export const sunlightOnEarth = (state: StarState): number | null =>
-  state.age < swallowedAt('earth') ? state.light / orbitGrowth(state) ** 2 : null;
+  state.age >= 0 && state.age < swallowedAt('earth') ? state.light / orbitGrowth(state) ** 2 : null;
+
+/**
+ * Distances from the Sun, au, between which water could be liquid on a planet like the Earth: 0.95 to 1.37 today, and wider
+ * by the square root of the light (Schröder & Smith 2008, section 4). Null while hydrogen does not burn steadily.
+ */
+export const habitableZone = ({ age, light }: StarState): readonly [number, number] | null =>
+  age < 0 || age > BARE ? null : [0.95 * Math.sqrt(light), 1.37 * Math.sqrt(light)];
 
 /** Speed of the gas that leaves a dying star, km/s: the usual value in Gesicki et al. 2018. */
 const SHELL_SPEED = 20;
@@ -64,11 +75,39 @@ function gasShell(age: number): GasShell | null {
   };
 }
 
+/**
+ * A quarter to half of all white dwarfs have crumbs of planets on their surface, and around some a disc of dust is seen,
+ * from 0.2 to 1.2 radii of the Sun: Malamud 2024, arXiv 2403.07427. Whether
+ * the Sun gets one, and when, nobody can say.
+ */
+const CRUMBS = { inner: 0.2, outer: 1.2, comes: [80e6, 200e6], goes: [1.2e9, 2.2e9] };
+
+function crumbs(age: number): Nursery | null {
+  const years = age - DWARF;
+  const strength =
+    ramp(years, CRUMBS.comes[0], CRUMBS.comes[1]) *
+    (1 - ramp(years, CRUMBS.goes[0], CRUMBS.goes[1]));
+  if (strength <= 0) return null;
+  return {
+    cloud: { radius: SUN_RADIUS_KM, strength: 0, packed: 0 },
+    disc: {
+      radius: CRUMBS.outer * SUN_RADIUS_KM,
+      inner: CRUMBS.inner * SUN_RADIUS_KM,
+      strength,
+      gaps: 0,
+    },
+    jets: { length: 0, strength: 0 },
+    streams: 0,
+  };
+}
+
 export const sunLife = tellLife({
   id: 'sun',
   name: 'The Sun',
   title: 'Life of the Sun',
   track: record.track as TrackRow[],
+  kindAt: (age): StarKind => (age < record.birth ? 'cloud' : 'star'),
+  nursery: (age) => sunNursery(age - record.birth) ?? crumbs(age),
   // A white dwarf cools ever more slowly, by a power of its own age.
   restarts: [DWARF],
   landmark: { name: 'Today', age: TODAY },
@@ -76,10 +115,42 @@ export const sunLife = tellLife({
   gas: gasShell,
   stages: [
     {
+      id: 'cloud',
+      name: 'Falling cloud',
+      also: 'birth dark cloud barnard 68 dense core',
+      text: 'It begins with a cold, dark cloud of gas and dust, thousands of times as wide as the orbit of the Earth. Its own weight pulls it together. The middle falls in fastest, gets dense and heats up.',
+      plasma:
+        'Hardly any. At about ten degrees above absolute zero, nearly all of the gas is made of molecules.',
+      end: record.birth,
+      seconds: 9,
+      dense: { at: 'end', floor: 0.2 * CLOUD_FALLS },
+    },
+    {
+      id: 'protostar',
+      name: 'Growing star',
+      also: 'protostar jets herbig-haro birth',
+      text: 'Once the middle is hot enough to break up the molecules of hydrogen, it falls in a second time, and a tiny star is there. It has about a hundredth of its later mass. The rest rains down on it from the cloud, by way of a disc. Two jets shoot out along the axis.',
+      plasma:
+        'The jets are partly plasma. Magnetic fields throw them out at a hundred kilometres per second and more, with about a tenth of the gas that falls in.',
+      end: record.birth + OUT_OF_CLOUD,
+      seconds: 11,
+      dense: { at: 'start', floor: 15_000 },
+    },
+    {
+      id: 'planets',
+      name: 'Disc of planets',
+      also: 'protoplanetary disc t tauri hl tauri birth of planets jupiter earth',
+      text: 'The cloud is gone, and the disc lies open. Dust in it clumps together, and planets begin to form. Rings and gaps like these are seen around young stars such as HL Tauri. The giant planets have to hurry: within some four million years the gas is gone.',
+      plasma:
+        'The magnetic field of the young Sun is thousands of times as strong as that of the Earth today, and keeps the disc at a distance. Gas from its inner edge falls along the field and heats spots where it hits the star.',
+      end: record.birth + DISC_GONE,
+      seconds: 14,
+    },
+    {
       id: 'young',
       name: 'Young Sun',
-      also: 'birth protostar',
-      text: 'One million years old, the Sun is still a loose ball of gas more than twice as wide as today. It shines only because it shrinks. That heats its core until hydrogen starts to burn.',
+      also: 'pre-main sequence',
+      text: 'The Sun is still a loose ball of gas, wider than today. It shines only because it shrinks. That heats its core until hydrogen starts to burn. Around it, rocky planets go on growing by crashes for tens of millions of years.',
       plasma:
         'Strong magnetic fields hold arcs of plasma above the surface. On stars this young the largest are thought to reach several times the width of the star, and half of their strong flares go above 100 million degrees.',
       end: record.steady,
@@ -98,8 +169,8 @@ export const sunLife = tellLife({
     },
     {
       id: 'swelling',
-      name: 'Core runs out',
-      also: 'subgiant',
+      name: 'Swells up',
+      also: 'subgiant core runs out',
       text: 'The hydrogen in the core is used up. It goes on burning in a shell around the core, and the outside of the Sun swells and cools.',
       plasma:
         'The wider the Sun gets, the weaker its gravity at the surface. The hot plasma can no longer be held there, and the corona begins to come apart.',

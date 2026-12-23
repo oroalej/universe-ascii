@@ -9,6 +9,7 @@ import {
 } from '@/core/stars/otherLives.ts';
 import { SUN_RADIUS_KM } from '@/core/stars/position.ts';
 import type { StarLife } from '@/core/stars/starLife.ts';
+import { sunLife } from '@/core/stars/sunLife.ts';
 import { momentIn } from '@/ui/lifeFacts.tsx';
 import published from './fixtures/star-lives.json';
 
@@ -24,7 +25,9 @@ describe('red dwarf', () => {
     const { end: hottest } = stage(redDwarfLife, 'blue');
     expect(hottest).toBeGreaterThan(burnsForMoreThan);
     expect(hottest).toBeLessThan(1.05 * burnsForMoreThan);
-    for (const { light, radius } of redDwarfLife.whole) {
+    for (const { age, light, radius } of redDwarfLife.whole) {
+      // While it still shrinks it is wide and bright.
+      if (age < stage(redDwarfLife, 'small-birth').end) continue;
       expect(light).toBeLessThanOrEqual(greatestLight);
       expect(radius).toBeLessThan(0.2);
     }
@@ -119,8 +122,10 @@ describe('every life', () => {
 
   it('tells ages as suits the star', () => {
     const collapse = heavyLife.collapse!;
-    expect(momentIn(heavyLife, 0)).toBe('newborn');
-    expect(momentIn(heavyLife, 5e6)).toBe('5.00 million years old');
+    expect(momentIn(heavyLife, heavyLife.firstAge)).toBe('the beginning');
+    expect(momentIn(heavyLife, 4.7e6)).toBe('5.00 million years old');
+    expect(momentIn(sunLife, sunLife.firstAge)).toBe('100,000 years before the star is born');
+    expect(momentIn(sunLife, -49e6)).toBe('1.00 million years after its birth');
     expect(momentIn(heavyLife, collapse - 18 * DAY)).toBe('18 days before the collapse');
     expect(momentIn(heavyLife, collapse + 1000)).toBe('1,000 years after the collapse');
     expect(momentIn(redDwarfLife, 3.05e12)).toBe('3.05 trillion years old');

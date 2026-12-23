@@ -1,3 +1,4 @@
+import { bubble, dwarfNursery, HEAVY_GROWS, heavyNursery } from '@/core/stars/birth.ts';
 import dwarf from '@/core/stars/redDwarf.json';
 import heavy from '@/core/stars/heavyStar.json';
 import heaviest from '@/core/stars/heaviestStar.json';
@@ -24,7 +25,19 @@ export const redDwarfLife = tellLife({
   track: dwarf.track as TrackRow[],
   restarts: [dwarf.hottest],
   landmark: { name: 'Universe today', age: UNIVERSE },
+  nursery: dwarfNursery,
   stages: [
+    {
+      id: 'small-birth',
+      name: 'Slow start',
+      also: 'birth red dwarf disc trappist planets',
+      text: 'It is born like the Sun, in a cloud and with a disc, only smaller. After one million years the disc lies open. The star is still seven times as wide as it will be. It takes two billion years to shrink until the burning of hydrogen holds it up.',
+      plasma:
+        'Gas from the disc falls along the magnetic field onto the star. Strong flares and X-rays begin right away.',
+      end: 2e9,
+      seconds: 13,
+      dense: { at: 'start', floor: 6e6 },
+    },
     {
       id: 'dim',
       name: 'Small and dim',
@@ -68,6 +81,13 @@ export const redDwarfLife = tellLife({
   ],
 });
 
+/** For both heavy stars. Years of steady burning for which the story watches the bubble. */
+const BUBBLE_SHOWN = 4e5;
+const HEAVY_BIRTH =
+  'Heavy stars are rare and are born in a hurry, deep inside dense clouds: in about 300,000 years. The star already burns hydrogen while gas still rains down on it. From outside nothing of it can be seen, only its jets and the warm dust.';
+const BUBBLE_TEXT =
+  'The hot star lights up what is left of the cloud, and blows a bubble into it that is light-years wide. The one called RCW 120 was made by a single star in about 150,000 years. New stars may form in its rim.';
+
 /** Energy of the explosion, 10^51 erg: Bersten, Benvenuto & Hamuy 2011. */
 const BLAST = 1.25;
 const SOLAR_MASS_G = 1.98841e33;
@@ -98,6 +118,16 @@ function wreck(age: number): GasShell | null {
 export const fireballStrength = (age: number): number =>
   1 - ramp((age - heavy.collapse) / DAY, CLEARS[0], CLEARS[1]);
 
+/** Days in which the first flash dies down, a little slower here so that it can be seen. */
+const FLASH = 0.25;
+
+/**
+ * The flash when the blast breaks through the surface, 0 to 1. In the model of Bersten et al. 2011 the light falls to a
+ * thirtieth within 7 hours.
+ */
+export const breakoutFlash = (age: number): number =>
+  age < heavy.breakout ? 0 : Math.exp(-(age - heavy.breakout) / DAY / FLASH);
+
 export const heavyLife = tellLife({
   id: 'heavy',
   name: '15 Suns',
@@ -105,10 +135,33 @@ export const heavyLife = tellLife({
   track: heavy.track as TrackRow[],
   restarts: [heavy.collapse],
   collapse: heavy.collapse,
+  sinceBirth: (age) => age + HEAVY_GROWS,
+  nursery: (age) => heavyNursery(age + HEAVY_GROWS),
   kindAt: (age): StarKind =>
     age < heavy.breakout ? 'star' : age < heavy.clear ? 'fireball' : 'neutron-star',
-  gas: wreck,
+  gas: (age) => (age < heavy.giant ? bubble(age) : wreck(age)),
   stages: [
+    {
+      id: 'heavy-birth',
+      name: 'Heavy birth',
+      also: 'massive protostar cloud',
+      text: HEAVY_BIRTH,
+      plasma:
+        'The star soon gets hot enough to knock electrons off the gas around it. That plasma stays hidden in the cloud for now.',
+      end: 0,
+      seconds: 10,
+    },
+    {
+      id: 'bubble',
+      name: 'Glowing bubble',
+      also: 'nebula hii region rcw 120 orion',
+      text: BUBBLE_TEXT,
+      plasma:
+        'Everything that glows red here is plasma: hydrogen that has lost its electrons to the ultraviolet light, and catches them again. Next to the star, its wind has blown an even thinner and much hotter hollow.',
+      end: BUBBLE_SHOWN,
+      seconds: 9,
+      dense: { at: 'start', floor: 30_000 },
+    },
     {
       id: 'blue-star',
       name: 'Blue star',
@@ -175,6 +228,23 @@ export const heavyLife = tellLife({
   ],
 });
 
+/** Speed of the Crescent Nebula, km/s, and years after which such a shell breaks up: Moore et al. 2000, AJ 119, 2991. */
+const SWEPT_SPEED = 70;
+const SWEPT_FADES = [60_000, 130_000];
+
+/** What the star lost as a giant, swept up by the fast wind of its bare core. */
+function swept(age: number): GasShell | null {
+  const years = age - heaviest.bare;
+  const strength = ramp(years, 0, 3000) * (1 - ramp(years, SWEPT_FADES[0], SWEPT_FADES[1]));
+  if (strength <= 0) return null;
+  return {
+    kind: 'swept',
+    radius: years * SECONDS_PER_YEAR * SWEPT_SPEED,
+    strength,
+    glow: 1,
+  };
+}
+
 export const heaviestLife = tellLife({
   id: 'heaviest',
   name: '40 Suns',
@@ -182,8 +252,32 @@ export const heaviestLife = tellLife({
   track: heaviest.track as TrackRow[],
   restarts: [],
   collapse: heaviest.collapse,
+  sinceBirth: (age) => age + HEAVY_GROWS,
+  nursery: (age) => heavyNursery(age + HEAVY_GROWS),
+  gas: (age) => (age < heaviest.giant ? bubble(age) : swept(age)),
   kindAt: (age): StarKind => (age < heaviest.gone ? 'star' : 'black-hole'),
   stages: [
+    {
+      id: 'heaviest-birth',
+      name: 'Heavy birth',
+      also: 'massive protostar cloud',
+      text: HEAVY_BIRTH,
+      plasma:
+        'The star soon gets hot enough to knock electrons off the gas around it. That plasma stays hidden in the cloud for now.',
+      end: 0,
+      seconds: 10,
+    },
+    {
+      id: 'heaviest-bubble',
+      name: 'Glowing bubble',
+      also: 'nebula hii region rcw 120 orion',
+      text: BUBBLE_TEXT,
+      plasma:
+        'Everything that glows red here is plasma: hydrogen that has lost its electrons to the ultraviolet light, and catches them again. Next to the star, its wind has blown an even thinner and much hotter hollow.',
+      end: BUBBLE_SHOWN,
+      seconds: 9,
+      dense: { at: 'start', floor: 30_000 },
+    },
     {
       id: 'blue-giant',
       name: 'Blue giant',
@@ -211,7 +305,8 @@ export const heaviestLife = tellLife({
       plasma:
         'The light drives a wind so thick that it hides the surface of the star. It blows at about 1,800 kilometres per second.',
       end: heaviest.fuels,
-      seconds: 11,
+      seconds: 16,
+      dense: { at: 'start', floor: 12_000 },
     },
     {
       id: 'heavy-last-fuels',

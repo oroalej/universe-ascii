@@ -22,6 +22,8 @@ export const LOOKS = [
   ...(['field', 'shield', 'spiral', 'eruptions', 'plumes', 'tails', 'eclipse', 'shower'] as const),
   ...(['above', 'side', 'stars', 'hole', 'nebulae'] as const),
   ...(['holes', 'waves'] as const),
+  // A cut through a star, in the story of its life.
+  ...(['inside'] as const),
 ] as const;
 export type LookId = (typeof LOOKS)[number];
 

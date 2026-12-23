@@ -5,6 +5,7 @@ import { DAYS_PER_JULIAN_YEAR } from '@/core/constants.ts';
 import { formatUtc } from '@/core/time/index.ts';
 import { EventsMenu } from '@/ui/EventsMenu.tsx';
 import * as format from '@/ui/format.ts';
+import { eventAt } from '@/core/stars/lifeEvents.ts';
 import { momentIn } from '@/ui/lifeFacts.tsx';
 import { parseUtc } from '@/ui/parseUtc.ts';
 import { useLive } from '@/ui/useLive.ts';
@@ -150,9 +151,15 @@ function LifeScrubber() {
   const { life } = simulation;
   const { story } = life;
   const current = story.stageAt(life.age).id;
+  const step = eventAt(story.id, life.age);
   const share = (seconds: number) => `${(seconds / story.seconds) * 100}%`;
   return (
     <div className="scrubber">
+      {step && (
+        <p className="scrubber-step">
+          <b>{step.title}.</b> {step.text}
+        </p>
+      )}
       <input
         type="range"
         min={0}

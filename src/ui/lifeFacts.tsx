@@ -1,17 +1,20 @@
 import { type PointerEvent, useMemo, useState } from 'react';
-import { visitLife } from '@/app/actions.ts';
+import { focusBody, visitLife } from '@/app/actions.ts';
 import type { PlaceView } from '@/app/placeViews.ts';
 import type { Simulation } from '@/app/Simulation.ts';
 import { AU_KM } from '@/core/constants.ts';
 import { EARTH_RADIUS_KM, SUN_RADIUS_KM } from '@/core/stars/position.ts';
+import { deepInside, insideAt } from '@/core/stars/inside.ts';
+import { eventAt, lifeEvents, likenesses } from '@/core/stars/lifeEvents.ts';
 import { plasmaAt } from '@/core/stars/plasma.ts';
 import { lives } from '@/core/stars/lives.ts';
 import type { StarLife, StarState } from '@/core/stars/starLife.ts';
 import { sunLife, sunlightOnEarth, swallowedAt, TODAY } from '@/core/stars/sunLife.ts';
+import { useSettings } from '@/state/settings.ts';
 import { Card, Chapter, KeyFacts } from '@/ui/Card.tsx';
 import { type Fact, FactList, Sources } from '@/ui/Facts.tsx';
 import * as format from '@/ui/format.ts';
-import { lifeNotes, PLASMA_NOTE } from '@/ui/lifeNotes.tsx';
+import { INSIDE_NOTE, lifeNotes, PLASMA_NOTE } from '@/ui/lifeNotes.tsx';
 import { MomentList } from '@/ui/MomentList.tsx';
 import { useLive } from '@/ui/useLive.ts';
 
@@ -20,7 +23,13 @@ const NEAR_COLLAPSE = { before: 5000, after: 5e6 };
 
 /** An age, told as suits the star: "in 7.59 billion years", "12.2 million years old", "40 days after the collapse". */
 export function momentIn(life: StarLife, age: number): string {
-  if (life === sunLife) return format.longTimeAway(age - TODAY);
+  const born = life.sinceBirth(age);
+  if (life === sunLife) {
+    // Close to its birth, nobody wants to count from today.
+    if (born < 0) return `${format.longTime(born)} before the star is born`;
+    if (born === 0) return 'its birth';
+    return age < 0 ? `${format.longTime(born)} after its birth` : format.longTimeAway(age - TODAY);
+  }
   const since = age - (life.collapse ?? Infinity);
   if (since >= 0 && since < NEAR_COLLAPSE.after) {
     return since === 0 ? 'the collapse' : `${format.longTime(since)} after the collapse`;
@@ -28,7 +37,7 @@ export function momentIn(life: StarLife, age: number): string {
   if (since < 0 && since > -NEAR_COLLAPSE.before) {
     return `${format.longTime(since)} before the collapse`;
   }
-  return age === 0 ? 'newborn' : `${format.longTime(age)} old`;
+  return born === 0 ? 'the beginning' : `${format.longTime(born)} old`;
 }
 
 /** "256 × today", "1/73 of today", "300 million × the Sun" */
@@ -59,6 +68,14 @@ function facts(life: StarLife, state: StarState): Fact[] {
   const to = own ? 'today' : 'the Sun';
   const sunlight = sunlightOnEarth(state);
   const gone = life.kindAt(state.age) === 'black-hole';
+  if (life.kindAt(state.age) === 'cloud') {
+    return [
+      ['Width of the cloud', '12,500 au'],
+      ['Warmth', 'about 10 K outside'],
+      ['Mass', 'more than one Sun'],
+      ['Light', 'none of its own'],
+    ];
+  }
   return [
     ['Age', format.longTime(life.sinceBirth(state.age))],
     ['Width', sizeText(state)],
@@ -70,7 +87,11 @@ function facts(life: StarLife, state: StarState): Fact[] {
       ? [
           [
             'Sunlight on Earth',
-            sunlight === null ? 'no Earth left' : compared(sunlight, to),
+            sunlight === null
+              ? state.age < 0
+                ? 'no Earth yet'
+                : 'no Earth left'
+              : compared(sunlight, to),
           ] satisfies Fact,
         ]
       : []),
@@ -78,7 +99,7 @@ function facts(life: StarLife, state: StarState): Fact[] {
 }
 
 function plasmaFacts(life: StarLife, age: number): Fact[] {
-  const { activity, corona, slow, fast, speed } = plasmaAt(life, age);
+  const { activity, corona, slow, fast, speed, spots } = plasmaAt(life, age);
   if (life.kindAt(age) !== 'star') return [];
   const [from, to] = speed ?? [0, 0];
   const wind = from === to ? `about ${amount(from)} km/s` : `${from} to ${to} km/s`;
@@ -87,9 +108,12 @@ function plasmaFacts(life: StarLife, age: number): Fact[] {
     ['Hot corona', hot ? 'yes' : corona > 0 ? 'coming apart' : 'no'],
     // Only for the Sun is there a law that compares it with today.
     life === sunLife && hot && ['X-rays, ultraviolet', compared(activity, 'today')],
+    life === sunLife && corona > 0.5 && ['Dark spots', `about ${percent(spots)} of the surface`],
     ['Wind', speed ? wind : Math.max(corona, slow, fast) > 0 ? 'speed not known' : 'none'],
   ];
 }
+
+const percent = (share: number): string => `${format.rough(100 * share)}%`;
 
 /** A button for each star whose life can be followed. */
 const LIVES: readonly PlaceView[] = lives.map((life) => ({
@@ -98,12 +122,48 @@ const LIVES: readonly PlaceView[] = lives.map((life) => ({
   go: (simulation) => visitLife(simulation, life),
 }));
 
+/** What the core does, and a button that cuts the star open. */
+function DeepInside({ life, stage, age }: { life: StarLife; stage: string; age: number }) {
+  const look = useSettings((settings) => settings.look);
+  const setLook = useSettings((settings) => settings.setLook);
+  const { text, heat, dense } = deepInside(stage);
+  const inside = insideAt(life, age);
+  const open = look === 'inside';
+  return (
+    <Chapter id="inside" title="Deep inside">
+      <p>{text}</p>
+      <FactList
+        facts={[heat ? ['Warmth of the core', heat] : null, dense ? ['Density', dense] : null]}
+      />
+      <button
+        type="button"
+        className="button"
+        aria-pressed={open}
+        disabled={!inside && !open}
+        onClick={() => setLook(open ? null : 'inside')}
+      >
+        {open ? 'Close the star' : 'Cut the star open'}
+      </button>
+      <p className="muted">
+        {inside
+          ? inside.toScale
+            ? 'The layers are drawn to scale. '
+            : 'The order of the layers is right, but not how thick they are: many would be too thin or too small to see. '
+          : 'There is no star to cut open at this moment.'}
+        {inside && 'The colours tell what each is made of.'}
+      </p>
+    </Chapter>
+  );
+}
+
 export function LifeInspector() {
   const simulation = useLive();
   const { story, age } = simulation.life;
   const state = story.stateAt(age);
   const stage = story.stageAt(age);
   const notes = lifeNotes[story.id];
+  const step = eventAt(story.id, age);
+  const alike = likenesses[stage.id];
   const gone =
     story === sunLife
       ? ['mercury', 'venus', 'earth'].filter((id) => state.age > swallowedAt(id)).length
@@ -112,6 +172,39 @@ export function LifeInspector() {
     <Card title={story.title} kind={stage.name} views={LIVES} view={story.id}>
       <p>{stage.text}</p>
       <KeyFacts facts={facts(story, state)} />
+      <Chapter title="Step by step">
+        <p className="muted">What happens when, and who found it out. Pick one to go there.</p>
+        <MomentList
+          moments={lifeEvents[story.id].map((event) => ({
+            id: event.title,
+            title: event.title,
+            detail:
+              event === step ? (
+                <>
+                  {format.capitalised(momentIn(story, event.age))}. {event.text}{' '}
+                  <span className="source">{event.source}</span>
+                </>
+              ) : (
+                format.capitalised(momentIn(story, event.age))
+              ),
+            current: event === step,
+            go: () => visitLife(simulation, story, event.age),
+          }))}
+        />
+      </Chapter>
+      <DeepInside life={story} stage={stage.id} age={age} />
+      {alike && (
+        <Chapter title="Real ones like this">
+          <MomentList
+            moments={alike.map(({ name, text, place }) => ({
+              id: name,
+              title: name,
+              detail: text,
+              go: place ? () => focusBody(simulation, place) : undefined,
+            }))}
+          />
+        </Chapter>
+      )}
       <Chapter title="Plasma">
         <p>{stage.plasma}</p>
         <p className="muted">
@@ -139,6 +232,7 @@ export function LifeInspector() {
       </Chapter>
       <Chapter title="What is real here">
         {notes.text}
+        <p>{INSIDE_NOTE}</p>
         <p>{PLASMA_NOTE}</p>
         <Sources sources={notes.sources} />
       </Chapter>

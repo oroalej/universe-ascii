@@ -1,4 +1,4 @@
-import { noiseGlsl } from '@/render/shaders/common.ts';
+import { noiseGlsl, quickNoiseGlsl } from '@/render/shaders/common.ts';
 
 /** The orbit of a planet whose place on it nobody knows: evenly bright, unlike in lines.ts. */
 export const ringFragment = /* glsl */ `
@@ -9,6 +9,29 @@ uniform vec3 uColor;
 uniform float uStrength;
 void main() {
   gl_FragColor = vec4(uColor * uStrength, 1.0);
+  #include <logdepthbuf_fragment>
+}
+`;
+
+/** A flat ring from `uInner` to 1, softer at the edges. */
+export const zoneFragment = /* glsl */ `
+precision highp float;
+#include <common>
+#include <logdepthbuf_pars_fragment>
+uniform float uInner;
+uniform float uStrength;
+uniform float uTime;
+varying vec3 vSurface;
+void main() {
+  float r = length(vSurface.xy);
+  float share = (r - uInner) / (1.0 - uInner);
+  if (share < 0.0 || share > 1.0) discard;
+  float edges = smoothstep(0.0, 0.08, share) * smoothstep(1.0, 0.92, share);
+  float waves = 0.75 + 0.25 * sin(r * 60.0 - uTime * 0.6);
+  // Hot on the inside, cold on the outside.
+  vec3 color = mix(vec3(0.2, 0.85, 0.35), vec3(0.12, 0.5, 0.85), smoothstep(0.35, 1.0, share));
+  float rim = exp(-share / 0.05) + exp(-(1.0 - share) / 0.05);
+  gl_FragColor = vec4(color * uStrength * (0.2 * edges * waves + 0.35 * rim), 1.0);
   #include <logdepthbuf_fragment>
 }
 `;
@@ -24,27 +47,32 @@ void main() {
 `;
 
 /**
- * Gas thrown off by a dying star. Lengths are in radii of the shell. The light is added up along each line of
- * sight, so the rim is brighter than the middle.
+ * Gas far around a star. Lengths are in radii of the shell. The light is added up along each line of sight, so the rim is
+ * brighter than the middle.
  */
 export const shellFragment = /* glsl */ `
 precision highp float;
 /** Centre of the shell, relative to the camera. */
 uniform vec3 uCenter;
+/** How far out there is anything to see. */
+uniform float uBound;
 uniform float uStrength;
 /** 0 = lit from inside, 1 = glows by itself. */
 uniform float uGlow;
-/** 1 for the wreckage of a supernova, which is torn into threads. */
-uniform float uWreck;
+/** 0 = thrown off by a dying star, 1 = wreckage, 2 = a bubble around a new hot star, 3 = swept up by a fast wind. */
+uniform int uKind;
 /** How brightly a pulsar in the middle feeds the plasma around it. */
 uniform float uPulsar;
 uniform float uTime;
+uniform int uSteps;
 varying vec3 vRay;
 ${noiseGlsl}
-const int STEPS = 28;
+${quickNoiseGlsl}
 const int CORE_STEPS = 22;
 /** How far the ring and the jets of a pulsar reach. */
 const float CORE = 0.36;
+const vec3 OXYGEN = vec3(0.12, 0.88, 0.7);
+const vec3 HYDROGEN = vec3(1.0, 0.2, 0.27);
 
 /** Electrons and positrons from a pulsar: a ring around its equator, ripples that run out to it, and two jets. */
 vec3 pulsarWind(vec3 ray, float along, float gap, float shift) {
@@ -58,7 +86,7 @@ vec3 pulsarWind(vec3 ray, float along, float gap, float shift) {
     vec3 p = ray * (from + (float(i) + shift) * size) - uCenter;
     float wide = length(p.xy);
     float high = abs(p.z);
-    float patchy = 0.45 + 1.1 * valueNoise(p * 26.0);
+    float patchy = 0.45 + 1.1 * quickNoise(p * 26.0);
     float ring = exp(-(pow(wide - 0.22, 2.0) + high * high) / 0.0016) * patchy;
     float ripples = exp(-high * high / 0.0005) * smoothstep(0.05, 0.085, wide) * (1.0 - smoothstep(0.2, 0.25, wide))
       * pow(0.5 + 0.5 * sin(wide * 150.0 - uTime * 2.2), 3.0);
@@ -71,41 +99,118 @@ vec3 pulsarWind(vec3 ray, float along, float gap, float shift) {
   return vec3(0.5, 0.68, 1.25) * sum * 11.0;
 }
 
+/** Threads: where noise crosses its middle value. */
+float threads(vec3 p, float fine, float width) {
+  vec3 bent = p * fine + 2.2 * quickNoise(p * fine * 0.42 + 3.0);
+  return 1.0 - smoothstep(0.0, width, abs(quickNoise(bent + 11.0) - 0.5));
+}
+
+/** The outer layers of a star like the Sun: a ring of light with knots, rays and a faint halo. */
+vec3 planetary(vec3 p, float r, vec3 way) {
+  float lumps = quickNoise(way * 3.1 + 4.0) * 0.55 + quickNoise(way * 8.3 + r * 3.0) * 0.45;
+  // No shell is perfectly round.
+  float edge = r + 0.2 * (quickNoise(way * 1.7 + 9.0) - 0.5) + 0.05 * (quickNoise(way * 6.0) - 0.5);
+  float gas = smoothstep(0.5, 0.72, edge) * (1.0 - smoothstep(0.78, 0.95, edge));
+  gas *= 0.25 + 1.1 * smoothstep(0.25, 0.8, lumps);
+  // Dense knots with tails that point away from the star, as in the Helix and the Ring Nebula.
+  float knot = smoothstep(0.7, 0.86, quickNoise(way * 34.0 + 40.0)) * smoothstep(0.4, 0.6, quickNoise(way * 5.0 + 20.0));
+  float tail = smoothstep(0.6, 0.66, edge) * exp(-max(edge - 0.66, 0.0) * 5.5);
+  float knots = knot * tail * uGlow;
+  // Light that gets through between the knots draws rays.
+  float rays = smoothstep(0.42, 0.75, quickNoise(way * 11.0 + 71.0));
+  float halo = smoothstep(0.85, 1.0, edge) * exp(-(edge - 0.9) * 3.4) * (0.1 + 0.55 * rays * uGlow + 0.35 * lumps);
+  halo *= 0.6 + 0.4 * sin(edge * 17.0 + 3.0 * lumps);
+  halo *= 1.0 - smoothstep(1.5, 1.95, r);
+  // Oxygen glows green further in, hydrogen and nitrogen red further out. Nearest to the star is helium.
+  vec3 glowing = mix(OXYGEN, HYDROGEN, smoothstep(0.64, 0.86, edge));
+  vec3 inner = mix(vec3(0.26, 0.42, 1.0), OXYGEN, smoothstep(0.1, 0.6, r)) * 0.17 * (1.0 - smoothstep(0.45, 0.85, r));
+  vec3 dusty = vec3(0.6, 0.34, 0.18) * 0.55;
+  vec3 seen = mix(dusty, glowing, uGlow) * gas + inner * (0.3 + 0.7 * uGlow);
+  seen += vec3(1.0, 0.46, 0.24) * knots * 2.2;
+  return seen + mix(dusty * 0.5, vec3(0.9, 0.2, 0.3) * 0.55, uGlow) * halo;
+}
+
+/** What an exploded star has thrown out, behind the front of its blast. */
+vec3 wreckage(vec3 p, float r, vec3 way) {
+  float edge = r + 0.14 * (quickNoise(way * 1.9 + 9.0) - 0.5);
+  float web = threads(p, 5.5, 0.075);
+  float fine = threads(p + 0.31, 12.0, 0.09);
+  float knots = 0.35 + 1.3 * quickNoise(p * 9.0);
+  float bulk = smoothstep(0.26, 0.66, edge) * (1.0 - smoothstep(0.72, 0.82, edge));
+  // Each part of the star flies its own way: oxygen, silicon and sulphur, and lumps of iron that get ahead.
+  float mixed = quickNoise(p * 2.1 + 5.0);
+  vec3 hues = mix(vec3(0.2, 0.92, 0.6), vec3(1.0, 0.4, 0.12), smoothstep(0.4, 0.56, mixed));
+  hues = mix(hues, vec3(0.95, 0.24, 0.62), smoothstep(0.62, 0.74, mixed));
+  float lead = smoothstep(0.66, 0.82, quickNoise(way * 3.4 + 60.0)) * smoothstep(0.6, 0.75, edge) * (1.0 - smoothstep(0.86, 0.94, edge));
+  vec3 inner = vec3(0.22, 0.4, 1.0) * 0.26 * (1.0 - smoothstep(0.1, 0.7, edge));
+  vec3 seen = hues * (web * knots * 2.0 + 0.7 * fine * knots + 0.1) * bulk + inner;
+  seen += vec3(0.78, 0.42, 1.0) * lead * (0.25 + 1.3 * fine) * knots;
+  // The front of the blast: thin, blue, and broken up.
+  float front = exp(-pow((edge - 0.95) / 0.017, 2.0));
+  return seen + vec3(0.34, 0.6, 1.15) * front * (0.35 + 1.5 * threads(way * 1.7, 4.0, 0.16));
+}
+
+/** Gas that a hot young star lights up, inside a rim of dust that it has pushed together. */
+vec3 bubble(vec3 p, float r, vec3 way) {
+  float rough = 0.6 * quickNoise(way * 2.1 + 30.0) + 0.3 * quickNoise(way * 5.3 + 7.0) + 0.1 * quickNoise(way * 13.0);
+  // It opens to the side where the cloud was thin.
+  float open = smoothstep(0.35, 0.95, dot(way, normalize(vec3(0.5, -0.62, 0.6))));
+  float wall = 0.62 + 0.3 * rough + 0.25 * open;
+  // Fingers of dust in the shadow of dense lumps point at the star.
+  float finger = smoothstep(0.62, 0.78, quickNoise(way * 7.5 + 90.0));
+  wall -= 0.17 * finger * (1.0 - open);
+  float off = r - wall;
+  float web = threads(p, 6.0, 0.1);
+  float cloudy = quickNoise(p * 4.0 + 2.0 * quickNoise(p * 2.0)) * 0.7 + 0.3 * quickNoise(p * 11.0);
+  float inside = smoothstep(0.02, -0.05, off);
+  float hollow = smoothstep(0.1, 0.42, r);
+  // Brightest where the light eats into the wall.
+  float skin = exp(-pow((off + 0.025) / 0.035, 2.0));
+  vec3 seen = mix(OXYGEN * 0.9, HYDROGEN, smoothstep(0.3, 0.75, r / wall)) * inside * hollow * (0.05 + 0.42 * smoothstep(0.35, 0.8, cloudy) + 0.22 * web);
+  seen += vec3(1.0, 0.45, 0.32) * skin * (0.3 + 1.3 * cloudy) * (1.0 - 0.75 * open);
+  float dust = smoothstep(-0.01, 0.04, off) * exp(-max(off, 0.0) * 7.0) * (1.0 - 0.8 * open);
+  seen += vec3(0.62, 0.27, 0.13) * dust * (0.1 + 1.0 * cloudy * cloudy + 0.4 * web);
+  return seen * (1.0 - smoothstep(1.15, 1.38, r));
+}
+
+/** Gas that a giant had lost, caught up by the fast wind of its bare core. */
+vec3 sweptUp(vec3 p, float r, vec3 way) {
+  float edge = r + 0.18 * (quickNoise(way * 2.2 + 13.0) - 0.5);
+  float web = threads(p, 6.5, 0.1);
+  float fine = threads(p * 1.0 + 0.7, 14.0, 0.12);
+  float clumps = smoothstep(0.35, 0.75, quickNoise(way * 5.0 + 2.0));
+  float ring = smoothstep(0.66, 0.84, edge) * (1.0 - smoothstep(0.88, 0.95, edge));
+  vec3 seen = mix(HYDROGEN, vec3(1.0, 0.5, 0.2), 0.7 * clumps) * ring * (0.06 + 1.7 * web * (0.3 + clumps) + 0.8 * fine * clumps);
+  float skin = exp(-pow((edge - 0.96) / 0.03, 2.0));
+  seen += OXYGEN * skin * (0.3 + 0.5 * web);
+  return seen + vec3(0.2, 0.4, 0.95) * 0.1 * (1.0 - smoothstep(0.1, 0.85, edge));
+}
+
 void main() {
   vec3 ray = normalize(vRay);
   float along = dot(uCenter, ray);
   float gap = dot(uCenter, uCenter) - along * along;
-  if (gap >= 1.0) discard;
-  float reach = sqrt(1.0 - gap);
+  if (gap >= uBound * uBound) discard;
+  float reach = sqrt(uBound * uBound - gap);
   float from = max(0.0, along - reach);
-  float size = (along + reach - from) / float(STEPS);
+  float size = (along + reach - from) / float(uSteps);
   if (size <= 0.0) discard;
   // Starting each line of sight elsewhere hides the steps.
   float shift = hash3(vec3(gl_FragCoord.xy, 1.0));
   vec3 sum = vec3(0.0);
-  for (int i = 0; i < STEPS; i++) {
+  for (int i = 0; i < uSteps; i++) {
     vec3 p = ray * (from + (float(i) + shift) * size) - uCenter;
     float r = length(p);
     vec3 way = p / max(r, 1e-4);
-    float lumps = valueNoise(way * 3.1 + 4.0) * 0.6 + valueNoise(way * 8.3 + r * 3.0) * 0.4;
-    // No shell is perfectly round.
-    float edge = r + 0.16 * (valueNoise(way * 1.7 + 9.0) - 0.5);
-    float gas = smoothstep(0.52, 0.74, edge) * (1.0 - smoothstep(0.8, 0.93, edge));
-    gas *= smoothstep(0.22, 0.85, lumps);
-    float haze = 0.06 * (1.0 - smoothstep(0.3, 0.9, r));
-    // Oxygen glows green further in, hydrogen red further out.
-    vec3 glowing = mix(vec3(0.16, 0.85, 0.66), vec3(0.95, 0.24, 0.27), smoothstep(0.66, 0.84, edge));
-    vec3 dusty = vec3(0.6, 0.34, 0.18) * 0.55;
-    vec3 seen = mix(dusty, glowing, uGlow) * (gas + haze);
-    if (uWreck > 0.5) {
-      // Threads: where noise crosses its middle value. They reach further in than the rim.
-      vec3 bent = p * 5.5 + 2.2 * valueNoise(p * 2.3);
-      float web = 1.0 - smoothstep(0.0, 0.07, abs(valueNoise(bent + 11.0) - 0.5));
-      float knots = 0.35 + 1.3 * valueNoise(p * 9.0);
-      float bulk = smoothstep(0.3, 0.72, edge) * (1.0 - smoothstep(0.86, 0.95, edge));
-      vec3 hues = mix(vec3(0.25, 0.9, 0.62), vec3(1.0, 0.36, 0.13), smoothstep(0.38, 0.62, valueNoise(p * 2.0 + 5.0)));
-      vec3 inner = vec3(0.24, 0.42, 1.0) * 0.3 * (1.0 - smoothstep(0.1, 0.75, edge));
-      seen = hues * web * knots * bulk * 2.1 + inner + hues * 0.1 * bulk;
+    vec3 seen;
+    if (uKind == 0) seen = planetary(p, r, way);
+    else if (uKind == 1) seen = wreckage(p, r, way);
+    else if (uKind == 2) seen = bubble(p, r, way);
+    else {
+      // Longer than wide, as the Crescent Nebula is.
+      vec3 q = p * vec3(1.0, 1.25, 1.35);
+      float s = length(q);
+      seen = sweptUp(q, s, q / max(s, 1e-4));
     }
     sum += seen * size;
   }

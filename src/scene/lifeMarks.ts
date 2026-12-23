@@ -1,10 +1,13 @@
 import type { Simulation } from '@/app/Simulation.ts';
 import { bodies } from '@/core/bodies/index.ts';
 import type { Vec3 } from '@/core/math/vec3.ts';
+import { MOST_LAYERS } from '@/core/stars/inside.ts';
 import { distance } from '@/core/math/vec3.ts';
 import { useSettings } from '@/state/settings.ts';
 
 const COMPANION = 'life-companion';
+const layerMark = (index: number): string => `life-layer-${index}`;
+const ZONE = 'life-zone';
 const orbitMark = (planet: string): string => `life-${planet}`;
 
 /** Names in the story of a star's life. */
@@ -13,6 +16,8 @@ export const lifeMarks: readonly { id: string; label: string }[] = [
   ...bodies
     .filter(({ kind }) => kind === 'planet')
     .map(({ id, name }) => ({ id: orbitMark(id), label: name })),
+  { id: ZONE, label: 'Water could be liquid here' },
+  ...Array.from({ length: MOST_LAYERS }, (_, i) => ({ id: layerMark(i), label: '' })),
 ];
 
 const FOR_SIZE = {
@@ -27,15 +32,25 @@ const ASIDE = 1.15;
 /** An orbit gets a name between these sizes, in distances of the camera. */
 const NAMED = { least: 0.07, most: 1.1 };
 
+interface LifeMark {
+  at: Vec3;
+  text: string;
+  /** Whether the name ends there, instead of starting there. */
+  ends?: boolean;
+}
+
 /** Where each name goes, relative to the camera, and what it says. */
-export function locateLifeMarks(
-  simulation: Simulation,
-  shown: boolean,
-): Map<string, { at: Vec3; text: string }> {
-  const found = new Map<string, { at: Vec3; text: string }>();
+export function locateLifeMarks(simulation: Simulation, shown: boolean): Map<string, LifeMark> {
+  const found = new Map<string, LifeMark>();
   const { lifeView, rig } = simulation;
   if (!shown || !lifeView) return found;
-  const { companion, orbits, local, drawRadius, borrowed } = lifeView;
+  const { companion, orbits, local, drawRadius, borrowed, inside, mild } = lifeView;
+  if (inside) {
+    inside.layers.forEach(({ name }, i) => {
+      found.set(layerMark(i), { at: inside.marks[i].to, text: name, ends: true });
+    });
+    return found;
+  }
   if (companion) {
     const text = !borrowed && companion.id === 'sun' ? 'Sun today' : FOR_SIZE[companion.id];
     // Below the ball, where it hides nothing, and from its left edge on.
@@ -45,6 +60,16 @@ export function locateLifeMarks(
     found.set(COMPANION, { at, text });
   }
   if (!useSettings.getState().toggles.orbits) return found;
+  if (mild && mild.strength > 0.3 && mild.to < NAMED.most * rig.distance) {
+    const middle = (mild.from + mild.to) / 2;
+    const angle = rig.yaw - ASIDE;
+    const at: Vec3 = [
+      local[0] + middle * Math.cos(angle),
+      local[1] + middle * Math.sin(angle),
+      local[2],
+    ];
+    found.set(ZONE, { at, text: 'Water could be liquid here' });
+  }
   for (const { id, name, center, major, minor, strength, doomed } of orbits) {
     const size = Math.hypot(...major) / rig.distance;
     if (strength < 0.1 || size < NAMED.least || size > NAMED.most) continue;
