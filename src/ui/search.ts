@@ -85,8 +85,16 @@ const PLUME_WORDS: Record<ActiveMoon, readonly string[]> = {
 const storyWords = (id: string): string =>
   bodyNotes[id]?.stories.map(([title]) => title).join(' ') ?? '';
 
+/** Other words that find a view. */
+const VIEW_WORDS: Readonly<Record<string, string>> = {
+  belts: 'van allen belt particles protons electrons south atlantic anomaly trapped',
+  points: 'l1 l2 l3 l4 l5 trojans halo orbit',
+};
+
 const viewEntries = (what: string, views: readonly PlaceView[]): Entry[] =>
-  views.map(({ id, label, go }) => entry(`${what} ${id}`, { title: label, what, go }));
+  views.map(({ id, label, go }) =>
+    entry(`${what} ${id}`, { title: label, what, go }, VIEW_WORDS[id]),
+  );
 
 /** Storms and landings are listed by themselves, with more words. */
 const LISTED_APART: ReadonlySet<string> = new Set([

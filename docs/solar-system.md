@@ -142,6 +142,56 @@ needle points. They turn with the body.
 
 [tools/magnetism](../tools/magnetism/README.md) builds the coefficients.
 
+## Radiation belts
+
+Pick the Earth, Jupiter, Saturn, Uranus or Neptune, and then "Radiation belts" on its card. The belts are thick
+rings with a wedge cut out towards you: orange shows ions, blue shows electrons, lighter means more, and each thin line on the
+cut is a step of about three times more or fewer. Around the other planets both kinds fill the same space, so each has a side of
+its own. The lines of the magnetic field and the solar wind are hidden meanwhile.
+
+- **Earth, the usual belts:** NASA's models AP-8 (protons above 10 MeV) and AE-8 (electrons above 1 MeV). The fast
+  electrons that AE-8 has in the inner belt are left out, because the Van Allen Probes hardly ever found any there.
+- **Earth, storms:** the outer belt follows a published model (Shprits et al. 2005, `src/core/physics/radialDiffusion.ts`),
+  fed with the Kp index that was measured every three hours. One factor scales it to AE-8. The mean over 2001 to 2010
+  then agrees with AE-8 within about a factor of two from 3.5 to 6.6 radii. On a single day it can be off by ten.
+  Where Kp was not measured, that of the same time one or more solar cycles of 11 years away serves as an example, and the card
+  names its date.
+- **Edge of the cold plasma**, the green dashes: 5.6 radii less 0.46 for each step of the highest Kp of the last day
+  (Carpenter & Anderson 1992).
+- **Three extra belts** that one storm left behind, in October 2003, September 2012 and May 2024. Where they were and
+  for how long was measured. How strong they were is an estimate.
+- **South Atlantic Anomaly:** AP-8 in the Earth's real field, 500 km up. It moves west by 0.3 degrees a year.
+- **Other planets:** where the belts and the gaps of moons and rings are was measured, by spacecraft from Pioneer to
+  Juno and Cassini, and at Uranus and Neptune only once, by Voyager 2. How strong the belts are compared with each other is an estimate,
+  and they never change. Inside 4.7 radii of Uranus nothing was measured, so its belts fade out there.
+- **The trap** is a bar magnet that is tilted and off the middle, as the measured fields say
+  (`src/core/physics/radiationBelts.ts`).
+- **Radio light of Jupiter**, in pink: worked out from the number of electrons and the square of the field.
+- **Moving clouds** are made up to show the drift. They go around the planet the right way round, at the real speed as long as
+  the clock is slow enough to follow them, and faster further out, which draws them into spirals.
+- **Two single particles** are examples. Their swing from pole to pole is shown slower, and their circles are far wider than
+  in reality.
+
+[tools/radiation](../tools/radiation/README.md) builds the data of the Earth.
+
+## Lagrange points
+
+"Lagrange points" on the card of the Earth, the Moon, Mars, Jupiter, Saturn, Uranus or Neptune. The view turns with the
+two bodies, so that the five points stand still.
+
+- **Computed:** the points, and the map of the forces around them, for two bodies on circular orbits around each other. The
+  masses are those of DE440.
+- **Real paths:** the spacecraft at L1 and L2 from JPL Horizons, and the Trojans of five planets from the JPL Small-Body
+  Database, followed from 1800 to 2200 with the pull of all planets. Of Jupiter's more than 15,000 the 495 with the best known orbits
+  are shown. The asteroid cloud of the other views uses the same paths.
+- **Dates:** JPL plans some of the spacecraft only days ahead. The view next to the Earth may start up to 200 days back, to show whole loops.
+- **Examples:** the grains that are let go next to L1 and L2, and those that stay around L4 and L5 of the Moon. They
+  feel only the two bodies. In truth the Sun disturbs things around the Moon's points.
+- **Ideal orbits:** the two loops at the Moon, from JPL's list of periodic orbits. They stand for the kinds of orbit
+  that CAPSTONE and the Chinese relay satellites use, not for their real paths.
+
+[tools/lagrange](../tools/lagrange/README.md) follows the Trojans.
+
 ## Plasma bursts
 
 Pick the Sun, and then "Plasma bursts" on its card. The clock goes to the next burst and the camera

@@ -1,5 +1,6 @@
 import { Group } from 'three';
 import { orbitStrength } from '@/app/birthday.ts';
+import { guestOf, isAside } from '@/app/lagrange.ts';
 import { journeyOf, loopOf, type ProbePath } from '@/app/ProbePath.ts';
 import type { Simulation } from '@/app/Simulation.ts';
 import { AU_KM } from '@/core/constants.ts';
@@ -27,10 +28,11 @@ export class ProbeLine extends SceneLayer {
     const view = simulation.views.get(id);
     const { toggles, motion, focusId } = this.settings;
     object.visible = false;
-    if (!view?.available || !toggles.orbits || motion !== null || view.presence === 0) return;
+    if (!view || isAside(this.settings, view.body)) return;
+    if (!view.available || !toggles.orbits || motion !== null || view.presence === 0) return;
     if (orbitStrength(simulation, view.body.kind) === 0) return;
     const looping = view.body.spacecraft?.lagrangePoint !== undefined;
-    const focused = id === focusId;
+    const focused = id === focusId || id === guestOf(this.settings);
     const zoom = simulation.rig.distance;
     const { from, to } = JOURNEY_VIEW;
     const room =

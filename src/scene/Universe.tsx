@@ -19,6 +19,7 @@ import { Galaxies } from '@/scene/Galaxies.ts';
 import { GalaxyView } from '@/scene/GalaxyView.ts';
 import { Kilonova } from '@/scene/Kilonova.ts';
 import { LabelProjector } from '@/scene/labels/LabelProjector.tsx';
+import { LagrangeMap } from '@/scene/LagrangeMap.ts';
 import { LandingMarks } from '@/scene/LandingMarks.ts';
 import { Merger } from '@/scene/Merger.ts';
 import { MeteorStreams } from '@/scene/MeteorStreams.ts';
@@ -31,6 +32,7 @@ import { Nebulae } from '@/scene/Nebulae.ts';
 import { OneByOne } from '@/scene/OneByOne.tsx';
 import { OrbitLine } from '@/scene/OrbitLine.ts';
 import { ProbeLine } from '@/scene/ProbeLine.ts';
+import { RadiationBelts } from '@/scene/RadiationBelts.ts';
 import { RadioWaves } from '@/scene/RadioWaves.ts';
 import { ReachFront } from '@/scene/ReachFront.ts';
 import { SagittariusA } from '@/scene/SagittariusA.ts';
@@ -103,6 +105,7 @@ export function Universe({ onReady, onError }: UniverseProps) {
           <Layer of={BirthdayWays} />
           <Layer of={EclipseShadow} />
           <Layer of={LandingMarks} />
+          <Layer of={LagrangeMap} />
           <Layer of={Auroras} />
           <Layer of={MeteorStreams} />
           <Layer of={Meteors} />
@@ -110,6 +113,7 @@ export function Universe({ onReady, onError }: UniverseProps) {
           <Layer of={Eruptions} />
           <Layer of={FieldLines} />
           <Layer of={DrapedFields} />
+          <Layer of={RadiationBelts} />
           <Layer of={SolarSpiral} />
           <Layer of={WindBoundaries} />
           <Layer of={Winds} />

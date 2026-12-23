@@ -5,6 +5,7 @@ import { sceneSettings } from '@/app/sceneSettings.ts';
 import type { Simulation } from '@/app/Simulation.ts';
 import { pickCosmic } from '@/scene/cosmicMarks.ts';
 import { ApexName } from '@/scene/labels/ApexName.ts';
+import { BeltNames } from '@/scene/labels/BeltNames.ts';
 import { BirthdayNames } from '@/scene/labels/BirthdayNames.ts';
 import { BodyNames, locateOnScreen, SunFromOutside } from '@/scene/labels/BodyNames.ts';
 import { CosmosNames } from '@/scene/labels/CosmosNames.ts';
@@ -19,6 +20,7 @@ import { MergerNames } from '@/scene/labels/MergerNames.ts';
 import type { NameGroup, View } from '@/scene/labels/NameGroup.ts';
 import { CometNames, StreamNames, WindNames } from '@/scene/labels/PartNames.ts';
 import { PlumeNames } from '@/scene/labels/PlumeNames.ts';
+import { PointNames } from '@/scene/labels/PointNames.ts';
 import { ReachNames } from '@/scene/labels/ReachNames.ts';
 import { SizeNames } from '@/scene/labels/SizeNames.ts';
 import { StarNames } from '@/scene/labels/StarNames.ts';
@@ -32,7 +34,7 @@ const IN_ORDER = [
   ...[ReachNames, SunFromOutside, FallNames, SizeNames, LifeNames],
   ...[MoonStoryNames, KilonovaNames, TideNames, BirthdayNames],
   ...[StarNames, GalaxyNames, CosmosNames],
-  ...[LandingNames, PlumeNames, BodyNames],
+  ...[LandingNames, PlumeNames, PointNames, BeltNames, BodyNames],
   ...[CometNames, WindNames, StreamNames, MergerNames, ApexName],
 ];
 

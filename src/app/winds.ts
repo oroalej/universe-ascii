@@ -14,6 +14,7 @@ import {
 } from '@/core/physics/planetShields.ts';
 import { windAtEarth, windAtPlanet, type WindPlace } from '@/core/physics/solarWind.ts';
 import { windAxes } from '@/core/physics/windFlow.ts';
+import { isUncluttered, useSettings } from '@/state/settings.ts';
 
 /** How strongly each part of the solar wind is drawn from where the camera is, 0 to 1. */
 export interface WindView {
@@ -85,7 +86,7 @@ export function shieldScale(id: ShieldedPlanet): number {
 /** The same for the edge of a planet's magnetism and the shock in front of it. */
 export function shieldStrength(simulation: Simulation, id: ShieldedPlanet): number {
   const view = simulation.views.get(id);
-  if (!view?.available) return 0;
+  if (!view?.available || isUncluttered(useSettings.getState())) return 0;
   const scaled = view.cameraDistance / shieldScale(id);
   return view.presence * window(scaled, SHIELD);
 }

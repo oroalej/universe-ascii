@@ -21,6 +21,7 @@ import { cellSize } from '@/render/ascii/glyphAtlas.ts';
 import { SUB_Y, sceneScale } from '@/render/ascii/shapeTable.ts';
 import { FRAME } from '@/scene/priorities.ts';
 import { useSettings } from '@/state/settings.ts';
+import { guestOf } from '@/app/lagrange.ts';
 
 const ORIGIN = new Vector3();
 const target = new Vector3();
@@ -77,6 +78,7 @@ export function SimulationDriver() {
       satellites: toggles.satellites && showsCraft(simulation),
       // The one spacecraft that the flash of light is followed to.
       focusId: reach === 'flash' ? 'voyager-1' : focusId,
+      guest: guestOf(useSettings.getState()),
       clockRate: birthday
         ? simulation.birthday.clockRate
         : simulation.clock.playing

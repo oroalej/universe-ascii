@@ -6,19 +6,20 @@ How far the app is from published values, and what it leaves out.
 
 Differences from JPL's own values, measured when the data was built. The tests keep a sample of them fixed.
 
-| Body                                 | Source                       | Largest difference                                 |
-| ------------------------------------ | ---------------------------- | -------------------------------------------------- |
-| Sun, Moon, planets                   | JPL DE440, refitted          | 0.32 km from DE440                                 |
-| Moons other than ours                | Published theories and fits  | 0.4% of the orbit radius, checked 1950 to 2050     |
-| Main-belt and trans-Neptunian bodies | DE441 and n-body integration | under 300 km                                       |
-| Halley, Hale-Bopp, Apophis, Eros     | N-body integration           | 51 km                                              |
-| Encke                                | N-body integration           | about 1,600 km                                     |
-| 67P/Churyumov-Gerasimenko            | N-body integration           | 25 km in 2015, up to 270,000 km near 1984 and 2050 |
-| Telescopes beyond the Earth's orbits | Horizons states, integrated  | 7 km (SOHO) to 830 km (Herschel), except below     |
-| Kepler, Spitzer                      | Horizons states, integrated  | 3,400 km and 25,900 km                             |
-| Voyager 1, 2                         | Horizons states, integrated  | 23,000 km in 1983, 2,400 km                        |
-| Other probes                         | Horizons states, integrated  | under 740 km                                       |
-| Space stations, satellites           | SGP4, fitted to Horizons     | 1.2 km (Chandra 33 km) on 21 and 22 Dec 2026       |
+| Body                                        | Source                       | Largest difference                                 |
+| ------------------------------------------- | ---------------------------- | -------------------------------------------------- |
+| Sun, Moon, planets                          | JPL DE440, refitted          | 0.32 km from DE440                                 |
+| Moons other than ours                       | Published theories and fits  | 0.4% of the orbit radius, checked 1950 to 2050     |
+| Main-belt and trans-Neptunian bodies        | DE441 and n-body integration | under 300 km                                       |
+| Halley, Hale-Bopp, Apophis, Eros            | N-body integration           | 51 km                                              |
+| Encke                                       | N-body integration           | about 1,600 km                                     |
+| 67P/Churyumov-Gerasimenko                   | N-body integration           | 25 km in 2015, up to 270,000 km near 1984 and 2050 |
+| Telescopes beyond the Earth's orbits        | Horizons states, integrated  | 7 km (SOHO) to 830 km (Herschel), except below     |
+| Kepler, Spitzer                             | Horizons states, integrated  | 3,400 km and 25,900 km                             |
+| Voyager 1, 2                                | Horizons states, integrated  | 23,000 km in 1983, 2,400 km                        |
+| Other probes                                | Horizons states, integrated  | under 740 km                                       |
+| Craft at L1 (ACE, Wind, DSCOVR, IMAP), Lucy | Horizons states, integrated  | 20 km (Lucy) to 330 km (IMAP)                      |
+| Space stations, satellites                  | SGP4, fitted to Horizons     | 1.2 km (Chandra 33 km) on 21 and 22 Dec 2026       |
 
 The paths of the solar eclipses of 2026 and 2027 lie within about 2 km of NASA's tables.
 
@@ -46,6 +47,14 @@ Horizons has no stars or galaxies. The tests compare them with other published m
 | Distance at which Phobos breaks up                | Agrusa & Michel 2026                   | 2.14 radii instead of 2.09   |
 | Distance of the Moon 2.46 billion years ago       | Lantink et al. 2022                    | 0.2%                         |
 | When total solar eclipses begin to fail           | Meeus, 620 million years from now      | under 5%                     |
+
+Radiation belts and Lagrange points are compared with published values as well:
+
+| What                                              | Compared with                         | Largest difference     |
+| ------------------------------------------------- | ------------------------------------- | ---------------------- |
+| Lagrange points of the Earth and the Moon         | JPL Three-Body Periodic Orbit Catalog | none in 10 digits      |
+| Middle of the Earth's magnet, 1980 and 2000       | SPENVIS                               | 3 km of 489 and 540 km |
+| Electrons of the outer belt, mean of 2001 to 2010 | NASA AE-8                             | a factor of 2.2        |
 
 ## Known limits
 

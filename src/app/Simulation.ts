@@ -12,6 +12,8 @@ import { FarTime } from '@/app/FarTime.ts';
 import { HOST_PLACE, KILONOVA_PLACE, locateKilonova } from '@/app/kilonova.ts';
 import { KilonovaTime } from '@/app/KilonovaTime.ts';
 import { MERGER_PLACE } from '@/app/merger.ts';
+import { locatePivot, TrojanModel } from '@/app/lagrange.ts';
+import { RadiationModel } from '@/app/radiation.ts';
 import { Navigator } from '@/app/Navigator.ts';
 import { OVERVIEW } from '@/app/poses.ts';
 import { locateReach } from '@/app/reach.ts';
@@ -100,6 +102,8 @@ export class Simulation {
   /** What that looks like from the camera, kept current by the scene. Null from elsewhere. */
   tideView: TideView | null = null;
   readonly aurora = new AuroraModel();
+  readonly radiation = new RadiationModel(this.aurora);
+  readonly trojans = new TrojanModel();
   readonly eclipses: EclipseModel;
   /** Width over height of the canvas, kept current by the scene. */
   aspect = 1;
@@ -169,6 +173,8 @@ export class Simulation {
       copy(out, FIRST_WAVE_POSITION);
       return true;
     }
+    const pivot = locatePivot(this, id, out);
+    if (pivot !== null) return pivot;
     if (id === BIRTHDAY_PATH) return locateBirthdayPath(this, out);
     if (id === FALL_PLACE) {
       copy(out, FALL_POSITION);

@@ -155,6 +155,20 @@ export class Navigator {
     this.travel({ id: anchor.body, pose, instant, anchor });
   }
 
+  /** Flies to a place in empty space that `Simulation.locate` knows, and turns with it. */
+  flyToPivot(
+    pivot: string,
+    axes: Anchor['axes'],
+    pose: CameraPose,
+    instant = prefersReducedMotion(),
+  ): void {
+    const { simulation } = this;
+    simulation.refresh();
+    const zoom = { min: pose.distance / 40, max: MAX_DISTANCE_KM };
+    const anchor = { body: pivot, axes, pose, distance: 1 };
+    this.leave({ id: pivot, axes: axes(simulation.snapshot.tdb), zoom, pose, instant }, anchor);
+  }
+
   /** Flies to a place straight above a landing site. Yaw and pitch are its longitude and latitude. */
   flyToSite(
     { body, lon, lat }: LandingSite,

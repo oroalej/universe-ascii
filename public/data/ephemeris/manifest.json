@@ -1639,9 +1639,173 @@
    "source": "JPL SBDB orbit JPL 226, integrated with ASSIST",
    "fromYear": 1800,
    "toYear": 2200
+  },
+  {
+   "file": "achilles.bin",
+   "start": -73048.5,
+   "end": 73048.5,
+   "tracks": [
+    {
+     "id": "achilles",
+     "center": "ssb",
+     "offset": 0,
+     "segments": 143,
+     "terms": 14
+    }
+   ],
+   "source": "JPL SBDB orbit JPL 117, integrated with ASSIST",
+   "fromYear": 1800,
+   "toYear": 2200
+  },
+  {
+   "file": "patroclus.bin",
+   "start": -73048.5,
+   "end": 73048.5,
+   "tracks": [
+    {
+     "id": "patroclus",
+     "center": "ssb",
+     "offset": 0,
+     "segments": 139,
+     "terms": 14
+    }
+   ],
+   "source": "JPL SBDB orbit JPL 87, integrated with ASSIST",
+   "fromYear": 1800,
+   "toYear": 2200
+  },
+  {
+   "file": "hektor.bin",
+   "start": -73048.5,
+   "end": 73048.5,
+   "tracks": [
+    {
+     "id": "hektor",
+     "center": "ssb",
+     "offset": 0,
+     "segments": 122,
+     "terms": 14
+    }
+   ],
+   "source": "JPL SBDB orbit JPL 139, integrated with ASSIST",
+   "fromYear": 1800,
+   "toYear": 2200
+  },
+  {
+   "file": "eurybates.bin",
+   "start": -73048.5,
+   "end": 73048.5,
+   "tracks": [
+    {
+     "id": "eurybates",
+     "center": "ssb",
+     "offset": 0,
+     "segments": 138,
+     "terms": 14
+    }
+   ],
+   "source": "JPL SBDB orbit JPL 61, integrated with ASSIST",
+   "fromYear": 1800,
+   "toYear": 2200
+  },
+  {
+   "file": "eureka.bin",
+   "start": -73048.5,
+   "end": 73048.5,
+   "tracks": [
+    {
+     "id": "eureka",
+     "center": "ssb",
+     "offset": 0,
+     "segments": 576,
+     "terms": 14
+    }
+   ],
+   "source": "JPL SBDB orbit JPL 41, integrated with ASSIST",
+   "fromYear": 1800,
+   "toYear": 2200
+  },
+  {
+   "file": "2010-tk7.bin",
+   "start": -73048.5,
+   "end": 73048.5,
+   "tracks": [
+    {
+     "id": "2010-tk7",
+     "center": "ssb",
+     "offset": 0,
+     "segments": 1619,
+     "terms": 14
+    }
+   ],
+   "source": "JPL SBDB orbit JPL 25, integrated with ASSIST",
+   "fromYear": 1800,
+   "toYear": 2200
+  },
+  {
+   "file": "2020-xl5.bin",
+   "start": -73048.5,
+   "end": 73048.5,
+   "tracks": [
+    {
+     "id": "2020-xl5",
+     "center": "ssb",
+     "offset": 0,
+     "segments": 2173,
+     "terms": 14
+    }
+   ],
+   "source": "JPL SBDB orbit JPL 9, integrated with ASSIST",
+   "fromYear": 1800,
+   "toYear": 2200
   }
  ],
  "spacecraft": [
+  {
+   "file": "ace.bin",
+   "start": 8776.5,
+   "end": 9916.5,
+   "tracks": [
+    {
+     "id": "ace",
+     "center": "ssb",
+     "offset": 0,
+     "segments": 38,
+     "terms": 14
+    }
+   ],
+   "source": "JPL Horizons, 39 states, joined with ASSIST"
+  },
+  {
+   "file": "carruthers.bin",
+   "start": 9399.5,
+   "end": 10279.5,
+   "tracks": [
+    {
+     "id": "carruthers",
+     "center": "ssb",
+     "offset": 0,
+     "segments": 45,
+     "terms": 14
+    }
+   ],
+   "source": "JPL Horizons, 45 states, joined with ASSIST"
+  },
+  {
+   "file": "dscovr.bin",
+   "start": 8776.5,
+   "end": 9856.5,
+   "tracks": [
+    {
+     "id": "dscovr",
+     "center": "ssb",
+     "offset": 0,
+     "segments": 36,
+     "terms": 14
+    }
+   ],
+   "source": "JPL Horizons, 37 states, joined with ASSIST"
+  },
   {
    "file": "euclid.bin",
    "start": 8582.5,
@@ -1688,6 +1852,21 @@
    "source": "JPL Horizons, 16 states, joined with ASSIST"
   },
   {
+   "file": "imap.bin",
+   "start": 9399.5,
+   "end": 9859.5,
+   "tracks": [
+    {
+     "id": "imap",
+     "center": "ssb",
+     "offset": 0,
+     "segments": 28,
+     "terms": 14
+    }
+   ],
+   "source": "JPL Horizons, 28 states, joined with ASSIST"
+  },
+  {
    "file": "jwst.bin",
    "start": 8029.75,
    "end": 10003.5,
@@ -1716,6 +1895,21 @@
     }
    ],
    "source": "JPL Horizons, 27 states, joined with ASSIST"
+  },
+  {
+   "file": "lucy.bin",
+   "start": 7965.5,
+   "end": 12119.5,
+   "tracks": [
+    {
+     "id": "lucy",
+     "center": "ssb",
+     "offset": 0,
+     "segments": 148,
+     "terms": 14
+    }
+   ],
+   "source": "JPL Horizons, 128 states, joined with ASSIST"
   },
   {
    "file": "new-horizons.bin",
@@ -1866,6 +2060,21 @@
     }
    ],
    "source": "JPL Horizons, 86 states, joined with ASSIST"
+  },
+  {
+   "file": "wind.bin",
+   "start": 8776.5,
+   "end": 9916.5,
+   "tracks": [
+    {
+     "id": "wind",
+     "center": "ssb",
+     "offset": 0,
+     "segments": 38,
+     "terms": 14
+    }
+   ],
+   "source": "JPL Horizons, 39 states, joined with ASSIST"
   }
  ]
 }

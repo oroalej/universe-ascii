@@ -5,6 +5,7 @@ import {
   showOverview,
   showSizes,
   showStarMap,
+  visitBelts,
   visitBirthday,
   visitCosmicView,
   visitEruptions,
@@ -17,6 +18,7 @@ import {
   visitMerger,
   visitPlumes,
   visitMoonStory,
+  visitPoints,
   visitReach,
   visitShield,
   visitSpiral,
@@ -24,8 +26,10 @@ import {
   visitTide,
   visitWeather,
 } from '@/app/actions.ts';
+import { hasPoints } from '@/app/lagrange.ts';
 import { outerMoon } from '@/app/paths.ts';
 import { isActiveMoon } from '@/app/plumes.ts';
+import { hasBelts } from '@/app/radiation.ts';
 import type { Simulation } from '@/app/Simulation.ts';
 import { weatherOf } from '@/app/weather.ts';
 import { CLOSE_UP, type StepId } from '@/app/whereabouts.ts';
@@ -279,10 +283,22 @@ export function viewsOf({ id, kind }: BodyDefinition): PlaceView[] {
       go: (simulation) => visitShield(simulation, id),
     });
   }
+  if (hasBelts(id)) {
+    views.push({
+      ...{ id: 'belts', label: 'Radiation belts' },
+      go: (simulation) => visitBelts(simulation, id),
+    });
+  }
   if (outerMoon(id)) {
     views.push({
       ...{ id: 'paths', label: id === 'earth' ? 'Moon path' : 'Moon paths' },
       go: (simulation) => followPaths(simulation, { system: id }),
+    });
+  }
+  if (hasPoints(id)) {
+    views.push({
+      ...{ id: 'points', label: 'Lagrange points' },
+      go: (simulation) => visitPoints(simulation, id),
     });
   }
   const landings = landingsOn(id);

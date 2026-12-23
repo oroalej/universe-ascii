@@ -18,12 +18,14 @@ browser, in real time, from public astronomical data.
 **Solar system**, for any moment from 1800 to 2200 (three small bodies and the spacecraft for
 [shorter times](docs/accuracy.md#known-limits))
 
-- 51 bodies: the Sun, the planets, dwarf planets, moons, asteroids and comets, plus the orbits of 7,074 more asteroids
-- 40 spacecraft: 2 space stations, 16 satellites, 18 space telescopes and 4 probes, on their real paths
-- 13 flybys of the Voyagers and New Horizons to ride along with, and 54 landing sites from Luna 9 to Athena
+- 58 bodies: the Sun, the planets, dwarf planets, moons, asteroids and comets, plus the orbits of 7,074 more asteroids
+- 46 spacecraft: 2 space stations, 16 satellites, 19 space telescopes and 9 probes, on their real paths
+- 15 flybys of the Voyagers, New Horizons and Lucy to ride along with, and 54 landing sites from Luna 9 to Athena
 - Every solar eclipse with the path of its shadow, 13 meteor showers, auroras, the solar storm of May 2024, Jupiter's Great Red Spot, dust storms on
   Mars, volcanoes on Io, comet tails
 - Magnetic fields, the solar wind and the edges of the heliosphere
+- Radiation belts of five planets, cut open, with the Earth's swelling and shrinking in every measured storm
+- Lagrange points of seven bodies, with the spacecraft at L1 and L2 and 551 Trojan asteroids on their real paths
 
 **Stars and beyond**
 
@@ -109,8 +111,9 @@ Pages instead, open Settings, Pages and set the source to "GitHub Actions".
 - `tools`: the scripts that build `public/data`, each with a page on its sources:
   [ephemeris](tools/ephemeris/README.md), [spacecraft](tools/spacecraft/README.md), [pictures of bodies](tools/assets/README.md),
   [solar wind](tools/solarwind/README.md), [magnetism](tools/magnetism/README.md), [auroras](tools/aurora/README.md),
-  [stars](tools/stars/README.md), [lives of stars](tools/life/README.md), [birth of the Moon](tools/moon/README.md), [Milky Way](tools/galaxy/README.md),
-  [nebulae and galaxies](tools/cosmos/README.md), [gravitational wave](tools/gravity/README.md)
+  [radiation belts](tools/radiation/README.md), [Trojans](tools/lagrange/README.md),
+  [birth of the Moon](tools/moon/README.md), [stars](tools/stars/README.md), [lives of stars](tools/life/README.md),
+  [Milky Way](tools/galaxy/README.md), [nebulae and galaxies](tools/cosmos/README.md), [gravitational wave](tools/gravity/README.md)
 
 ## Data and credits
 

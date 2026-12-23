@@ -139,6 +139,22 @@ sources named here; the images keep the terms given in the last column.</p>
 <td><a href="https://kp.gfz.de/en/">GFZ Potsdam</a>, Matzka et al. 2021, <a href="https://doi.org/10.1029/2020SW002641">doi 10.1029/2020SW002641</a>, data <a href="https://doi.org/10.5880/Kp.0001">doi 10.5880/Kp.0001</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, repacked into one byte per value. From the file of T.S. Kelso, <a href="https://celestrak.org/SpaceData/">https://celestrak.org/SpaceData/</a>, in the PyPI package <code>spaceweather</code></td>
 </tr>
 <tr>
+<td>Radiation belts of the Earth</td>
+<td>Models AE-8 (Vette 1991, NSSDC/WDC-A-R&amp;S 91-24) and AP-8 (Sawyer &amp; Vette 1976, NSSDC/WDC-A-R&amp;S 76-06) by NASA&#39;s National Space Science Data Center, computed with the Python package <a href="https://github.com/m4opt/aep8">aep8</a> and the IRBEM library. Only their results are included. Electrons in storms after <a href="https://angeo.copernicus.org/articles/23/1467/2005/">Shprits et al. 2005</a>, Ann. Geophys. 23, 1467, with Brautigam &amp; Albert 2000, JGR 105, 291, and Carpenter &amp; Anderson 1992, JGR 97, 1097. Edge of the fastest electrons: <a href="https://www.nature.com/articles/nature13956">Baker et al. 2014</a>, Nature 515, 531. Extra belts: <a href="https://www.nature.com/articles/nature03116">Baker et al. 2004</a>, Nature 432, 878; Baker et al. 2013, Science 340, 186; <a href="https://agupubs.onlinelibrary.wiley.com/doi/full/10.1029/2024JA033504">Li et al. 2025</a>, JGR Space Physics. Drift of the South Atlantic Anomaly from <a href="https://www.spenvis.oma.be/">SPENVIS</a>. Motion of the particles after Walt 1994, Introduction to Geomagnetically Trapped Radiation. All code is original</td>
+</tr>
+<tr>
+<td>Radiation belts of the other planets</td>
+<td>Jupiter and Saturn from <a href="https://arxiv.org/abs/2006.14682">Roussos &amp; Kollmann</a>, The Radiation Belts of Jupiter and Saturn, with Bolton et al. 2002, Nature 415, 987, and Roussos et al. 2018, Science 362, eaat1962. Uranus from Stone et al. 1986, Science 233, 93, and Selesnick &amp; Stone 1991, JGR 96, 5651. Neptune from Stone et al. 1989, Science 246, 1489, and Krimigis et al. 1989, Science 246, 1483. How strong the belts are compared with each other is an estimate. All code is original</td>
+</tr>
+<tr>
+<td>Lagrange points</td>
+<td>Points and forces after Murray &amp; Dermott 1999, Solar System Dynamics, chapter 3. Orbits at the Moon from the <a href="https://ssd.jpl.nasa.gov/tools/periodic_orbits.html">JPL Three-Body Periodic Orbit Catalog</a>. All code is original</td>
+</tr>
+<tr>
+<td>Trojan asteroids</td>
+<td>Elements from the <a href="https://ssd.jpl.nasa.gov/tools/sbdb_query.html">JPL Small-Body Database</a>, integrated with <a href="https://github.com/matthewholman/assist">ASSIST</a> (Holman et al. 2023)</td>
+</tr>
+<tr>
 <td>Meteor showers</td>
 <td>Peaks and rates from the <a href="https://imo.net/files/meteor-shower/cal2027.pdf">2027 Meteor Shower Calendar</a> of the International Meteor Organization. Orbits of the dust from Jenniskens et al. 2016, Icarus 266, 331, as listed in <a href="https://www.emeteornews.net/2017/04/22/established-meteor-shower-activity-periods-and-orbits">eMeteorNews</a>. Parents from <a href="https://ssd.jpl.nasa.gov/sb/meteor_streams.html">JPL</a>. Rise and fall from Jenniskens 1994, A&amp;A 287, 990. Meteors per area with the formula of Koschack &amp; Rendtel 1990, as given in <a href="https://arxiv.org/abs/2411.00183">arXiv 2411.00183</a>. Heights from eMeteorNews, May 2025</td>
 </tr>
@@ -271,7 +287,7 @@ from the npm package <a href="https://www.npmjs.com/package/@johnmorrisdotca/hos
 </tr>
 <tr>
 <td>Stories about the solar system and spacecraft</td>
-<td>Facts from the pages of the English Wikipedia and the pages of NASA, ESA and others that its card names for each, in our own words. Distances and times of the flybys of the Voyagers and New Horizons: NASA, as given on the same pages</td>
+<td>Facts from the pages of the English Wikipedia and the pages of NASA, ESA and others that its card names for each, in our own words. Distances and times of the flybys of the Voyagers, New Horizons and Lucy: NASA, as given on the same pages</td>
 </tr>
 <tr>
 <td>Stories about stars, planets, star clusters, galaxies and superclusters</td>

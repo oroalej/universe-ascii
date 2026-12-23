@@ -6,6 +6,7 @@ import { weatherById } from '@/app/weather.ts';
 import { bodies } from '@/core/bodies/index.ts';
 import { landingSites } from '@/core/landings/index.ts';
 import { sizes } from '@/core/sizes/index.ts';
+import { beltMarks } from '@/scene/beltMarks.ts';
 import { birthdayMarks, COUNTER } from '@/scene/birthdayMarks.ts';
 import { cometMarks } from '@/scene/cometMarks.ts';
 import { cosmicLabels, MILKY_WAY_LABEL, VISITED_LABEL } from '@/scene/cosmicMarks.ts';
@@ -19,6 +20,7 @@ import { HOME_LABEL, reachLabels } from '@/scene/labels/ReachNames.ts';
 import { lifeMarks } from '@/scene/lifeMarks.ts';
 import { moonStoryMarks } from '@/scene/moonStoryMarks.ts';
 import { plumeMarks } from '@/scene/plumeMarks.ts';
+import { pointMarks } from '@/scene/pointMarks.ts';
 import { streamMarks } from '@/scene/streamMarks.ts';
 import { tideMarks } from '@/scene/tideMarks.ts';
 import { windMarks } from '@/scene/windMarks.ts';
@@ -151,6 +153,8 @@ export const Labels = memo(function Labels() {
         ...windMarks,
         ...streamMarks,
         ...plumeMarks,
+        ...pointMarks,
+        ...beltMarks,
         ...lifeMarks,
         ...fallMarks,
         ...moonStoryMarks,

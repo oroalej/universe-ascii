@@ -72,6 +72,8 @@ export interface ViewSettings {
   /** Whether to show satellites and probes other than the one in focus. */
   satellites: boolean;
   focusId: string;
+  /** Another craft that the view is about, however far away it is. */
+  guest?: string | null;
   /** Simulated seconds per second; 0 while paused. */
   clockRate: number;
 }
@@ -136,7 +138,8 @@ export class BodyViews {
           start === Infinity
             ? 1
             : between(Math.log(parent.cameraDistance), Math.log(start), Math.log(end));
-        if (body.id !== settings.focusId) view.presence *= settings.satellites ? fade : 0;
+        if (body.id !== settings.focusId && body.id !== settings.guest)
+          view.presence *= settings.satellites ? fade : 0;
       } else if (body.kind === 'moon' && parent && view.available) {
         const separation = distance(view.position, parent.position);
         const gap = separation / (view.cameraDistance * markAngle) - parent.pixels;

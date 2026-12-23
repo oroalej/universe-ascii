@@ -129,6 +129,7 @@ export function Hud() {
     const { focusId, siteId, weatherId, star, size, cosmos } = useSettings.getState();
     const { motion, trueLength, galaxy, merger, kilonova } = useSettings.getState();
     const { life, moonStory, fall, tide, birthday, reach, seenFrom, look } = useSettings.getState();
+    const { points } = useSettings.getState();
     const hash = formatView({
       // While a flash of light is on its way, the clock is ahead of the moment when it left.
       tdb: simulation.reach.held?.tdb ?? clock.tdb,
@@ -137,6 +138,7 @@ export function Hud() {
       site: siteId,
       weather: weatherId,
       look,
+      points,
       distance: rig.distance,
       ...simulation.navigator.sharedAngles,
       motion,

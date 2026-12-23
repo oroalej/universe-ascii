@@ -11,9 +11,11 @@ import {
   Vector3,
 } from 'three';
 import { dataUrl, fetchBinary, fetchJson } from '@/app/data.ts';
+import { pointsInView } from '@/app/lagrange.ts';
 import type { PathView } from '@/app/paths.ts';
 import type { Simulation } from '@/app/Simulation.ts';
-import { AU_KM, GM_SUN, J2000_JD } from '@/core/constants.ts';
+import { AU_KM, GM_SUN, J2000_JD, TAU } from '@/core/constants.ts';
+import { createOrbit, type Trojans } from '@/core/gravity/trojans.ts';
 import { length, scale, type Vec3 } from '@/core/math/vec3.ts';
 import { asteroidFragment, asteroidVertex } from '@/render/shaders/points.ts';
 import { GlowMaterial } from '@/scene/parts/materials.ts';
@@ -26,14 +28,16 @@ interface AsteroidIndex {
   groups: { name: string; offset: number; count: number }[];
 }
 
+const TROJANS = 'jupiter trojans';
 const GROUP_COLORS: Readonly<Record<string, [number, number, number]>> = {
   'main belt': [0.95, 0.62, 0.36],
-  'jupiter trojans': [0.72, 0.42, 0.34],
+  [TROJANS]: [0.72, 0.42, 0.34],
   'trans-neptunian': [0.38, 0.6, 0.95],
   centaurs: [0.85, 0.45, 0.62],
 };
 /** The main belt shifts towards this with distance from the Sun. */
 const OUTER_BELT_COLOR: [number, number, number] = [0.45, 0.62, 0.78];
+const DOT_STRENGTH = 0.6;
 const DEFAULT_COLOR: [number, number, number] = [0.8, 0.6, 0.5];
 
 /** Curved streaks behind the asteroids while the whole system moves. */
@@ -47,8 +51,6 @@ const segmentEnds = Array.from({ length: STREAK_SEGMENTS }, (_, i) => [
   (i + 1) / STREAK_SEGMENTS,
 ]).flat();
 
-type AsteroidGroup = AsteroidIndex['groups'][number];
-
 const createDotMaterial = (name: string) => {
   const color = GROUP_COLORS[name] ?? DEFAULT_COLOR;
   return new GlowMaterial({
@@ -60,7 +62,8 @@ const createDotMaterial = (name: string) => {
       uKmPerAu: AU_KM,
       uColor: new Vector3(...color),
       uOuterColor: new Vector3(...(name === 'main belt' ? OUTER_BELT_COLOR : color)),
-      uStrength: 0.6,
+      uStrength: DOT_STRENGTH,
+      uSize: 1,
     },
   });
 };
@@ -79,8 +82,14 @@ class Belt {
   readonly points: Points<BufferGeometry, ReturnType<typeof createDotMaterial>>;
   readonly streaks: LineSegments<InstancedBufferGeometry, ReturnType<typeof createStreakMaterial>>;
 
-  constructor({ name, offset, count }: AsteroidGroup, stride: number, elements: Float32Array) {
-    const orbits = elements.subarray(offset * stride, (offset + count) * stride);
+  private readonly buffers: readonly InterleavedBuffer[];
+
+  constructor(
+    readonly name: string,
+    readonly orbits: Float32Array,
+    stride: number,
+  ) {
+    const count = orbits.length / stride;
     const buffer = new InterleavedBuffer(orbits, stride);
     const geometry = new BufferGeometry();
     // "position" only sets the vertex count; the shader derives real positions from the orbit.
@@ -90,6 +99,7 @@ class Belt {
     this.points = alwaysDrawn(new Points(geometry, createDotMaterial(name)));
 
     const instances = new InstancedInterleavedBuffer(orbits, stride);
+    this.buffers = [buffer, instances];
     const lines = new InstancedBufferGeometry();
     lines.instanceCount = count;
     lines.setAttribute('aBack', new Float32BufferAttribute(segmentEnds, 1));
@@ -97,6 +107,11 @@ class Belt {
     lines.setAttribute('aShape', new InterleavedBufferAttribute(instances, 4, 0));
     lines.setAttribute('aPhase', new InterleavedBufferAttribute(instances, 4, 4));
     this.streaks = alwaysDrawn(new LineSegments(lines, createStreakMaterial(this.points.material)));
+  }
+
+  /** Call after a change of `orbits`. */
+  send(): void {
+    for (const buffer of this.buffers) buffer.needsUpdate = true;
   }
 
   /** @param paths how the solar system moves, for the streaks; null leaves them out */
@@ -114,10 +129,65 @@ class Belt {
   }
 }
 
+/** The planet keeps changing the ellipses of its Trojans, so they are written again after so many days. */
+const TROJANS_LAST = 15;
+const STRIDE = 8;
+/** In the view of Lagrange points, those ahead of the planet and behind it have colours of their own. */
+const SIDE_COLORS = { ahead: [1, 0.72, 0.36], behind: [0.4, 0.8, 1] } as const;
+
+/** Asteroids that share the orbit of a planet, on one side of it. */
+class Swarm {
+  readonly belt: Belt;
+  /** Their places in the list of all Trojans. */
+  private readonly members: number[] = [];
+  private made = Number.NaN;
+
+  constructor(
+    private readonly trojans: Trojans,
+    private readonly side: 'ahead' | 'behind',
+  ) {
+    for (const { first, ahead, count } of trojans.groups) {
+      const [from, to] = side === 'ahead' ? [0, ahead] : [ahead, count];
+      for (let i = from; i < to; i++) this.members.push(first + i);
+    }
+    this.belt = new Belt(TROJANS, new Float32Array(this.members.length * STRIDE), STRIDE);
+  }
+
+  /** @param inView whether the camera shows Lagrange points */
+  update(tdb: number, days: number, inView: boolean): void {
+    const color = inView ? SIDE_COLORS[this.side] : GROUP_COLORS[TROJANS];
+    this.belt.points.material.set({
+      ...{
+        uColor: color,
+        uOuterColor: color,
+        uStrength: inView ? 1 : DOT_STRENGTH,
+        uSize: inView ? 2 : 1,
+      },
+    });
+    if (Math.abs(tdb - this.made) < TROJANS_LAST) return;
+    this.made = tdb;
+    const { orbits } = this.belt;
+    const orbit = createOrbit();
+    this.members.forEach((which, i) => {
+      const { a, k, h, q, p, longitude, motion } = this.trojans.orbitAt(which, tdb, orbit);
+      const [toPerihelion, node] = [Math.atan2(h, k), Math.atan2(p, q)];
+      const tilt = 2 * Math.asin(Math.hypot(q, p));
+      const mean = (longitude - toPerihelion - motion * days) % TAU;
+      const shape = [a, Math.hypot(k, h), tilt, node];
+      orbits.set(
+        [...shape, toPerihelion - node, mean, motion, this.trojans.sizeOf(which)],
+        i * STRIDE,
+      );
+    });
+    this.belt.send();
+  }
+}
+
 /** Every asteroid with a well-known orbit. */
 export class AsteroidCloud extends SceneLayer {
   readonly object = new Group();
   private belts: Belt[] = [];
+  private swarms: Swarm[] = [];
   private epochJd = 0;
 
   constructor(simulation: Simulation) {
@@ -135,7 +205,23 @@ export class AsteroidCloud extends SceneLayer {
     const { paths } = simulation;
     const moving = paths?.subject === 'planets' ? paths : null;
     const days = simulation.snapshot.tdb + J2000_JD - epochJd;
-    for (const belt of belts) belt.update(days, sun.local, moving);
+    simulation.trojans.load();
+    if (simulation.trojans.data && belts.length > 0 && this.swarms.length === 0) {
+      this.addSwarms(simulation.trojans.data);
+    }
+    const inView = pointsInView(this.settings) !== null;
+    for (const swarm of this.swarms) swarm.update(simulation.snapshot.tdb, days, inView);
+    for (const belt of this.belts) belt.update(days, sun.local, moving);
+  }
+
+  /** Until they arrive, the ellipses of today stand in for the Trojans of Jupiter. */
+  private addSwarms(trojans: Trojans): void {
+    this.swarms = [new Swarm(trojans, 'ahead'), new Swarm(trojans, 'behind')];
+    const old = this.belts.filter(({ name }) => name === TROJANS);
+    for (const { points, streaks } of old) this.object.remove(points, streaks);
+    const added = this.swarms.map(({ belt }) => belt);
+    for (const { points, streaks } of added) this.object.add(points, streaks);
+    this.belts = [...this.belts.filter((belt) => !old.includes(belt)), ...added];
   }
 
   private async load(): Promise<void> {
@@ -145,7 +231,10 @@ export class AsteroidCloud extends SceneLayer {
     ]);
     const elements = new Float32Array(buffer);
     this.epochJd = epochJd;
-    this.belts = groups.map((group) => new Belt(group, stride, elements));
+    this.belts = groups.map(
+      ({ name, offset, count }) =>
+        new Belt(name, elements.subarray(offset * stride, (offset + count) * stride), stride),
+    );
     for (const { points, streaks } of this.belts) this.object.add(points, streaks);
   }
 }

@@ -125,6 +125,7 @@ describe('links and dates', () => {
       birthday: null,
       moonStory: null,
       look: null,
+      points: null,
       reach: null,
       seenFrom: null,
     });
