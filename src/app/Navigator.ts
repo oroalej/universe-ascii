@@ -266,7 +266,8 @@ export class Navigator {
     instant?: boolean;
   }): void {
     const zoom = { min: least, max: MAX_DISTANCE_KM };
-    this.leave({ id, axes, zoom, pose, pace: { seconds }, instant });
+    // What it leaves stays in the middle until the view is wide enough to hold both.
+    this.leave({ id, axes, zoom, pose, pace: { seconds, far: true }, instant });
   }
 
   /** Flies to the two neutron stars, as far as their story has got, or to the galaxy around them. */

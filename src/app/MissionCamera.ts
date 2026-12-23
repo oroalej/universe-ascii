@@ -1,4 +1,4 @@
-import type { CameraPose } from '@/app/CameraRig.ts';
+import { type CameraPose, farSeconds } from '@/app/CameraRig.ts';
 import { type CraftView, craftPlace, relativeTo } from '@/app/MissionFlight.ts';
 import { axesAlong } from '@/app/missionAttitude.ts';
 import { type Shot, shotAim, shotDistance, shotOf, shotTilt } from '@/app/missionShots.ts';
@@ -7,15 +7,15 @@ import { bodyById } from '@/core/bodies/index.ts';
 import { longestRadius } from '@/core/bodies/shape.ts';
 import { DEG } from '@/core/constants.ts';
 import { apply, applyTranspose, identity, type Mat3 } from '@/core/math/mat3.ts';
-import { addScaled, length, scale, sub, type Vec3 } from '@/core/math/vec3.ts';
+import { addScaled, distance, length, scale, sub, type Vec3 } from '@/core/math/vec3.ts';
 import { bodyAxes } from '@/core/orientation/index.ts';
 import { ramp } from '@/core/stories/stages.ts';
 import { useSettings } from '@/state/settings.ts';
 
 /** How close the camera can get to a craft and to a body, km and radii. */
 const CLOSEST = { craft: 0.005, asteroid: 1.3, body: 1.15 };
-/** Seconds for a flight to another view: those from a craft out to a whole path go a longer way. */
-const TRIP = { least: 2.2, perFold: 0.16, most: 4.5 };
+/** Longest flight to another view, seconds: from a craft out to its whole path around the Sun. */
+const LONGEST = 5.5;
 
 /** The craft stays this far above the middle of a small body, or below the horizon of a large one, degrees. */
 const FACING = { below: 13, above: 13, soft: 8, odd: 46, near: 1.5, far: 3.2 };
@@ -112,7 +112,7 @@ export class MissionCamera {
     const body = bodyById(place);
     const least = body ? longestRadius(body.radius) * CLOSEST.body : this.leastFromCraft;
     this.leaving = rig.focusId !== place;
-    const folds = Math.abs(Math.log(this.distance / rig.distance));
+    const way = Math.max(1e-6, distance(rig.focusPosition, at));
     navigator.flyToMission({
       id: place,
       axes,
@@ -125,7 +125,7 @@ export class MissionCamera {
         distance: simulation.fitDistance(this.distance),
         ...this.shared,
       },
-      seconds: Math.min(TRIP.most, Math.max(TRIP.least, TRIP.perFold * folds)),
+      seconds: Math.min(LONGEST, farSeconds(rig.distance, this.distance, way)),
       instant: this.shared ? true : undefined,
     });
     this.shared = null;
