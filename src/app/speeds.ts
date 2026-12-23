@@ -50,6 +50,13 @@ export const LIFE_SPEEDS: readonly Speed[] = [
   { rate: 2, label: '2 × the usual pace' },
   { rate: 4, label: '4 × the usual pace' },
 ];
+/** Stands for the speed at which a second of the story is a second for its light. */
+export const REAL_TIME = 0.001;
+/** Speeds of the story about a flash of light, which also runs as fast as real light. */
+export const FLASH_SPEEDS: readonly Speed[] = [
+  { rate: REAL_TIME, label: 'real time' },
+  ...LIFE_SPEEDS,
+];
 
 /** Index of the offered speed closest to `rate`, ignoring direction. */
 export function speedIndex(rate: number, speeds: readonly Speed[] = SPEEDS): number {

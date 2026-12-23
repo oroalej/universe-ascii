@@ -31,3 +31,10 @@ export function smoothWay(
     );
   };
 }
+
+/** The same through points, each written as its place and its value. */
+export const wayThrough = (points: readonly (readonly [place: number, value: number])[]) =>
+  smoothWay(
+    points.map(([place]) => place),
+    points.map(([, value]) => value),
+  );

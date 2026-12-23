@@ -1,21 +1,26 @@
 import { type FormEvent, type ReactNode, useState } from 'react';
 import {
+  visitBirthday,
   visitEarthPast,
   visitKilonovaStage,
   visitLife,
+  visitMeeting,
   visitMoonStory,
+  visitReach,
   visitTide,
 } from '@/app/actions.ts';
 import { speedIndex } from '@/app/speeds.ts';
 import type { StagedTime } from '@/app/TimeControl.ts';
 import { DAYS_PER_JULIAN_YEAR, SECONDS_PER_DAY } from '@/core/constants.ts';
+import { stageAt } from '@/core/galaxy/meeting.ts';
 import { kilonovaStory } from '@/core/kilonova/story.ts';
 import { moonStory } from '@/core/moon/story.ts';
-import type { PacedStage, StagedStory } from '@/core/stories/stages.ts';
+import type { PacedStage } from '@/core/stories/stages.ts';
 import { eventAt } from '@/core/stars/lifeEvents.ts';
 import { formatUtc } from '@/core/time/index.ts';
 import { earthEventAt } from '@/core/earth/events.ts';
 import { earthMoment } from '@/ui/earthFacts.tsx';
+import { birthdayMoment } from '@/ui/birthdayFacts.tsx';
 import { EventsMenu } from '@/ui/EventsMenu.tsx';
 import { fallMoment, fallPace } from '@/ui/fallFacts.tsx';
 import * as format from '@/ui/format.ts';
@@ -23,13 +28,14 @@ import { kilonovaMoment, KilonovaStepLine } from '@/ui/kilonovaFacts.tsx';
 import { momentIn } from '@/ui/lifeFacts.tsx';
 import { moonMoment } from '@/ui/moonStoryFacts.tsx';
 import { parseUtc } from '@/ui/parseUtc.ts';
+import { reachMoment, reachPace } from '@/ui/reachFacts.tsx';
 import { tideMoment } from '@/ui/tideFacts.tsx';
 import { useLive } from '@/ui/useLive.ts';
 
 export function TimeBar() {
   const simulation = useLive();
-  const { clock, drift, galaxyTime, life, mergerTime, moonTime, kilonova, fallTime, tides, earth } =
-    simulation;
+  const { clock, drift, galaxyTime, life, mergerTime, moonTime } = simulation;
+  const { meetingTime, kilonova, fallTime, tides, earth, reach, birthday } = simulation;
   const { control, speeds } = simulation.time;
   const [draft, setDraft] = useState<string | null>(null);
   const [invalid, setInvalid] = useState(false);
@@ -55,41 +61,49 @@ export function TimeBar() {
   };
 
   const far = drift.active || galaxyTime.active || mergerTime.active;
-  const staged =
-    life.active ||
-    moonTime.active ||
-    kilonova.active ||
-    fallTime.active ||
-    tides.active ||
-    earth.active;
+  const stories = [life, moonTime, kilonova, meetingTime, fallTime, tides, earth, reach, birthday];
+  const staged = stories.some(({ active }) => active);
   const yearsPerSecond = moonTime.active
     ? moonStory.perSecond(moonTime.seconds) / DAYS_PER_JULIAN_YEAR
     : kilonova.active
       ? kilonovaStory.perSecond(kilonova.seconds) / (DAYS_PER_JULIAN_YEAR * SECONDS_PER_DAY)
-      : tides.active
-        ? tides.story.perSecond(tides.seconds) / DAYS_PER_JULIAN_YEAR
-        : earth.active
-          ? earth.story.perSecond(earth.seconds)
-          : life.active
-            ? life.story.yearsPerSecond(life.seconds)
-            : 0;
-  const status = staged
-    ? `${backwards ? 'Back ' : ''}${fallTime.active ? fallPace(fallTime) : `${format.anyTime(yearsPerSecond * control.rate)} / s`}`
-    : far
-      ? speed
-      : clock.atLimit
-        ? 'Data ends here (1800 to 2200)'
-        : simulation.store.hasPlanets(clock.tdb)
+      : meetingTime.active
+        ? meetingTime.yearsPerSecond
+        : tides.active
+          ? tides.story.perSecond(tides.seconds) / DAYS_PER_JULIAN_YEAR
+          : earth.active
+            ? earth.story.perSecond(earth.seconds)
+            : birthday.active
+              ? birthday.pace / DAYS_PER_JULIAN_YEAR
+              : life.active
+                ? life.story.yearsPerSecond(life.seconds)
+                : 0;
+  const pace = fallTime.active
+    ? fallPace(fallTime)
+    : `${format.anyTime(yearsPerSecond * (birthday.active ? 1 : control.rate))} / s`;
+  const status = reach.active
+    ? reachPace(simulation)
+    : birthday.active && yearsPerSecond === 0
+      ? 'The clock waits'
+      : staged
+        ? `${backwards ? 'Back ' : ''}${pace}`
+        : far
           ? speed
-          : 'Loading this date…';
+          : clock.atLimit
+            ? 'Data ends here (1800 to 2200)'
+            : simulation.store.hasPlanets(clock.tdb)
+              ? speed
+              : 'Loading this date…';
 
   return (
     <section
-      className={`time-bar${staged ? ' time-bar-life' : ''}${earth.active ? ' time-bar-long' : ''}`}
+      className={`time-bar${staged ? ' time-bar-story' : ''}${earth.active ? ' time-bar-long' : ''}`}
       aria-label="Time"
     >
       {staged && <Scrubber />}
-      {fallTime.active ? (
+      {birthday.active ? (
+        <p className="date">{birthdayMoment(simulation)}</p>
+      ) : fallTime.active ? (
         <p className="date">{fallMoment(fallTime.story, fallTime.moment)}</p>
       ) : moonTime.active ? (
         <p className="date">{format.capitalised(moonMoment(moonTime.moment))}</p>
@@ -101,6 +115,10 @@ export function TimeBar() {
         <p className="date">{format.capitalised(earthMoment(earth))}</p>
       ) : life.active ? (
         <p className="date">{format.capitalised(momentIn(life.story, life.age))}</p>
+      ) : meetingTime.active ? (
+        <p className="date">{format.capitalised(format.longTimeAway(meetingTime.myr * 1e6))}</p>
+      ) : reach.active ? (
+        <p className="date">{reachMoment(simulation)}</p>
       ) : drift.active ? (
         <p className="date">
           {format.farYear(2000 + clock.tdb / DAYS_PER_JULIAN_YEAR + drift.years)}{' '}
@@ -170,7 +188,9 @@ export function TimeBar() {
         <button type="button" className="button" onClick={() => change(() => control.now())}>
           {mergerTime.active
             ? 'Replay'
-            : staged && !(life.active && life.story.landmark)
+            : staged &&
+                !(life.active && life.story.landmark) &&
+                !(reach.active && reach.id === 'radio')
               ? 'Start'
               : 'Now'}
         </button>
@@ -200,7 +220,47 @@ export function TimeBar() {
 /** Any point in the story, with the name of each stage where it begins. */
 function Scrubber() {
   const simulation = useLive();
-  const { life, moonTime, kilonova, fallTime, tides, earth } = simulation;
+  const { life, meetingTime, moonTime, kilonova, fallTime, reach, tides, earth, birthday } =
+    simulation;
+  if (meetingTime.active) {
+    const { outcome, myr } = meetingTime;
+    return (
+      <StageScrubber
+        label="Place in the story of the two galaxies"
+        time={meetingTime}
+        story={outcome}
+        stage={stageAt(outcome, myr)}
+        moment={format.longTimeAway(myr * 1e6)}
+        go={(i) => visitMeeting(simulation, outcome, outcome.stages[i].start)}
+      />
+    );
+  }
+  if (birthday.active) {
+    const { story, seconds } = birthday;
+    return (
+      <StageScrubber
+        label="Place in the story"
+        time={birthday}
+        story={story}
+        stage={story.at(seconds).stage}
+        moment={birthdayMoment(simulation)}
+        go={(i) => visitBirthday(simulation, story.stages[i].id)}
+      />
+    );
+  }
+  if (reach.active) {
+    const { course } = reach;
+    return (
+      <StageScrubber
+        label="Place in the story"
+        time={reach}
+        story={course}
+        stage={course.stageAt(reach.seconds)}
+        moment={reachMoment(simulation)}
+        go={(i) => visitReach(simulation, reach.id, course.stageStarts[i])}
+      />
+    );
+  }
   if (fallTime.active) {
     const { story, seconds, moment } = fallTime;
     return (
@@ -308,12 +368,18 @@ function Scrubber() {
   );
 }
 
+type ScrubberStage = Pick<PacedStage, 'id' | 'name' | 'seconds'>;
 interface StageScrubberProps {
   label: string;
   time: StagedTime;
-  story: Pick<StagedStory<PacedStage>, 'stages' | 'stageStarts' | 'seconds'>;
+  story: {
+    stages: readonly ScrubberStage[];
+    stageStarts: readonly number[];
+    /** How long all of it takes. */
+    seconds: number;
+  };
   /** The one that the story has got to. */
-  stage: PacedStage;
+  stage: ScrubberStage;
   /** When that is, in words. */
   moment: string;
   /** What just happened, above the bar. */

@@ -1,5 +1,7 @@
 import { type ComponentType, useMemo } from 'react';
 import { type CosmicScale, cosmosParts, magnification, scaleOf } from '@/app/cosmosParts.ts';
+import { visitMeeting } from '@/app/actions.ts';
+import { useSimulation } from '@/app/SimulationContext.ts';
 import type { Simulation } from '@/app/Simulation.ts';
 import {
   ageAt,
@@ -17,6 +19,8 @@ import { type Landmark, quasars, superclusterList } from '@/core/cosmos/landmark
 import type { Nebula } from '@/core/cosmos/nebulae.ts';
 import { pictures } from '@/core/cosmos/pictures.ts';
 import { type CosmicPlace, fixedPlaces, type StarCluster } from '@/core/cosmos/places.ts';
+import { yearsSeen } from '@/core/reach/lookBack.ts';
+import { whenText } from '@/core/reach/words.ts';
 import { length } from '@/core/math/vec3.ts';
 import { LIGHT_YEAR_KM } from '@/core/stars/position.ts';
 import { Card, Chapter, KeyFacts } from '@/ui/Card.tsx';
@@ -63,9 +67,16 @@ export function CosmosInspector({ place }: { place: CosmicPlace }) {
   );
 }
 
+/** What somebody there gets to see of the Earth now. */
+const seenThere = (km: number): Fact => {
+  const ago = yearsSeen(km);
+  return ago > 0 && ['They see the Earth of', whenText(ago, new Date().getUTCFullYear())];
+};
+
 const whereFacts = (place: CosmicPlace): Fact[] => [
   ['Distance', format.farAway(length(place.position))],
   ['Width', format.farAway(2 * place.radius)],
+  seenThere(length(place.position)),
 ];
 
 /** Says what a picture adds, with the credit that its licence asks for. */
@@ -160,6 +171,9 @@ function ClusterFacts({ place, cluster }: { place: CosmicPlace; cluster: StarClu
   );
 }
 
+/** Its place, as named in the catalogue. */
+const ANDROMEDA = 'ngc-224';
+
 function typeOf({ stage, bar, typed, width, known }: Galaxy): string {
   if (known?.type) return known.type;
   if (!typed) return width < 6 ? 'Small galaxy' : 'Galaxy';
@@ -185,6 +199,7 @@ const METHODS: Record<DistanceMethod, string> = {
 };
 
 function GalaxyFacts({ place, galaxy }: { place: CosmicPlace; galaxy: Galaxy }) {
+  const simulation = useSimulation();
   const { known, method, magnitude, names, tilted } = galaxy;
   const type = typeOf(galaxy);
   const story = known?.story ?? TYPE_STORIES[type];
@@ -195,6 +210,11 @@ function GalaxyFacts({ place, galaxy }: { place: CosmicPlace; galaxy: Galaxy }) 
     <>
       <p className="muted">{type}</p>
       {story && <p>{story}</p>}
+      {place.id === ANDROMEDA && (
+        <button type="button" className="button" onClick={() => visitMeeting(simulation)}>
+          See how they may meet
+        </button>
+      )}
       <KeyFacts
         facts={[
           ...whereFacts(place),

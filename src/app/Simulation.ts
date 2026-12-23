@@ -2,6 +2,8 @@ import { AuroraModel } from '@/app/AuroraModel.ts';
 import { Cosmos } from '@/app/Cosmos.ts';
 import { EclipseModel } from '@/app/EclipseModel.ts';
 import { GALAXY_CENTER, GALAXY_POSITION } from '@/app/galaxy.ts';
+import { BIRTHDAY_PATH, locateBirthdayPath } from '@/app/birthday.ts';
+import { BirthdayTime } from '@/app/BirthdayTime.ts';
 import { BodyViews } from '@/app/BodyViews.ts';
 import { CameraRig } from '@/app/CameraRig.ts';
 import { FALL_PLACE, FALL_POSITION, type FallPicture, FallStage } from '@/app/fall.ts';
@@ -9,9 +11,16 @@ import { FallTime } from '@/app/FallTime.ts';
 import { FarTime } from '@/app/FarTime.ts';
 import { HOST_PLACE, KILONOVA_PLACE, locateKilonova } from '@/app/kilonova.ts';
 import { KilonovaTime } from '@/app/KilonovaTime.ts';
+import { MEETING_PLACE, MEETING_POSITION } from '@/app/meeting.ts';
+import { MeetingTime } from '@/app/MeetingTime.ts';
 import { MERGER_PLACE } from '@/app/merger.ts';
+import { locatePivot, TrojanModel } from '@/app/lagrange.ts';
+import { RadiationModel } from '@/app/radiation.ts';
 import { Navigator } from '@/app/Navigator.ts';
 import { OVERVIEW } from '@/app/poses.ts';
+import { locateReach } from '@/app/reach.ts';
+import type { ReachView } from '@/app/reach.ts';
+import { ReachTime } from '@/app/ReachTime.ts';
 import { prefersReducedMotion } from '@/app/reducedMotion.ts';
 import { MergerTime } from '@/app/MergerTime.ts';
 import type { LifeView } from '@/app/life.ts';
@@ -28,6 +37,7 @@ import type { TimeControl } from '@/app/TimeControl.ts';
 import { locateSize, SizeTour, SizeViews } from '@/app/sizes.ts';
 import {
   DRIFT_SPEEDS,
+  FLASH_SPEEDS,
   GALAXY_SPEEDS,
   LIFE_SPEEDS,
   MERGER_SPEEDS,
@@ -71,12 +81,19 @@ export class Simulation {
   readonly galaxyTime = FarTime.galaxy(!prefersReducedMotion());
   /** Time while the two black holes of the first gravitational wave collide. */
   readonly mergerTime = new MergerTime(!prefersReducedMotion());
+  /** Where the story of the Milky Way and Andromeda has got to. */
+  readonly meetingTime = new MeetingTime(!prefersReducedMotion());
   /** The story of two neutron stars that collide. */
   readonly kilonova = new KilonovaTime(!prefersReducedMotion());
   /** Where the story of the Sun's life has got to. */
   readonly life = new LifeTime(!prefersReducedMotion());
   /** What that looks like from the camera. Kept current by the scene, and null outside the story. */
   lifeView: LifeView | null = null;
+  /** The story of somebody's birthday, and of the way since then. */
+  readonly birthday: BirthdayTime;
+  /** Where the story of how far our light and our radio get is, and what that looks like from the camera. */
+  readonly reach = new ReachTime(!prefersReducedMotion());
+  reachView: ReachView | null = null;
   /** The story of your fall into a black hole. */
   readonly fallTime = new FallTime(!prefersReducedMotion());
   readonly fallStage = new FallStage();
@@ -95,6 +112,8 @@ export class Simulation {
   /** What that looks like from the camera, kept current by the scene. Null from elsewhere. */
   earthView: EarthView | null = null;
   readonly aurora = new AuroraModel();
+  readonly radiation = new RadiationModel(this.aurora);
+  readonly trojans = new TrojanModel();
   readonly eclipses: EclipseModel;
   /** Width over height of the canvas, kept current by the scene. */
   aspect = 1;
@@ -115,6 +134,7 @@ export class Simulation {
     this.store = store;
     this.system = new SolarSystem(store);
     this.snapshot = new SystemSnapshot(this.system);
+    this.birthday = new BirthdayTime(this.system, !prefersReducedMotion());
     this.eclipses = new EclipseModel(this.system);
     // The data starts at midnight TDB, which is still the last minute of 1799 in UTC.
     this.clock = new SimulationClock(store.start + 2 * MINUTE, store.end);
@@ -133,17 +153,23 @@ export class Simulation {
 
   /**
    * What the time bar controls: the clock, the thousands of years on the map of stars, the millions of
-   * years in which the Galaxy turns, the billions that the Sun lives, the last second before two
-   * black holes collide, the story of two neutron stars, your fall into a black hole, or the story of the Earth or
-   * of something that is torn apart.
+   * years in which the Galaxy turns, the billions that the Sun lives or that Andromeda takes to get here,
+   * the last second before two black holes collide, the story of two neutron stars, your fall into a black
+   * hole, the story of a birthday, of the Earth or of something that is torn apart, or that of our light and our radio.
    */
   get time(): { control: TimeControl; speeds: readonly Speed[] } {
     if (this.life.active) return { control: this.life, speeds: LIFE_SPEEDS };
     if (this.moonTime.active) return { control: this.moonTime, speeds: LIFE_SPEEDS };
+    if (this.meetingTime.active) return { control: this.meetingTime, speeds: LIFE_SPEEDS };
     if (this.kilonova.active) return { control: this.kilonova, speeds: LIFE_SPEEDS };
     if (this.tides.active) return { control: this.tides, speeds: LIFE_SPEEDS };
     if (this.earth.active) return { control: this.earth, speeds: LIFE_SPEEDS };
+    if (this.birthday.active) return { control: this.birthday, speeds: LIFE_SPEEDS };
     if (this.fallTime.active) return { control: this.fallTime, speeds: LIFE_SPEEDS };
+    if (this.reach.active) {
+      const speeds = this.reach.id === 'flash' ? FLASH_SPEEDS : LIFE_SPEEDS;
+      return { control: this.reach, speeds };
+    }
     if (this.drift.active) return { control: this.drift, speeds: DRIFT_SPEEDS };
     if (this.mergerTime.active) return { control: this.mergerTime, speeds: MERGER_SPEEDS };
     if (this.galaxyTime.active) return { control: this.galaxyTime, speeds: GALAXY_SPEEDS };
@@ -159,6 +185,13 @@ export class Simulation {
       copy(out, FIRST_WAVE_POSITION);
       return true;
     }
+    if (id === MEETING_PLACE) {
+      copy(out, MEETING_POSITION);
+      return true;
+    }
+    const pivot = locatePivot(this, id, out);
+    if (pivot !== null) return pivot;
+    if (id === BIRTHDAY_PATH) return locateBirthdayPath(this, out);
     if (id === FALL_PLACE) {
       copy(out, FALL_POSITION);
       return true;
@@ -167,6 +200,7 @@ export class Simulation {
       locateKilonova(this, id, out);
       return true;
     }
+    if (locateReach(this, id, out)) return true;
     if (id === TIDE_PLACE) {
       locateTide(this.tides, this.rig.yaw, out);
       return true;
@@ -203,7 +237,9 @@ export class Simulation {
   /** One frame: time, then positions, then the camera. */
   tick(realSeconds: number): void {
     // A date whose data is still downloading holds the clock instead of losing every planet.
-    if (this.store.hasPlanets(this.clock.tdb)) this.clock.advance(realSeconds);
+    // The story of a birthday sets the clock by itself.
+    if (this.store.hasPlanets(this.clock.tdb) && !this.birthday.active)
+      this.clock.advance(realSeconds);
     this.store.prefetch(this.clock.tdb);
     // Have the next chunk ready about 20 real seconds before the clock gets there.
     this.store.prefetch(this.clock.tdb + (this.clock.rate * 20) / 86_400);

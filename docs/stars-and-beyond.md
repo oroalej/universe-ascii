@@ -179,6 +179,34 @@ fast it runs: nearly an hour per second at first, millionths of a second at the 
 - **Chosen:** you fall straight in, and survive the heat of the gas. Differences in brightness are far smaller than in
   truth, the lamp is drawn enormous, and colours beyond violet and red are drawn as violet and red.
 
+## The Milky Way meets Andromeda
+
+"Milky Way meets Andromeda" under Stories, also on the card of the Andromeda Galaxy, plays the next 8 to 10 billion years.
+Buttons on the card choose between two futures: they merge, or they miss. The camera follows until you turn or zoom it.
+
+- **How likely:** the odds hang on how fast Andromeda moves to the side, which is hard to measure. Sawala et al. 2025 found
+  about 50% within 10 billion years, Wu et al. 2026 found 90%, and Wu, Zhang & Huang 94% in December 2026 with the newest
+  data of Gaia, in a paper that is not reviewed yet. The Gaia Collaboration itself measured a much faster motion from the
+  same data. With that, the model used here gives no merger at all. This last result is our own.
+- **Measured:** places, distances and speeds of the Milky Way, Andromeda, the Triangulum Galaxy and the Large Magellanic
+  Cloud today, and how the two large discs are tilted.
+- **Worked out:** the paths, with the model of Sawala et al. Our copy gives their odds to within 3 percentage points.
+  "They merge" follows from the middle values of December 2026. "They miss" is one of the futures of the 2025 study, close to
+  the average of those without a merger.
+- **Simulated:** 202,000 stars, 60,000 pieces of gas and 360,000 particles of dark matter that pull on each other, from 3
+  billion years ahead on. Gas also feels pressure and shocks, and dense gas turns into stars. Some 31,380 stars and 12,200
+  pieces of gas are shown. Before 4.4 billion years, and in the whole miss, the discs only turn.
+- **Gas and new stars:** the simulation begins with as much gas as both galaxies have today, and makes about as many stars as
+  they do today. How much gas will be left by then is not known. The card has a chart of the star birth and the distance.
+- **Names** on the bridge, the tails and the shell each follow one simulated star in them. Rings mark the middles, where the two
+  giant black holes are.
+- **Stars like the Sun** are those that circle the Milky Way as far out and as evenly as the Sun does. The card says where
+  they end up, next to what van der Marel et al. 2012 found.
+- **Left out:** exploding stars, winds from the black holes, thin hot gas around the galaxies, and the growth of the universe.
+- **Examples:** the arms, the stars of the two small galaxies, which keep their shape until they are swallowed, and the colours.
+
+[tools/meeting](../tools/meeting/README.md) builds the paths and the stars.
+
 ## A star torn apart
 
 "A black hole tears a star apart" under Stories shows AT2019qiz: in 2019 a black hole of about 780,000 Suns in a
@@ -199,6 +227,42 @@ Time runs slowly while the star breaks and fast while the gas falls back; the ti
   around the hole as in the view of the first gravitational wave.
 
 [tools/tides](../tools/tides/README.md) computes the gas.
+
+## How far our light gets
+
+"How far our light gets" under Stories starts at the Earth and goes out in three parts, which the card switches between.
+
+**A flash of light** leaves the Earth and passes the Moon, the planets, the stars, the galaxies, and at the end comes near to the
+furthest place that light can still get to. The first seconds are in real time, then time speeds up. The slowest
+speed in the time bar keeps real time all the way.
+
+- **Real:** the speed, the distances and the arrival times. The planets move on while the light is on its way to them; the
+  times agree with JPL Horizons to a thousandth of a second. Voyager 1 is one light-day away since November 2026.
+- **Growing space:** from a million light-years on, the flash is drawn where it will be on a map of where galaxies are
+  today. That is why it slows down and stops 16.6 billion light-years from here (`src/core/cosmos/cosmology.ts`).
+- **An example:** the flash itself, its colour, streaks and glitter.
+
+**Our radio** follows the years from 1895 to 2070: which stars lie within the bubble, what each of them hears now, and 26
+messages that people aimed at stars.
+
+- **Real:** the dates, stars and distances, and from how far away a telescope as good as ours could notice each sign of us
+  (Sheikh et al. 2025). Ordinary television is far too weak for that.
+- **A choice:** the edge of the bubble is 22 March 1935, when regular television began in Berlin. Radio before that was
+  mostly held back by the upper air, and is a dim red shell.
+- **A sketch:** the sheet of waves, its colours, and how loud each year is. Nobody has added that up.
+
+**What they see** turns it around. Whoever is 66 million light-years away gets the light of the last dinosaurs now.
+Any star of the map, and well-known stars up to 220 light-years away, can also look back: the camera then stands on the line to
+that star, on the date when the light left.
+
+- **Real:** the direction, the date, how much of the lit side they see, how much brighter the Sun is, and how wide a mirror
+  would have to be to see more than a dot. The stars from which the Earth passes in front of the Sun are worked out
+  after Kaltenegger & Faherty 2021, with the stars moving.
+- **Uncertain:** the distances of many bright stars, by a tenth or more. For those the season is only an example.
+- **An example:** which side of the Earth faces them at the moment, and its clouds and lights, which are those of today.
+  Nobody is known to live out there.
+
+[tools/reach](../tools/reach/README.md) builds the list of bright stars.
 
 ## Milky Way
 

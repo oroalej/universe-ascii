@@ -43,8 +43,8 @@ export interface LandingMark {
 
 /** The landings that have happened by the date on the clock, on the side that faces the camera. */
 export function landingMarks(simulation: Simulation): LandingMark[] {
-  const { toggles, motion, galaxy } = useSettings.getState();
-  if (!toggles.satellites || motion !== null || galaxy) return [];
+  const { toggles, motion, galaxy, birthday } = useSettings.getState();
+  if (!toggles.satellites || motion !== null || galaxy || birthday) return [];
   const { tdb } = simulation.snapshot;
   const axesOf = new Map<string, Mat3>();
   return landings.flatMap(({ site, body, touchdown, ground, up }) => {

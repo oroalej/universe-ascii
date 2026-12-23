@@ -6,6 +6,7 @@ import { cometActivity, type CometId } from '@/core/physics/cometTails.ts';
 import { AsciiRenderer } from '@/scene/AsciiRenderer.tsx';
 import { AsteroidCloud } from '@/scene/AsteroidCloud.ts';
 import { Auroras } from '@/scene/Auroras.ts';
+import { BirthdayWays } from '@/scene/BirthdayWays.ts';
 import { BodyMesh } from '@/scene/BodyMesh.ts';
 import { CometTail } from '@/scene/CometTail.ts';
 import { CosmicWeb } from '@/scene/CosmicWeb.ts';
@@ -18,7 +19,9 @@ import { Galaxies } from '@/scene/Galaxies.ts';
 import { GalaxyView } from '@/scene/GalaxyView.ts';
 import { Kilonova } from '@/scene/Kilonova.ts';
 import { LabelProjector } from '@/scene/labels/LabelProjector.tsx';
+import { LagrangeMap } from '@/scene/LagrangeMap.ts';
 import { LandingMarks } from '@/scene/LandingMarks.ts';
+import { Meeting } from '@/scene/Meeting.ts';
 import { Merger } from '@/scene/Merger.ts';
 import { MeteorStreams } from '@/scene/MeteorStreams.ts';
 import { Meteors } from '@/scene/Meteors.ts';
@@ -30,6 +33,9 @@ import { Nebulae } from '@/scene/Nebulae.ts';
 import { OneByOne } from '@/scene/OneByOne.tsx';
 import { OrbitLine } from '@/scene/OrbitLine.ts';
 import { ProbeLine } from '@/scene/ProbeLine.ts';
+import { RadiationBelts } from '@/scene/RadiationBelts.ts';
+import { RadioWaves } from '@/scene/RadioWaves.ts';
+import { ReachFront } from '@/scene/ReachFront.ts';
 import { SagittariusA } from '@/scene/SagittariusA.ts';
 import { SimulationDriver } from '@/scene/SimulationDriver.tsx';
 import { SizeLine } from '@/scene/SizeLine.ts';
@@ -98,8 +104,10 @@ export function Universe({ onReady, onError }: UniverseProps) {
         <Layer of={AsteroidCloud} />
         <Layer of={MotionTrails} />
         <OneByOne atOnce={elsewhere}>
+          <Layer of={BirthdayWays} />
           <Layer of={EclipseShadow} />
           <Layer of={LandingMarks} />
+          <Layer of={LagrangeMap} />
           <Layer of={Auroras} />
           <Layer of={MeteorStreams} />
           <Layer of={Meteors} />
@@ -107,6 +115,7 @@ export function Universe({ onReady, onError }: UniverseProps) {
           <Layer of={Eruptions} />
           <Layer of={FieldLines} />
           <Layer of={DrapedFields} />
+          <Layer of={RadiationBelts} />
           <Layer of={SolarSpiral} />
           <Layer of={WindBoundaries} />
           <Layer of={Winds} />
@@ -128,7 +137,10 @@ export function Universe({ onReady, onError }: UniverseProps) {
         <Layer of={Nebulae} />
         <Layer of={SagittariusA} />
         <Layer of={Merger} />
+        <Layer of={Meeting} />
         <Layer of={Fall} />
+        <Layer of={RadioWaves} />
+        <Layer of={ReachFront} />
       </OneByOne>
       <LabelProjector />
       <AsciiRenderer onReady={onReady} onError={onError} />

@@ -1,4 +1,6 @@
 import type { BodyView } from '@/app/BodyViews.ts';
+import { orbitStrength } from '@/app/birthday.ts';
+import { isAside } from '@/app/lagrange.ts';
 import { currentOrbit } from '@/app/orbits.ts';
 import type { Simulation } from '@/app/Simulation.ts';
 import { bodyById, isSatellite } from '@/core/bodies/index.ts';
@@ -53,15 +55,21 @@ export class OrbitLine extends SceneLayer {
   update(): void {
     const { simulation, id, object: line } = this;
     const view = simulation.views.get(id);
-    const { toggles, motion, focusId } = this.settings;
+    const { toggles, motion, focusId, belts } = this.settings;
     // Moving through space, a path is no longer a closed ellipse; trails replace it.
     const subject = simulation.paths?.subject;
     const system = typeof subject === 'object' ? subject.system : null;
     const trailed = view?.body.kind === 'moon' ? view.body.parent === system : motion !== null;
-    const hidden = !toggles.orbits || trailed;
+    // Seen along its own orbit, a planet would have a line across its belts.
+    const hidden =
+      !toggles.orbits ||
+      trailed ||
+      (view && isAside(this.settings, view.body)) ||
+      (belts && id === focusId);
     line.visible = false;
     if (!view?.available || hidden || view.presence === 0) return;
-    const orbit = currentOrbit(simulation, view.body);
+    const told = orbitStrength(simulation, view.body.kind);
+    const orbit = told > 0 && currentOrbit(simulation, view.body);
     if (!orbit) return;
     line.visible = true;
     line.material.set({
@@ -71,7 +79,8 @@ export class OrbitLine extends SceneLayer {
       uAnomaly: orbit.eccentricAnomaly,
       uStrength:
         strength(view, focusId) *
-        nearness(view, focusId, orbit.semiMajorAxis, simulation.rig.distance),
+        nearness(view, focusId, orbit.semiMajorAxis, simulation.rig.distance) *
+        told,
     });
   }
 }

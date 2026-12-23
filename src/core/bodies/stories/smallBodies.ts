@@ -214,4 +214,136 @@ export const smallBodyNotes: Readonly<Record<string, BodyNotes>> = {
     ],
     pages: ['Comet Hale–Bopp', 'Great Pyramid of Giza'],
   },
+  achilles: {
+    found: 'By Max Wolf in Heidelberg on 22 February 1906',
+    named: 'After the hero of the Iliad, as Johann Palisa proposed',
+    stories: [
+      [
+        'A prediction comes true',
+        'Joseph-Louis Lagrange worked out in 1772 that a small body could share the orbit of a large one. Nobody had seen that happen until this asteroid turned up 134 years later.',
+      ],
+      [
+        'The start of a war',
+        'Its name began a custom. Asteroids ahead of Jupiter are named after Greeks of the Trojan War, and those behind it after Trojans.',
+      ],
+      [
+        'A dark ball',
+        'Its brightness changes only a little while it turns once in 7.3 hours, so it is probably nearly round. It throws back 4% of the light that falls on it.',
+      ],
+    ],
+    pages: ['588 Achilles', 'Jupiter trojan', 'Lagrange point'],
+  },
+  hektor: {
+    found: 'By August Kopff in Heidelberg on 10 February 1907',
+    named: 'After the prince of Troy in the Iliad',
+    stories: [
+      [
+        'A spy in the Greek camp',
+        'It was named before anybody sorted the camps. So the greatest hero of Troy runs ahead of Jupiter among the Greeks.',
+      ],
+      [
+        'Two times as long as wide',
+        'It is about 403 km long and 201 km wide, and turns once in 6.9 hours.',
+      ],
+      [
+        'A moon of its own',
+        'Skamandrios was discovered in 2006. It is about 12 km wide and goes around Hektor once in three days, only 624 km from its middle.',
+      ],
+    ],
+    pages: ['624 Hektor'],
+  },
+  patroclus: {
+    found: 'By August Kopff in Heidelberg on 17 October 1906',
+    named: 'After the friend of Achilles',
+    stories: [
+      [
+        'A pair',
+        'Its companion Menoetius is 104 km wide and Patroclus 113 km. They circle the point between them every 4.3 days, about 670 km apart. Only Patroclus is drawn here.',
+      ],
+      [
+        'A Greek among Trojans',
+        'These two are the only ones behind Jupiter with names from the Greek side. The rule for names came later.',
+      ],
+      [
+        'Lighter than water',
+        'Its density is about 0.9 grams per cubic centimetre, so there must be ice or empty space inside.',
+      ],
+      ['The last stop of Lucy', 'The spacecraft is to fly past the pair in March 2033.'],
+    ],
+    pages: ['617 Patroclus', 'Lucy (spacecraft)'],
+  },
+  eurybates: {
+    found: 'By Ingrid and Cornelis van Houten and Tom Gehrels on 19 September 1973',
+    named: 'After a herald of the Greek army in the Trojan War',
+    stories: [
+      [
+        'What is left of a crash',
+        'More than 200 smaller asteroids move on similar orbits. All of them are thought to be pieces of the same body, and this is the largest.',
+      ],
+      [
+        'A tiny moon',
+        'Hubble pictures from 2018 show a moon about 1.2 km wide. It is called Queta and takes 82 days for a lap.',
+      ],
+      [
+        'First Trojan to be visited',
+        'Lucy is to fly past in August 2027, about 1,000 km away and at 5.8 km/s.',
+      ],
+    ],
+    pages: ['3548 Eurybates', 'Lucy (spacecraft)'],
+  },
+  eureka: {
+    found: 'By David Levy and Henry Holt at Palomar on 20 June 1990',
+    stories: [
+      [
+        'Head of a family',
+        'Most of the other asteroids around L5 of Mars seem to be pieces of it. Sunlight may have spun it up until parts came off.',
+      ],
+      [
+        'Perhaps a piece of Mars',
+        'It and two of its neighbours are rich in olivine, which is rare among asteroids. They may be debris of a large impact on Mars.',
+      ],
+      [
+        'A moon next door',
+        'In 2011 a moon about 460 metres wide was found, only 2.1 km from Eureka.',
+      ],
+    ],
+    pages: ['5261 Eureka', 'Mars trojan'],
+  },
+  '2010-tk7': {
+    found: 'In October 2010, in pictures of the space telescope WISE',
+    named: 'After the goddess of the dawn in the Vedas, in November 2026',
+    stories: [
+      [
+        'A loop of 395 years',
+        'It swings back and forth along the orbit of the Earth. One lap around L4 takes that long.',
+      ],
+      [
+        'Never close',
+        'It stays at least 20 million km away from us, more than 50 times as far as the Moon.',
+      ],
+      [
+        'It may have changed sides',
+        'Its path is chaotic. Before the year 500 it may have circled L5, and then jumped over to L4 by way of L3.',
+      ],
+    ],
+    pages: ['706765 Ushas', 'Earth trojan'],
+  },
+  '2020-xl5': {
+    found: 'By the telescope Pan-STARRS 1 in Hawaii on 12 December 2020',
+    stories: [
+      [
+        'Hard to see',
+        'From the Earth it is only ever low in the twilight, near the Sun. It was the second Trojan of the Earth to be found, ten years after the first.',
+      ],
+      [
+        'Not here for ever',
+        'It should stay for about 4,000 years. Then the pull of Venus will send it off past L3.',
+      ],
+      [
+        'Between Venus and Mars',
+        'Its orbit is so oval that it comes nearly as close to the Sun as Venus, and reaches more than a third further out than the Earth.',
+      ],
+    ],
+    pages: ['(614689) 2020 XL5'],
+  },
 };

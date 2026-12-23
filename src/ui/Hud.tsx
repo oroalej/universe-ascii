@@ -8,7 +8,8 @@ import {
   toggleTour,
 } from '@/app/actions.ts';
 import { STEPS, STORIES } from '@/app/placeViews.ts';
-import { formatView } from '@/app/shareLink.ts';
+import { formatView, type SharedView } from '@/app/shareLink.ts';
+import type { Simulation } from '@/app/Simulation.ts';
 import { useSimulation } from '@/app/SimulationContext.ts';
 import { speedIndex } from '@/app/speeds.ts';
 import { stepOf } from '@/app/whereabouts.ts';
@@ -84,6 +85,12 @@ function Share({ onCopyLink, onCopyFrame }: Record<'onCopyLink' | 'onCopyFrame',
   );
 }
 
+function sharedBirthday({ birthday }: Simulation): SharedView['birthday'] {
+  const { birth, seconds } = birthday;
+  const { utcMs, city, timeKnown, example } = birth;
+  return { born: example ? null : utcMs, city: city?.id ?? null, timeKnown, seconds };
+}
+
 export function Hud() {
   const simulation = useSimulation();
   const sizeId = useSettings((state) => state.size);
@@ -118,17 +125,21 @@ export function Hud() {
   };
 
   const copyLink = () => {
-    const { rig, clock, drift, galaxyTime, mergerTime } = simulation;
+    const { rig, clock, drift, galaxyTime, mergerTime, meetingTime } = simulation;
     const { focusId, siteId, weatherId, star, size, cosmos } = useSettings.getState();
-    const { motion, trueLength, galaxy, merger, kilonova } = useSettings.getState();
-    const { fall, life, moonStory, tide, earth, look } = useSettings.getState();
+    const { motion, trueLength, galaxy, merger, meeting, kilonova } = useSettings.getState();
+    const { life, moonStory, fall, tide, earth, birthday, reach, seenFrom, look } =
+      useSettings.getState();
+    const { points } = useSettings.getState();
     const hash = formatView({
-      tdb: clock.tdb,
+      // While a flash of light is on its way, the clock is ahead of the moment when it left.
+      tdb: simulation.reach.held?.tdb ?? clock.tdb,
       focus: size ?? star ?? focusId,
       place: cosmos,
       site: siteId,
       weather: weatherId,
       look,
+      points,
       distance: rig.distance,
       ...simulation.navigator.sharedAngles,
       motion,
@@ -136,13 +147,19 @@ export function Hud() {
       // Zoomed out from the Sun, it still looks at the Sun.
       galaxy: galaxy && rig.focusId !== 'sun',
       life: life ? { star: simulation.life.story.id, age: simulation.life.age } : null,
+      reach: reach && { part: reach, seconds: simulation.reach.seconds },
+      seenFrom,
       moonStory: moonStory ? simulation.moonTime.moment : null,
       kilonovaSeconds: kilonova ? simulation.kilonova.moment : null,
       fall: fall && { view: fall, seconds: simulation.fallTime.seconds },
       tide: tide && { id: tide, day: simulation.tides.moment },
       earth: earth ? simulation.earth.shared : null,
+      birthday: birthday ? sharedBirthday(simulation) : null,
       mergerSeconds: merger ? mergerTime.seconds : null,
-      years: [drift, galaxyTime].find(({ active }) => active)?.years ?? 0,
+      meeting: meeting ? meetingTime.outcome.id : null,
+      years: meeting
+        ? meetingTime.myr * 1e6
+        : ([drift, galaxyTime].find(({ active }) => active)?.years ?? 0),
     });
     window.history.replaceState(null, '', hash);
     void copy(window.location.href, 'Copied a link to this view.');

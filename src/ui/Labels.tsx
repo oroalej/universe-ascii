@@ -6,6 +6,8 @@ import { weatherById } from '@/app/weather.ts';
 import { bodies } from '@/core/bodies/index.ts';
 import { landingSites } from '@/core/landings/index.ts';
 import { sizes } from '@/core/sizes/index.ts';
+import { beltMarks } from '@/scene/beltMarks.ts';
+import { birthdayMarks, COUNTER } from '@/scene/birthdayMarks.ts';
 import { cometMarks } from '@/scene/cometMarks.ts';
 import { cosmicLabels, MILKY_WAY_LABEL, VISITED_LABEL } from '@/scene/cosmicMarks.ts';
 import { earthMarks } from '@/scene/earthMarks.ts';
@@ -13,11 +15,14 @@ import { fallMarks } from '@/scene/fallMarks.ts';
 import { galaxyMarks } from '@/scene/galaxyMarks.ts';
 import { APEX_LABEL } from '@/scene/labels/ApexName.ts';
 import { ECLIPSE_LABEL, FLARE_LABEL, WEATHER_LABEL } from '@/scene/labels/EventNames.ts';
+import { meetingMarks } from '@/scene/meetingMarks.ts';
 import { mergerMarks } from '@/scene/mergerMarks.ts';
 import { kilonovaMarks } from '@/scene/kilonovaMarks.ts';
+import { HOME_LABEL, reachLabels } from '@/scene/labels/ReachNames.ts';
 import { lifeMarks } from '@/scene/lifeMarks.ts';
 import { moonStoryMarks } from '@/scene/moonStoryMarks.ts';
 import { plumeMarks } from '@/scene/plumeMarks.ts';
+import { pointMarks } from '@/scene/pointMarks.ts';
 import { streamMarks } from '@/scene/streamMarks.ts';
 import { tideMarks } from '@/scene/tideMarks.ts';
 import { windMarks } from '@/scene/windMarks.ts';
@@ -114,10 +119,35 @@ export const Labels = memo(function Labels() {
       >
         {redSpot.name}
       </button>
+      {reachLabels.places.map((id) => (
+        <button
+          key={id}
+          ref={register(id)}
+          type="button"
+          hidden
+          tabIndex={-1}
+          className="label label-star"
+          onClick={({ currentTarget }) => focusBody(simulation, currentTarget.dataset.place ?? '')}
+        />
+      ))}
+      {reachLabels.rings.map((id) => (
+        <span key={id} ref={register(id)} hidden className="label label-apex" />
+      ))}
+      <span ref={register(HOME_LABEL)} hidden className="label label-planet">
+        Earth
+      </span>
       {mergerMarks.map(({ id, label }) => (
         <span key={id} ref={register(id)} hidden className="label label-hole">
           {label}
         </span>
+      ))}
+      {birthdayMarks.map(({ id }) => (
+        <span
+          key={id}
+          ref={register(id)}
+          hidden
+          className={`label label-birthday ${id === COUNTER ? 'label-counter' : ''}`}
+        />
       ))}
       {[
         ...galaxyMarks,
@@ -125,7 +155,10 @@ export const Labels = memo(function Labels() {
         ...windMarks,
         ...streamMarks,
         ...plumeMarks,
+        ...pointMarks,
+        ...beltMarks,
         ...lifeMarks,
+        ...meetingMarks,
         ...fallMarks,
         ...moonStoryMarks,
         ...kilonovaMarks,

@@ -12,12 +12,14 @@ import {
   kilonovaAxes,
   kilonovaZoom,
 } from '@/app/kilonova.ts';
+import { MEETING_PLACE, MEETING_ZOOM } from '@/app/meeting.ts';
 import { MERGER_AXES, MERGER_PLACE, MERGER_ZOOM } from '@/app/merger.ts';
 import { MOON_PLACE, moonAxes, moonZoom } from '@/app/moonStory.ts';
 import { TIDE_PLACE, tideAxes, tideZoom } from '@/app/tides.ts';
 import { orbitalAxes } from '@/app/orbits.ts';
 import { bodyPose, cosmicPose, OVERVIEW, starPose } from '@/app/poses.ts';
 import { prefersReducedMotion } from '@/app/reducedMotion.ts';
+import { REACH_PLACE } from '@/app/reach.ts';
 import type { Simulation } from '@/app/Simulation.ts';
 import { closestTo, LINE_ZOOM_KM, locateSize, sizePose, stepSeconds } from '@/app/sizes.ts';
 import { radiusOf, starAxes } from '@/app/StarViews.ts';
@@ -40,6 +42,8 @@ import { LIGHT_YEAR_KM } from '@/core/stars/position.ts';
 export const EVERYTHING_KM = 75_000 * MPC_KM;
 /** Closest distance to a spacecraft, km. The smallest is 60 cm wide. */
 const SPACECRAFT_ZOOM_KM = 0.0025;
+/** Just above the Earth, from its centre, km. */
+const REACH_ZOOM_KM = 7400;
 /** Just outside the black hole in the middle of the Milky Way, km. */
 const GALAXY_ZOOM_KM = 9 * GRAVITATIONAL_RADIUS_KM;
 /** Closest distance to a place, in its radii. */
@@ -50,6 +54,9 @@ const SITE_DISTANCE = 2.3;
 const NEIGHBOURHOOD_KM = 120 * LIGHT_YEAR_KM;
 /** Trips longer than this leave the solar system, km. */
 const FAR_TRIP_KM = 1e12;
+
+/** Seconds between two parts of the story of a birthday. */
+const BIRTHDAY_FLIGHT = { seconds: 3.8, far: true, even: true };
 
 /** What a camera turns with: a place on a body that it stays above, or the way of a probe. */
 export interface Anchor {
@@ -78,6 +85,7 @@ interface Trip {
 interface Pace {
   far?: boolean;
   seconds?: number;
+  even?: boolean;
 }
 
 /** Everything that the camera needs to know to leave at once. */
@@ -147,6 +155,20 @@ export class Navigator {
     instant = prefersReducedMotion(),
   ): void {
     this.travel({ id: anchor.body, pose, instant, anchor });
+  }
+
+  /** Flies to a place in empty space that `Simulation.locate` knows, and turns with it. */
+  flyToPivot(
+    pivot: string,
+    axes: Anchor['axes'],
+    pose: CameraPose,
+    instant = prefersReducedMotion(),
+  ): void {
+    const { simulation } = this;
+    simulation.refresh();
+    const zoom = { min: pose.distance / 40, max: MAX_DISTANCE_KM };
+    const anchor = { body: pivot, axes, pose, distance: 1 };
+    this.leave({ id: pivot, axes: axes(simulation.snapshot.tdb), zoom, pose, instant }, anchor);
   }
 
   /** Flies to a place straight above a landing site. Yaw and pitch are its longitude and latitude. */
@@ -248,6 +270,46 @@ export class Navigator {
       instant,
     });
     this.rig.guided = guided && !prefersReducedMotion();
+  }
+
+  /** Flies to the story of the Milky Way and Andromeda. The camera then follows it by itself. */
+  flyToMeeting(pose: CameraPose, guided: boolean, instant = prefersReducedMotion()): void {
+    this.leave({
+      id: MEETING_PLACE,
+      axes: GALACTIC_TO_ECLIPTIC,
+      zoom: MEETING_ZOOM,
+      pose,
+      pace: this.pace(MEETING_PLACE, pose.distance),
+      instant,
+    });
+    this.rig.guided = guided && !prefersReducedMotion();
+  }
+
+  /**
+   * Flies to a part of the story of a birthday. `axes` point towards the camera, to the right and up, so
+   * that yaw and pitch are only what the user adds.
+   */
+  flyToBirthday(
+    id: string,
+    axes: Mat3,
+    distance: number,
+    zoom: Flight['zoom'],
+    instant = prefersReducedMotion(),
+  ): void {
+    const pose = { yaw: 0, pitch: 0, distance };
+    this.leave({ id, axes, zoom, pose, pace: BIRTHDAY_FLIGHT, instant });
+  }
+
+  /** Flies to the place that our light and our radio waves left from. Yaw and pitch are on ecliptic axes. */
+  flyToReach(pose: CameraPose, instant = prefersReducedMotion()): void {
+    this.leave({
+      id: REACH_PLACE,
+      axes: identity(),
+      zoom: { min: REACH_ZOOM_KM, max: EVERYTHING_KM },
+      pose,
+      pace: this.pace(REACH_PLACE, pose.distance),
+      instant,
+    });
   }
 
   /** Flies to the black hole in the middle of the Milky Way, to fall in. */

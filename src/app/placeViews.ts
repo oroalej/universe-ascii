@@ -5,6 +5,8 @@ import {
   showOverview,
   showSizes,
   showStarMap,
+  visitBelts,
+  visitBirthday,
   visitCosmicView,
   visitEruptions,
   visitFall,
@@ -13,9 +15,12 @@ import {
   visitKilonova,
   visitLanding,
   visitLife,
+  visitMeeting,
   visitMerger,
   visitPlumes,
   visitMoonStory,
+  visitPoints,
+  visitReach,
   visitShield,
   visitSpiral,
   visitTails,
@@ -23,13 +28,16 @@ import {
   visitEarthPast,
   visitWeather,
 } from '@/app/actions.ts';
+import { hasPoints } from '@/app/lagrange.ts';
 import { outerMoon } from '@/app/paths.ts';
 import { isActiveMoon } from '@/app/plumes.ts';
+import { hasBelts } from '@/app/radiation.ts';
 import type { Simulation } from '@/app/Simulation.ts';
 import { weatherOf } from '@/app/weather.ts';
 import { CLOSE_UP, type StepId } from '@/app/whereabouts.ts';
 import { isShielded } from '@/app/winds.ts';
 import type { BodyDefinition } from '@/core/bodies/types.ts';
+import { outcomes } from '@/core/galaxy/meeting.ts';
 import { landingsOn } from '@/core/landings/index.ts';
 import { isComet } from '@/core/physics/cometTails.ts';
 import { isBare } from '@/core/physics/planetFields.ts';
@@ -92,6 +100,24 @@ export const MERGER_VIEWS: readonly PlaceView[] = [
   { id: 'waves', label: 'Their waves', go: (simulation) => visitMerger(simulation, 'waves') },
 ];
 
+/** The two ways in which the Milky Way and Andromeda may meet. */
+export const MEETING_VIEWS: readonly PlaceView[] = Object.values(outcomes).map((outcome) => ({
+  id: outcome.id,
+  label: outcome.name,
+  go: (simulation) => visitMeeting(simulation, outcome),
+}));
+
+/** The parts of the story of how far our light and our radio get. */
+export const REACH_VIEWS: readonly PlaceView[] = [
+  {
+    id: 'flash',
+    label: 'A flash of light',
+    go: (simulation) => visitReach(simulation, 'flash'),
+  },
+  { id: 'radio', label: 'Our radio', go: (simulation) => visitReach(simulation, 'radio') },
+  { id: 'seen', label: 'What they see', go: (simulation) => visitReach(simulation, 'seen') },
+];
+
 export const KILONOVA_VIEWS: readonly PlaceView[] = [
   {
     id: 'crash',
@@ -115,10 +141,13 @@ export const FALL_VIEWS: readonly PlaceView[] = [
 export interface Story {
   id:
     | 'life'
+    | 'birthday'
     | 'sizes'
     | 'merger'
+    | 'meeting'
     | 'kilonova'
     | 'fall'
+    | 'reach'
     | 'moon'
     | 'earth'
     | 'torn-star'
@@ -144,6 +173,13 @@ export const STORIES: readonly Story[] = [
     detail: 'A red dwarf, the Sun, 15 Suns or 40 Suns, from birth to end',
     words: 'life story of the sun birth death supernova red giant white dwarf',
     go: (simulation) => visitLife(simulation),
+  },
+  {
+    id: 'birthday',
+    title: 'Your birthday in space',
+    detail: 'The sky on that day, and how far you have come since',
+    words: 'born birth date age day of birth how old distance travelled traveled my birthday',
+    go: (simulation) => visitBirthday(simulation),
   },
   {
     id: 'sizes',
@@ -184,6 +220,13 @@ export const STORIES: readonly Story[] = [
     go: (simulation) => visitEarthPast(simulation),
   },
   {
+    id: 'reach',
+    title: 'How far our light gets',
+    detail: 'A flash from the Earth, our radio among the stars, and what aliens would see of us',
+    words: 'speed of light bubble radio humanity aliens see earth signals broadcast time travel',
+    go: REACH_VIEWS[0].go,
+  },
+  {
     id: 'torn-star',
     title: 'A black hole tears a star apart',
     detail: 'AT2019qiz, seen in September 2019',
@@ -196,6 +239,13 @@ export const STORIES: readonly Story[] = [
     detail: 'What is thought to happen in 20 to 40 million years',
     words: 'roche limit moon breaks up breaking torn apart rings tide future of phobos',
     go: (simulation) => visitTide(simulation, 'moon'),
+  },
+  {
+    id: 'meeting',
+    title: 'Milky Way meets Andromeda',
+    detail: 'The next 10 billion years: a merger, or a miss',
+    words: 'andromeda collision galaxies collide merge milkomeda future',
+    go: (simulation) => visitMeeting(simulation),
   },
 ];
 
@@ -260,10 +310,22 @@ export function viewsOf({ id, kind }: BodyDefinition): PlaceView[] {
       go: (simulation) => visitShield(simulation, id),
     });
   }
+  if (hasBelts(id)) {
+    views.push({
+      ...{ id: 'belts', label: 'Radiation belts' },
+      go: (simulation) => visitBelts(simulation, id),
+    });
+  }
   if (outerMoon(id)) {
     views.push({
       ...{ id: 'paths', label: id === 'earth' ? 'Moon path' : 'Moon paths' },
       go: (simulation) => followPaths(simulation, { system: id }),
+    });
+  }
+  if (hasPoints(id)) {
+    views.push({
+      ...{ id: 'points', label: 'Lagrange points' },
+      go: (simulation) => visitPoints(simulation, id),
     });
   }
   const landings = landingsOn(id);

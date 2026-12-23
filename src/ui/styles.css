@@ -176,8 +176,16 @@ button {
 }
 
 .label-apex,
+.label-birthday,
 .label-hole {
   pointer-events: none;
+}
+
+/* 1.5 times as large: keep in step with BirthdayNames.ts. */
+.label-counter {
+  font-size: 18px;
+  line-height: 20px;
+  color: var(--sun);
 }
 
 /* Controls */
@@ -696,7 +704,7 @@ summary {
 }
 
 /* The story of the Sun has a second row, above the usual one. */
-.time-bar-life {
+.time-bar-story {
   flex-wrap: wrap;
   justify-content: center;
   gap: 4px 16px;
@@ -710,7 +718,7 @@ summary {
   width: 1560px;
 }
 
-.time-bar-life .date {
+.time-bar-story .date {
   width: 36ch;
   text-align: right;
 }
@@ -791,7 +799,12 @@ summary {
 }
 
 /* The names of the stages make the time bar taller. */
-.hud:has(.time-bar-life) .panel {
+.hud:has(.time-bar-story) .panel {
+  bottom: 122px;
+  max-height: calc(100dvh - 56px - 122px);
+}
+
+.hud:has(.scrubber-step) .panel {
   bottom: 174px;
   max-height: calc(100dvh - 56px - 174px);
 }
@@ -799,6 +812,41 @@ summary {
 .hud:has(.scrubber-step-short) .panel {
   bottom: 142px;
   max-height: calc(100dvh - 56px - 142px);
+}
+
+/* When and where somebody was born. */
+.birthday-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.birthday-form label {
+  display: flex;
+  align-items: center;
+  gap: 1ch;
+}
+
+.birthday-form label > span {
+  flex: none;
+  width: 10ch;
+  color: var(--muted);
+}
+
+.birthday-form input {
+  flex: 1;
+  min-width: 0;
+  padding: 4px 9px;
+  border: 1px solid var(--rule);
+  background: var(--space);
+}
+
+.birthday-form .button {
+  align-self: flex-start;
+}
+
+.birthday-city ul {
+  padding: 4px 6px;
 }
 
 /* The line-up of sizes: every name stands below its mark. */
@@ -1041,12 +1089,12 @@ summary {
     display: none;
   }
 
-  .time-bar-life .date {
+  .time-bar-story .date {
     width: 100%;
     text-align: center;
   }
 
-  .hud:has(.time-bar-life, .time-bar-sizes) .panel {
+  .hud:has(.time-bar-story, .time-bar-sizes) .panel {
     bottom: 176px;
     max-height: min(46dvh, calc(100dvh - 240px));
   }

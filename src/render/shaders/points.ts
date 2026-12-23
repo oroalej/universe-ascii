@@ -104,6 +104,7 @@ uniform vec3 uSun;
 uniform float uKmPerAu;
 uniform vec3 uColor;
 uniform vec3 uOuterColor;
+uniform float uSize;
 varying vec3 vTone;
 varying float vLight;
 
@@ -136,7 +137,7 @@ void main() {
   position_ -= uDrift * age;
   vLight *= (1.0 - aBack) * (1.0 - aBack);
   #endif
-  gl_PointSize = 1.0;
+  gl_PointSize = uSize;
   gl_Position = projectionMatrix * viewMatrix * vec4(uSun + position_, 1.0);
   #include <logdepthbuf_vertex>
 }

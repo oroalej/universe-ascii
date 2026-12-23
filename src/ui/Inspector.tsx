@@ -21,12 +21,15 @@ import {
 } from '@/core/physics/properties.ts';
 import { isComet } from '@/core/physics/cometTails.ts';
 import { axialTilt, rotationPeriodDays } from '@/core/physics/spin.ts';
+import { watcherAt } from '@/core/reach/watchers.ts';
 import { sizeEntry } from '@/core/sizes/index.ts';
 import { starPlace } from '@/core/stars/catalogue.ts';
 import { formatUtc } from '@/core/time/index.ts';
 import { useSettings } from '@/state/settings.ts';
 import { kindText } from '@/ui/bodyKinds.ts';
+import { BeltSection } from '@/ui/beltFacts.tsx';
 import { flybyInView, homeFacts, StorySections } from '@/ui/bodyNotes.tsx';
+import { BirthdayInspector } from '@/ui/birthdayFacts.tsx';
 import { Card, Chapter } from '@/ui/Card.tsx';
 import { CosmosInspector } from '@/ui/cosmosFacts.tsx';
 import { type Fact, FactList, Facts, shownFacts, Sources } from '@/ui/Facts.tsx';
@@ -39,6 +42,8 @@ import {
 import { CometSection } from '@/ui/cometFacts.tsx';
 import { FallInspector } from '@/ui/fallFacts.tsx';
 import { KilonovaInspector } from '@/ui/kilonovaFacts.tsx';
+import { MeetingInspector } from '@/ui/meetingFacts.tsx';
+import { ReachInspector, WatcherInspector } from '@/ui/reachFacts.tsx';
 import { MergerInspector } from '@/ui/mergerFacts.tsx';
 import { MotionSection } from '@/ui/motionFacts.tsx';
 import { ProbeAccuracy, probeLiveFacts, probePathFacts } from '@/ui/probeFacts.tsx';
@@ -54,6 +59,7 @@ import { TideInspector } from '@/ui/tideFacts.tsx';
 import { EruptionSection } from '@/ui/eruptionFacts.tsx';
 import { EclipseSection } from '@/ui/eclipseFacts.tsx';
 import { PlumeSection } from '@/ui/plumeFacts.tsx';
+import { PointSection } from '@/ui/pointFacts.tsx';
 import { AuroraSection, MeteorSection } from '@/ui/skyFacts.tsx';
 import { ShieldSection, SolarWindSection } from '@/ui/windFacts.tsx';
 import * as format from '@/ui/format.ts';
@@ -63,11 +69,16 @@ import { WeatherSection } from '@/ui/weatherFacts.tsx';
 /** The card about what is in view. */
 export function Inspector() {
   const simulation = useLive();
-  const { galaxy, merger, kilonova, fall, life, moonStory, tide, earth } = useSettings();
-  const { star, size: sizeId, cosmos } = useSettings();
+  const { galaxy, merger, kilonova, meeting, fall, life, moonStory, tide, earth, birthday, reach } =
+    useSettings();
+  const { star, size: sizeId, cosmos, seenFrom } = useSettings();
   if (merger) return <MergerInspector />;
+  if (meeting) return <MeetingInspector />;
   if (kilonova) return <KilonovaInspector />;
   if (fall) return <FallInspector />;
+  if (reach) return <ReachInspector />;
+  const watcher = seenFrom && watcherAt(seenFrom, simulation.reach.todayTdb);
+  if (watcher) return <WatcherInspector watcher={watcher} />;
   if (galaxy) return <GalaxyInspector />;
   const size = sizeId && sizeEntry(sizeId);
   if (size) return <SizeInspector entry={size} />;
@@ -77,6 +88,7 @@ export function Inspector() {
   if (moonStory) return <MoonStoryInspector />;
   if (tide) return <TideInspector />;
   if (earth) return <EarthInspector />;
+  if (birthday) return <BirthdayInspector />;
   const place = star && starPlace(star);
   if (place) return <StarInspector place={place} />;
   // Zoomed out from the Sun as far as this, its neighbours are what is in view.
@@ -232,6 +244,8 @@ function BodyFacts({ simulation, body }: BodyProps) {
       <PlumeSection simulation={simulation} id={body.id} />
       <MagneticSection simulation={simulation} id={body.id} />
       <ShieldSection simulation={simulation} id={body.id} />
+      <BeltSection simulation={simulation} id={body.id} />
+      <PointSection simulation={simulation} id={body.id} />
       {body.id === 'sun' && <SolarWindSection simulation={simulation} />}
       {body.id === 'earth' && (
         <>
