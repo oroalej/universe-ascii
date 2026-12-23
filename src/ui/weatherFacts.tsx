@@ -83,12 +83,12 @@ function RedSpot({ simulation }: { simulation: Simulation }) {
       <Facts facts={facts} />
       <p>
         {tdb < RED_SPOT_RECORD.start
-          ? 'Nobody recorded the spot before 1831, so its place is a guess.'
+          ? 'The record of this spot starts in 1831, so its place here is a guess.'
           : tdb > RED_SPOT_RECORD.end
             ? 'Its place is worked out from the last measurement, in June 2026, and its usual drift. Each year ahead makes that less certain.'
             : 'Its place is the measured one for this date. Observers have followed it since 1831.'}{' '}
-        It is a storm wider than the Earth, and it has been shrinking for over a century. How fast
-        it turns was measured in 2020.
+        It is a storm that has been shrinking for over a century: in 1879 it was 39,000 km long,
+        three times the width of the Earth. How fast it turns follows from winds measured in 2020.
       </p>
       <p>
         The belts stream at the wind speeds that Cassini measured in December 2000, and the picture
@@ -117,16 +117,16 @@ function Hexagon({ simulation }: { simulation: Simulation }) {
         {height !== null &&
           height <= 0 &&
           'The north pole is in its long winter night now, so the hexagon is dark. '}
-        A jet stream around the north pole has six straight sides, each about as long as the Earth
-        is wide. It turns with the planet, while the clouds race along it and around the storm in
-        the middle.
+        A jet stream around the north pole has six nearly straight sides, each a little longer than
+        the Earth is wide. It turns with the planet, while the clouds race along it and around the
+        storm in the middle.
       </p>
       <p>
         The latitudes, winds and drift are measured.{' '}
         {tdb < HEXAGON_FOUND
-          ? 'Voyager found the hexagon in 1980, so it is assumed for this date. '
+          ? 'The first pictures of the hexagon are those of the Voyagers from 1980 and 1981, so it is assumed for this date. '
           : 'Where its corners point is known best from 2008 to 2020. '}
-        Inside it turned from blue to gold between 2012 and 2016. Its colour in other seasons is
+        Inside it turned from bluish to golden between 2012 and 2016. Its colour in other seasons is
         assumed, and the single clouds are invented.
       </p>
     </>
@@ -135,9 +135,9 @@ function Hexagon({ simulation }: { simulation: Simulation }) {
 
 const SEASONS = ['spring', 'summer', 'autumn', 'winter'] as const;
 const REGIONS = {
-  A: 'every southern spring',
-  B: 'around the shrinking southern polar cap every year',
-  C: 'every southern summer',
+  A: 'in southern spring',
+  B: 'around the shrinking southern polar cap, from just before southern summer on',
+  C: 'in southern summer',
 } as const;
 
 function Dust({ simulation }: { simulation: Simulation }) {
@@ -169,21 +169,21 @@ function Dust({ simulation }: { simulation: Simulation }) {
           This storm is real.{' '}
           {global.followed
             ? 'The dust spreads the way spacecraft saw it, roughly from day to day.'
-            : 'Its date is on record, but its way over the planet was not found, so it spreads here like the storms of 2001 and 2018.'}{' '}
-          At an optical depth of 1 a third of the direct sunlight gets through, and at 5 less than
-          one percent. The {global.depth} here is {global.depthFrom}. Only the tallest volcanoes
-          stand out of the dust.
+            : 'When it began is on record. Its way over the planet is not in this app, so it spreads here like the storms of 2001 and 2018.'}{' '}
+          At an optical depth of 1 a bit over a third of the direct sunlight gets through, and at 5
+          less than one percent. The {global.depth} here is {global.depthFrom}. In 1971 only Olympus
+          Mons and the three Tharsis volcanoes stood out of the dust.
         </p>
       ) : regional ? (
         <p>
-          Storms like this one come {REGIONS[regional.id]}. Their season and size are typical, but
-          the place and the day are examples.
+          Storms like this one come {REGIONS[regional.id]}, in most Mars years. Their season and
+          size are typical, but the place and the day are examples.
         </p>
       ) : (
         <p>
-          Dust storms come in southern spring and summer, when Mars is closest to the Sun. About
-          every third Mars year one of them grows around the whole planet. The last was in 2018, and
-          nobody can predict the next.
+          Large dust storms come mostly in southern spring and summer, when Mars is closest to the
+          Sun. Every three to four Mars years, on average, one of them grows around the whole
+          planet. The last on record here was in 2018, and nobody can predict the next for certain.
         </p>
       )}
       {(global || regional) && <p>The single billows of dust are invented.</p>}
