@@ -31,7 +31,7 @@ vec2 nearest(vec3 p) {
 /** Rising gas is bright in the middle of a cell, and sinks in the dark lanes around it. */
 float cellsOf(vec3 p, float fine) {
   vec3 bent = p + 0.34 * (vec3(valueNoise(p * 2.6), valueNoise(p * 2.6 + 9.0), valueNoise(p * 2.6 + 21.0)) - 0.5);
-  bent += 0.1 * (vec3(valueNoise(p * 9.0 + 4.0), valueNoise(p * 9.0 + 33.0), valueNoise(p * 9.0 + 61.0)) - 0.5);
+  bent += 0.09 * (valueNoise(p * 9.0 + 4.0) - 0.5) * vec3(1.0, -1.0, 0.7);
   vec2 near = nearest(bent * fine + 5.0);
   // Some lanes are deep and wide, others hardly there, and no two cells are equally hot.
   float deep = valueNoise(p * 3.7 + 71.0);

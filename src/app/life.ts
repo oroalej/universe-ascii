@@ -3,7 +3,6 @@ import { OVERVIEW } from '@/app/poses.ts';
 import type { Simulation } from '@/app/Simulation.ts';
 import { bodies } from '@/core/bodies/index.ts';
 import { AU_KM } from '@/core/constants.ts';
-import { glide } from '@/core/math/glide.ts';
 import { ICRF_TO_ECLIPTIC } from '@/core/math/frames.ts';
 import { apply } from '@/core/math/mat3.ts';
 import { add, addScaled, cross, normalize, scale, type Vec3 } from '@/core/math/vec3.ts';
@@ -27,6 +26,7 @@ import {
   redDwarfLife,
 } from '@/core/stars/otherLives.ts';
 import { useSettings } from '@/state/settings.ts';
+import { smoothWay } from '@/core/stories/smoothWay.ts';
 import { habitableZone, orbitGrowth, sunLife, swallowedAt } from '@/core/stars/sunLife.ts';
 
 const ABOVE = { yaw: OVERVIEW.yaw, pitch: 0.42 };
@@ -153,7 +153,10 @@ export const LIFE_POSES: Readonly<Record<LifeId, { yaw: number; pitch: number }>
 const COURSES = Object.fromEntries(
   Object.entries(SHOTS).map(([id, shots]) => [
     id,
-    glide(shots.map(([at, distance]) => [at, Math.log(distance)])),
+    smoothWay(
+      shots.map(([at]) => at),
+      shots.map(([, distance]) => Math.log(distance)),
+    ),
   ]),
 ) as Readonly<Record<LifeId, (seconds: number) => number>>;
 

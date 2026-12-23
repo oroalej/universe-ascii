@@ -44,7 +44,7 @@ export const moonNotes: Readonly<Record<string, BodyNotes>> = {
     stories: [
       [
         'It will become a ring',
-        'Phobos sinks by about 2 metres per century. In 30 to 50 million years Mars will pull it apart, and its rubble will spread into a ring.',
+        'Phobos sinks by about 4 metres per century. In some 20 to 40 million years Mars may pull it apart, and its rubble may spread into a ring. Under Stories you can watch how.',
       ],
       [
         'Backwards through the sky',
@@ -56,7 +56,11 @@ export const moonNotes: Readonly<Record<string, BodyNotes>> = {
       ],
     ],
     pages: ['Phobos (moon)'],
-    others: ['Launch of MMX: JAXA, 20 October and 16 December 2026'],
+    others: [
+      'Launch of MMX: JAXA, 20 October and 16 December 2026',
+      'How fast it sinks: Lainey et al. 2021, arXiv 2009.06482',
+      'The ring: Black & Mittal 2015, Nature Geoscience 8, 913',
+    ],
   },
   deimos: {
     found: 'By Asaph Hall in Washington on 12 August 1877',

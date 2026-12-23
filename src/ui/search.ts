@@ -4,6 +4,7 @@ import {
   visitLanding,
   visitLife,
   visitSize,
+  visitTide,
   visitWeather,
 } from '@/app/actions.ts';
 import {
@@ -30,6 +31,7 @@ import { sizes } from '@/core/sizes/index.ts';
 import { allStarPlaces, starMatches } from '@/core/stars/catalogue.ts';
 import { lifeEvents } from '@/core/stars/lifeEvents.ts';
 import { lives } from '@/core/stars/lives.ts';
+import { tideStories } from '@/core/tides/index.ts';
 import { kindText } from '@/ui/bodyKinds.ts';
 import { pastEvents, upcomingEvents } from '@/ui/events.ts';
 import { timeUntil } from '@/ui/format.ts';
@@ -125,6 +127,19 @@ const FIXED: readonly Entry[] = [
           title: stage.name,
           what: life.title,
           go: (simulation) => visitLife(simulation, life, stage.start),
+        },
+        stage.also,
+      ),
+    ),
+  ),
+  ...Object.values(tideStories).flatMap(({ id, title, stages, stageStarts }) =>
+    stages.map((stage, i) =>
+      entry(
+        `${id} ${stage.id}`,
+        {
+          title: stage.name,
+          what: title,
+          go: (simulation) => visitTide(simulation, id, stageStarts[i]),
         },
         stage.also,
       ),

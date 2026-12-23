@@ -1,16 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { shotDistance } from '@/app/life.ts';
-import { glide } from '@/core/math/glide.ts';
 import { lives } from '@/core/stars/lives.ts';
+import { smoothWay } from '@/core/stories/smoothWay.ts';
 
-describe('glide', () => {
-  const course = glide([
-    [0, 0],
-    [1, 1],
-    [3, 5],
-    [4, 5],
-    [6, 2],
-  ]);
+describe('smooth way', () => {
+  const course = smoothWay([0, 1, 3, 4, 6], [0, 1, 5, 5, 2]);
 
   it('goes through its points, and stays within them', () => {
     for (const [at, value] of [

@@ -12,8 +12,8 @@ import { starColors } from '@/scene/starMaterials.ts';
 import type { StarPlace } from '@/scene/starPlasma.ts';
 
 /** In radii of the star. */
-const REACH = 2.3;
-const STEPS = 15;
+const REACH = 2.1;
+const STEPS = 12;
 /** Change of the logarithm of the radius per second at which the gas is at its liveliest. */
 const LIVELY = 0.28;
 /**

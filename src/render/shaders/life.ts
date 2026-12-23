@@ -283,7 +283,7 @@ void main() {
     }
     if (uSlow > 0.0) {
       // Torn into wisps: noise that is bent by noise.
-      float bent = clumps(way + 9.0, 2.7, r * 1.1 - uTime * 0.13);
+      float bent = quickNoise(way * 2.7 + vec3(0.7 * r, 9.0, uTime * 0.06));
       float wisp = clumps(way + 0.55 * bent, 5.2, r * 1.7 - uTime * 0.2);
       float body = 0.02 + 1.25 * smoothstep(0.42, 0.85, 0.72 * wisp + 0.36 * bent);
       sum += cool * uSlow * ends * pow(r, -1.4) * body * size;
@@ -349,11 +349,13 @@ void main() {
   float to = along + reach;
   // The star hides what is behind it.
   if (gap < 1.0 && along > 0.0) to = min(to, along - sqrt(1.0 - gap));
-  float size = (to - from) / float(uSteps);
+  // The way to the surface is short, and little of it is shown.
+  int steps = gap < 0.74 ? uSteps / 3 : uSteps;
+  float size = (to - from) / float(steps);
   if (size <= 0.0) discard;
   float shift = hash3(vec3(gl_FragCoord.xy, 1.0));
   vec3 sum = vec3(0.0);
-  for (int i = 0; i < uSteps; i++) {
+  for (int i = 0; i < steps; i++) {
     vec3 p = ray * (from + (float(i) + shift) * size) - uCenter;
     float r = max(length(p), 1.0);
     vec3 way = TURN * p / r;
@@ -362,25 +364,31 @@ void main() {
     // Some parts of the surface are livelier than others.
     float place = quickNoise(way * 2.3 + vec3(uTime * 0.05, 40.0, 7.0));
     if (uRise > 0.0) {
-      float tall = 0.05 + 0.5 * smoothstep(0.35, 0.8, place);
       vec3 bent = way + 0.16 * place;
       float wide = moving(bent, 8.0, r * 1.6 - uFlow.x);
-      // Threads: where noise crosses its middle value.
-      float thread = 1.0 - smoothstep(0.0, 0.2, abs(moving(bent + 0.06 * wide, 19.0, r * 1.9 - 1.3 * uFlow.x) - 0.5));
-      float body = (0.16 + thread) * smoothstep(0.36, 0.66, wide) * exp(-high / tall);
-      // Fronts run ahead, uneven and broken up.
-      float wave = fract(high * 1.3 - 0.45 * uFlow.x + 0.55 * place);
-      float front = exp(-pow((wave - 0.5) / 0.05, 2.0)) * exp(-high * 1.9) * smoothstep(0.42, 0.72, wide) * (0.35 + thread);
-      vec3 glow = mix(uHot, uCool, smoothstep(0.0, 0.7, high));
-      sum += glow * uRise * ends * (2.3 * body + 1.1 * front) * size;
+      // Most of the way there is nothing, and nothing more to work out.
+      if (wide > 0.36) {
+        float tall = 0.05 + 0.5 * smoothstep(0.35, 0.8, place);
+        // Threads: where noise crosses its middle value.
+        float thread = 1.0 - smoothstep(0.0, 0.2, abs(moving(bent + 0.06 * wide, 19.0, r * 1.9 - 1.3 * uFlow.x) - 0.5));
+        float body = (0.16 + thread) * smoothstep(0.36, 0.66, wide) * exp(-high / tall);
+        // Fronts run ahead, uneven and broken up.
+        float wave = fract(high * 1.3 - 0.45 * uFlow.x + 0.55 * place);
+        float front = exp(-pow((wave - 0.5) / 0.05, 2.0)) * exp(-high * 1.9) * smoothstep(0.42, 0.72, wide) * (0.35 + thread);
+        vec3 glow = mix(uHot, uCool, smoothstep(0.0, 0.7, high));
+        sum += glow * uRise * ends * (2.3 * body + 1.1 * front) * size;
+      }
     }
     if (uSink > 0.0) {
       // Long and thin, since the lower end falls ahead of the upper one.
-      float strand = 0.65 * moving(way, 13.0, r * 0.9 + 0.8 * uFlow.y) + 0.35 * moving(way, 27.0, r * 1.7 + 1.5 * uFlow.y);
-      float body = smoothstep(0.52, 0.76, strand + 0.3 * (place - 0.5)) * exp(-high * 1.7);
-      // It lights up where it comes down.
-      float landing = body * exp(-high / 0.07);
-      sum += (mix(uHot, uCool, smoothstep(0.0, 0.4, high)) * 1.5 * body + uHot * 1.6 * landing) * uSink * ends * size;
+      float strand = 0.65 * moving(way, 13.0, r * 0.9 + 0.8 * uFlow.y) + 0.3 * (place - 0.5);
+      if (strand > 0.25) {
+        strand += 0.35 * moving(way, 27.0, r * 1.7 + 1.5 * uFlow.y);
+        float body = smoothstep(0.52, 0.76, strand) * exp(-high * 1.7);
+        // It lights up where it comes down.
+        float landing = body * exp(-high / 0.07);
+        sum += (mix(uHot, uCool, smoothstep(0.0, 0.4, high)) * 1.5 * body + uHot * 1.6 * landing) * uSink * ends * size;
+      }
     }
   }
   // In front of the star it stays thin, so that the surface and its edge can be made out.

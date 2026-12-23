@@ -16,6 +16,7 @@ import {
   visitShower,
   visitShield,
   visitSpiral,
+  visitTide,
   visitWeather,
 } from '@/app/actions.ts';
 import { cloudsAt, eruptionView } from '@/app/eruptions.ts';
@@ -33,6 +34,7 @@ import { activeMoons, enceladusAnomaly, plumeStrength, tritonSunLatitude } from 
 import { journeyOf, loopOf } from '@/app/ProbePath.ts';
 import { formatView, parseView } from '@/app/shareLink.ts';
 import { Simulation } from '@/app/Simulation.ts';
+import { advanceTides, TIDE_PLACE, tideView } from '@/app/tides.ts';
 import { weatherViews } from '@/app/weather.ts';
 import { shieldedPlanets, shieldNow, shieldStrength, windView } from '@/app/winds.ts';
 import { bodyById } from '@/core/bodies/index.ts';
@@ -49,7 +51,10 @@ import { locateEclipse } from '@/scene/eclipseMark.ts';
 import { locateFlare } from '@/scene/flareMark.ts';
 import { locateMergerMarks } from '@/scene/mergerMarks.ts';
 import { locatePlumeMarks } from '@/scene/plumeMarks.ts';
+import { locateTideMarks } from '@/scene/tideMarks.ts';
 import { useSettings } from '@/state/settings.ts';
+import { type TideId, tideStories } from '@/core/tides/index.ts';
+import { BROKEN, MARS } from '@/core/tides/tornMoon.ts';
 import { calendarToTdb, formatUtc } from '@/core/time/index.ts';
 import horizonsPlumes from './fixtures/horizons-moon-plumes.json';
 
@@ -893,5 +898,87 @@ describe('the colliding black holes', () => {
     expect(mergerView(simulation)).toBeNull();
     expect(rig.focusId).toBe('mars');
     expect(rig.distance).toBeLessThan(1e5);
+  });
+});
+
+describe('what tides tear apart', () => {
+  const step = (simulation: Simulation) => {
+    advanceTides(simulation, FRAME);
+    simulation.tick(FRAME);
+  };
+
+  it.each(['star', 'moon'] as const)('%s: plays to its end without a jump', async (id) => {
+    const simulation = await start(calendarToTdb(2026, 12, 23));
+    const { rig, tides, clock } = simulation;
+    const { tdb } = clock;
+    visitTide(simulation, id);
+    const from = tides.seconds;
+    step(simulation);
+    while (rig.flying) step(simulation);
+    // The story waits for the camera.
+    expect(tides.seconds).toBeCloseTo(from, 6);
+    expect(rig.focusId).toBe(TIDE_PLACE);
+    let last = length(tideView(simulation, 0.01)!.middle);
+    while (tides.seconds < tideStories[id].seconds - 0.1) {
+      step(simulation);
+      const { middle } = tideView(simulation, 0.01)!;
+      const away = length(middle);
+      expect(Math.max(away / last, last / away)).toBeLessThan(1.12);
+      // Never inside Mars or in the hole.
+      expect(away).toBeGreaterThan(id === 'moon' ? MARS.radius : 1.2e6);
+      last = away;
+    }
+    // The clock of the solar system was left alone.
+    expect(clock.tdb - tdb).toBeLessThan(0.01);
+  });
+
+  it('carries the names of what is there', async () => {
+    const simulation = await start(calendarToTdb(2026, 12, 23));
+    const names = (id: TideId, day: number) => {
+      applyView(simulation, parseView(`#view=torn-${id}&day=${day}`));
+      step(simulation);
+      // As the scene does before it draws.
+      simulation.tideView = tideView(simulation, 0.002);
+      return locateTideMarks(simulation, true).map((mark) => mark.id);
+    };
+    expect(names('star', -0.1)).toEqual(['tide-star', 'tide-hole']);
+    expect(names('star', 5)).toEqual(
+      expect.arrayContaining(['tide-escapes', 'tide-returns', 'tide-left']),
+    );
+    expect(names('star', 1556)).toContain('tide-visitor');
+    const { moon } = tideStories;
+    expect(names('moon', moon.momentAt(3))).toEqual(['tide-phobos']);
+    expect(names('moon', moon.momentAt(12))).toEqual(['tide-phobos', 'tide-mars', 'tide-limit']);
+    expect(names('moon', 0.2)).toEqual(['tide-inwards', 'tide-outwards']);
+    expect(names('moon', 1e9)).toContain('tide-ring');
+    expect(names('moon', moon.momentAt(84))).toContain('tide-rain');
+    focusBody(simulation, 'mars');
+    run(simulation, 9);
+    expect(tideView(simulation, 0.002)).toBeNull();
+  });
+
+  it('is kept by a link, and makes way for other stories', async () => {
+    const simulation = await start(calendarToTdb(2026, 12, 23));
+    const { rig, clock, tides } = simulation;
+    applyView(simulation, parseView('#view=torn-moon&day=0.3'));
+    expect(tides.playing).toBe(false);
+    expect(tides.moment).toBeCloseTo(0.3, 4);
+    const link = formatView({
+      ...{ tdb: clock.tdb, focus: 'sun', site: null, motion: null },
+      ...{ trueLength: false, galaxy: false, tide: { id: 'moon', day: tides.moment } },
+      ...{ distance: rig.distance, yaw: rig.yaw, pitch: rig.pitch },
+    });
+    const { tide } = parseView(link);
+    expect(tide?.id).toBe('moon');
+    expect(tide?.day).toBeCloseTo(0.3, 3);
+    visitTide(simulation, 'star');
+    expect(useSettings.getState()).toMatchObject({ tide: 'star' });
+    visitMerger(simulation, 'holes');
+    expect(useSettings.getState()).toMatchObject({ tide: null, merger: true });
+    visitTide(simulation, 'moon', tideStories.moon.secondsAt(BROKEN.endDays));
+    expect(useSettings.getState()).toMatchObject({ tide: 'moon', merger: false });
+    // An unknown day shows the start.
+    applyView(simulation, parseView('#view=torn-star&day=soon'));
+    expect(tides.seconds).toBeCloseTo(0, 6);
   });
 });
