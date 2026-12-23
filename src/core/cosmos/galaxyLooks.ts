@@ -144,7 +144,9 @@ export const knownGalaxies: Readonly<Record<string, KnownGalaxy>> = {
     name: 'Phantom Galaxy',
     pose: { inclination: 7, positionAngle: 20, winding: 'Z' },
     look: { arms: 2, pitch: 13.9, young: 1.4 },
-    sources: [PITCH],
+    story:
+      'Two clear arms, seen straight from above. Pierre Méchain found it in 1780. Three exploding stars were seen in it, in 2002, 2003 and 2013.',
+    sources: [PITCH, wikipedia('Messier 74')],
   },
   'NGC 5236': {
     pose: { inclination: 24, positionAngle: 45, nearSide: true, winding: 'Z' },
@@ -262,6 +264,48 @@ export const knownGalaxies: Readonly<Record<string, KnownGalaxy>> = {
       'Behind the middle of the Milky Way, which is pulling it apart. That is why nobody noticed it until 1994. In less than a billion years nothing will be left of it but streams of stars.',
     sources: [wikipedia('Sagittarius Dwarf Spheroidal Galaxy')],
   },
+  'ESO356-004': {
+    story:
+      'It has six ball-shaped star clusters of its own, many for such a small galaxy. The largest was found before the galaxy itself, which Harlow Shapley discovered in 1938.',
+    sources: [wikipedia('Fornax Dwarf')],
+  },
+  'ESO351-030': {
+    story:
+      'Harlow Shapley found it in 1937. It has hardly any heavy elements, only 4% of what the Milky Way has. One of its stars holds less of them than any other known outside our galaxy.',
+    sources: [wikipedia('Sculptor Dwarf Galaxy')],
+  },
+  'Draco Dwarf': {
+    story:
+      'One of the faintest companions of the Milky Way, only as bright as 200,000 Suns. Its stars move so fast that it must consist almost entirely of dark matter. Albert Wilson found it in 1954.',
+    sources: [wikipedia('Draco Dwarf')],
+  },
+  'NGC 221': {
+    story:
+      'Small and very dense: half of its stars are within 330 light-years of the middle. It may be the core of a spiral galaxy that Andromeda took apart about two billion years ago.',
+    facts: [['Black hole in the middle', '1.5 to 5 million Suns']],
+    sources: [wikipedia('Messier 32')],
+  },
+  'NGC 205': {
+    story:
+      'Charles Messier saw this companion of Andromeda in 1773 but left it out of his list. Caroline Herschel found it again in 1783. It became number 110 in 1967, the last one on the list.',
+    sources: [wikipedia('Messier 110')],
+  },
+  'NGC 6822': {
+    story:
+      'E. E. Barnard found it in 1884. In 1925 Edwin Hubble worked out how far away it is, from stars that pulsate. No distance beyond the Magellanic Clouds had been measured before.',
+    sources: [wikipedia('NGC 6822')],
+  },
+  'IC 10': {
+    story:
+      'The only galaxy in our group where new stars are born in a great burst. It lies behind the band of the Milky Way. That it belongs to the group was only confirmed in 1996.',
+    sources: [wikipedia('IC 10')],
+  },
+  'NGC 4889': {
+    story:
+      'The giant in the Coma Cluster. William Herschel found it in 1785. The black hole in its middle is one of the heaviest known.',
+    facts: [['Black hole in the middle', '6 to 37 billion Suns']],
+    sources: [wikipedia('NGC 4889')],
+  },
   'IC 1101': {
     story:
       'One of the largest galaxies known, in the middle of the cluster Abell 2029. With its faint outskirts it is about 1.7 million light-years wide.',
@@ -276,7 +320,9 @@ export const knownGalaxies: Readonly<Record<string, KnownGalaxy>> = {
   },
   'NGC 1275': {
     name: 'Perseus A',
-    story: 'The giant in the middle of the Perseus Cluster.',
+    story:
+      'The giant in the middle of the Perseus Cluster. Threads of gas up to 20,000 light-years long hang around it, and weak magnetic fields may hold them together. Another galaxy races towards it at 3,000 km/s.',
+    facts: [['Black hole in the middle', '800 million Suns']],
     sources: [wikipedia('NGC 1275')],
   },
 };

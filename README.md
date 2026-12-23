@@ -120,7 +120,8 @@ see [tools/spacecraft](tools/spacecraft/README.md).
 
 The card of each body and spacecraft has a chapter "Stories", and says who found it, where its name comes from, what has
 been there, and how it compares with home: its width, what 70 kg feel like, and how wide the Sun is in its sky. The words
-are in `src/core/bodies/stories`, each with its source. A new body needs an entry there too.
+are in `src/core/bodies/stories`, each with its source. A new body needs an entry there too, and `tests/menus.test.ts` fails for any place in the lists
+without a story, apart from stars that are only listed for their planets.
 
 - **Real:** the flybys (`src/core/bodies/stories/flybys.ts`) replay on the paths from JPL. Each comes within 1% or 700 km
   of the published distance, and within 5 minutes of the published time.
@@ -198,8 +199,8 @@ those with planets. A click flies there.
   time (`src/core/stars/drift.ts`). For 87 dim stars nobody has measured the speed towards or away from us, so those
   only move sideways.
 - **Facts about each:** constellation, age, spin, iron, speed and closest pass of a star; gravity, density, orbital
-  speed, and how and with which telescope a planet was found. The better known ones have a short story
-  (`src/core/stars/stories.ts`).
+  speed, and how and with which telescope a planet was found. All the close and bright ones and
+  the best known stars with planets have a short story (`src/core/stars/stories.ts`).
 - **Which stars:** everything within ten parsecs (32.6 light-years) from the census of Reylé et al. 2021, every star with
   confirmed planets out to about 52 light-years, and a few bright ones up to there.
 - **Measured:** place, distance and motion of the stars; period, distance and least mass of the planets. Alpha Centauri,
@@ -292,7 +293,8 @@ names, and a click on a dot flies there.
 - **Pictures of galaxies:** where we see the disc, the picture lies on it, so you can fly around it. Six that we see from
   the side, or that have no disc, face us, such as the Sombrero, the Cigar and the Antennae. From other sides a drawn model
   takes over.
-- **Star clusters, measured:** place, distance and width of 352. Their single stars are examples.
+- **Star clusters, measured:** place, distance and width of 352. Their single stars are examples. The ten
+  in the list have a story (`src/core/cosmos/clusterStories.ts`), and so does every galaxy and supercluster listed.
 - **Galaxies, measured:** direction, brightness, outline and type of 9,984 from the OpenNGC catalogue, and of two ring galaxies
   that it does not list, the Cartwheel and Hoag's Object. The distances of 87
   were measured one by one, 903 have that of their group, and the rest follow from the redshift, which can be 10 to 20
