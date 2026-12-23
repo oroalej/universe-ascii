@@ -62,14 +62,17 @@ describe('the rockets', () => {
 
 describe('the capsules', () => {
   it('lose nearly all of their speed high up, and come down slowly on their parachutes', async () => {
-    for (const [id, opens, splash] of [
-      ['apollo-11', 'drogues', 'columbia-afloat'],
-      ['artemis-2', 'orion-drogues', 'integrity-afloat'],
+    for (const [id, opens, splash, main] of [
+      ['apollo-11', 'drogues', 'columbia-afloat', 'parachutes'],
+      ['artemis-2', 'orion-drogues', 'integrity-afloat', 'orion-mains'],
     ] as const) {
       const story = mission(id);
       const start = story.stages.find((stage) => stage.id === 'splashdown')!.start;
       const down = story.craft[0].phases.find(({ look }) => look === opens)!.from;
       const end = story.craft.find((craft) => craft.id === splash)!.phases[0].from;
+      // The main parachutes are full after 10 s.
+      const full =
+        story.craft[0].phases.find(({ look }) => look === main)!.from + 11 / SECONDS_PER_DAY;
       let fastest = 0;
       for (let tdb = start; tdb < end; tdb += 10 / SECONDS_PER_DAY) {
         await goTo(story, tdb);
@@ -82,6 +85,7 @@ describe('the capsules', () => {
         if (height < 50) expect(speed, what).toBeLessThan(6);
         if (height < 25) expect(speed, what).toBeLessThan(1);
         if (tdb > down) expect(speed, what).toBeLessThan(0.2);
+        if (tdb > full) expect(speed, what).toBeLessThan(0.013);
         expect(height, what).toBeGreaterThan(0);
       }
       expect(fastest, id).toBeGreaterThan(10.5);

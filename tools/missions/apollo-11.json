@@ -231,6 +231,14 @@
     "lift": 0.3,
     "load": 350,
     "most": 6.56,
-    "main": { "get": "195:12:57", "altitude": 1.72, "sink": 90, "sea": 31 }
+    "main": {
+      "get": "195:12:57",
+      "altitude": 1.72,
+      "sink": 205,
+      "opens": 10,
+      "open": 36,
+      "sea": 31
+    },
+    "source": "Times, altitudes, lift against drag and largest g: NASA SP-4029. The load is 5,510 kg on a circle of 3.91 m with a drag coefficient of 1.3. 31 ft/s at the sea, and 10 s until the main parachutes are full: Earth Landing Subsystem, in the Apollo Lunar Surface Journal. NASA gives about 175 miles an hour, 257 ft/s, before they open. 205 ft/s fits the times and altitudes better. 36 ft/s once they are full is an estimate."
   }
 }

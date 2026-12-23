@@ -251,9 +251,14 @@ class Apollo(Flight):
         flown, falls = self.through_air(entry, opened, low, speed, high, FACTS["parachutes"])
         self.craft.append(("earth", entry, opened, flown))
         slowed = FACTS["parachutes"]["main"]
+        # They brake it evenly while they open.
+        before, after = slowed["sink"] * FOOT, slowed["open"] * FOOT
+        lost = (before + after) / 2 * slowed["opens"]
+        mains = self.day(slowed["get"])
         steps = [
             (opened, high, falls),
-            above(self.day(slowed["get"]), slowed["altitude"], slowed["sink"] * FOOT),
+            above(mains, slowed["altitude"], before),
+            above(mains + slowed["opens"] / DAY, slowed["altitude"] - lost / NAUTICAL_MILE, after),
             above(splash, 0, slowed["sea"] * FOOT),
         ]
         for (t0, a, u), (t1, b, w) in zip(steps, steps[1:]):

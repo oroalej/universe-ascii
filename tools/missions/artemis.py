@@ -206,13 +206,23 @@ class Artemis(Flight):
         p, v, fall = self.coast(self.gravity, last[0], entry, last[1:4], last[4:7])
         self.report["speed at the entry, km/s, and degrees below level"] = (np.linalg.norm(v), -np.degrees(np.arcsin(p @ v / np.linalg.norm(p) / np.linalg.norm(v))))
         self.craft.append(("earth", last[0], entry, fall))
-        places = []
-        for facts in (FACTS["drogues"], FACTS["mains"], splash):
-            day = day_of(facts["at"])
-            place, speed, up = self.on_earth(lat, lon, facts.get("altitude", 0), day)
-            places.append((day, place, speed - up * facts["sink"]))
-        (t0, a, _), (t1, b, w), (t2, c, s) = places
+
+        def above(day, high, sink):
+            place, speed, up = self.on_earth(lat, lon, high, day)
+            return day, place, speed - up * sink
+
+        mains = FACTS["mains"]
+        t0, a, _ = above(day_of(FACTS["drogues"]["at"]), FACTS["drogues"]["altitude"], 0)
+        # The main parachutes brake it evenly while they open.
+        t1 = day_of(mains["at"])
+        lost = (mains["sink"] + mains["open"]) / 2 * mains["opens"]
+        steps = [
+            above(t1, mains["altitude"], mains["sink"]),
+            above(t1 + mains["opens"] / DAY, mains["altitude"] - lost, mains["open"]),
+            above(day_of(splash["at"]), 0, splash["sink"]),
+        ]
         self.report["from the entry to the sea, km"] = EQUATOR * np.arccos(p @ a / np.linalg.norm(p) / np.linalg.norm(a))
         flown, u = self.through_air(entry, t0, p, v, a, FACTS["entry"])
         self.craft.append(("earth", entry, t0, flown))
-        self.craft += [("earth", t0, t1, bezier(t0, t1, a, u, b, w)), ("earth", t1, t2, bezier(t1, t2, b, w, c, s))]
+        for (t0, a, u), (t1, b, w) in zip([(t0, a, u), *steps], steps):
+            self.craft.append(("earth", t0, t1, bezier(t0, t1, a, u, b, w)))
