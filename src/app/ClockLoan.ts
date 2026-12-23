@@ -4,6 +4,11 @@ import type { SimulationClock } from '@/app/SimulationClock.ts';
 export class ClockLoan {
   private before: { tdb: number; rate: number; playing: boolean } | null = null;
 
+  /** What the clock showed then. Null while nothing is lent. */
+  get date(): number | null {
+    return this.before?.tdb ?? null;
+  }
+
   /** Keeps what the clock shows when the story opens. */
   take({ tdb, rate, playing }: SimulationClock): void {
     this.before ??= { tdb, rate, playing };

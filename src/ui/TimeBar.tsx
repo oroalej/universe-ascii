@@ -113,7 +113,7 @@ export function TimeBar() {
 
   return (
     <section
-      className={`time-bar${staged ? ' time-bar-story' : ''}${earth.active ? ' time-bar-long' : ''}`}
+      className={`time-bar${staged ? ' time-bar-story' : ''}${earth.active || trip.active ? ' time-bar-long' : ''}`}
       aria-label="Time"
     >
       {staged && <Scrubber />}

@@ -1,4 +1,4 @@
-export { calendarToTdb, formatUtc, utcMs } from '@/core/time/calendar.ts';
+export { calendarToTdb, formatUtc, MONTHS, utcMs } from '@/core/time/calendar.ts';
 export { deltaT } from '@/core/time/deltaT.ts';
 export {
   jdToTdb,

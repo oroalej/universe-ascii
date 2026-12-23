@@ -2,7 +2,7 @@ import { bodyById } from '@/core/bodies/index.ts';
 import { AU_KM, SPEED_OF_LIGHT_KMS } from '@/core/constants.ts';
 import { ageAt, MPC_KM, OLDEST_LIGHT_MPC } from '@/core/cosmos/cosmology.ts';
 import { KPC_KM, SUN_GALACTIC_RADIUS_KPC } from '@/core/physics/galacticOrbit.ts';
-import { flightText } from '@/core/reach/words.ts';
+import { capitalised, figures, flightText } from '@/core/reach/words.ts';
 import { starPlace } from '@/core/stars/catalogue.ts';
 import { LIGHT_YEAR_KM, starDistanceKm } from '@/core/stars/position.ts';
 import type { Machine } from '@/core/trip/machines.ts';
@@ -26,8 +26,6 @@ import {
 /** What the trip says about how large space is. All numbers follow from the distances and the speed. */
 
 const YEAR = LIGHT_YEAR_KM / SPEED_OF_LIGHT_KMS;
-const figures = (value: number, digits: number): string =>
-  Number(value.toPrecision(digits)).toLocaleString('en-US');
 const whole = (value: number): string => Math.round(value).toLocaleString('en-US');
 
 /** "0.8 ms", "35 min 32 s", "8.2 years", "72 trillion years" */
@@ -98,7 +96,7 @@ const LEGS: Record<PassedId | 'edge', readonly string[]> = {
   ],
   saturn: [`About ${figures(JUPITERS, 1)} Jupiters would fit between Jupiter and Saturn`],
   uranus: ['The way to Uranus: as long again as all the way so far'],
-  neptune: ['Only one spacecraft has ever been this far out to see them: Voyager 2'],
+  neptune: ['Only one spacecraft has ever visited Uranus and Neptune: Voyager 2'],
   edge: [
     `The way to the edge: ${times(way('neptune', 'edge'), ROAD_KM.neptune)} times as long as all the way so far`,
   ],
@@ -174,10 +172,15 @@ export function timeCompared(seconds: number): readonly [label: string, value: s
 export const earthsBetween = (km: number): number =>
   Math.floor((km - EARTH_WIDE / 2 - widthOf('moon') / 2) / EARTH_WIDE);
 
+/** At what speed the trip goes. */
+export const speedOf = ({ ofToday }: Machine): string =>
+  ofToday ? 'its speed of today' : 'its top speed';
+
 /** What the card says about a part of the film. */
 export function tell(machine: Machine, id: TripStageId): string {
-  const { short, name, size } = machine;
+  const { size, inText: { name, short } = machine } = machine;
   const by = (km: number): string => timeText(secondsFor(machine, km));
+  const speed = speedOf(machine);
   switch (id) {
     case 'record':
       return machine.record;
@@ -186,13 +189,16 @@ export function tell(machine: Machine, id: TripStageId): string {
     case 'line':
       return 'To show how large space is, this trip needs a straight road. So all planets glide into one line, each on its real orbit and at its real distance from the Sun. In truth they never stand like this.';
     case 'pair':
-      return `The Earth, the Moon and what is in between, all true to scale. It is mostly gap: about thirty Earths fit into it, side by side. At top speed, ${name} would need ${by(ROAD_KM.moon)}.`;
+      return `The Earth, the Moon and what is in between, all true to scale. It is mostly gap: about thirty Earths fit into it, side by side. At ${speed}, ${name} would need ${by(ROAD_KM.moon)}.`;
     case 'start':
-      return `${name} is ${figures(size, 2)} m long, and the Earth ${whole(EARTH_WIDE)} km wide. From here on it goes at its top speed, all the way out. The film begins slowly and then runs faster and faster. The numbers at the top stay true.`;
-    case 'moon':
-      return `The Moon after ${by(ROAD_KM.moon)}. Apollo 10 really took 76 hours, because the Earth held it back all the way. Nobody has ever been farther from home than about here: 406,771 km.`;
+      return `${capitalised(name)} is ${size.toLocaleString('en-US')} m long, and the Earth ${whole(EARTH_WIDE)} km wide. From here on it goes at ${speed}, all the way out. The film begins slowly and then runs faster and faster. The numbers at the top stay true.`;
+    case 'moon': {
+      const faster = secondsFor(machine, ROAD_KM.moon) < 76 * 3600;
+      const slowed = faster ? ', because the Earth held it back all the way' : '';
+      return `The Moon after ${by(ROAD_KM.moon)}. Apollo 10 really took 76 hours${slowed}. Nobody has ever been farther from home than about here: 406,771 km.`;
+    }
     case 'mars':
-      return `Mars after ${by(ROAD_KM.mars)}. The Moon looked far, but this is ${figures(ROAD_KM.mars / ROAD_KM.moon, 3)} times as far. Mars only comes this close about every 26 months. The rover Perseverance really took 203 days, on a longer, curved way.`;
+      return `Mars after ${by(ROAD_KM.mars)}. The Moon looked far, but this is ${figures(ROAD_KM.mars / ROAD_KM.moon, 3)} times as far. Mars and the Earth pass each other about every 26 months, and mostly farther apart than this. The rover Perseverance really took 203 days, on a longer, curved way.`;
     case 'jupiter':
       return `Jupiter after ${by(ROAD_KM.jupiter)}. The asteroid belt was on the way, and still there was nothing to see: its larger asteroids are, on average, hundreds of thousands of km apart.`;
     case 'saturn':
@@ -204,17 +210,18 @@ export function tell(machine: Machine, id: TripStageId): string {
     case 'edge':
       return `The end of the road after ${by(ROAD_KM.edge)}: here the wind of the Sun stops, ${Math.round(ROAD_KM.edge / AU_KM)} times as far away as the Earth is from the Sun. Of all spacecraft, only the two Voyagers have left this bubble.`;
     case 'star':
-      return `The next star is Proxima Centauri, ${(FAR_KM.star / LIGHT_YEAR_KM).toFixed(2)} light-years away. ${short} would get there after ${by(FAR_KM.star)}. The Sun, all planets and the whole road are now one dot.`;
+      return `The next star is Proxima Centauri, ${(FAR_KM.star / LIGHT_YEAR_KM).toFixed(2)} light-years away. ${capitalised(short)} would get there after ${by(FAR_KM.star)}. The Sun, all planets and the whole road are now one dot.`;
     case 'galaxy':
-      return `One of at least 100 billion stars in the Milky Way is ours. ${short} would need ${by(FAR_KM.galaxy)} to its middle, and ${by(MILKY_WAY_WIDE)} once across.`;
+      return `One of at least 100 billion stars in the Milky Way is ours. ${capitalised(short)} would need ${by(FAR_KM.galaxy)} to its middle, and ${by(MILKY_WAY_WIDE)} once across.`;
     case 'all':
-      return `The oldest light that we can see comes from ${farText(FAR_KM.all)} away: ${by(FAR_KM.all)}, if space stood still. But it grows, and faster than any machine goes. Most of what we see is out of reach for ever.`;
+      return `The place that sent the oldest light we can see is now ${farText(FAR_KM.all)} away: ${by(FAR_KM.all)}, if space stood still. But it grows, and faster than any machine goes. Most of what we see is out of reach for ever.`;
   }
 }
 
 /** Sources for what the trip says about the way, whatever the machine. */
 export const TRIP_SOURCES: readonly string[] = [
-  'JPL DE440: orbits of the planets, distances along the road',
+  'JPL DE440: orbits of the planets, distances along the road, and the masses for the speeds to get away',
+  'IAU Working Group on Cartographic Coordinates 2015: sizes of the Earth, the Moon and the planets',
   'JPL Horizons: Parker Solar Probe, Voyager 1 and New Horizons',
   'NASA SP-4029, Apollo by the Numbers: Apollo 10 in orbit around the Moon after 76 hours',
   'NASA, Artemis II blog, 6 April 2026: 406,771 km, the farthest that people have been',
@@ -223,5 +230,6 @@ export const TRIP_SOURCES: readonly string[] = [
   'SwRI, Lucy mission, “The density of the asteroid belt”: distances for asteroids larger than 1 km',
   'Gaia DR3: distance of Proxima Centauri',
   'NASA, “How big is our galaxy, the Milky Way?”',
+  'GRAVITY Collaboration 2021, A&A 647, A59: distance to the middle of the Milky Way',
   'Planck Collaboration 2020, A&A 641, A6: the age of the universe, and where its oldest light is now',
 ];

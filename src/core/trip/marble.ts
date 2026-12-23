@@ -1,5 +1,6 @@
 import { bodyById } from '@/core/bodies/index.ts';
 import { AU_KM, SPEED_OF_LIGHT_KMS } from '@/core/constants.ts';
+import { figures } from '@/core/reach/words.ts';
 import type { Machine } from '@/core/trip/machines.ts';
 import { ROAD_KM } from '@/core/trip/story.ts';
 import { FAR_KM, kmText } from '@/core/trip/telling.ts';
@@ -12,8 +13,6 @@ const [earth, moon, sun, jupiter] = ['earth', 'moon', 'sun', 'jupiter'].map(
 /** Metres in the model for each km. */
 const SCALE = 0.01 / earth;
 
-const figures = (value: number, digits: number): string =>
-  Number(value.toPrecision(digits)).toLocaleString('en-US');
 /** "2.7 mm", "32 cm", "1.09 m", "117 m", "3.4 km" */
 export function modelText(km: number): string {
   const metres = km * SCALE;
@@ -37,7 +36,7 @@ export const marbles: readonly (readonly [name: string, place: string])[] = [
 export const EARTHS_TO_STAR = (FAR_KM.star * SCALE) / 1000 / earth;
 
 /** How far something gets on that scale in a time that suits it: "54 cm an hour". */
-export function modelSpeed(kms: number): string {
+function modelSpeed(kms: number): string {
   const hour = kms * 3600;
   if (hour * SCALE > 800) return `${modelText(kms)} a second`;
   return hour * SCALE < 0.001 ? `${modelText(24 * hour)} a day` : `${modelText(hour)} an hour`;

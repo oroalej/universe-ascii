@@ -1,6 +1,7 @@
 import type { Navigator } from '@/app/Navigator.ts';
 import { releaseClock } from '@/app/reach.ts';
 import type { Simulation } from '@/app/Simulation.ts';
+import { leaveTrip } from '@/app/trip.ts';
 import { type Place, type ToggleId, useSettings } from '@/state/settings.ts';
 
 /** Fastest clock that still lets you watch a body turn; overview speeds make it a blur. */
@@ -34,7 +35,7 @@ export function visit(simulation: Simulation, { clock = {}, needs, place, fly }:
   const { date, rate, atMost = Infinity, playing } = clock;
   const { clock: own, navigator } = simulation;
   if (!place.birthday) simulation.birthday.giveClockBack(own);
-  if (!place.trip) simulation.trip.giveClockBack(own);
+  if (!place.trip) leaveTrip(simulation);
   // The story about our light holds the clock. No other view should get to see that.
   if (!place.reach) releaseClock(simulation);
   if (date !== undefined) own.set(date);

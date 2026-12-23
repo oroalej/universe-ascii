@@ -45,11 +45,10 @@ import {
   lineShare,
   lookAngle,
   ROAD_KM,
-  smootherstep,
   startOf,
 } from '@/core/trip/story.ts';
 import { LIGHT_YEAR_KM } from '@/core/stars/position.ts';
-import { ramp } from '@/core/stories/stages.ts';
+import { ramp, smootherstep } from '@/core/stories/stages.ts';
 
 /** The camera of the trip through space with one vehicle, and everything that has to move with it. */
 
@@ -68,7 +67,7 @@ interface CloseUp {
   /** What the camera looks at first, ahead of the middle of the model, to its left and above it. */
   aim?: Readonly<Vec3>;
 }
-export const CLOSE_UPS: Record<MachineId, CloseUp> = {
+const CLOSE_UPS: Record<MachineId, CloseUp> = {
   parker: { near: 6, far: 11, ride: 11 },
   voyager: { near: 8.5, far: 24, ride: 24, aim: [-0.9, 4.2, 2.2] },
   'new-horizons': { near: 5, far: 9, ride: 9 },
@@ -488,7 +487,7 @@ function pairShot(simulation: Simulation, seconds: number): TripShot | null {
 }
 
 /** What the camera shows at a place in the film. Null while data is missing. */
-export function filmShot(simulation: Simulation, seconds: number, shown: Vec3): TripShot | null {
+function filmShot(simulation: Simulation, seconds: number, shown: Vec3): TripShot | null {
   const { trip, system } = simulation;
   const { road, homeInLine } = trip;
   if (!road || !homeInLine) return null;
@@ -615,13 +614,16 @@ function currentPicture(simulation: Simulation): TripPicture | null {
   };
 }
 
+/** Gives the clock back and lets the planets go where they are, before another view looks for them. */
+export function leaveTrip({ trip, clock, snapshot }: Simulation): void {
+  snapshot.arrangement = null;
+  trip.giveClockBack(clock);
+}
+
 /** Moves the film, the clock, the planets and the camera on by one frame. */
 export function advanceTrip(simulation: Simulation, seconds: number): void {
   const { trip, rig, clock, snapshot, navigator } = simulation;
-  if (!trip.active) {
-    snapshot.arrangement = null;
-    return;
-  }
+  if (!trip.active) return;
   const ready = trip.prepare();
   if (rig.focusId !== TRIP_PLACE) {
     // The camera leaves from where it is once everything is there.

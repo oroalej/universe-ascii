@@ -124,6 +124,11 @@ export class BirthdayTime extends StagedTime {
     }
   }
 
+  /** The date that the clock goes back to, while the story has it. */
+  get dateBefore(): number | null {
+    return this.loan.date;
+  }
+
   borrowClock(clock: SimulationClock): void {
     this.loan.take(clock);
   }

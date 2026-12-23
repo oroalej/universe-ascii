@@ -143,7 +143,7 @@ export function longTimeAway(years: number): string {
   return years > 0 ? `in ${longTime(years)}` : `${longTime(years)} ago`;
 }
 
-export const capitalised = (text: string): string => text[0].toUpperCase() + text.slice(1);
+export { capitalised } from '@/core/reach/words.ts';
 
 /** "in 36,300 years", "79,800 years ago", or "today". */
 export function yearsAway(years: number): string {

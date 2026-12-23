@@ -38,7 +38,7 @@ export function placeOn({ center, major, minor }: OsculatingOrbit, anomaly: numb
  * Eccentric anomaly at which an ellipse on ICRF axes crosses an ecliptic longitude, radians. The place is
  * across from the direction 90 degrees further: A cos E + B sin E = C.
  */
-export function anomalyAt(orbit: OsculatingOrbit, longitude: number): number {
+function anomalyAt(orbit: OsculatingOrbit, longitude: number): number {
   const [c, s] = [Math.cos(longitude), Math.sin(longitude)];
   const across = apply([0, 0, 0], ECLIPTIC_TO_ICRF, [-s, c, 0]);
   const along = apply([0, 0, 0], ECLIPTIC_TO_ICRF, [c, s, 0]);

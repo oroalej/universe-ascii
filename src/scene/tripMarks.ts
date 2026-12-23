@@ -36,7 +36,6 @@ import {
   kmAt,
   ROAD_KM,
   secondsFor,
-  smootherstep,
 } from '@/core/trip/story.ts';
 import { LIGHT_YEAR_KM } from '@/core/stars/position.ts';
 import {
@@ -46,10 +45,11 @@ import {
   kmDone,
   kmText,
   remarkAt,
+  speedOf,
   timeText,
 } from '@/core/trip/telling.ts';
-import { ramp } from '@/core/stories/stages.ts';
-import { calendarToTdb, formatUtc } from '@/core/time/index.ts';
+import { ramp, smootherstep } from '@/core/stories/stages.ts';
+import { calendarToTdb, formatUtc, MONTHS } from '@/core/time/index.ts';
 import { MACHINE_COLORS } from '@/scene/machines/colors.ts';
 
 /** What the trip draws and writes next to the machines: ways, rings, the road and names. */
@@ -146,10 +146,6 @@ const day = (tdb: number): string => {
   const [year, month, of] = date.split('-').map(Number);
   return `${of} ${MONTHS[month - 1]} ${year}`;
 };
-const MONTHS = [
-  ...['January', 'February', 'March', 'April', 'May', 'June', 'July'],
-  ...['August', 'September', 'October', 'November', 'December'],
-];
 
 /** The way that a machine really went, once the camera is there. */
 function drawWay(simulation: Simulation, eyes: TripEyes, { lines, marks }: Drawing): void {
@@ -183,7 +179,9 @@ function drawWay(simulation: Simulation, eyes: TripEyes, { lines, marks }: Drawi
       const [turn, short] = [route.to.lon < route.from.lon - 5, distance(start, end) < 1000];
       note(0, first, inView(eyes, above(start)), [turn ? 10 : beside(first), short ? -10 : 6]);
       if (share > 0.97) {
-        note(1, second, inView(eyes, above(end)), [turn ? beside(second) : 12, short ? 6 : 0]);
+        // Below the name of the machine, which stands to the right of it.
+        const low = short ? 6 : 11;
+        note(1, second, inView(eyes, above(end)), turn ? [beside(second), 0] : [12, low]);
         const below: [number, number] = short
           ? [beside(route.text), 10]
           : [-route.text.length * 3.6, 22];
@@ -388,7 +386,7 @@ function headline(simulation: Simulation): [counter: string, caption: string] | 
       if (seconds < BEATS.reach.arrive - 0.6 || seconds > BEATS.line.leave + 0.6) return null;
       const state = craftState(system, machine.id, tdb);
       const home = fromSun(system, 'earth', tdb);
-      if (machine.id === 'station') return ['Once around the Earth in 92 minutes', name];
+      if (machine.id === 'station') return ['Once around the Earth in 93 minutes', name];
       if (!state || !home) return REACHED[machine.id] ?? [official, name];
       if (machine.id === 'parker') {
         const speed = whole(length(state.velocity) * 3600);
@@ -422,7 +420,7 @@ function headline(simulation: Simulation): [counter: string, caption: string] | 
     case 'start':
       if (seconds < BEATS.start.arrive - 1) return null;
       if (seconds > BEATS.go) return counted(km);
-      return [official, `${name}, from here on always at its top speed`];
+      return [official, `${name}, from here on always at ${speedOf(machine)}`];
     case 'star':
     case 'galaxy':
     case 'all':

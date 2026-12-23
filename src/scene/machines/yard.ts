@@ -16,11 +16,14 @@ function unpack({ position, normal, color, index }: PackedShape): BufferGeometry
 export class MachineYard {
   private readonly ready = new Map<MachineId, MachineGeometry>();
   private opened = false;
+  /** The code that builds them did not arrive. The film then runs without a model until the story is opened again. */
+  failed = false;
 
   /** Starts to build all of them, this one first. */
   open(first: MachineId): void {
     if (this.opened) return;
     this.opened = true;
+    this.failed = false;
     const order = machines.map(({ id }) => id);
     order.sort((a, b) => +(b === first) - +(a === first));
     try {
@@ -44,11 +47,21 @@ export class MachineYard {
 
   /** Some pages do not allow another thread. Then the picture waits for a moment with each machine. */
   private async buildHere(order: readonly MachineId[]): Promise<void> {
-    const { MODELS } = await import('@/scene/machines/index.ts');
-    for (const id of order) {
-      if (!this.ready.has(id)) this.ready.set(id, MODELS[id]());
-      await new Promise((resolve) => setTimeout(resolve, 100));
+    try {
+      const { MODELS } = await import('@/scene/machines/index.ts');
+      for (const id of order) {
+        if (!this.ready.has(id)) this.ready.set(id, MODELS[id]());
+        await new Promise((resolve) => setTimeout(resolve, 100));
+      }
+    } catch (error) {
+      console.warn('Could not build the vehicles', error);
+      this.failed = true;
     }
+  }
+
+  /** The next opening may try again. */
+  close(): void {
+    if (this.failed) this.opened = false;
   }
 
   /** Null until it is built. */

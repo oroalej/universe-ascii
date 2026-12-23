@@ -105,12 +105,19 @@ export function machinesInView(simulation: Simulation, eyes: TripEyes): MachineS
   const { craft, left } = picture.shot;
   const { reach } = BEATS;
   const sights: MachineSight[] = [];
+  // On the road both are at one place. There they change half way, or one would stand inside the other.
+  const swaps =
+    move !== null &&
+    move.leaving !== chosen &&
+    [move.at, seconds].every(onRoad) &&
+    kmAt(move.at) === kmAt(seconds);
   const show = (machine: Machine, from: Vec3, at: number, own: boolean): void => {
     const way = directions(simulation, machine, at);
     if (!way) return;
     const { ahead, up, low } = way;
     const axes = stance(machine.id, ahead, up);
-    const strength = own || move ? 1 : 1 - ramp(at, reach.arrive - 2.5, reach.arrive - 0.5);
+    let strength = own || move ? 1 : 1 - ramp(at, reach.arrive - 2.5, reach.arrive - 0.5);
+    if (swaps && own !== move.share >= 0.5) strength = 0;
     sights.push({ machine, local: eyes.near(from), axes, up, low, chosen: own, strength });
   };
   if (left) show(move?.leaving ?? chosen, left, move?.at ?? seconds, false);

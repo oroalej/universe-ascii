@@ -12,7 +12,7 @@ import {
   machines,
 } from '@/core/trip/machines.ts';
 import { EARTHS_TO_STAR, marbleLight, marblePace, marbles } from '@/core/trip/marble.ts';
-import { PASSED } from '@/core/trip/road.ts';
+import { ABOVE_EARTH, PASSED } from '@/core/trip/road.ts';
 import {
   BEATS,
   dateAt,
@@ -29,6 +29,7 @@ import {
   farText,
   kmDone,
   kmText,
+  speedOf,
   tell,
   timeCompared,
   timeText,
@@ -40,8 +41,8 @@ import * as format from '@/ui/format.ts';
 import { MomentList } from '@/ui/MomentList.tsx';
 import { useLive } from '@/ui/useLive.ts';
 
-const EQUATOR_KM = 40_075;
-const EARTH_KM = bodyById('earth')!.radius.mean;
+const { mean: EARTH_KM, equatorial } = bodyById('earth')!.radius;
+const EQUATOR_KM = 2 * Math.PI * equatorial;
 const whole = (value: number): string => Math.round(value).toLocaleString('en-US');
 
 /** Places that the trip gets to, in their order. */
@@ -63,8 +64,8 @@ const isGoal = (id: TripStageId): id is GoalId => GOALS.some((goal) => goal === 
 const isFar = (id: TripStageId): id is FarId => FAR.some((far) => far === id);
 const goalKm = (id: GoalId): number => (isFar(id) ? FAR_KM[id] : ROAD_KM[id]);
 const lightNeeds = (km: number): string => timeText(km / SPEED_OF_LIGHT_KMS);
-/** What is said about light on the way to a place. Space grows too fast for any new light to get to the last one. */
-const lightTo = (goal: GoalId): string => (goal === 'all' ? 'never' : lightNeeds(goalKm(goal)));
+/** Space grows too fast for anything to get to the last place. The times for it leave that out. */
+const still = (goal: GoalId): string => (goal === 'all' ? ', if space stood still' : '');
 
 /** What the time bar shows: a date at first, and then for how long the vehicle has been on its way. */
 export function tripMoment(simulation: Simulation): string {
@@ -77,14 +78,14 @@ export function tripMoment(simulation: Simulation): string {
 
 /** How much time passes in a second of the film. */
 export function tripPace(simulation: Simulation): string {
-  const { machine, seconds, today, stage } = simulation.trip;
+  const { machine, seconds, today, stage, rate } = simulation.trip;
   const [before, after] = [seconds - 0.05, seconds + 0.05];
   const passes =
     seconds < BEATS.go
       ? (dateAt(machine, after, today) - dateAt(machine, before, today)) * 10 * SECONDS_PER_DAY
       : (secondsFor(machine, kmDone(after)) - secondsFor(machine, kmDone(before))) * 10;
   if (stage.id === 'line' || !(passes > 0)) return 'The clock waits';
-  return `${timeText(passes)} / s`;
+  return `${rate < 0 ? 'Back ' : ''}${timeText(passes * Math.abs(rate))} / s`;
 }
 
 function liveFacts(simulation: Simulation): Fact[] {
@@ -93,7 +94,7 @@ function liveFacts(simulation: Simulation): Fact[] {
   switch (stage.id) {
     case 'record':
       return [
-        ['Top speed', official],
+        [machine.ofToday ? 'Speed today' : 'Top speed', official],
         ['Measured from', measured],
         ['When', when],
         who !== undefined && ['Who', who],
@@ -102,7 +103,8 @@ function liveFacts(simulation: Simulation): Fact[] {
     case 'reach':
       return [
         ['In one second', kmText(speed)],
-        ['Once around the Earth', timeText(EQUATOR_KM / speed)],
+        // That one goes around higher up, which takes longer.
+        machine.id !== 'station' && ['Once around the Earth', timeText(EQUATOR_KM / speed)],
         ['Light is faster by', `${whole(SPEED_OF_LIGHT_KMS / speed)} times`],
       ];
     case 'line':
@@ -120,7 +122,7 @@ function liveFacts(simulation: Simulation): Fact[] {
         [`${machine.short} needs`, timeText(secondsFor(machine, ROAD_KM.moon))],
       ];
   }
-  if (seconds < BEATS.go) return [['Top speed', official]];
+  if (seconds < BEATS.go) return [[machine.ofToday ? 'Speed today' : 'Top speed', official]];
   const km = kmDone(seconds);
   const time = secondsFor(machine, km);
   const out = ROAD_KM.moon < km && km <= ROAD_KM.edge;
@@ -153,7 +155,7 @@ export function TripInspector() {
           moments={GOALS.map((goal) => ({
             id: goal,
             title: format.capitalised(GOAL_NAMES[goal]),
-            detail: `${farText(goalKm(goal))}. Light: ${lightTo(goal)}`,
+            detail: `${farText(goalKm(goal))}${still(goal)}. Light: ${lightNeeds(goalKm(goal))}`,
             aside: timeText(secondsFor(machine, goalKm(goal))),
             current: goal === stage.id,
             go: () => visitTrip(simulation, goal),
@@ -175,7 +177,7 @@ export function TripInspector() {
         <p>{truly}</p>
         <FactList
           facts={[
-            ['Its top speed', format.speed(machine.speed)],
+            [format.capitalised(speedOf(machine)), format.speed(machine.speed)],
             ['To leave the Earth', format.speed(ESCAPE.earth)],
             ['To leave the Sun', format.speed(ESCAPE.sun)],
           ]}
@@ -224,14 +226,14 @@ function Others({ simulation, goal }: { simulation: Simulation; goal: GoalId }) 
   return (
     <>
       <p>
-        From the Earth to {GOAL_NAMES[goal]}, {farText(km)}, at top speed all the way
-        {goal === 'all' && ', if space stood still'}:
+        From the Earth to {GOAL_NAMES[goal]}, {farText(km)}, always at the speed given here
+        {still(goal)}:
       </p>
       <MomentList
         moments={[
           {
             ...{ id: 'light', title: 'Light', detail: `${whole(SPEED_OF_LIGHT_KMS)} km/s` },
-            aside: lightTo(goal),
+            aside: lightNeeds(km),
           },
           ...inOrder.map((machine) => ({
             ...{ id: machine.id, title: machine.name, detail: machine.official },
@@ -319,9 +321,9 @@ function Real() {
         the way so far, divided by the speed.
       </p>
       <p>
-        Not real: the planets never line up like this, and no road leads past them. Nothing holds
-        its top speed for so long, and nothing here pulls or brakes. The trip begins{' '}
-        {whole(Math.round((8600 - EARTH_KM) / 100) * 100)} km above the north pole.
+        Not real: the planets never line up like this, and no road leads past them. Most vehicles
+        hold their top speed only for a short time, and on this trip nothing pulls or brakes. It
+        begins {whole(Math.round((ABOVE_EARTH - EARTH_KM) / 100) * 100)} km above the Arctic Circle.
       </p>
       <p>
         The film is slow next to a planet and leaps across the gaps, or it would run for years. The

@@ -1,3 +1,4 @@
+import { smootherstep } from '@/core/stories/stages.ts';
 import { apply, applyTranspose, identity, type Mat3 } from '@/core/math/mat3.ts';
 import {
   type Vec3,
@@ -45,8 +46,6 @@ const DAMPING = 9;
 const FAR_PACE = { zoom: 0.24, longest: 8 };
 /** How much a far trip zooms out for the way across: van Wijk & Nuij 2003 found 1.4 most pleasant. */
 const RHO = 1.4;
-
-const smootherstep = (t: number): number => t * t * t * (t * (t * 6 - 15) + 10);
 
 /**
  * An orbit camera that spans 27 orders of magnitude. It works in doubles on ecliptic

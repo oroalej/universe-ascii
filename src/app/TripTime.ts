@@ -3,7 +3,7 @@ import type { SimulationClock } from '@/app/SimulationClock.ts';
 import { StagedTime } from '@/app/TimeControl.ts';
 import type { SolarSystem } from '@/core/ephemeris/SolarSystem.ts';
 import type { Vec3 } from '@/core/math/vec3.ts';
-import type { Anchor } from '@/core/trip/craft.ts';
+import { type Anchor, TRACKS } from '@/core/trip/craft.ts';
 import { LineUp, placeInLine } from '@/core/trip/lineUp.ts';
 import { fastest, isMachine, type Machine, type MachineId } from '@/core/trip/machines.ts';
 import { buildRoad, type Road } from '@/core/trip/road.ts';
@@ -16,7 +16,6 @@ import {
   TRIP_SECONDS,
   TRIP_TDB,
   tripMachine,
-  tripSecondsAt,
   type TripStage,
   stageAt,
 } from '@/core/trip/story.ts';
@@ -103,11 +102,6 @@ export class TripTime extends StagedTime {
     return kmAt(this.seconds);
   }
 
-  /** For how long the machine has been on its way, s. */
-  get tripSeconds(): number {
-    return tripSecondsAt(this.machine, this.seconds);
-  }
-
   /** What the clock shows. */
   get tdb(): number {
     return this.picture?.tdb ?? this.dateAt(this.seconds);
@@ -129,10 +123,17 @@ export class TripTime extends StagedTime {
     const dates = [openingDate(machine, today), lastDate(machine, today), TRIP_TDB];
     for (const date of dates) store.prefetch(date);
     store.prefetchPaths();
+    const track = TRACKS[machine.id];
+    if (track && store.isWaitingFor(track)) return false;
     if (this.waits || !dates.every((date) => store.hasPlanets(date))) return false;
     this.road ??= buildRoad(system, dateAtStop);
     this.homeInLine ??= placeInLine(system, 'earth', TRIP_TDB);
     return this.road !== null && this.homeInLine !== null;
+  }
+
+  /** The date that the clock goes back to, while the story has it. */
+  get dateBefore(): number | null {
+    return this.loan.date;
   }
 
   borrowClock(clock: SimulationClock): void {

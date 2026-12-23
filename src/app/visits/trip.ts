@@ -30,12 +30,14 @@ export function tripWith(simulation: Simulation, id: MachineId): void {
     trip.seek(0);
     openTrip(simulation, id);
     trip.playing = true;
-  } else if (id !== trip.machine.id) {
-    leadOver(simulation, trip.machine);
-    trip.choose(id);
-    useSettings.setState({ trip: id });
-  }
+  } else if (id !== trip.machine.id) changeTo(simulation, id);
   simulation.notify();
+}
+
+function changeTo(simulation: Simulation, id: MachineId): void {
+  leadOver(simulation, simulation.trip.machine);
+  simulation.trip.choose(id);
+  useSettings.setState({ trip: id });
 }
 
 /** The film from a link, from where the link was copied. It waits there. */
@@ -44,8 +46,12 @@ export function showTrip(
   { machine, seconds }: NonNullable<SharedView['trip']>,
 ): void {
   const { trip } = simulation;
-  openTrip(simulation, machine ?? fastest.id);
+  const id = machine ?? fastest.id;
+  if (useSettings.getState().trip) changeTo(simulation, id);
+  else openTrip(simulation, id);
   trip.seek(seconds);
+  // The camera is on its way there already.
+  if (trip.move) trip.filmed = trip.seconds;
   trip.playing = seconds <= JUST_PAST;
 }
 
@@ -60,6 +66,7 @@ function openTrip(simulation: Simulation, id: MachineId): void {
   const { trip, clock } = simulation;
   trip.choose(id);
   if (useSettings.getState().trip) return;
+  trip.setRate(1);
   // Another story may still hold the clock.
   releaseClock(simulation);
   simulation.birthday.giveClockBack(clock);

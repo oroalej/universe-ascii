@@ -1,6 +1,6 @@
 import { turnsIn } from '@/core/birthday/journeys.ts';
 import { DAYS_PER_JULIAN_YEAR } from '@/core/constants.ts';
-import { ramp } from '@/core/stories/stages.ts';
+import { ramp, smootherstep } from '@/core/stories/stages.ts';
 
 export type BirthdayStageId =
   'earth' | 'moon' | 'planets' | 'turning' | 'orbit' | 'galaxy' | 'background' | 'straight';
@@ -13,9 +13,6 @@ export interface BirthdayStage {
   /** Real seconds that the story spends on it. */
   seconds: number;
 }
-
-/** Slow at both ends, with no jolt. */
-export const smooth = (t: number): number => t * t * t * (t * (t * 6 - 15) + 10);
 
 /** Shares of the time in which the years speed up, so that the first one can be watched, and slow down. */
 const UP = 0.3;
@@ -118,7 +115,7 @@ export function tellBirthday(born: number, today: number) {
       case 'galaxy': {
         const again = since - galaxy.stretch - galaxy.back;
         if (again > 0) return days * pace(ramp(again, 0, regrow));
-        return days * (1 - smooth(ramp(since, galaxy.stretch, galaxy.stretch + galaxy.back)));
+        return days * (1 - smootherstep(ramp(since, galaxy.stretch, galaxy.stretch + galaxy.back)));
       }
       default:
         return days;

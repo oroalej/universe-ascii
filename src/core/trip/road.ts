@@ -37,7 +37,7 @@ const BESIDE: Record<PassedId, { right: number; above: number }> = {
   neptune: { right: 3, above: -0.3 },
 };
 /** The start line is this far north of the middle of the Earth, where the Sun shines beside the Earth, km. */
-const ABOVE_EARTH = 8600;
+export const ABOVE_EARTH = 8600;
 
 export interface RoadStop {
   id: RoadStopId;
@@ -110,7 +110,7 @@ export function buildRoad(system: SolarSystem, dateAt: (stop: RoadStopId) => num
 }
 
 /** A smooth way through places, which is straight next to each of them. */
-export function roadThrough(places: readonly Omit<RoadStop, 'km'>[]): Road {
+function roadThrough(places: readonly Omit<RoadStop, 'km'>[]): Road {
   const steps = places.slice(1).map(({ place }, i) => distance(place, places[i].place));
   const kms = [0];
   steps.forEach((step, i) => kms.push(kms[i] + step));

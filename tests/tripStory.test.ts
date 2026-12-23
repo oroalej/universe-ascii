@@ -12,6 +12,7 @@ import { formatView, parseView } from '@/app/shareLink.ts';
 import { Simulation } from '@/app/Simulation.ts';
 import { advanceTrip, TRIP_PLACE } from '@/app/trip.ts';
 import { tripEyes } from '@/app/tripView.ts';
+import { followZoom } from '@/app/visits/cosmos.ts';
 import { distance, dot, length, sub, type Vec3 } from '@/core/math/vec3.ts';
 import { calendarToTdb } from '@/core/time/index.ts';
 import { MACHINE_IDS, type MachineId, machineById } from '@/core/trip/machines.ts';
@@ -19,6 +20,7 @@ import { BEATS, kmAt, passing, stages, startOf, TRIP_SECONDS } from '@/core/trip
 import { drawTrip, tripMarks } from '@/scene/tripMarks.ts';
 import { useSettings } from '@/state/settings.ts';
 import { search } from '@/ui/search.ts';
+import { tripPace } from '@/ui/tripFacts.tsx';
 
 const FRAME = 1 / 60;
 const NOW = Date.UTC(2026, 11, 23, 4);
@@ -228,7 +230,8 @@ describe('choosing', () => {
   it('is found by the names of the vehicles and of the stages', () => {
     const titles = (words: string) =>
       search(simulation, words, simulation.clock.tdb).map((hit) => JSON.stringify(hit));
-    for (const words of ['concorde', 'blackbird', 'fastest car', 'fastest spacecraft']) {
+    const vehicles = ['concorde', 'blackbird', 'x15', 'x43', 'fastest car', 'fastest spacecraft'];
+    for (const words of vehicles) {
       expect(
         titles(words).some((hit) => hit.includes('Trip: ')),
         words,
@@ -254,8 +257,27 @@ describe('the clock', () => {
     expect(clock.rate).toBeLessThanOrEqual(3600);
     expect(clock.playing).toBe(true);
     // The planets are back on their orbits.
-    step();
     expect(simulation.snapshot.arrangement).toBeNull();
+  });
+
+  it('lets the next view find the planets where they are', async () => {
+    const { rig, views, reach } = simulation;
+    const sunlit = (): number => {
+      for (let i = 0; i < 900 && rig.flying; i++) step();
+      const toSun = views.get('earth')!.position.map((x) => -x);
+      return dot(rig.backward, toSun as Vec3) / length(toSun as Vec3);
+    };
+    focusBody(simulation, 'earth');
+    const usual = sunlit();
+    visitTrip(simulation, 'jupiter');
+    await arrive();
+    focusBody(simulation, 'earth');
+    expect(sunlit()).toBeCloseTo(usual, 2);
+    visitTrip(simulation, 'jupiter');
+    await arrive();
+    visitReach(simulation, 'flash');
+    step();
+    expect(distance(reach.origin, views.get('earth')!.position)).toBeLessThan(1000);
   });
 
   it('goes from one story to the next', async () => {
@@ -278,6 +300,79 @@ describe('the clock', () => {
   });
 });
 
+describe('opening the trip', () => {
+  it('keeps its own card where the camera comes from the Milky Way', async () => {
+    const { rig } = simulation;
+    rig.maxDistance = 1e18;
+    rig.zoom(1e17 / rig.distance);
+    for (let i = 0; i < 300; i++) step();
+    expect(rig.distance).toBeGreaterThan(9e16);
+    simulation.trip.waits = true;
+    visitTrip(simulation);
+    for (let i = 0; i < 5; i++) {
+      step();
+      followZoom(simulation);
+    }
+    expect(useSettings.getState().galaxy).toBe(false);
+    simulation.trip.waits = false;
+    await arrive();
+    expect(useSettings.getState().galaxy).toBe(false);
+  });
+
+  it('waits for the path of the spacecraft', async () => {
+    const { trip, rig } = simulation;
+    const { store } = simulation.system;
+    const waiting = vi.spyOn(store, 'isWaitingFor').mockImplementation((id) => id === 'voyager-1');
+    tripWith(simulation, 'voyager');
+    for (let i = 0; i < 60; i++) {
+      step();
+      await new Promise((done) => setTimeout(done));
+    }
+    expect(rig.focusId).not.toBe(TRIP_PLACE);
+    waiting.mockRestore();
+    await arrive();
+    expect(trip.machine.id).toBe('voyager');
+  });
+
+  it('plays forward, whatever it did before', async () => {
+    const { trip } = simulation;
+    visitTrip(simulation);
+    trip.setRate(-4);
+    focusBody(simulation, 'mars');
+    tripWith(simulation, 'concorde');
+    expect(trip.rate).toBe(1);
+    await arrive();
+    expect(trip.playing).toBe(true);
+  });
+
+  it('never shows two vehicles inside each other', async () => {
+    visitTrip(simulation, 'jupiter');
+    await arrive();
+    const { trip } = simulation;
+    tripWith(simulation, 'station');
+    const seen: string[] = [];
+    step();
+    for (let i = 0; i < 600 && trip.move; i++) {
+      const shown = drawTrip(simulation).sights.filter(({ strength }) => strength > 0);
+      expect(shown.length).toBe(1);
+      if (seen.at(-1) !== shown[0].machine.id) seen.push(shown[0].machine.id);
+      step();
+    }
+    expect(seen).toEqual(['parker', 'station']);
+  });
+
+  it('shows how fast time passes at the speed that is set', async () => {
+    visitTrip(simulation, 'mars');
+    await arrive();
+    const { trip } = simulation;
+    const usual = tripPace(simulation);
+    trip.setRate(4);
+    expect(tripPace(simulation)).not.toBe(usual);
+    trip.setRate(-1);
+    expect(tripPace(simulation)).toBe(`Back ${usual}`);
+  });
+});
+
 describe('a link to the trip', () => {
   const linkTo = (trip: { machine: MachineId; seconds: number }) =>
     formatView({
@@ -297,6 +392,26 @@ describe('a link to the trip', () => {
     await arrive();
     expect(trip.stage.id).toBe('saturn');
     expect(trip.seconds).toBeCloseTo(startOf('saturn') + 4, 1);
+  });
+
+  it('changes the vehicle of a trip that is open', async () => {
+    visitTrip(simulation, 'mars');
+    await arrive();
+    const { trip } = simulation;
+    applyView(simulation, parseView(linkTo({ machine: 'voyager', seconds: trip.seconds + 1 })));
+    expect(useSettings.getState().trip).toBe('voyager');
+    expect(trip.move?.leaving.id).toBe('parker');
+    step();
+    expect(trip.move?.leaving.id).toBe('parker');
+  });
+
+  it('knows the date from before the story', async () => {
+    const { tdb } = simulation.clock;
+    expect(simulation.trip.dateBefore).toBeNull();
+    tripWith(simulation, 'apollo');
+    await arrive();
+    expect(simulation.clock.tdb).not.toBe(tdb);
+    expect(simulation.trip.dateBefore).toBe(tdb);
   });
 
   it('starts with the fastest where the address makes no sense', () => {

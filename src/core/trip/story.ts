@@ -1,9 +1,11 @@
-import { SECONDS_PER_DAY } from '@/core/constants.ts';
+import { bodyById } from '@/core/bodies/index.ts';
+import { AU_KM, GM_SUN, SECONDS_PER_DAY } from '@/core/constants.ts';
+import { escapeSpeed, pullOf } from '@/core/plumes/ballistics.ts';
 import { type Machine, machineById, type MachineId, machines } from '@/core/trip/machines.ts';
 import { paceAlong } from '@/core/trip/pace.ts';
-import type { PassedId, RoadStopId } from '@/core/trip/road.ts';
+import { ABOVE_EARTH, type PassedId, type RoadStopId } from '@/core/trip/road.ts';
 import { smoothWay, wayThrough } from '@/core/stories/smoothWay.ts';
-import { indexAt, ramp } from '@/core/stories/stages.ts';
+import { indexAt, ramp, smootherstep } from '@/core/stories/stages.ts';
 import { calendarToTdb } from '@/core/time/index.ts';
 
 /** The film of the trip: which part comes when, how far the machine has got, and what the calendar shows. */
@@ -24,7 +26,7 @@ export const ROAD_KM: Record<RoadStopId, number> = {
 };
 /** Closest distances, km, and seconds of the film at each stop. */
 const PASSES: readonly (readonly [RoadStopId, near: number, seconds: number])[] = [
-  ['earth', 8600, 2.6],
+  ['earth', ABOVE_EARTH, 2.6],
   ['moon', 5248, 1.8],
   ['mars', 9882, 1.8],
   ['jupiter', 211_156, 1.9],
@@ -69,7 +71,7 @@ const EDGE_SECONDS = 12;
 /** The next part of the story starts this long after each body. */
 export const PAST = 2.6;
 /** Where the Earth has become small enough to look ahead, km along the road. */
-export const EARTH_GONE = 90_000;
+const EARTH_GONE = 90_000;
 
 export const FAR = ['star', 'galaxy', 'all'] as const;
 /** What the camera backs out to in the end. */
@@ -88,7 +90,7 @@ const ENDS: readonly (readonly [TripStageId, name: string, also: string, end: nu
   ['record', 'The record', 'top speed', 14],
   ['reach', 'How far it got', 'distance reach', 28.5],
   ['line', 'All in line', 'planets in line alignment', 40.5],
-  ['pair', 'Earth and Moon', 'true size how many earths fit between', BEATS.start.leave + 1],
+  ['pair', 'True scale', 'earth and moon how many earths fit between', BEATS.start.leave + 1],
   ['start', 'Leaving the Earth', 'start take-off', BEATS.go + pace.secondsAt(EARTH_GONE)],
   ['moon', 'Moon', 'how long to the moon', passing('moon') + PAST],
   ['mars', 'Mars', 'how long to mars', passing('mars') + PAST],
@@ -115,26 +117,16 @@ export const startOf = (id: TripStageId): number =>
 
 /** How far a machine has got along the road, km. */
 export const kmAt = (() => {
-  const from = pace.kmAt(COAST.from - BEATS.go);
-  const speed = pace.speedAt(from);
-  const left = ROAD_KM.edge - from;
-  // As fast as before at first, and slower and slower towards the edge.
-  const steepness = (speed * COAST.seconds) / left;
+  const left = ROAD_KM.edge - pace.kmAt(COAST.from - BEATS.go);
   return (seconds: number): number => {
     if (seconds <= COAST.from) return pace.kmAt(seconds - BEATS.go);
-    const rest = 1 - ramp(seconds, COAST.from, COAST.from + COAST.seconds);
-    return ROAD_KM.edge - left * rest ** Math.max(2, steepness);
+    // The last leap starts at once, and gets slower and slower towards the edge.
+    return ROAD_KM.edge - left * (1 - ramp(seconds, COAST.from, COAST.from + COAST.seconds)) ** 2;
   };
 })();
 
-/** For how long a machine has been on its way, s. */
-export const tripSecondsAt = ({ speed }: Pick<Machine, 'speed'>, seconds: number): number =>
-  kmAt(seconds) / speed;
-
 /** How long the camera takes from one of the last pictures to the next, seconds. */
 export const BACK_OUT = { edge: 8, star: 6.5, galaxy: 6.5, all: 8 } as const;
-
-export const smootherstep = (t: number): number => t * t * t * (t * (t * 6 - 15) + 10);
 
 /** 0 to 1, for how far the planets have gone into line. */
 export const lineShare = (seconds: number): number =>
@@ -239,7 +231,10 @@ export const lookAngle = (() => {
 })();
 
 /** Escape speeds, km/s: from the ground of the Earth, and from the Sun at the distance of the Earth. */
-export const ESCAPE = { earth: 11.2, sun: 42.1 } as const;
+export const ESCAPE = {
+  earth: escapeSpeed(pullOf(bodyById('earth')!)),
+  sun: escapeSpeed({ gm: GM_SUN, radius: AU_KM }),
+} as const;
 
 export const tripMachine = (id: MachineId): Machine => machineById(id)!;
 

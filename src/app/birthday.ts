@@ -1,7 +1,7 @@
 import type { Simulation } from '@/app/Simulation.ts';
 import { bodyById, type BodyDefinition } from '@/core/bodies/index.ts';
 import { dailyDrift, geocentric } from '@/core/birthday/journeys.ts';
-import { BEATS, type BirthdayStory, smooth } from '@/core/birthday/story.ts';
+import { BEATS, type BirthdayStory } from '@/core/birthday/story.ts';
 import { AU_KM } from '@/core/constants.ts';
 import { createState } from '@/core/ephemeris/types.ts';
 import { ICRF_TO_ECLIPTIC } from '@/core/math/frames.ts';
@@ -20,7 +20,7 @@ import {
 } from '@/core/math/vec3.ts';
 import { bodyAxes, groundPoint } from '@/core/orientation/index.ts';
 import { smoothWay } from '@/core/stories/smoothWay.ts';
-import { ramp } from '@/core/stories/stages.ts';
+import { ramp, smootherstep } from '@/core/stories/stages.ts';
 
 /** The point between the planets that the camera circles while the journeys are told. */
 export const BIRTHDAY_PATH = 'birthday-path';
@@ -107,7 +107,7 @@ export function wayAt(story: BirthdayStory, seconds: number): WayLook {
     case 'orbit':
       return { ...look, strength: ramp(since, 0, 0.6) };
     case 'galaxy': {
-      const share = smooth(ramp(since, 0, galaxy.stretch));
+      const share = smootherstep(ramp(since, 0, galaxy.stretch));
       return {
         ...look,
         strength: 1,
@@ -117,7 +117,7 @@ export function wayAt(story: BirthdayStory, seconds: number): WayLook {
       };
     }
     case 'background': {
-      const share = smooth(ramp(since, 0, background.swing));
+      const share = smootherstep(ramp(since, 0, background.swing));
       const run = runOf(since);
       return {
         ...look,
@@ -129,7 +129,7 @@ export function wayAt(story: BirthdayStory, seconds: number): WayLook {
       };
     }
     case 'straight': {
-      const share = smooth(ramp(since, 0, straight.stretch));
+      const share = smootherstep(ramp(since, 0, straight.stretch));
       const from = (i: number) => straight.stretch + (i - 1) * straight.bar;
       return {
         ...look,
@@ -139,7 +139,7 @@ export function wayAt(story: BirthdayStory, seconds: number): WayLook {
         shortening: between(factor, 1, share),
         bars: [
           ramp(share, 0.75, 1),
-          ...[1, 2, 3].map((i) => smooth(ramp(since, from(i), from(i) + straight.bar - 0.6))),
+          ...[1, 2, 3].map((i) => smootherstep(ramp(since, from(i), from(i) + straight.bar - 0.6))),
         ],
         ruler: ramp(share, 0.8, 1),
       };
@@ -152,7 +152,7 @@ export function wayAt(story: BirthdayStory, seconds: number): WayLook {
 /** How far the marker has run along the way against the oldest light, from birth to today. */
 function runOf(since: number): number {
   const from = BEATS.background.swing + BEATS.background.dive;
-  return smooth(ramp(since, from, from + BEATS.background.run));
+  return smootherstep(ramp(since, from, from + BEATS.background.run));
 }
 
 interface Angles {
@@ -301,8 +301,8 @@ export function birthdayShot(simulation: Simulation, seconds: number): BirthdayS
     normalize(backward, backward);
     const near =
       id === 'earth'
-        ? between(4.6, 3.3, smooth(ramp(since, 0, stage.seconds)))
-        : between(4, 4.5, smooth(ramp(since, 0, stage.seconds)));
+        ? between(4.6, 3.3, smootherstep(ramp(since, 0, stage.seconds)))
+        : between(4, 4.5, smootherstep(ramp(since, 0, stage.seconds)));
     return {
       ...{ focus: 'earth', center, backward, up: across(AXIS, backward) },
       distance: near * EARTH_KM,
@@ -311,7 +311,7 @@ export function birthdayShot(simulation: Simulation, seconds: number): BirthdayS
   if (id === 'moon') {
     const backward = direction(simulation, 'moon', 'earth', tdb);
     if (!backward) return null;
-    const distance = between(5.8, 5, smooth(ramp(since, 0, stage.seconds))) * MOON_KM;
+    const distance = between(5.8, 5, smootherstep(ramp(since, 0, stage.seconds))) * MOON_KM;
     return { focus: 'moon', center, backward, up: across(NORTH, backward), distance };
   }
   const { yaw, pitch, roll, distance } = anglesOf(story);
@@ -327,9 +327,9 @@ export function birthdayShot(simulation: Simulation, seconds: number): BirthdayS
   if (id === 'background') return { ...shot, ...besideWay(way, now, since) };
   // The laps are half as wide as the view, whatever the length of the stack below them.
   const reach = length(way) * now;
-  const share = id === 'orbit' ? 0 : id === 'galaxy' ? smooth(ramp(since, 0, 4)) : 1;
+  const share = id === 'orbit' ? 0 : id === 'galaxy' ? smootherstep(ramp(since, 0, 4)) : 1;
   // The marks of the ruler and the names below the lines need some room of their own.
-  const room = id === 'straight' ? between(1, 1.12, smooth(ramp(since, 0, 3))) : 1;
+  const room = id === 'straight' ? between(1, 1.12, smootherstep(ramp(since, 0, 3))) : 1;
   return {
     ...shot,
     center: scale(center, way, -now * (0.4 + 0.1 * share)),
@@ -347,8 +347,8 @@ function besideWay(way: Readonly<Vec3>, now: number, since: number) {
   const { swing, dive, run, out } = BEATS.background;
   const full = whole(length(way) * now);
   const near =
-    smooth(ramp(since, swing - 0.8, swing + dive)) -
-    smooth(ramp(since, swing + dive + run, swing + dive + run + out));
+    smootherstep(ramp(since, swing - 0.8, swing + dive)) -
+    smootherstep(ramp(since, swing + dive + run, swing + dive + run + out));
   const place = runOf(since) * near + 0.5 * (1 - near);
   return {
     center: scale([0, 0, 0], way, -now * (1 - place)),

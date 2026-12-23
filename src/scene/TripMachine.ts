@@ -104,7 +104,8 @@ export class TripMachine extends SceneLayer {
     const { simulation, object } = this;
     const { trip } = simulation;
     if (trip.active) this.yard.open(trip.machine.id);
-    trip.waits = this.yard.get(trip.machine.id) === null;
+    else this.yard.close();
+    trip.waits = !this.yard.failed && this.yard.get(trip.machine.id) === null;
     object.visible = trip.active;
     if (!trip.active) return;
     const { sights } = drawTrip(simulation);

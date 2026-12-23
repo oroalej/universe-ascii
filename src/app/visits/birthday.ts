@@ -3,6 +3,7 @@ import { FALLBACK, likelyCity, loadCities } from '@/app/cities.ts';
 import { releaseClock } from '@/app/reach.ts';
 import type { SharedView } from '@/app/shareLink.ts';
 import type { Simulation } from '@/app/Simulation.ts';
+import { leaveTrip } from '@/app/trip.ts';
 import { showOverview } from '@/app/visits/solarSystem.ts';
 import { visit } from '@/app/visits/visit.ts';
 import type { BirthdayStageId } from '@/core/birthday/story.ts';
@@ -48,7 +49,7 @@ export function openBirthday(simulation: Simulation, cityId?: number): void {
   if (useSettings.getState().birthday) return;
   // Another story may still hold the clock.
   releaseClock(simulation);
-  simulation.trip.giveClockBack(clock);
+  leaveTrip(simulation);
   birthday.borrowClock(clock);
   birthday.active = true;
   // The camera leaves with the first frame of the story.

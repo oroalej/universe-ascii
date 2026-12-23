@@ -1,3 +1,4 @@
+import { type BufferGeometry, Vector3 } from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { EXTENT } from '@/app/tripView.ts';
 import { bodyById } from '@/core/bodies/index.ts';
@@ -102,6 +103,22 @@ describe('the fastest spacecraft against JPL Horizons', () => {
   });
 });
 
+/** Share of the surface with a normal that looks to the other side than the winding does. */
+function insideOut({ attributes: { position, normal }, index }: BufferGeometry): number {
+  let [all, wrong] = [0, 0];
+  const [a, b, c, n] = [new Vector3(), new Vector3(), new Vector3(), new Vector3()];
+  for (let i = 0; i < (index?.count ?? position.count); i += 3) {
+    const corners = [0, 1, 2].map((k) => index?.getX(i + k) ?? i + k);
+    [a, b, c].forEach((corner, k) => corner.fromBufferAttribute(position, corners[k]));
+    const face = b.sub(a).cross(c.sub(a));
+    const sum = new Vector3();
+    for (const corner of corners) sum.add(n.fromBufferAttribute(normal, corner));
+    all += face.length();
+    if (face.dot(sum) < 0) wrong += face.length();
+  }
+  return wrong / all;
+}
+
 describe('the vehicles', () => {
   it('are all there once, the fastest first', () => {
     expect(machines.map(({ id }) => id)).toEqual([...MACHINE_IDS]);
@@ -134,6 +151,7 @@ describe('the vehicles', () => {
         }
       }
     }
+    expect(insideOut(hull), 'share of the hull that is inside out').toBeLessThan(0.01);
     // Voyager has antennas that its published length leaves out.
     const size = id === 'voyager' ? 20.1 : machine(id).size;
     const longest = Math.max(...high.map((value, axis) => value - low[axis]));
@@ -312,6 +330,16 @@ describe('what the trip says', () => {
         if (seconds > BEATS.go + 2 && seconds < COAST.from) expect(remark).not.toBeNull();
       }
     }
+  });
+
+  it('puts the names into sentences, and explains only what is so', () => {
+    expect(tell(machine('station'), 'start')).toMatch(/^The International Space Station is 109 m/);
+    expect(tell(machine('maglev'), 'pair')).toContain('At its top speed, the L0 maglev train');
+    expect(tell(machine('voyager'), 'pair')).toContain('At its speed of today, Voyager 1');
+    expect(tell(machine('parker'), 'moon')).toContain('because the Earth held it back');
+    expect(tell(machine('car'), 'moon')).not.toContain('because');
+    expect(ESCAPE.earth).toBeCloseTo(11.19, 2);
+    expect(ESCAPE.sun).toBeCloseTo(42.12, 2);
   });
 
   it('counts the way and the time from the distances', () => {

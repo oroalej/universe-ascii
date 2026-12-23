@@ -131,9 +131,10 @@ export function Hud() {
     const { life, moonStory, fall, tide, earth, birthday, reach, seenFrom, look } =
       useSettings.getState();
     const { points, trip } = useSettings.getState();
+    const { reach: reachTime, trip: tripTime, birthday: birthdayTime } = simulation;
     const hash = formatView({
-      // While a flash of light is on its way, the clock is ahead of the moment when it left.
-      tdb: simulation.reach.held?.tdb ?? clock.tdb,
+      // Some stories move the clock. The link has the date that it goes back to.
+      tdb: reachTime.held?.tdb ?? tripTime.dateBefore ?? birthdayTime.dateBefore ?? clock.tdb,
       focus: size ?? star ?? focusId,
       place: cosmos,
       site: siteId,

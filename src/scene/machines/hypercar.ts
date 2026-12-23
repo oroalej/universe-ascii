@@ -1153,7 +1153,7 @@ function wheel(x: number, out: number): BufferGeometry {
       WEAVE,
       12,
     ),
-  ].map((part) => part.rotateZ(Math.PI / 2).scale(-1, 1, 1));
+  ].map((part) => part.rotateZ(Math.PI / 2));
   const spokes = Array.from({ length: 10 }, (_, k) =>
     spoke().rotateY((Math.floor(k / 2) * 2 * Math.PI) / 5 + (k % 2 ? 0.17 : -0.17)),
   );

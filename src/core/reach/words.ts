@@ -1,6 +1,10 @@
 /** Times on the way of light, in words that fit on a map. */
 
-const figures = (value: number, digits: number): string =>
+/** With a large letter at the start. */
+export const capitalised = (text: string): string => text[0].toUpperCase() + text.slice(1);
+
+/** As many figures as asked for, with commas. */
+export const figures = (value: number, digits: number): string =>
   Number(value.toPrecision(digits)).toLocaleString('en-US');
 
 /** "4.25 years", "26,700 years", "2.54 million years": three figures, or fewer for what is only roughly known. */

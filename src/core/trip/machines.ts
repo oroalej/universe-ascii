@@ -28,6 +28,8 @@ export interface Machine {
   name: string;
   /** For marks on the screen. */
   short: string;
+  /** Both as they stand in a sentence, for those that need an article. */
+  inText?: { name: string; short: string };
   kind: MachineKind;
   /** km/s */
   speed: number;
@@ -35,6 +37,8 @@ export interface Machine {
   official: string;
   /** What that is measured from. */
   measured: string;
+  /** It was faster once, and this is what it does today. */
+  ofToday?: true;
   title: string;
   when: string;
   /** Who flew or drove it. */
@@ -88,7 +92,7 @@ export const machines: readonly Machine[] = [
     facts: [
       [
         'A shield against the Sun',
-        'The front of its heat shield gets as hot as about 1,400 °C. In the shadow behind it, the craft itself stays at about 30 °C. Around 3.7 litres of water flow through its solar panels to cool them.',
+        'Its heat shield was built for about 1,400 °C. At the closest pass its front got to about 980 °C, by the estimate of its team. In the shadow behind it, the craft itself stays at about 30 °C. Around 3.7 litres of water flow through its solar panels to cool them.',
       ],
       [
         'It touched the Sun',
@@ -96,7 +100,7 @@ export const machines: readonly Machine[] = [
       ],
       [
         'Seven times past Venus',
-        'Each time, Venus took some of its speed around the Sun, so that it fell closer in. On 1 December 2026 it finished its 30th close pass, after eleven days without contact.',
+        'Each time, Venus took some of its speed around the Sun, so that it fell closer in. On 1 December 2026 it flew its 30th close pass, in the middle of eleven days without contact, as planned.',
       ],
       [
         'Named after a living person',
@@ -108,7 +112,7 @@ export const machines: readonly Machine[] = [
       `${GUINNESS}, closest approach to the Sun by a spacecraft: 6,167,590 km. It converts the same 430,000 mph to 692,000 km/h`,
       'NASA press kit of August 2018: heat shield, orbits of 88 days',
       'NASA, “Why won’t Parker Solar Probe melt?”, “NASA enters the solar atmosphere for the first time” and “NASA renames Solar Probe mission”',
-      'JHU APL, news release of 27 December 2024: seven flybys of Venus',
+      'JHU APL, news release of 27 December 2024: seven flybys of Venus, heat of the shield at the closest pass',
       'NASA, “Artifacts from NASA’s Webb, Parker Solar Probe on View at Smithsonian”: length',
       'JPL Horizons: position and speed, 190.8 km/s on 24 December 2024',
     ],
@@ -122,6 +126,7 @@ export const machines: readonly Machine[] = [
     speed: 16.92,
     official: '60,900 km/h',
     measured: 'the Sun',
+    ofToday: true,
     title: 'The farthest machine, and the fastest on its way out',
     when: 'December 2026',
     tdb: null,
@@ -139,7 +144,7 @@ export const machines: readonly Machine[] = [
       ],
       [
         'Faster in the past',
-        'As it passed Jupiter on 5 March 1979 it did 37.1 km/s around the Sun. The Sun has pulled it back since. The trip uses its speed of today.',
+        'For a few hours on 5 March 1979, deep in the pull of Jupiter, it did 37.1 km/s, measured from the Sun. Jupiter took most of that back within weeks and left it with about 23.5. The Sun has slowed it since. The trip uses its speed of today.',
       ],
       [
         'Where it goes',
@@ -151,9 +156,10 @@ export const machines: readonly Machine[] = [
       ],
     ],
     sources: [
-      'JPL Horizons: distance and speed on 23 December 2026',
+      'JPL Horizons: distance and speed on 23 December 2026, and speed at Jupiter in 1979',
       'NASA/JPL, “Voyager 1 makes history, reaching one light-day from Earth”, November 2026',
       'NASA, Voyager 1 mission page, and NSSDCA 1977-084A: record, encounters, shape',
+      'Smithsonian National Air and Space Museum, Voyager spacecraft mock-up, full scale: length',
       'NASA, Voyager blog, December 2026: loss and return of data',
       'Bailer-Jones & Farnocchia 2019, RNAAS 3, 59: the stars that it will pass',
     ],
@@ -238,7 +244,7 @@ export const machines: readonly Machine[] = [
       ['Where it is now', 'In the Science Museum in London, on loan since 1978.'],
       [
         'Artemis II',
-        'On 10 April 2026 its crew came back at 39,692 km/h, according to NASA. A higher number was also printed, 29,839 mph, but it is only “Mach 38.89” multiplied by the speed of sound at sea level.',
+        'On 10 April 2026 its crew came back at 39,692 km/h, according to NASA. A higher number was also printed, 29,839 mph. It is what comes out if “Mach 38.89”, which the screens on board showed, is multiplied by the speed of sound on the ground.',
       ],
     ],
     sources: [
@@ -254,18 +260,19 @@ export const machines: readonly Machine[] = [
     id: 'station',
     name: 'International Space Station',
     short: 'Space Station',
+    inText: { name: 'the International Space Station', short: 'the Space Station' },
     kind: 'crew',
     speed: 27_600 * KMH,
     official: '27,600 km/h',
     measured: 'the Earth’s centre',
-    title: 'The fastest home',
+    title: 'A home at 27,600 km/h',
     when: 'every day',
     tdb: calendarToTdb(2026, 6, 1, 9, 0),
     size: 109,
     record:
       'People live at this speed. The station does 7.67 km every second, about 420 km above the ground, and it has to: any slower, and it would start to come down. With its panels it is 109 m long.',
     reach:
-      'Once around the Earth in 92 minutes, about 15 and a half times a day. For all its speed it stays close to home: the ground is never much more than 420 km away.',
+      'Once around the Earth in 93 minutes, about 15 and a half times a day. For all its speed it stays close to home: the ground is never much more than 420 km away.',
     truly:
       'No. This speed keeps it on its circle around the Earth. To get away from there, it would have to be about 1.4 times as fast.',
     facts: [
@@ -281,7 +288,7 @@ export const machines: readonly Machine[] = [
     ],
     sources: [
       'NASA, Space Station facts and figures: 109 m, mass, room',
-      'Wikipedia, International Space Station: 7.67 km/s, 92 minutes a lap',
+      'Wikipedia, International Space Station: 7.67 km/s, 92.9 minutes a lap',
       'NASA, Space Station blog, 25 September 2026: height, push of the freighter',
     ],
     also: 'iss orbit astronauts home',
@@ -324,7 +331,7 @@ export const machines: readonly Machine[] = [
       'NASA NTRS 20050175679: height, Mach number, signal lost 850 nautical miles from the launch',
       'NASA fact sheet FS-040-DFRC, and NTRS 20110014424: engine, size',
     ],
-    also: 'scramjet hypersonic nasa mach drone',
+    also: 'x43 x43a scramjet hypersonic nasa mach drone',
   },
   {
     id: 'x15',
@@ -342,7 +349,7 @@ export const machines: readonly Machine[] = [
     heading: 195,
     size: 16,
     record:
-      'A rocket with wings and a pilot. Pete Knight was let go from under a bomber over Nevada, lit the engine and reached 7,274 km/h, about 31 km up. No other plane with a pilot has been so fast under its own power.',
+      'A rocket with wings and a pilot. Pete Knight was let go from under a bomber over Nevada, lit the engine and reached 7,274 km/h, about 31 km up. Apart from craft that fly into orbit, no plane with a pilot has been so fast under its own power.',
     reach:
       'The whole flight took 8 minutes and 17 seconds, from Mud Lake in Nevada to a dry lake in California. Another X-15 once went up to 108 km, higher than the line where space is often said to begin.',
     route: {
@@ -359,7 +366,7 @@ export const machines: readonly Machine[] = [
       ],
       [
         'White over pink',
-        'A coat that was meant to burn away protected it. It was pink like an eraser, so it got white paint on top.',
+        'A coat that was meant to burn away protected it. It was pink like an eraser. A white layer on top sealed it.',
       ],
       [
         'Pilots and astronauts',
@@ -373,7 +380,7 @@ export const machines: readonly Machine[] = [
       'NASA, X-15A-2 with external tanks: the pink coat',
       'Smithsonian National Air and Space Museum, North American X-15: flights and pilots',
     ],
-    also: 'rocket plane knight hypersonic mach 6.7',
+    also: 'x15 rocket plane knight hypersonic mach 6.7',
   },
   {
     id: 'blackbird',
@@ -387,7 +394,7 @@ export const machines: readonly Machine[] = [
     when: '28 July 1976',
     who: 'Eldon Joersz, George Morgan',
     tdb: calendarToTdb(1976, 7, 28, 19, 0),
-    site: { lon: -118.5, lat: 36.5, name: 'California' },
+    site: { lon: -117.9, lat: 34.9, name: 'California' },
     heading: 330,
     size: 32.74,
     record:
@@ -492,7 +499,7 @@ export const machines: readonly Machine[] = [
       'FIA, list of world records, category C: 1,227.985 km/h over the flying mile',
       'ThrustSSC reports of 13 and 15 October 1997, motorsport.com: runs, thunder',
       'Coventry Transport Museum, Thrust SSC: size, fuel',
-      `${GUINNESS}, first supersonic car: words of Andy Green`,
+      `${GUINNESS}, “1997: Land Speed Record”: words of Andy Green`,
     ],
     also: 'land speed record supersonic car jet andy green',
   },
@@ -500,6 +507,7 @@ export const machines: readonly Machine[] = [
     id: 'maglev',
     name: 'L0 maglev train',
     short: 'Maglev train',
+    inText: { name: 'the L0 maglev train', short: 'the maglev train' },
     kind: 'ground',
     speed: 603 * KMH,
     official: '603 km/h',
@@ -531,8 +539,8 @@ export const machines: readonly Machine[] = [
     sources: [
       'JR Central, annual report 2025: 603 km/h, 4,064 km in one day, floats 10 cm',
       `${GUINNESS}, fastest maglev train`,
-      'trafficnews.jp, April 2015: 10:48 in Japan, seven cars, 10.8 seconds above 600 km/h',
-      'Wikipedia, L0 Series: people on board, line, size of the cars',
+      'trafficnews.jp, April 2015: 10:48 in Japan, 10.8 seconds above 600 km/h',
+      'Wikipedia, L0 Series: seven cars, people on board, line, size of the cars',
       'Alstom, news release of 3 April 2007: the TGV',
     ],
     also: 'japan train magnetic levitation shinkansen scmaglev',
@@ -548,12 +556,12 @@ export const machines: readonly Machine[] = [
     title: 'The fastest car that you can buy',
     when: '1 November 2026',
     who: 'Marc Basseng',
-    tdb: calendarToTdb(2026, 11, 1, 8, 0),
-    site: { lon: 52.6, lat: 24.0, name: 'Abu Dhabi' },
+    tdb: calendarToTdb(2026, 11, 1, 4, 0),
+    site: { lon: 53.4, lat: 24.0, name: 'Abu Dhabi' },
     heading: 265,
     size: 4.97,
     record:
-      'An electric car from China, on a closed motorway near Abu Dhabi. On 1 November 2026 Marc Basseng drove it at 503.17 km/h, in one direction. No production car has been faster.',
+      'An electric car from China, on a closed motorway in the desert of the emirate of Abu Dhabi. On 1 November 2026 Marc Basseng drove it at 503.17 km/h, in one direction. No production car has been faster.',
     reach:
       'The closed part of the road was 10 km long, too short to see on this map. At full speed that is 72 seconds.',
     truly:
@@ -561,11 +569,11 @@ export const machines: readonly Machine[] = [
     facts: [
       [
         'Swept first',
-        'The desert is next to the road, so the sand had to be swept off before each try.',
+        'The desert is next to the road, so the sand had to be swept off before the runs.',
       ],
       [
         'Four motors',
-        'Together they give more than 3,000 horsepower. Only 30 of these cars will be built.',
+        'Together they give 2,220 kW, almost 3,000 horsepower. Only 30 of these cars will be built.',
       ],
       [
         'There and back',
@@ -574,7 +582,8 @@ export const machines: readonly Machine[] = [
     ],
     sources: [
       `${GUINNESS}, highest speed by a production car in a single-direction run: 503.17 km/h`,
-      'BYD, news releases of 2026: motors, number of cars, sweeping of the road',
+      'BYD, news releases of 2026: motors, number of cars, the road and how it was swept',
+      'Gulf News, October 2026: where and when that road was closed',
       'SSC North America: 455.3 km/h on average',
       'completecar.ie: size',
     ],
