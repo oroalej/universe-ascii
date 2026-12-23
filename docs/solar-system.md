@@ -39,8 +39,8 @@ way. The stories are in `src/core/missions`, and [tools/missions](../tools/missi
   Rosetta and Artemis II follow JPL Horizons, see [Accuracy](accuracy.md). So do the light, the shadows, and every planet and
   moon in the picture.
 - **Worked out:** what lies between the measured points, the ways of Huygens and Philae from the moment they were let go, the
-  fall of Huygens through the heights that were published, and the first three and a half hours and the last minutes of
-  Artemis II, from heights, speeds and times that NASA gave.
+  fall of Huygens through the heights that were published, and the first three and a half hours of Artemis II, from heights,
+  speeds and times that NASA gave. Both capsules come back through a standard atmosphere, with their own drag, lift and weight.
 - **Real sizes:** the craft are built after published sizes, and after pictures where no sizes are published, such as the foil on
   Eagle. So are the launch pads 39A and 39B, their towers, and the ships that wait in the Pacific.
 - **The moonwalk of Apollo 11:** the seismometer and the laser mirror stand where the Lunar Reconnaissance Orbiter measured them,
@@ -60,9 +60,10 @@ way. The stories are in `src/core/missions`, and [tools/missions](../tools/missi
   app. You see them from the side of Rosetta, but from much closer. See `src/core/missions/asteroids.ts`.
 - **The eclipse of Artemis II:** the Moon hides the Sun for 54 minutes, as it did for the crew. The glow around the dark Moon is
   brighter than it was.
-- **Made up:** how the craft are turned at each moment, how empty stages tumble away, the brightness of the flames, what grows
-  around the launch pads, the places of boats, divers and helicopters, small craters, rocks and streaks in the clouds of Saturn,
-  the hills and rivers of Titan, which only have the right size, and the leap of Philae after its first touch.
+- **Made up:** how the craft are turned at each moment, how empty stages tumble away, how fast the parachutes open, the
+  brightness of the flames, what grows around the launch pads, the places of boats, divers and helicopters, small craters, rocks
+  and streaks in the clouds of Saturn, the hills and rivers of Titan, which only have the right size, and the leap of Philae
+  after its first touch.
 - **Left out:** the first 1.3 hours of Cassini and 2.2 hours of Rosetta, for which no positions are published.
 
 Winds, magnetic fields and meteors are hidden during a replay, because nobody could see them.

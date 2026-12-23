@@ -69,7 +69,8 @@ export const missionNotes: Readonly<Record<MissionId, MissionNotes>> = {
         <p>
           <strong>Worked out:</strong> everything in between, with the pull of the Earth, the Moon
           and the Sun. To meet the next measured point, the path needed a push of up to 57 m/s that
-          the ship did not make. The moment and the place of each landmark are those of NASA.
+          the ship did not make. The moment and the place of each landmark are those of NASA. The
+          way through the air follows from the weight, the drag and the lift of the capsule.
         </p>
         <p>
           <strong>Made up:</strong> which way the ships were turned at each moment, how the empty
@@ -265,10 +266,10 @@ export const missionNotes: Readonly<Record<MissionId, MissionNotes>> = {
           down.
         </p>
         <p>
-          <strong>Worked out:</strong> the climb, the first orbits and the way through the air, from
-          heights, speeds and times that NASA published. How far the upper stage is from Orion while
-          the crew flies by hand follows the plan for that flight, and the moments in between are
-          estimated.
+          <strong>Worked out:</strong> the climb and the first orbits, from heights, speeds and
+          times that NASA published, and the way back through the air, from the weight, the drag and
+          the lift of the capsule. How far the upper stage is from Orion while the crew flies by
+          hand follows the plan for that flight, and the moments in between are estimated.
         </p>
         <p>
           <strong>Made up:</strong> which way the ships were turned at each moment, how boosters,

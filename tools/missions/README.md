@@ -18,7 +18,9 @@ What goes in:
 How the gaps are closed: `paths.py` lets gravity carry a craft from one state to the next, and spreads what is left over
 evenly between them. Around the Sun that is done with ASSIST, see [the ephemeris tools](../ephemeris/README.md).
 `apollo.py` does the climb, the burns, the landing and the way back up, `artemis.py` the hours that Horizons does not have, and
-`flight.py` what both have in common. Cassini goes on for 330 s after its last signal, with gravity alone. The app turns the
+`flight.py` what both have in common, such as the fall of a capsule through the air. That uses the U.S. Standard Atmosphere
+1976 and the drag, lift and weight of the capsule. How it rolled to steer with its lift is not published, so the script looks for
+the least change of it that ends at the right time and place, with no more load than was measured. Cassini goes on for 330 s after its last signal, with gravity alone. The app turns the
 Earth, the Moon, Titan and the comet by itself, so `app_values.mjs` asks it where the launch pad and the landing sites were.
 
 ```sh
