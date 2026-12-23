@@ -115,6 +115,27 @@ can follow. The camera pulls back with the waves, and it all starts over at the 
 
 [tools/gravity](../tools/gravity/README.md) builds the table.
 
+## A star torn apart
+
+"A black hole tears a star apart" under Stories shows AT2019qiz: in 2019 a black hole of about 780,000 Suns in a
+galaxy 215 million light-years away pulled a star to pieces, and telescopes followed the light for half a year.
+Time runs slowly while the star breaks and fast while the gas falls back; the time bar says how fast.
+
+- **Measured:** the light, its warmth, the speed of the cloud, and the bursts of X-rays every 48.4 hours that began to be
+  seen in December 2023 (Nicholl et al. 2020 and 2024). The masses, and how close the star came, follow from a fit to
+  that light. Other ways to weigh the hole give 0.6 to 3.3 million Suns.
+- **Computed:** the star as 20,035 pieces of gas with their own gravity and pressure, around a hole that does not spin.
+  From the thirtieth unit of time on (about ten hours), each piece falls along its own orbit, which turns as Einstein's
+  theory asks to first order (`src/core/tides/fall.ts`).
+- **They differ:** the star loses 89% of its gas here, and 75% in the fit. The first gas is back after 24 days, and the
+  most after 45; the light was greatest after 31.
+- **A sketch:** how the gas becomes a disc, how the disc grows, the patterns in the cloud, and what causes the bursts.
+  The cloud is drawn far clearer than it was.
+- **Chosen:** the colours, how the orbit lies, and the sky, which is ours. The light of the sky and of the disc bends
+  around the hole as in the view of the first gravitational wave.
+
+[tools/tides](../tools/tides/README.md) computes the gas.
+
 ## Milky Way
 
 "Milky Way" at the top shows the Galaxy from above and from the side, the stars around its black hole, and the

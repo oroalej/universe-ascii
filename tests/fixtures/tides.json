@@ -1,0 +1,45 @@
+{
+  "nicholl2020": {
+    "source": "Nicholl et al. 2020, MNRAS 499, 482, abstract, table 2 and section 5: light of AT2019qiz, erg and erg/s, and km/s",
+    "energy": 1e+50,
+    "peakPower": 3.6e+43,
+    "cloud": 2200
+  },
+  "nicholl2024": {
+    "source": "Nicholl et al. 2024, Nature 634, 804: hours between two bursts, hours that each lasts",
+    "every": 48.4,
+    "last": [
+      8,
+      10
+    ]
+  },
+  "eso2018": {
+    "source": "ESO press release eso2018, 12 October 2020: just over 215 million light-years",
+    "lightYears": 215000000.0
+  },
+  "guillochon2013": {
+    "source": "Guillochon & Ramirez-Ruiz 2013, ApJ 767, 25: share of the star lost, for a polytrope of 5/3 at 0.86, and the depth at which all is lost",
+    "lost": 0.76,
+    "allAt": 0.9
+  },
+  "agrusa2026": {
+    "source": "Agrusa & Michel 2026, arXiv 2602.21912: where a Phobos without cohesion breaks up, radii of Mars",
+    "limit": 2.09
+  },
+  "blackMittal2015": {
+    "source": "Black & Mittal 2015, Nature Geoscience 8, 913: years until Phobos breaks up, and years for which the ring lasts",
+    "breaksIn": [
+      20000000.0,
+      40000000.0
+    ],
+    "ringLasts": [
+      1000000.0,
+      100000000.0
+    ]
+  },
+  "lainey2021": {
+    "source": "Lainey et al. 2021, arXiv 2009.06482: quadratic term of the longitude of Phobos, degrees per year squared, and its mean pace, degrees per day",
+    "ahead": 0.001257,
+    "pace": 1128.8447
+  }
+}

@@ -46,6 +46,7 @@ import { LifeInspector } from '@/ui/lifeFacts.tsx';
 import { MagneticSection } from '@/ui/magneticFacts.tsx';
 import { SizeInspector } from '@/ui/sizeFacts.tsx';
 import { StarInspector, StarMapInspector } from '@/ui/starFacts.tsx';
+import { TideInspector } from '@/ui/tideFacts.tsx';
 import { EruptionSection } from '@/ui/eruptionFacts.tsx';
 import { EclipseSection } from '@/ui/eclipseFacts.tsx';
 import { PlumeSection } from '@/ui/plumeFacts.tsx';
@@ -58,7 +59,7 @@ import { WeatherSection } from '@/ui/weatherFacts.tsx';
 /** The card about what is in view. */
 export function Inspector() {
   const simulation = useLive();
-  const { galaxy, merger, life, star, size: sizeId, cosmos } = useSettings();
+  const { galaxy, merger, life, tide, star, size: sizeId, cosmos } = useSettings();
   if (merger) return <MergerInspector />;
   if (galaxy) return <GalaxyInspector />;
   const size = sizeId && sizeEntry(sizeId);
@@ -66,6 +67,7 @@ export function Inspector() {
   const distant = cosmos && simulation.cosmos.place(cosmos);
   if (distant) return <CosmosInspector place={distant} />;
   if (life) return <LifeInspector />;
+  if (tide) return <TideInspector />;
   const place = star && starPlace(star);
   if (place) return <StarInspector place={place} />;
   // Zoomed out from the Sun as far as this, its neighbours are what is in view.
