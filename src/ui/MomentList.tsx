@@ -7,7 +7,8 @@ interface Entry {
   /** To the right of the title: how far away it is. */
   aside?: string;
   current?: boolean;
-  go: () => void;
+  /** Without it, there is only something to read. */
+  go?: () => void;
 }
 
 /** Buttons with a line of text below their name. */
@@ -16,7 +17,13 @@ export function MomentList({ moments }: { moments: readonly Entry[] }) {
     <ul className="moment-list">
       {moments.map(({ id, title, detail, aside, current, go }) => (
         <li key={id}>
-          <button type="button" className="moment" aria-current={current || undefined} onClick={go}>
+          <button
+            type="button"
+            className="moment"
+            aria-current={current || undefined}
+            disabled={!go}
+            onClick={go}
+          >
             <span className="moment-title">
               {title}
               {aside && <span className="until">{aside}</span>}

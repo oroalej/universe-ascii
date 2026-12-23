@@ -29,6 +29,7 @@ import { plumes } from '@/core/plumes/io.ts';
 import { darkPlumes } from '@/core/plumes/triton.ts';
 import { sizes } from '@/core/sizes/index.ts';
 import { allStarPlaces, starMatches } from '@/core/stars/catalogue.ts';
+import { lifeEvents } from '@/core/stars/lifeEvents.ts';
 import { lives } from '@/core/stars/lives.ts';
 import { tideStories } from '@/core/tides/index.ts';
 import { kindText } from '@/ui/bodyKinds.ts';
@@ -107,6 +108,15 @@ const FIXED: readonly Entry[] = [
     viewEntries(
       body.name,
       viewsOf(body).filter(({ id }) => !LISTED_APART.has(id)),
+    ),
+  ),
+  ...lives.flatMap((life) =>
+    lifeEvents[life.id].map((event) =>
+      entry(`${life.id} ${event.title}`, {
+        title: event.title,
+        what: life.title,
+        go: (simulation) => visitLife(simulation, life, event.age),
+      }),
     ),
   ),
   ...lives.flatMap((life) =>
