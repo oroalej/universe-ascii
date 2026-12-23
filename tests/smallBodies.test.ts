@@ -5,6 +5,7 @@ import { SolarSystem } from '@/core/ephemeris/SolarSystem.ts';
 import { createState } from '@/core/ephemeris/types.ts';
 import { distance, sub } from '@/core/math/vec3.ts';
 import { calendarToTdb } from '@/core/time/index.ts';
+import visitors from './fixtures/horizons-interstellar.json';
 import fixture from './fixtures/horizons-small-bodies.json';
 import { loadStore } from './loadStore.ts';
 
@@ -34,6 +35,19 @@ describe('integrated orbits against JPL Horizons', () => {
       expect(store.stateAt('sun', tdb, sun)).toBe(true);
       const relative = sub([0, 0, 0], body.position, sun.position);
       expect(distance(relative, [x, y, z])).toBeLessThan(TOLERANCE_KM[id] ?? 100);
+    });
+  }
+});
+
+describe('visitors from other stars against JPL Horizons', () => {
+  for (const [id, jd, x, y, z] of visitors.rows as [string, number, number, number, number][]) {
+    it(`${id} at JD ${jd}`, async () => {
+      const body = createState();
+      expect(store.stateAt(id, jd - J2000_JD, body)).toBe(true);
+      // Around the visits the paths agree to the 1 km of their fit. The rest builds up over
+      // centuries, at a thousand times the distance of the Earth from the Sun.
+      const visiting = jd > 2_457_000 && jd < 2_462_000;
+      expect(distance(body.position, [x, y, z])).toBeLessThan(visiting ? 2 : 140);
     });
   }
 });

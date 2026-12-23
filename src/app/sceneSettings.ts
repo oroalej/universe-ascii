@@ -12,11 +12,13 @@ let last: { from: Settings; far: boolean; settings: Settings } | null = null;
 /** The settings as the scene should follow them: a story may leave out some layers that are switched on. */
 export function sceneSettings({ rig }: Simulation): Settings {
   const from = useSettings.getState();
-  if (!from.reach) return from;
+  if (!from.reach && !from.visitor) return from;
   const far = rig.distance > EDGE_VIEW;
   if (last?.from === from && last.far === far) return last.settings;
   const toggles = { ...from.toggles };
-  for (const id of DISTRACTING) toggles[id] &&= far && id === 'solarWind';
+  // The visitors come from between the stars and go back there.
+  if (from.visitor) toggles.constellations = far;
+  for (const id of DISTRACTING) toggles[id] &&= far && id === 'solarWind' && !from.visitor;
   const settings = { ...from, toggles };
   last = { from, far, settings };
   return settings;

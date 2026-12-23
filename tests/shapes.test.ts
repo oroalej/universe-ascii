@@ -1,10 +1,11 @@
 import { readFile } from 'node:fs/promises';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { bodyById } from '@/core/bodies/index.ts';
-import { longestRadius } from '@/core/bodies/shape.ts';
+import { longestRadius, semiAxes } from '@/core/bodies/shape.ts';
 import { HORIZON_DIRECTIONS, parseShape, type ShapeModel } from '@/core/bodies/shapeModel.ts';
 import { landingById } from '@/core/landings/index.ts';
 import { direction } from '@/core/math/frames.ts';
+import { VISITORS } from '@/core/visitors/index.ts';
 import { cross, dot, length, sub, type Vec3 } from '@/core/math/vec3.ts';
 
 const comet = bodyById('churyumov-gerasimenko')!;
@@ -72,5 +73,30 @@ describe('the measured shape of comet 67P', () => {
       return u >= 0 && v >= 0 && u + v <= 1 && reach > 0 ? [reach] : [];
     });
     expect(fromCentre).toBeCloseTo(Math.max(...hits), 2);
+  });
+});
+
+describe('the drawn shapes of the visitors from other stars', () => {
+  it.each(VISITORS)('%s is closed, and has the published widths', async (id) => {
+    const body = bodyById(id)!;
+    const { shape: name, shapeSteps } = body.appearance;
+    const file = new URL(`../public/data/shapes/${name}`, import.meta.url);
+    const { positions, corners } = parseShape(
+      new Uint8Array(await readFile(file)).buffer,
+      shapeSteps,
+    );
+    expect(positions.length / 3 - corners.length / 6).toBe(2);
+    const axes = semiAxes(body.radius);
+    for (const axis of [0, 1, 2]) {
+      const along = Array.from(positions).filter((_, i) => i % 3 === axis);
+      const wide = Math.max(...along) - Math.min(...along);
+      expect(Math.abs(wide / (2 * axes[axis]) - 1), `axis ${axis}`).toBeLessThan(0.02);
+    }
+    const reach = Math.max(
+      ...Array.from({ length: positions.length / 3 }, (_, i) =>
+        Math.hypot(...positions.slice(3 * i, 3 * i + 3)),
+      ),
+    );
+    expect(reach).toBeLessThan(longestRadius(body.radius) * 1.07);
   });
 });

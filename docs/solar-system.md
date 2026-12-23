@@ -49,6 +49,29 @@ Milky Way, and against the oldest light. The birthday stays in the browser. Only
 A birthday between 1800 and today works. The story takes the clock with it, and gives it back at the end
 (`src/app/BirthdayTime.ts`). [tools/birthday](../tools/birthday/README.md) builds the constellations and the cities.
 
+## Visitors from other stars
+
+"Visitors from other stars" under Stories follows ’Oumuamua, Borisov and 3I/ATLAS, all three together or one at a time.
+Each comes in between the stars, falls past the Sun and leaves for good, on its real path and dates. The bar at the bottom
+moves through that part. The clock runs fast while little happens, and nearly stops for the close looks. It is given back at the end.
+As bodies they are in the list under "From other stars", from 1800 to 2200.
+
+- **Computed:** the paths, from the orbits of JPL ([accuracy](accuracy.md)). Dates stand on them, white marks where they are
+  fastest, and thin lines go to the plane in which the Earth moves: blue from above, orange from below.
+- **The push:** ’Oumuamua drifted off the path that gravity alone would give it. The ring where it would be
+  otherwise comes from the push that JPL fitted (`src/core/visitors/push.ts`). It is only shown for the 75 days in which
+  the object was watched, because nobody knows what happened after.
+- **Not known:** what any of them looks like. ’Oumuamua is drawn as the disc that fits its light best in one study
+  (Mashchenko 2019), and turns with the beat of 7.34 hours that was seen in it. A longer body like a cigar fits almost as well.
+  Borisov is only known to be 0.4 to 1 km wide. 3I/ATLAS has its measured size and is drawn twice as long as wide. All
+  bumps, pits, colours and the ways they are tilted are made up.
+- **The light that flickers:** the chart on the card of ’Oumuamua is worked out from the drawn disc, for a dark surface
+  (Muinonen & Lumme 2015, `src/core/visitors/flicker.ts`). It swings as far as the real one, but more evenly.
+- **Tails:** computed as for other comets, see [comet tails](#comet-tails), and much brighter than they are. In July 2025 the dust of
+  3I/ATLAS stood towards the Sun: large grains that left its warm side at 5 metres per second (Jewitt et al. 2025).
+- **Will age:** no fourth visitor was known on 23 December 2026. A new one needs elements in
+  `tools/ephemeris/small_bodies.json`, an entry in `src/core/bodies/catalog/visitors.ts`, and stages in `src/core/visitors`.
+
 ## Landing sites
 
 Pick the Moon, Mars or Venus and open the landing sites on its card, or type a name such as "Apollo" or
@@ -336,8 +359,8 @@ Pick a comet, and then "Tails" on its card. If the comet is far from the Sun, th
 25 days before its closest passage. The dust is followed on its own orbits (`src/core/physics/cometTails.ts`):
 sunlight takes away part of the Sun's pull, more so for small grains, and that bends the tail. The gas is
 carried by the solar wind. Lengths come from formulas fitted to visual observations, good to about 30 percent.
-Hale-Bopp's come out at 16 to 28 degrees on the sky of 1 April 1997, where observers saw 20. Encke has no dust tail and
-67P none of gas, because none was seen. The strands, the bands and the waves are examples.
+Hale-Bopp's come out at 16 to 28 degrees on the sky of 1 April 1997, where observers saw 20. Encke has no dust tail, and
+67P and Borisov none of gas, because none was seen. The strands, the bands and the waves are examples.
 
 ## Meteor showers
 
@@ -356,7 +379,8 @@ and heights follow from the same orbit, and there are more of them in stronger s
 Planets are drawn with their real flattening. That is hard to see on the Earth, which is only 0.3% wider at the
 equator, and plain on Saturn, at 10%. Asteroids and small moons use three measured axes. Comet 67P is drawn with its
 real two lobes, as measured from Rosetta's pictures (5,678 plates, about 100 m each), and they cast shadows on each
-other. No other body is lumpier than its three axes yet, so Eros, for one, is too smooth.
+other. The three visitors from other stars have bumps and
+pits that are made up. No other body is lumpier than its three axes yet, so Eros, for one, is too smooth.
 
 ## Maps of Io, Europa, Titan and Pluto
 

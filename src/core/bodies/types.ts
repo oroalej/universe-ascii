@@ -33,7 +33,25 @@ export interface EarthRotation {
   model: 'earth';
 }
 
-export type RotationModel = IauRotation | EarthRotation;
+/**
+ * A body that tumbles freely, with two equal long axes or two equal short ones: the third axis goes
+ * around a direction that stays put, always at the same angle, while the body turns around that axis.
+ */
+export interface TumblingRotation {
+  model: 'tumbling';
+  /** The direction that stays put, ICRF, degrees. */
+  ra: number;
+  dec: number;
+  /** Angle between that direction and the third axis, degrees. */
+  tilt: number;
+  /** Hours for the axis to go around, and for the body to turn around the axis. Negative for the other way. */
+  around: number;
+  turn: number;
+  /** Both angles are 0 at this time, TDB days since J2000. */
+  epoch: number;
+}
+
+export type RotationModel = IauRotation | EarthRotation | TumblingRotation;
 
 export interface RingSystem {
   /** Distances from the planet's centre, km. */
@@ -65,8 +83,10 @@ export interface BodyAppearance {
   reliefTexture?: string;
   /** Procedural surface style when there is no freely licensed map. */
   pattern?: 'smooth' | 'cratered' | 'banded';
-  /** File name in public/data/shapes: the measured ground, for bodies far from an ellipsoid. */
+  /** File name in public/data/shapes: the ground, for bodies far from an ellipsoid. */
   shape?: string;
+  /** How finely that file counts, in steps per km. In metres where it is not given. */
+  shapeSteps?: number;
   rings?: RingSystem;
   atmosphere?: Atmosphere;
   /** What the picture shows, where that differs from what an eye or the given date would show. */

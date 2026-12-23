@@ -22,6 +22,10 @@ const NOTES: Record<CometId, string> = {
     'Its tail of dust was up to 1.5 million km long in 2021. Observers searched for one of gas in 2015 and found none.',
   'hale-bopp':
     'In spring 1997 both tails were about 150 million km long, as far as from the Sun to the Earth.',
+  borisov:
+    'On 24 November 2019 its tail looked about 160,000 km long in a picture of the Keck Observatory. Most of it was dust.',
+  'atlas-3i':
+    'In November 2025 the camera of Juice saw a tail of about 6 million km. From the Earth a thin tail of gas was at least 0.7 degrees long.',
 };
 
 const long = (km: number): string =>

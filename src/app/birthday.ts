@@ -357,7 +357,11 @@ function besideWay(way: Readonly<Vec3>, now: number, since: number) {
 }
 
 /** How bright the orbits are drawn: on the way through space they mean less, and only those of planets do. */
-export function orbitStrength({ birthday }: Simulation, kind: BodyDefinition['kind']): number {
+export function orbitStrength(
+  { birthday, visitors }: Simulation,
+  kind: BodyDefinition['kind'],
+): number {
+  if (visitors.active) return kind === 'planet' ? 1 : 0;
   if (!birthday.active) return 1;
   const { stage, since } = birthday.story.at(birthday.seconds);
   if (['earth', 'moon', 'planets', 'turning'].includes(stage.id)) return 1;
@@ -432,7 +436,9 @@ export function showsCraft({ birthday }: Simulation): boolean {
 }
 
 /** Which bodies have a name. Along the journeys of a life, most would come and go too fast to read. */
-export function namedBodies({ birthday }: Simulation): (body: BodyDefinition) => boolean {
+export function namedBodies({ birthday, visitors }: Simulation): (body: BodyDefinition) => boolean {
+  // The visitors have names of their own.
+  if (visitors.active) return ({ kind }) => kind === 'planet' || kind === 'star';
   if (!birthday.active) return () => true;
   switch (birthday.story.at(birthday.seconds).stage.id) {
     case 'orbit':

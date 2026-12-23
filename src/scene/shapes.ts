@@ -9,20 +9,20 @@ import { HORIZON_DIRECTIONS, parseShape } from '@/core/bodies/shapeModel.ts';
 
 const cache = new Map<string, BufferGeometry | null>();
 
-/** Returns the measured shape in km once it has loaded. Starts loading on the first call. */
-export function shapeGeometry(file: string): BufferGeometry | null {
+/** Returns the shape in km once it has loaded. Starts loading on the first call. */
+export function shapeGeometry(file: string, steps?: number): BufferGeometry | null {
   const cached = cache.get(file);
   if (cached !== undefined) return cached;
   cache.set(file, null);
   fetchBinary(dataUrl(`shapes/${file}`)).then(
-    (data) => cache.set(file, build(data)),
+    (data) => cache.set(file, build(data, steps)),
     () => console.warn(`Could not load ${file}; using a simple shape`),
   );
   return null;
 }
 
-function build(data: ArrayBuffer): BufferGeometry {
-  const { positions, corners, horizons } = parseShape(data);
+function build(data: ArrayBuffer, steps?: number): BufferGeometry {
+  const { positions, corners, horizons } = parseShape(data, steps);
   const geometry = new BufferGeometry();
   geometry.setAttribute('position', new BufferAttribute(positions, 3));
   geometry.setIndex(new BufferAttribute(corners, 1));

@@ -3,6 +3,7 @@ import type { FallViewId } from '@/app/FallTime.ts';
 import type { PointView } from '@/app/lagrange.ts';
 import type { MotionFrameId } from '@/core/physics/solarMotion.ts';
 import type { TideId } from '@/core/tides/index.ts';
+import type { VisitId } from '@/core/visitors/index.ts';
 
 export type ToggleId =
   | 'orbits'
@@ -75,6 +76,8 @@ export interface Place {
   tide: TideId | null;
   /** Shows the Earth as it was, from its birth on. */
   earth: boolean;
+  /** Follows what came from other stars through the solar system: all of them, or one. */
+  visitor: VisitId | null;
   /** Shows how the Sun's field winds up between the planets. It hides the streams of meteors. */
   spiral: boolean;
   /**
@@ -152,6 +155,7 @@ const START: Place = {
   moonStory: false,
   tide: null,
   earth: false,
+  visitor: null,
   spiral: false,
   eruptions: false,
   points: null,

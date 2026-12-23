@@ -3,6 +3,9 @@
 Five large asteroids come straight from JPL's DE441 small-body kernel. The rest start from JPL SBDB
 elements and are integrated with ASSIST, which uses the same force model as JPL's own small-body
 integrator: Sun, planets, Moon, 16 massive asteroids, relativity, J2, and outgassing for comets.
+
+Borisov and 3I/ATLAS need an outgassing that lags behind their distance from the Sun, which ASSIST
+does not have. `Delayed` adds it, with the same bodies taken from ASSIST's ephemeris.
 """
 
 import argparse
@@ -19,14 +22,15 @@ from common import J2000, de440, fit_adaptive, read_manifest, sb441, update_mani
 
 AU_KM = 149597870.7
 GM_SUN_AU_DAY = 132712440041.279419 * 86400**2 / AU_KM**3
+C_AU_DAY = 299792.458 * 86400 / AU_KM
 OBLIQUITY = np.radians(84381.448 / 3600)
 TOLERANCE_KM = 1.0
 KERNEL_BODIES = {"ceres": 2000001, "pallas": 2000002, "vesta": 2000004, "hygiea": 2000010, "psyche": 2000016}
 KERNEL_YEARS = (1800, 2200)
 
 
-def heliocentric_state(body):
-    """Osculating elements to position and velocity, ICRF, au and au/day, at the element epoch."""
+def in_ellipse(body):
+    """Position and velocity in the plane of a closed orbit, x towards perihelion."""
     mu, e = GM_SUN_AU_DAY, body["e"]
     a = body.get("a") or body["q"] / (1 - e)
     if "M" in body:
@@ -44,6 +48,31 @@ def heliocentric_state(body):
     rate = np.sqrt(mu / a**3) / (1 - e * np.cos(anomaly))
     p = np.array([a * (np.cos(anomaly) - e), a * b * np.sin(anomaly), 0])
     v = np.array([-a * np.sin(anomaly) * rate, a * b * np.cos(anomaly) * rate, 0])
+    return p, v
+
+
+def in_hyperbola(body):
+    """The same for an orbit that never closes: a visitor from another star."""
+    mu, e = GM_SUN_AU_DAY, body["e"]
+    a = body["q"] / (e - 1)
+    motion = np.sqrt(mu / a**3)
+    mean = motion * (body["epochJd"] - body["tpJd"])
+    anomaly = np.arcsinh(mean / e)
+    for _ in range(200):
+        step = (e * np.sinh(anomaly) - anomaly - mean) / (e * np.cosh(anomaly) - 1)
+        anomaly -= step
+        if abs(step) < 1e-15:
+            break
+    b = np.sqrt(e * e - 1)
+    rate = motion / (e * np.cosh(anomaly) - 1)
+    p = np.array([a * (e - np.cosh(anomaly)), a * b * np.sinh(anomaly), 0])
+    v = np.array([-a * np.sinh(anomaly) * rate, a * b * np.cosh(anomaly) * rate, 0])
+    return p, v
+
+
+def heliocentric_state(body):
+    """Osculating elements to position and velocity, ICRF, au and au/day, at the element epoch."""
+    p, v = in_hyperbola(body) if body["e"] > 1 else in_ellipse(body)
 
     def rz(t):
         return np.array([[np.cos(t), -np.sin(t), 0], [np.sin(t), np.cos(t), 0], [0, 0, 1]])
@@ -61,7 +90,7 @@ class Integrated:
     def __init__(self, body, ephem):
         self.body, self.ephem = body, ephem
         self.epoch = body["epochJd"] - ephem.jd_ref
-        if body.get("DT"):
+        if body.get("DT") and type(self) is Integrated:
             print(f"  {body['id']}: ASSIST has no DT (delayed outgassing); A1-A3 are used without it")
 
     def _run(self, times):
@@ -78,7 +107,10 @@ class Integrated:
         extras = assist.Extras(sim, self.ephem)
         if "A1" in self.body:
             extras.particle_params = np.array([self.body["A1"], self.body["A2"], self.body.get("A3", 0.0)])
-            if self.body.get("g") != "inverse-square":
+            law = self.body.get("g")
+            if isinstance(law, dict):
+                extras.alpha, extras.nk, extras.nm, extras.nn, extras.r0 = (law[k] for k in ("alpha", "nk", "nm", "nn", "r0"))
+            elif law != "inverse-square":
                 # Marsden, Sekanina & Yeomans (1973) water-ice sublimation law.
                 extras.alpha, extras.nk, extras.nm, extras.nn, extras.r0 = 0.1112620426, 4.6142, 2.15, 5.093, 2.808
         # Adaptive steps inside IAS15; interpolation between them stays at machine precision.
@@ -97,6 +129,80 @@ class Integrated:
         result[:, order[split:]] = self._run(ordered[split:])
         result[:, order[:split][::-1]] = self._run(ordered[:split][::-1])
         return result
+
+
+def coasted(p, v, mu, days):
+    """Where a two-body orbit of any shape has its body `days` later, by universal variables."""
+    r0, u = np.linalg.norm(p), p @ v
+    alpha, s = 2 * mu / r0 - v @ v, days / r0
+    for _ in range(60):
+        x = alpha * s * s
+        if abs(x) < 1e-6:
+            c0, c1, c2, c3 = 1 - x / 2, 1 - x / 6, 0.5 - x / 24, 1 / 6 - x / 120
+        else:
+            root = np.sqrt(abs(x))
+            c0, c1 = (np.cos(root), np.sin(root) / root) if x > 0 else (np.cosh(root), np.sinh(root) / root)
+            c2, c3 = (1 - c0) / x, (1 - c1) / x
+        g1, g2, g3 = s * c1, s * s * c2, s**3 * c3
+        miss = r0 * g1 + u * g2 + mu * g3 - days
+        s -= miss / (r0 * c0 + u * g1 + mu * g2)
+        if abs(miss) < 1e-10:
+            break
+    return (1 - mu * g2 / r0) * p + (days - mu * g3) * v
+
+
+class Delayed(Integrated):
+    """
+    Outgassing that follows the distance from the Sun `DT` days ago (Yeomans & Chodas 1989), falling
+    with its square. A comet's ice needs time to warm up, so its thrust can peak after perihelion; a
+    negative DT makes it peak before.
+    """
+
+    MASSES = 27  # Sun, planets, Moon and the 16 asteroids of ASSIST's ephemeris
+
+    def _force(self, pointer):
+        sim = pointer.contents
+        q = sim.particles[0]
+        x, v = np.array([q.x, q.y, q.z]), np.array([q.vx, q.vy, q.vz])
+        pull = np.zeros(3)
+        for k in range(self.MASSES):
+            m = self.ephem.get_particle(k, sim.t)
+            d = x - np.array([m.x, m.y, m.z])
+            if k == 0:
+                mu, r, w = m.m, d, v - np.array([m.vx, m.vy, m.vz])
+            pull -= m.m * d / np.linalg.norm(d) ** 3
+        far = np.linalg.norm(r)
+        # Relativity of the Sun, in the same form as JPL's small-body integrator uses.
+        pull += mu / (C_AU_DAY**2 * far**3) * ((4 * mu / far - w @ w) * r + 4 * (r @ w) * w)
+        out = r / far
+        normal = np.cross(r, w)
+        normal /= np.linalg.norm(normal)
+        thrust = self.body["A1"] * out + self.body["A2"] * np.cross(normal, out) + self.body["A3"] * normal
+        felt = coasted(r, w, mu, -self.body["DT"])
+        q.ax, q.ay, q.az = pull + thrust / (felt @ felt)
+
+    def _run(self, times):
+        out = np.empty((3, len(times)))
+        sim = rebound.Simulation()
+        sim.integrator = "ias15"
+        sun = self.ephem.get_particle("sun", self.epoch)
+        p, v = heliocentric_state(self.body)
+        sim.add(x=p[0] + sun.x, y=p[1] + sun.y, z=p[2] + sun.z,
+                vx=v[0] + sun.vx, vy=v[1] + sun.vy, vz=v[2] + sun.vz)
+        sim.t = self.epoch
+        sim.dt = -1.0 if len(times) and times[0] < self.epoch else 1.0
+        sim.additional_forces = self._force
+        sim.force_is_velocity_dependent = 1
+        for i, t in enumerate(times):
+            sim.integrate(t)
+            q = sim.particles[0]
+            out[:, i] = (q.x, q.y, q.z)
+        return out * AU_KM
+
+
+def integrated(body):
+    ephem = assist.Ephem(de440(), sb441())
+    return (Delayed if body["e"] > 1 and body.get("DT") else Integrated)(body, ephem)
 
 
 def kernel_sampler(target):
@@ -122,8 +228,9 @@ def build(body_id):
         source = "JPL DE441 small-body kernel (sb441-n16)"
     else:
         body = next(b for b in load_config() if b["id"] == body_id)
-        sample, first, last = Integrated(body, assist.Ephem(de440(), sb441())), body["from"], body["to"]
-        source = f"JPL SBDB orbit {body['orbit']}, integrated with ASSIST"
+        sample, first, last = integrated(body), body["from"], body["to"]
+        tool = "REBOUND" if isinstance(sample, Delayed) else "ASSIST"
+        source = f"JPL SBDB orbit {body['orbit']}, integrated with {tool}"
     start, end = year_to_tdb(first), year_to_tdb(last)
     breaks, coefficients, error = fit_adaptive(sample, start, end, 2048, 14, TOLERANCE_KM)
     entry = write_pack(f"{body_id}.bin", [(body_id, "ssb", breaks, coefficients)])

@@ -14,6 +14,7 @@ Differences from JPL's own values, measured when the data was built. The tests k
 | Halley, Hale-Bopp, Apophis, Eros            | N-body integration           | 51 km                                              |
 | Encke                                       | N-body integration           | about 1,600 km                                     |
 | 67P/Churyumov-Gerasimenko                   | N-body integration           | 25 km in 2015, up to 270,000 km near 1984 and 2050 |
+| ’Oumuamua, Borisov, 3I/ATLAS                | N-body integration           | 2 km from 2014 to 2028, 140 km by 1800 and 2200    |
 | Telescopes beyond the Earth's orbits        | Horizons states, integrated  | 7 km (SOHO) to 830 km (Herschel), except below     |
 | Kepler, Spitzer                             | Horizons states, integrated  | 3,400 km and 25,900 km                             |
 | Voyager 1, 2                                | Horizons states, integrated  | 23,000 km in 1983, 2,400 km                        |
@@ -66,6 +67,7 @@ Radiation belts and Lagrange points are compared with published values as well:
 - The map of nearby stars and the view of the whole Milky Way are the exception to the two points above. They have a time scale of their own, on which everything moves.
 - Planets of other stars drift from their computed places over the years, as far as the measured period is uncertain. Some have no measured date at all, and the card says so.
 - Apophis is only shown for 1950 to 2060, Encke and 67P for 1980 to 2060. Their orbits are not predictable enough outside that.
+- The visitors from other stars follow the best orbits of JPL. Those rest on 80 days (’Oumuamua) to under two years of measurements, so that the places decades before and after are far less certain than the table above suggests.
 - Moons outside 1950 to 2050 are extrapolated and unchecked.
 - Local times of birthdays follow the time zones of the browser. For dates before 1970 those can miss local exceptions.
 - Orbits of satellites age quickly, because of air drag and engine burns. A week away from the measurement the six we checked were 1 to 162 km off. Months away, only the height and tilt of the orbit mean anything. They are shown from launch until 2031, and the card says how old the measurement is.

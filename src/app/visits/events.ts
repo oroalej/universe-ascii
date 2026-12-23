@@ -10,6 +10,7 @@ import { visitMerger } from '@/app/visits/cosmos.ts';
 import { visitKilonova } from '@/app/visits/kilonova.ts';
 import { visitBelts, visitEruptions } from '@/app/visits/solarSystem.ts';
 import { SATELLITE_RATE, visit } from '@/app/visits/visit.ts';
+import { visitVisitors } from '@/app/visits/visitors.ts';
 import { weatherById } from '@/app/weather.ts';
 import { bodyById } from '@/core/bodies/index.ts';
 import type { Flyby } from '@/core/bodies/stories/flybys.ts';
@@ -19,6 +20,7 @@ import { apply } from '@/core/math/mat3.ts';
 import { add, cross, normalize, sub, type Vec3 } from '@/core/math/vec3.ts';
 import { bodyAxes } from '@/core/orientation/index.ts';
 import { arrivalVelocity } from '@/core/physics/meteors.ts';
+import { visitById } from '@/core/visitors/index.ts';
 
 /** All of the Earth, km. */
 const SHOWER_DISTANCE = 19_000;
@@ -113,6 +115,10 @@ export function visitMoment(simulation: Simulation, moment: Moment): void {
   if (moment.merger) return visitMerger(simulation, 'holes');
   if (moment.kilonova) return visitKilonova(simulation, 'crash', 0);
   if (moment.eclipse) return visitEclipse(simulation, moment.tdb);
+  if (moment.visitor) {
+    const found = visitById(moment.visitor).stages.findIndex(({ id }) => id === 'found');
+    return visitVisitors(simulation, moment.visitor, visitById(moment.visitor).stageStarts[found]);
+  }
   simulation.clock.set(moment.tdb);
   if (moment.eruptions) return visitEruptions(simulation);
   if (moment.tails) return visitTails(simulation, moment.tails);

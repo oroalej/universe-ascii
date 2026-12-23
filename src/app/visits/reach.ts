@@ -36,6 +36,7 @@ export function visitReach(
   if (same) return simulation.notify();
   // The light leaves on the date that was on the clock, before any other story took it over.
   simulation.birthday.giveClockBack(simulation.clock);
+  simulation.visitors.giveClockBack(simulation.clock);
   releaseClock(simulation);
   drift.now();
   simulation.refresh();

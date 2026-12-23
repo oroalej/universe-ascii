@@ -2,6 +2,7 @@ import { Canvas } from '@react-three/fiber';
 import { useState } from 'react';
 import { FIELD_OF_VIEW } from '@/app/CameraRig.ts';
 import { bodies } from '@/core/bodies/index.ts';
+import { isVisitor } from '@/core/visitors/index.ts';
 import { cometActivity, type CometId } from '@/core/physics/cometTails.ts';
 import { AsciiRenderer } from '@/scene/AsciiRenderer.tsx';
 import { AsteroidCloud } from '@/scene/AsteroidCloud.ts';
@@ -50,6 +51,7 @@ import { EarthPast } from '@/scene/EarthPast.ts';
 import { TornMoon } from '@/scene/TornMoon.ts';
 import { TornStar } from '@/scene/TornStar.ts';
 import { SunMesh } from '@/scene/SunMesh.ts';
+import { VisitorMap } from '@/scene/VisitorMap.ts';
 import { WindBoundaries } from '@/scene/WindBoundaries.ts';
 import { Winds } from '@/scene/Winds.ts';
 
@@ -59,9 +61,10 @@ const FAR = 1e13;
 const orbiting = bodies.filter((body) => body.id !== 'sun');
 const natural = orbiting.filter((body) => body.kind !== 'spacecraft');
 const spacecraft = orbiting.filter((body) => body.kind === 'spacecraft');
-/** These go out of the solar system, or in loops around a point in space, instead of an ellipse. */
-const wayward = spacecraft.filter(
-  ({ spacecraft: details }) => details?.realm === 'outbound' || details?.lagrangePoint,
+/** These pass by or go out of the solar system, or loop around a point in space, instead of an ellipse. */
+const wayward = orbiting.filter(
+  ({ id, spacecraft: details }) =>
+    isVisitor(id) || details?.realm === 'outbound' || details?.lagrangePoint,
 );
 const elliptic = orbiting.filter((body) => !wayward.includes(body));
 const comets = Object.keys(cometActivity) as CometId[];
@@ -105,6 +108,7 @@ export function Universe({ onReady, onError }: UniverseProps) {
         <Layer of={MotionTrails} />
         <OneByOne atOnce={elsewhere}>
           <Layer of={BirthdayWays} />
+          <Layer of={VisitorMap} />
           <Layer of={EclipseShadow} />
           <Layer of={LandingMarks} />
           <Layer of={LagrangeMap} />

@@ -22,7 +22,8 @@ describe('structure', () => {
       'quaoar sedna gonggong moon phobos deimos io europa ganymede callisto mimas enceladus tethys ' +
       'dione rhea titan hyperion iapetus miranda ariel umbriel titania oberon triton nereid proteus ' +
       'charon vesta pallas hygiea psyche eros apophis halley encke churyumov-gerasimenko hale-bopp ' +
-      'achilles hektor patroclus eurybates eureka 2010-tk7 2020-xl5';
+      'achilles hektor patroclus eurybates eureka 2010-tk7 2020-xl5 ' +
+      'oumuamua borisov atlas-3i';
     const natural = bodies.filter((b) => b.kind !== 'spacecraft');
     expect(natural.map((b) => b.id).sort()).toEqual(expected.split(' ').sort());
   });

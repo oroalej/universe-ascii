@@ -46,8 +46,9 @@ export function openBirthday(simulation: Simulation, cityId?: number): void {
       });
   }
   if (useSettings.getState().birthday) return;
-  // The story about our light may still hold the clock.
+  // Another story may still hold the clock.
   releaseClock(simulation);
+  simulation.visitors.giveClockBack(clock);
   birthday.borrowClock(clock);
   birthday.active = true;
   // The camera leaves with the first frame of the story.

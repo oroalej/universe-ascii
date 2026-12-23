@@ -1,6 +1,7 @@
 import {
   focusBody,
   visitBirthday,
+  visitVisitors,
   visitCosmos,
   visitFall,
   visitKilonovaStage,
@@ -22,6 +23,7 @@ import {
   MILKY_WAY_VIEWS,
   type PlaceView,
   REACH_VIEWS,
+  VISITOR_VIEWS,
   SOLAR_SYSTEM_VIEWS,
   STEPS,
   STORIES,
@@ -57,6 +59,7 @@ import type { ReachId } from '@/state/settings.ts';
 import { tideStories } from '@/core/tides/index.ts';
 import { kindText } from '@/ui/bodyKinds.ts';
 import { pastEvents, upcomingEvents } from '@/ui/events.ts';
+import { visits } from '@/core/visitors/index.ts';
 import { timeUntil } from '@/ui/format.ts';
 
 export interface Hit {
@@ -241,6 +244,16 @@ const FIXED: readonly Entry[] = [
         go: (simulation) => visitBirthday(simulation, id),
       },
       also,
+    ),
+  ),
+  ...viewEntries('Visitors from other stars', VISITOR_VIEWS.slice(1)),
+  ...visits.slice(1).flatMap((story) =>
+    story.stages.map((stage, i) =>
+      entry(`${story.id} ${stage.id}`, {
+        title: stage.name,
+        what: `Visit of ${story.title}`,
+        go: (simulation) => visitVisitors(simulation, story.id, story.stageStarts[i]),
+      }),
     ),
   ),
   ...viewEntries('Fall into a black hole', FALL_VIEWS),

@@ -6,6 +6,7 @@ import { BIRTHDAY_PATH, locateBirthdayPath } from '@/app/birthday.ts';
 import { BirthdayTime } from '@/app/BirthdayTime.ts';
 import { BodyViews } from '@/app/BodyViews.ts';
 import { CameraRig } from '@/app/CameraRig.ts';
+import type { ClockStory } from '@/app/ClockStory.ts';
 import { FALL_PLACE, FALL_POSITION, type FallPicture, FallStage } from '@/app/fall.ts';
 import { FallTime } from '@/app/FallTime.ts';
 import { FarTime } from '@/app/FarTime.ts';
@@ -31,6 +32,8 @@ import { locateMoonStory, MOON_PLACE, type MoonView } from '@/app/moonStory.ts';
 import { MoonTime } from '@/app/MoonTime.ts';
 import { locateTide, TIDE_PLACE, type TideView } from '@/app/tides.ts';
 import { TideTime } from '@/app/TideTime.ts';
+import { locateVisitorPlace, VISITOR_PLACE } from '@/app/visitors.ts';
+import { VisitorTime } from '@/app/VisitorTime.ts';
 import type { PathView } from '@/app/paths.ts';
 import { SimulationClock } from '@/app/SimulationClock.ts';
 import type { TimeControl } from '@/app/TimeControl.ts';
@@ -91,6 +94,8 @@ export class Simulation {
   lifeView: LifeView | null = null;
   /** The story of somebody's birthday, and of the way since then. */
   readonly birthday: BirthdayTime;
+  /** The story of what came by from other stars. */
+  readonly visitors = new VisitorTime(!prefersReducedMotion());
   /** Where the story of how far our light and our radio get is, and what that looks like from the camera. */
   readonly reach = new ReachTime(!prefersReducedMotion());
   reachView: ReachView | null = null;
@@ -155,7 +160,8 @@ export class Simulation {
    * What the time bar controls: the clock, the thousands of years on the map of stars, the millions of
    * years in which the Galaxy turns, the billions that the Sun lives or that Andromeda takes to get here,
    * the last second before two black holes collide, the story of two neutron stars, your fall into a black
-   * hole, the story of a birthday, of the Earth or of something that is torn apart, or that of our light and our radio.
+   * hole, the story of a birthday, of visitors from other stars, of the Earth or of something that is torn
+   * apart, or that of our light and our radio.
    */
   get time(): { control: TimeControl; speeds: readonly Speed[] } {
     if (this.life.active) return { control: this.life, speeds: LIFE_SPEEDS };
@@ -165,6 +171,7 @@ export class Simulation {
     if (this.tides.active) return { control: this.tides, speeds: LIFE_SPEEDS };
     if (this.earth.active) return { control: this.earth, speeds: LIFE_SPEEDS };
     if (this.birthday.active) return { control: this.birthday, speeds: LIFE_SPEEDS };
+    if (this.visitors.active) return { control: this.visitors, speeds: LIFE_SPEEDS };
     if (this.fallTime.active) return { control: this.fallTime, speeds: LIFE_SPEEDS };
     if (this.reach.active) {
       const speeds = this.reach.id === 'flash' ? FLASH_SPEEDS : LIFE_SPEEDS;
@@ -174,6 +181,11 @@ export class Simulation {
     if (this.mergerTime.active) return { control: this.mergerTime, speeds: MERGER_SPEEDS };
     if (this.galaxyTime.active) return { control: this.galaxyTime, speeds: GALAXY_SPEEDS };
     return { control: this.clock, speeds: SPEEDS };
+  }
+
+  /** The story that sets the clock of the solar system at the moment. */
+  get clockStory(): ClockStory | null {
+    return [this.birthday, this.visitors].find(({ active }) => active) ?? null;
   }
 
   readonly locate = (id: string, out: Vec3): boolean => {
@@ -192,6 +204,7 @@ export class Simulation {
     const pivot = locatePivot(this, id, out);
     if (pivot !== null) return pivot;
     if (id === BIRTHDAY_PATH) return locateBirthdayPath(this, out);
+    if (id === VISITOR_PLACE) return locateVisitorPlace(this, out);
     if (id === FALL_PLACE) {
       copy(out, FALL_POSITION);
       return true;
@@ -237,9 +250,8 @@ export class Simulation {
   /** One frame: time, then positions, then the camera. */
   tick(realSeconds: number): void {
     // A date whose data is still downloading holds the clock instead of losing every planet.
-    // The story of a birthday sets the clock by itself.
-    if (this.store.hasPlanets(this.clock.tdb) && !this.birthday.active)
-      this.clock.advance(realSeconds);
+    // Some stories set the clock by themselves.
+    if (this.store.hasPlanets(this.clock.tdb) && !this.clockStory) this.clock.advance(realSeconds);
     this.store.prefetch(this.clock.tdb);
     // Have the next chunk ready about 20 real seconds before the clock gets there.
     this.store.prefetch(this.clock.tdb + (this.clock.rate * 20) / 86_400);

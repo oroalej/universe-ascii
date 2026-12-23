@@ -1,4 +1,5 @@
 import type { BodyNotes } from '@/core/bodies/stories/types.ts';
+import { visitorSources } from '@/core/visitors/sources.ts';
 
 export const smallBodyNotes: Readonly<Record<string, BodyNotes>> = {
   vesta: {
@@ -345,5 +346,93 @@ export const smallBodyNotes: Readonly<Record<string, BodyNotes>> = {
       ],
     ],
     pages: ['(614689) 2020 XL5'],
+  },
+  oumuamua: {
+    found: 'By Robert Weryk with Pan-STARRS 1 in Hawaii on 19 October 2017',
+    named:
+      'Hawaiian for a messenger from afar who arrives first. The 1I stands for the first interstellar object',
+    stories: [
+      [
+        'What is it?',
+        'Nobody knows. Ideas are a comet without dust that gives off hydrogen, a piece of nitrogen ice from a world like Pluto, or a very light clump of dust. Each of them has been disputed.',
+      ],
+      [
+        'Not a spaceship, as far as anyone can tell',
+        'A radio telescope at Green Bank listened in December 2017 and heard nothing. In 2019 a team of 14 researchers found no compelling evidence for an alien origin.',
+      ],
+      [
+        'First a comet, then an asteroid',
+        'It was C/2017 U1, then A/2017 U1 when no tail showed up. Then a new letter was made for it: I, for interstellar.',
+      ],
+      [
+        'One look by a warm eye',
+        'The Spitzer telescope searched for its heat for 30 hours in November 2017 and saw nothing. So it cannot be large: at most a few hundred metres.',
+      ],
+      [
+        'Could we catch it?',
+        'On paper, yes. One plan starts in 2033, swings by Jupiter and close to the Sun, and arrives in 2048. Nobody is building it.',
+      ],
+    ],
+    pages: ['1I/ʻOumuamua'],
+    others: visitorSources.oumuamua,
+  },
+  borisov: {
+    found: 'By Gennadiy Borisov in Nauchnyi, Crimea, on 30 August 2019',
+    named: 'After the man who found it. The 2I stands for the second interstellar object',
+    stories: [
+      [
+        'Bathtubs of water',
+        'At its peak it lost about 30 litres of water every second, enough to fill a bathtub in ten seconds. The Swift telescope counted 230 million litres in all.',
+      ],
+      [
+        'Perhaps never warmed before',
+        'The light of its dust is polarised like that of almost no other comet, only of Hale-Bopp. It may never have been close to any star before the Sun.',
+      ],
+      [
+        'Metal in the cold',
+        'Vapour of nickel was found around it, more than twice as far from the Sun as the Earth, where it is far too cold for metal to boil.',
+      ],
+      [
+        'Where from?',
+        'Its star is not known. A study of 2020 found that it came within a quarter of a light-year of the red dwarf Ross 573, 910,000 years ago. But that is unlikely to be its home.',
+      ],
+    ],
+    pages: ['2I/Borisov'],
+    others: visitorSources.borisov,
+  },
+  'atlas-3i': {
+    found: 'By a telescope of ATLAS at Río Hurtado in Chile on 1 July 2025',
+    named: 'After the telescopes that found it. The 3I stands for the third interstellar object',
+    visits: [
+      [
+        'Mars orbiters',
+        'Those of NASA, ESA and China looked up in October 2025, from about 30 million km',
+      ],
+      ['Juice', 'Watched it in November 2025, from 64 million km at the closest'],
+    ],
+    stories: [
+      [
+        'Older than the Sun?',
+        'Its speed and its gas both hint at that. Estimates go from 3 to 12 billion years. The Sun is 4.6 billion years old.',
+      ],
+      [
+        'Heavy water',
+        'Its water has about 30 times more heavy hydrogen than that of comets of the Sun. That points to a very cold birthplace.',
+      ],
+      [
+        'Not a spaceship',
+        'It was in the news as one. Radio telescopes found no signal, and NASA saw no signs of technology. It behaves like a comet.',
+      ],
+      [
+        'A drop that points the wrong way',
+        'Tails of comets point away from the Sun. In July 2025 its dust pointed towards the Sun at first, because large grains left the warm side slowly.',
+      ],
+      [
+        'It smells of alcohol',
+        'The telescopes of ALMA found 70 to 120 times as much methanol as hydrogen cyanide around it, among the most of any comet.',
+      ],
+    ],
+    pages: ['3I/ATLAS'],
+    others: visitorSources['atlas-3i'],
   },
 };

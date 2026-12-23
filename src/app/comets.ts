@@ -7,10 +7,12 @@ import { apply } from '@/core/math/mat3.ts';
 import { cross, normalize, scale, sub } from '@/core/math/vec3.ts';
 import { coast } from '@/core/physics/coast.ts';
 import {
+  type CometActivity,
   cometActivity,
   type CometId,
   type CometState,
   cometState,
+  flareAt,
   nearestPerihelion,
 } from '@/core/physics/cometTails.ts';
 
@@ -36,7 +38,8 @@ export function cometNow({ snapshot }: Simulation, id: CometId): ActiveComet | n
     position: sub([0, 0, 0], own.position, sun.position),
     velocity: sub([0, 0, 0], own.velocity, sun.velocity),
   };
-  return { orbit, now: cometState(cometActivity[id], orbit) };
+  const activity: CometActivity = cometActivity[id];
+  return { orbit, now: cometState(activity, orbit, flareAt(activity, snapshot.tdb)) };
 }
 
 /** Looks down on the plane that the comet moves in, where both tails spread out. */

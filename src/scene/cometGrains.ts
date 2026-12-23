@@ -1,9 +1,17 @@
 import { ICRF_TO_ECLIPTIC } from '@/core/math/frames.ts';
 import { apply } from '@/core/math/mat3.ts';
-import { cross, normalize, type Vec3 } from '@/core/math/vec3.ts';
+import { cross, normalize, scale, type Vec3 } from '@/core/math/vec3.ts';
 import type { ActiveComet } from '@/app/comets.ts';
 import { SECONDS_PER_DAY, TAU } from '@/core/constants.ts';
-import { BETAS, dustAge, dustPlaces, gasPlace, WIND_SPEED } from '@/core/physics/cometTails.ts';
+import {
+  BETAS,
+  dustAge,
+  type DustFan,
+  dustPlaces,
+  fanReach,
+  gasPlace,
+  WIND_SPEED,
+} from '@/core/physics/cometTails.ts';
 import { ONE, spread, THREE, TWO } from '@/scene/grains.ts';
 
 /** Soft dots that make up a tail, from the nucleus on ecliptic axes, km. */
@@ -89,6 +97,37 @@ export function fillDust(grains: TailGrains, { orbit, now }: ActiveComet, tdb: n
     // The far end is lifted, or the head would be all that is bright enough to see.
     const lift = 0.02 + 1.3 * Math.sqrt(Math.min(1, share));
     light[index] = (age ** (AGE_POWER - 1) * released * fade(share) * bands * lift) / count;
+  }
+}
+
+/** Speed to the sides, as a share of the speed towards the Sun: 7.5 and 50 m/s for the same grains (Jewitt et al. 2025). */
+const ASIDE = 7.5 / 50;
+/** How long grains are followed, in times until sunlight has stopped them. */
+const FAN_AGE = 1.9;
+
+/** Fills in the grains that left towards the Sun, and that its light turns around. */
+export function fillFan(grains: TailGrains, { orbit, now }: ActiveComet, fan: DustFan): void {
+  const { count, position, size, light } = grains;
+  const reach = fanReach(fan, now.distance);
+  const sunward = apply([0, 0, 0], ICRF_TO_ECLIPTIC, orbit.position);
+  normalize(sunward, scale(sunward, sunward, -1));
+  const side = normalize([0, 0, 0], cross([0, 0, 0], sunward, [0.3, 0.2, 0.93]));
+  const up = cross([0, 0, 0], sunward, side);
+  for (let index = 0; index < count; index++) {
+    const age = FAN_AGE * spread(index, ONE);
+    const turn = index * 2.39996;
+    const swift = 0.35 + 0.65 * spread(index, THREE);
+    // Up to twice as fast as the mean, evenly spread over the round cut.
+    const aside = 2 * ASIDE * Math.sqrt(spread(index, TWO));
+    // In units of the reach: the way out at an even speed, less the way that sunlight pushes it back.
+    const out = reach * (2 * swift * age - age * age);
+    const off = reach * 2 * aside * age;
+    const [a, b] = [Math.cos(turn) * off, Math.sin(turn) * off];
+    for (let k = 0; k < 3; k++) {
+      position[index * 3 + k] = sunward[k] * out + side[k] * a + up[k] * b;
+    }
+    size[index] = reach * (0.05 + 0.1 * age);
+    light[index] = Math.exp(-0.6 * age) / count;
   }
 }
 
