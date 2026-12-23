@@ -5,6 +5,8 @@ import {
   showOverview,
   showSizes,
   showStarMap,
+  visitBelts,
+  visitBirthday,
   visitCosmicView,
   visitEruptions,
   visitFall,
@@ -17,6 +19,7 @@ import {
   visitMerger,
   visitPlumes,
   visitMoonStory,
+  visitPoints,
   visitReach,
   visitShield,
   visitSpiral,
@@ -24,8 +27,10 @@ import {
   visitTide,
   visitWeather,
 } from '@/app/actions.ts';
+import { hasPoints } from '@/app/lagrange.ts';
 import { outerMoon } from '@/app/paths.ts';
 import { isActiveMoon } from '@/app/plumes.ts';
+import { hasBelts } from '@/app/radiation.ts';
 import type { Simulation } from '@/app/Simulation.ts';
 import { weatherOf } from '@/app/weather.ts';
 import { CLOSE_UP, type StepId } from '@/app/whereabouts.ts';
@@ -135,6 +140,7 @@ export const FALL_VIEWS: readonly PlaceView[] = [
 export interface Story {
   id:
     | 'life'
+    | 'birthday'
     | 'sizes'
     | 'merger'
     | 'meeting'
@@ -165,6 +171,13 @@ export const STORIES: readonly Story[] = [
     detail: 'A red dwarf, the Sun, 15 Suns or 40 Suns, from birth to end',
     words: 'life story of the sun birth death supernova red giant white dwarf',
     go: (simulation) => visitLife(simulation),
+  },
+  {
+    id: 'birthday',
+    title: 'Your birthday in space',
+    detail: 'The sky on that day, and how far you have come since',
+    words: 'born birth date age day of birth how old distance travelled traveled my birthday',
+    go: (simulation) => visitBirthday(simulation),
   },
   {
     id: 'sizes',
@@ -287,10 +300,22 @@ export function viewsOf({ id, kind }: BodyDefinition): PlaceView[] {
       go: (simulation) => visitShield(simulation, id),
     });
   }
+  if (hasBelts(id)) {
+    views.push({
+      ...{ id: 'belts', label: 'Radiation belts' },
+      go: (simulation) => visitBelts(simulation, id),
+    });
+  }
   if (outerMoon(id)) {
     views.push({
       ...{ id: 'paths', label: id === 'earth' ? 'Moon path' : 'Moon paths' },
       go: (simulation) => followPaths(simulation, { system: id }),
+    });
+  }
+  if (hasPoints(id)) {
+    views.push({
+      ...{ id: 'points', label: 'Lagrange points' },
+      go: (simulation) => visitPoints(simulation, id),
     });
   }
   const landings = landingsOn(id);

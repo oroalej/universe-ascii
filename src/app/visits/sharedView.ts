@@ -1,16 +1,21 @@
 import type { CameraPose } from '@/app/CameraRig.ts';
+import { hasPoints } from '@/app/lagrange.ts';
 import { LIFE_POSES, shotNow } from '@/app/life.ts';
 import { loadMeetingStars, meetingPose } from '@/app/meeting.ts';
 import { MERGER_VIEWS } from '@/app/merger.ts';
+import { hasBelts } from '@/app/radiation.ts';
 import type { SharedView } from '@/app/shareLink.ts';
 import type { Simulation } from '@/app/Simulation.ts';
+import { showBirthday } from '@/app/visits/birthday.ts';
 import { GALAXY_VIEWS, visitCosmicView, visitCosmos } from '@/app/visits/cosmos.ts';
 import { showFall } from '@/app/visits/fall.ts';
 import { showKilonova } from '@/app/visits/kilonova.ts';
 import { followPaths } from '@/app/visits/paths.ts';
 import { showMoonStory } from '@/app/visits/moonStory.ts';
+import { visitPoints } from '@/app/visits/points.ts';
 import { visitReach } from '@/app/visits/reach.ts';
 import { visitSize } from '@/app/visits/sizes.ts';
+import { visitBelts } from '@/app/visits/solarSystem.ts';
 import { visitStar } from '@/app/visits/stars.ts';
 import { showTide } from '@/app/visits/tides.ts';
 import { visit } from '@/app/visits/visit.ts';
@@ -36,6 +41,7 @@ export function applyView(simulation: Simulation, view: SharedView): void {
   else if (view.fall) showFall(simulation, view.fall, poseOf(view));
   else if (view.moonStory !== null) showMoonStory(simulation, view.moonStory, poseOf(view));
   else if (view.tide) showTide(simulation, view.tide, poseOf(view));
+  else if (view.birthday) showBirthday(simulation, view.birthday);
   else if (view.reach) {
     const { part, seconds } = view.reach;
     visitReach(simulation, part, seconds, { playing: false, pose: poseOf(view), instant: true });
@@ -129,6 +135,10 @@ function showFocus(simulation: Simulation, view: SharedView, id: string): void {
   if (star) return visitStar(simulation, star, pose, true);
   const size = sizeEntry(id);
   if (size) return visitSize(simulation, size, pose, true);
+  if (view.points && hasPoints(id)) return visitPoints(simulation, id, view.points, pose, true);
+  if (view.look === 'belts' && hasBelts(id)) {
+    return visitBelts(simulation, id, { pose, instant: true });
+  }
   const site = view.site ? landingById(view.site) : undefined;
   const storm = view.weather ? weatherById(view.weather) : undefined;
   simulation.drift.set(view.years ?? 0);

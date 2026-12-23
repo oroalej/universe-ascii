@@ -40,6 +40,12 @@ export const PROBE_ERROR_KM: Readonly<Record<string, number>> = {
   'voyager-1': 23_000,
   'voyager-2': 2_500,
   'new-horizons': 800,
+  ace: 70,
+  wind: 50,
+  dscovr: 50,
+  imap: 330,
+  carruthers: 200,
+  lucy: 20,
 };
 
 /** Where a body's position comes from and how far to trust it. */

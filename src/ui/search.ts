@@ -1,5 +1,6 @@
 import {
   focusBody,
+  visitBirthday,
   visitCosmos,
   visitFall,
   visitKilonovaStage,
@@ -31,6 +32,7 @@ import { weatherViews } from '@/app/weather.ts';
 import { CLOSE_UP } from '@/app/whereabouts.ts';
 import { bodies, bodyById } from '@/core/bodies/index.ts';
 import { bodyNotes } from '@/core/bodies/stories/index.ts';
+import { tellBirthday } from '@/core/birthday/story.ts';
 import type { CosmicPlace } from '@/core/cosmos/places.ts';
 import { outcomes } from '@/core/galaxy/meeting.ts';
 import { kilonovaStory } from '@/core/kilonova/story.ts';
@@ -85,8 +87,16 @@ const PLUME_WORDS: Record<ActiveMoon, readonly string[]> = {
 const storyWords = (id: string): string =>
   bodyNotes[id]?.stories.map(([title]) => title).join(' ') ?? '';
 
+/** Other words that find a view. */
+const VIEW_WORDS: Readonly<Record<string, string>> = {
+  belts: 'van allen belt particles protons electrons south atlantic anomaly trapped',
+  points: 'l1 l2 l3 l4 l5 trojans halo orbit',
+};
+
 const viewEntries = (what: string, views: readonly PlaceView[]): Entry[] =>
-  views.map(({ id, label, go }) => entry(`${what} ${id}`, { title: label, what, go }));
+  views.map(({ id, label, go }) =>
+    entry(`${what} ${id}`, { title: label, what, go }, VIEW_WORDS[id]),
+  );
 
 /** Storms and landings are listed by themselves, with more words. */
 const LISTED_APART: ReadonlySet<string> = new Set([
@@ -95,6 +105,8 @@ const LISTED_APART: ReadonlySet<string> = new Set([
   ...landingSites.map(({ id }) => id),
 ]);
 
+/** The stages are the same for every birthday. */
+const birthdayStages = tellBirthday(0, 365).stages;
 /** Every stage of the story about our light and our radio. */
 const reachStages: readonly { id: ReachId; what: string; course: Course }[] = [
   { id: 'flash', what: 'A flash of light', course: flash },
@@ -214,6 +226,17 @@ const FIXED: readonly Entry[] = [
         },
         stage.also,
       ),
+    ),
+  ),
+  ...birthdayStages.map(({ id, name, also }) =>
+    entry(
+      `birthday ${id}`,
+      {
+        title: name,
+        what: 'Your birthday in space',
+        go: (simulation) => visitBirthday(simulation, id),
+      },
+      also,
     ),
   ),
   ...viewEntries('Fall into a black hole', FALL_VIEWS),

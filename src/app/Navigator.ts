@@ -54,6 +54,9 @@ const NEIGHBOURHOOD_KM = 120 * LIGHT_YEAR_KM;
 /** Trips longer than this leave the solar system, km. */
 const FAR_TRIP_KM = 1e12;
 
+/** Seconds between two parts of the story of a birthday. */
+const BIRTHDAY_FLIGHT = { seconds: 3.8, far: true, even: true };
+
 /** What a camera turns with: a place on a body that it stays above, or the way of a probe. */
 export interface Anchor {
   body: string;
@@ -81,6 +84,7 @@ interface Trip {
 interface Pace {
   far?: boolean;
   seconds?: number;
+  even?: boolean;
 }
 
 /** Everything that the camera needs to know to leave at once. */
@@ -150,6 +154,20 @@ export class Navigator {
     instant = prefersReducedMotion(),
   ): void {
     this.travel({ id: anchor.body, pose, instant, anchor });
+  }
+
+  /** Flies to a place in empty space that `Simulation.locate` knows, and turns with it. */
+  flyToPivot(
+    pivot: string,
+    axes: Anchor['axes'],
+    pose: CameraPose,
+    instant = prefersReducedMotion(),
+  ): void {
+    const { simulation } = this;
+    simulation.refresh();
+    const zoom = { min: pose.distance / 40, max: MAX_DISTANCE_KM };
+    const anchor = { body: pivot, axes, pose, distance: 1 };
+    this.leave({ id: pivot, axes: axes(simulation.snapshot.tdb), zoom, pose, instant }, anchor);
   }
 
   /** Flies to a place straight above a landing site. Yaw and pitch are its longitude and latitude. */
@@ -264,6 +282,21 @@ export class Navigator {
       instant,
     });
     this.rig.guided = guided && !prefersReducedMotion();
+  }
+
+  /**
+   * Flies to a part of the story of a birthday. `axes` point towards the camera, to the right and up, so
+   * that yaw and pitch are only what the user adds.
+   */
+  flyToBirthday(
+    id: string,
+    axes: Mat3,
+    distance: number,
+    zoom: Flight['zoom'],
+    instant = prefersReducedMotion(),
+  ): void {
+    const pose = { yaw: 0, pitch: 0, distance };
+    this.leave({ id, axes, zoom, pose, pace: BIRTHDAY_FLIGHT, instant });
   }
 
   /** Flies to the place that our light and our radio waves left from. Yaw and pitch are on ecliptic axes. */

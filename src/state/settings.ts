@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import type { FallViewId } from '@/app/FallTime.ts';
+import type { PointView } from '@/app/lagrange.ts';
 import type { MotionFrameId } from '@/core/physics/solarMotion.ts';
 import type { TideId } from '@/core/tides/index.ts';
 
@@ -22,6 +23,7 @@ export type ToggleId =
 export const LOOKS = [
   ...(['inner', 'outer', 'heliosphere'] as const),
   ...(['field', 'shield', 'spiral', 'eruptions', 'plumes', 'tails', 'eclipse', 'shower'] as const),
+  ...(['points', 'belts'] as const),
   ...(['above', 'side', 'stars', 'hole', 'nebulae'] as const),
   ...(['holes', 'waves'] as const),
   ...(['crash', 'telescopes'] as const),
@@ -61,6 +63,8 @@ export interface Place {
   fall: FallViewId | null;
   /** Shows the Sun at any age, from its birth to its end, instead of the solar system today. */
   life: boolean;
+  /** Shows the day somebody was born, and how far they have come since. */
+  birthday: boolean;
   /** Follows a flash of light, our radio waves, or what others see of us, from the Earth outwards. */
   reach: ReachId | null;
   /** Id of the star from which the camera looks back at the Earth, while it does. */
@@ -76,7 +80,15 @@ export interface Place {
    * is thrown out.
    */
   eruptions: boolean;
+  /** Shows the Lagrange points of the body in focus: all of them, those next to it, or one. */
+  points: PointView | null;
+  /** Shows the particles that the magnetic field of the planet in focus holds, and hides its lines. */
+  belts: boolean;
 }
+
+/** Whether the view is about something that the solar wind, the dust of comets and other lines would hide. */
+export const isUncluttered = ({ points, belts }: Pick<Place, 'points' | 'belts'>): boolean =>
+  points !== null || belts;
 
 export interface Settings extends Place {
   toggles: Record<ToggleId, boolean>;
@@ -132,12 +144,15 @@ const START: Place = {
   kilonova: false,
   fall: null,
   life: false,
+  birthday: false,
   reach: null,
   seenFrom: null,
   moonStory: false,
   tide: null,
   spiral: false,
   eruptions: false,
+  points: null,
+  belts: false,
   motion: null,
 };
 

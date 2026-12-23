@@ -27,7 +27,9 @@ import { starPlace } from '@/core/stars/catalogue.ts';
 import { formatUtc } from '@/core/time/index.ts';
 import { useSettings } from '@/state/settings.ts';
 import { kindText } from '@/ui/bodyKinds.ts';
+import { BeltSection } from '@/ui/beltFacts.tsx';
 import { flybyInView, homeFacts, StorySections } from '@/ui/bodyNotes.tsx';
+import { BirthdayInspector } from '@/ui/birthdayFacts.tsx';
 import { Card, Chapter } from '@/ui/Card.tsx';
 import { CosmosInspector } from '@/ui/cosmosFacts.tsx';
 import { type Fact, FactList, Facts, shownFacts, Sources } from '@/ui/Facts.tsx';
@@ -56,6 +58,7 @@ import { TideInspector } from '@/ui/tideFacts.tsx';
 import { EruptionSection } from '@/ui/eruptionFacts.tsx';
 import { EclipseSection } from '@/ui/eclipseFacts.tsx';
 import { PlumeSection } from '@/ui/plumeFacts.tsx';
+import { PointSection } from '@/ui/pointFacts.tsx';
 import { AuroraSection, MeteorSection } from '@/ui/skyFacts.tsx';
 import { ShieldSection, SolarWindSection } from '@/ui/windFacts.tsx';
 import * as format from '@/ui/format.ts';
@@ -65,7 +68,8 @@ import { WeatherSection } from '@/ui/weatherFacts.tsx';
 /** The card about what is in view. */
 export function Inspector() {
   const simulation = useLive();
-  const { galaxy, merger, kilonova, meeting, fall, life, moonStory, tide, reach } = useSettings();
+  const { galaxy, merger, kilonova, meeting, fall, life, moonStory, tide, birthday, reach } =
+    useSettings();
   const { star, size: sizeId, cosmos, seenFrom } = useSettings();
   if (merger) return <MergerInspector />;
   if (meeting) return <MeetingInspector />;
@@ -82,6 +86,7 @@ export function Inspector() {
   if (life) return <LifeInspector />;
   if (moonStory) return <MoonStoryInspector />;
   if (tide) return <TideInspector />;
+  if (birthday) return <BirthdayInspector />;
   const place = star && starPlace(star);
   if (place) return <StarInspector place={place} />;
   // Zoomed out from the Sun as far as this, its neighbours are what is in view.
@@ -237,6 +242,8 @@ function BodyFacts({ simulation, body }: BodyProps) {
       <PlumeSection simulation={simulation} id={body.id} />
       <MagneticSection simulation={simulation} id={body.id} />
       <ShieldSection simulation={simulation} id={body.id} />
+      <BeltSection simulation={simulation} id={body.id} />
+      <PointSection simulation={simulation} id={body.id} />
       {body.id === 'sun' && <SolarWindSection simulation={simulation} />}
       {body.id === 'earth' && (
         <>

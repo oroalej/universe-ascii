@@ -24,7 +24,7 @@ const flyby = (probe: string, body: string, tdb: number, km: number, what: strin
 
 /**
  * Those with a path and a good view here, by date. Distances and times: NASA mission pages, as listed
- * in the English Wikipedia; tests compare them with the paths from JPL.
+ * in the English Wikipedia, and for Lucy the plan in JPL Horizons; tests compare them with the paths.
  */
 export const flybys: readonly Flyby[] = [
   flyby(
@@ -117,6 +117,20 @@ export const flybys: readonly Flyby[] = [
     calendarToTdb(2015, 7, 14, 12, 3),
     29_430,
     'Fourteen minutes after Pluto.',
+  ),
+  flyby(
+    'lucy',
+    'earth',
+    calendarToTdb(2024, 12, 13, 4, 15),
+    6_738,
+    'Only 360 km above the ground it picked up the speed for the way to the Trojans.',
+  ),
+  flyby(
+    'lucy',
+    'eurybates',
+    calendarToTdb(2027, 8, 11, 19, 42),
+    1_000,
+    'The plan for the first visit to a Trojan.',
   ),
 ];
 

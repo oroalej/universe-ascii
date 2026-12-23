@@ -30,4 +30,10 @@ export abstract class SceneLayer {
   protected get settings(): Settings {
     return sceneSettings(this.simulation);
   }
+
+  /** Whether winds, fields and dust show around the planets. Next to ways through space they would clutter. */
+  protected get surroundings(): boolean {
+    const { motion, birthday } = this.settings;
+    return motion === null && !birthday;
+  }
 }
