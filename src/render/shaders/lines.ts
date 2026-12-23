@@ -98,3 +98,27 @@ void main() {
   #include <logdepthbuf_fragment>
 }
 `;
+
+/** Lines with a colour for each end. The positions arrive relative to the camera. */
+export const strokeVertex = /* glsl */ `
+#include <common>
+#include <logdepthbuf_pars_vertex>
+attribute vec3 aColor;
+varying vec3 vColor;
+void main() {
+  vColor = aColor;
+  gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0);
+  #include <logdepthbuf_vertex>
+}
+`;
+
+export const strokeFragment = /* glsl */ `
+precision highp float;
+#include <common>
+#include <logdepthbuf_pars_fragment>
+varying vec3 vColor;
+void main() {
+  gl_FragColor = vec4(vColor, 1.0);
+  #include <logdepthbuf_fragment>
+}
+`;

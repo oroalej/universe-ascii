@@ -68,6 +68,8 @@ export interface Place {
   mission: MissionId | null;
   /** Shows the day somebody was born, and how far they have come since. */
   birthday: boolean;
+  /** Tells how the asteroid Apophis passes the Earth in 2029. */
+  apophis: boolean;
   /** Follows a flash of light, our radio waves, or what others see of us, from the Earth outwards. */
   reach: ReachId | null;
   /** Id of the star from which the camera looks back at the Earth, while it does. */
@@ -151,6 +153,7 @@ const START: Place = {
   life: false,
   mission: null,
   birthday: false,
+  apophis: false,
   reach: null,
   seenFrom: null,
   moonStory: false,

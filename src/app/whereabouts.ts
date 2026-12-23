@@ -23,6 +23,7 @@ export function stepOf({ rig, cosmos }: Simulation): StepId {
     life,
     mission,
     birthday,
+    apophis,
     moonStory,
     fall,
     tide,
@@ -35,7 +36,17 @@ export function stepOf({ rig, cosmos }: Simulation): StepId {
   } = settings;
   const collision = merger || meeting || kilonova;
   const story =
-    life || mission || birthday || moonStory || fall || tide || earth || reach || collision || size;
+    life ||
+    mission ||
+    birthday ||
+    apophis ||
+    moonStory ||
+    fall ||
+    tide ||
+    earth ||
+    reach ||
+    collision ||
+    size;
   if (story) return 'stories';
   if (settings.star) return 'stars';
   const place = settings.cosmos && cosmos.place(settings.cosmos);

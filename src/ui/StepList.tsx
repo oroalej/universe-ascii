@@ -48,10 +48,12 @@ function Stories() {
     size,
     mission,
   } = useSettings();
+  const apophis = useSettings((state) => state.apophis);
   const told = [
     mission && 'missions',
     life && 'life',
     birthday && 'birthday',
+    apophis && 'apophis',
     moonStory && 'moon',
     merger && 'merger',
     kilonova && 'kilonova',

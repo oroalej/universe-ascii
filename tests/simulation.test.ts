@@ -491,7 +491,7 @@ describe('dates and loading', () => {
     );
     visitMoment(
       simulation,
-      moments.find((m) => m.id === 'apophis-2029')!,
+      moments.find((m) => m.id === 'lunar-eclipse-2029')!,
     );
     simulation.clock.playing = false;
     await vi.waitFor(() => {
@@ -500,8 +500,8 @@ describe('dates and loading', () => {
       expect(simulation.store.hasPlanets(simulation.clock.tdb)).toBe(true);
     });
     run(simulation, 3);
-    expect(formatUtc(simulation.clock.tdb)).toMatch(/^2029-04-13/);
-    expect(simulation.rig.focusId).toBe('earth');
+    expect(formatUtc(simulation.clock.tdb)).toMatch(/^2029-06-26/);
+    expect(simulation.rig.focusId).toBe('moon');
   });
 
   it('asks again for an orbit that failed to load', async () => {

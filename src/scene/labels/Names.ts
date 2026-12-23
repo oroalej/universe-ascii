@@ -5,6 +5,7 @@ import { sceneSettings } from '@/app/sceneSettings.ts';
 import type { Simulation } from '@/app/Simulation.ts';
 import { pickCosmic } from '@/scene/cosmicMarks.ts';
 import { ApexName } from '@/scene/labels/ApexName.ts';
+import { ApophisNames } from '@/scene/labels/ApophisNames.ts';
 import { BeltNames } from '@/scene/labels/BeltNames.ts';
 import { BirthdayNames } from '@/scene/labels/BirthdayNames.ts';
 import { BodyNames, locateOnScreen, MiddleName, SunFromOutside } from '@/scene/labels/BodyNames.ts';
@@ -36,7 +37,7 @@ const IN_ORDER = [
   ...[MissionNames, MiddleName, MissionPlaceNames],
   ...[EclipseName, FlareName, WeatherName],
   ...[ReachNames, SunFromOutside, FallNames, SizeNames, LifeNames],
-  ...[MoonStoryNames, KilonovaNames, TideNames, BirthdayNames, EarthNames],
+  ...[MoonStoryNames, KilonovaNames, TideNames, BirthdayNames, ApophisNames, EarthNames],
   ...[StarNames, GalaxyNames, CosmosNames],
   ...[LandingNames, PlumeNames, PointNames, BeltNames, BodyNames],
   ...[CometNames, WindNames, StreamNames, MergerNames, MeetingNames, ApexName],
@@ -70,6 +71,7 @@ export class Names {
       fall,
       tide,
       birthday,
+      apophis,
       earth,
       mission,
     } = settings;
@@ -77,7 +79,8 @@ export class Names {
     const story =
       merger || moonStory || kilonova || meeting || fall !== null || tide !== null || earth;
     const outside = settings.galaxy || story || !galaxy.home;
-    const atRest = toggles.labels && motion === null && !birthday && mission === null && !outside;
+    const told = birthday || apophis || mission !== null;
+    const atRest = toggles.labels && motion === null && !told && !outside;
     const view: View = { settings, outside, atRest, galaxy, cosmos: cosmosParts(simulation) };
     board.begin(camera, size, pixelRatio);
     locateOnScreen(simulation, board, view);

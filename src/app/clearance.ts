@@ -55,7 +55,7 @@ function stayAbove({ rig, views, snapshot }: Simulation, id: string): void {
   const { shape } = view.body.appearance;
   const axes = bodyAxes(view.body, snapshot.tdb);
   if (shape) {
-    const model = shapeModels.get(shape);
+    const model = shapeModels.get(shape.file);
     if (!model || distance(position, view.position) > longestRadius(view.body.radius)) return;
     // Up is what it is for the craft in view, or for the camera itself.
     const up = sub([0, 0, 0], rig.focusId === id ? position : focusPosition, view.position);

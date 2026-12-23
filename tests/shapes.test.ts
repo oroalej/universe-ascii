@@ -19,8 +19,8 @@ describe('the measured shape of comet 67P', () => {
   let plates: [Vec3, Vec3, Vec3][];
 
   beforeAll(async () => {
-    const file = new URL(`../public/data/shapes/${comet.appearance.shape}`, import.meta.url);
-    shape = parseShape(new Uint8Array(await readFile(file)).buffer);
+    const file = new URL(`../public/data/shapes/${comet.appearance.shape!.file}`, import.meta.url);
+    shape = parseShape(new Uint8Array(await readFile(file)).buffer, comet.appearance.shape!.step);
     const point = (i: number) => [...shape.positions.slice(i * 3, i * 3 + 3)] as Vec3;
     plates = Array.from({ length: shape.corners.length / 3 }, (_, i) => [
       point(shape.corners[i * 3]),
