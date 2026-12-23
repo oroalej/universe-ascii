@@ -186,7 +186,7 @@ export const missionNotes: Readonly<Record<MissionId, MissionNotes>> = {
       },
       {
         name: 'Šteins and Lutetia',
-        text: 'The first two asteroids of the main belt that a European craft has seen from close by. Šteins may be a loose heap of rubble. The craters of Šteins are named after gemstones, and those of Lutetia after cities of the Roman Empire.',
+        text: 'Two asteroids that Rosetta passed on its way. No craft had been close to one of the kind of Šteins before, and it may be a loose heap of rubble. The craters of Šteins are named after gemstones, and those of Lutetia after cities of its time, when it was the Roman name of Paris.',
         facts: [
           ['Šteins', '6.7 × 5.8 × 4.5 km, turns in 6 h'],
           ['Lutetia', '121 × 101 × 75 km, turns in 8.2 h'],
@@ -224,8 +224,8 @@ export const missionNotes: Readonly<Record<MissionId, MissionNotes>> = {
       'Path: NASA/JPL Horizons, target -226',
       'Events: ESA, “Rosetta successfully swings by Mars”, “Rosetta triumphs at asteroid Lutetia”, “Sleeping beauty wakes up”, “Rosetta arrives at comet destination”, “Three touchdowns”, “Rosetta’s big day in the Sun”, “Philae found” and “Mission complete”',
       'Philae: Boehnhardt et al. 2017, Phil. Trans. R. Soc. A 375, 20160248; ESA, “Landing on a comet” and “Reconstructing Philae’s trajectory”',
-      'Šteins: Lamy et al. 2010, EPSC2010-204; ESA, “OSIRIS unveils asteroid Šteins” and Rosetta status report 104',
-      'Lutetia: Sierks et al. 2011, Science 334, 487, as quoted by Wikipedia, “21 Lutetia”',
+      'Šteins: Lamy et al. 2010, EPSC2010-204; ESA, “Encounter of a different kind”, “OSIRIS unveils asteroid Šteins”, “Gemstones on diamond-like Šteins” and Rosetta status report 104',
+      'Lutetia: Sierks et al. 2011, Science 334, 487, as quoted by Wikipedia, “21 Lutetia”; ESA, “Map of Lutetia”',
       'Spin and craters of both: IAU Working Group on Cartographic Coordinates and Rotational Elements, report of 2015; IAU Gazetteer of Planetary Nomenclature',
       'Rocks of the comet: Pajola et al. 2015, Astronomy & Astrophysics 583, A37; Lucchetti et al. 2016, Astronomy & Astrophysics 585, L1; ESA, “Philae found!”',
       'Jets and the speed of their dust: Max Planck Institute for Solar System Research, 20 April 2015',
@@ -259,7 +259,7 @@ export const missionNotes: Readonly<Record<MissionId, MissionNotes>> = {
       <>
         <p>
           <strong>Measured:</strong> the path from three and a half hours after the launch until
-          shortly before the air of the Earth, from JPL Horizons. The app has 78 of its positions,
+          shortly before the air of the Earth, from JPL Horizons. The app has 82 of its positions,
           and works out the way in between with the pull of the Earth, the Moon and the Sun. The
           Earth sets behind the Moon, and rises again, within a minute of the times that NASA wrote
           down.
@@ -289,7 +289,7 @@ export const missionNotes: Readonly<Record<MissionId, MissionNotes>> = {
       'Behind the Moon, eclipse and course corrections: NASA, Artemis blog, April 2026; Scientific American; Wikipedia, “Artemis II”',
       'Return: Astronomy magazine, “As it happened: Artemis 2 splashes down”; NASA, “Splashdown 101” and “Tests ensure Orion spacecraft is upright”',
       'Orion: NASA, “Orion components”; Wikipedia, “Orion (spacecraft)” and “European Service Module”',
-      'Launch pad 39B: NASA, “Launch Complex 39B”, “Mobile launcher” and “Mobile launcher umbilicals”; Wikipedia, “Launch Complex 39B”',
+      'Launch pad 39B: NASA, “Launch Complex 39B”, “Mobile Launcher 1” and “Mobile launcher umbilicals”; Wikipedia, “Launch Complex 39B”',
       'Glow during the eclipse: The Planetary Society, “Solar eclipse from Orion”',
       'Light of the sky: Bruneton and Neyret 2008, “Precomputed Atmospheric Scattering”. Coast: Natural Earth, 1:10 million',
       'Ships and helicopters: Wikipedia, “USS John P. Murtha” and “Sikorsky SH-60 Seahawk”',

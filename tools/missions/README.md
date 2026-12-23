@@ -1,21 +1,25 @@
 # Space missions
 
-Builds the paths of the missions that the app replays: Apollo 11, Cassini with Huygens, and Rosetta with Philae. They go to
-`public/data/ephemeris/apollo-11.bin`, `cassini.bin` and `rosetta.bin`, and to the section `missions` of its manifest.
+Builds the paths of the missions that the app replays: Apollo 11, Cassini with Huygens, Rosetta with Philae, and Artemis II.
+They go to `public/data/ephemeris/apollo-11.bin`, `cassini.bin`, `rosetta.bin` and `artemis-2.bin`, and to the section
+`missions` of its manifest.
 
 What goes in:
 
 - `apollo-11.json`: positions, speeds and times from NASA SP-4029, "Apollo by the Numbers", and the last two minutes of the
   landing as they were read out loud (Apollo 11 Lunar Surface Journal).
-- `states`: positions and speeds of Cassini (-82) and Rosetta (-226) from
+- `artemis-2.json`: times, heights and speeds of the climb, the first burns and the return of Artemis II, each with its source.
+- `states`: positions and speeds of Cassini (-82), Rosetta (-226) and Orion (-1024) from
   [JPL Horizons](https://ssd.jpl.nasa.gov/horizons/), in km and km/s on ICRF axes. `*-cruise.csv` counts from the centre of
-  mass of the solar system, the others from Saturn and from the comet.
+  mass of the solar system, the others from Saturn and from the comet, and `artemis-2.csv` from the Earth, or from the Moon where
+  its last column says so.
 - `landers.json`: where and when Huygens and Philae were let go and came down, each with its source.
 
 How the gaps are closed: `paths.py` lets gravity carry a craft from one state to the next, and spreads what is left over
 evenly between them. Around the Sun that is done with ASSIST, see [the ephemeris tools](../ephemeris/README.md).
-`apollo.py` does the climb, the burns, the landing and the way back up. The app turns the Earth, the Moon, Titan and the comet
-by itself, so `app_values.mjs` asks it where the launch pad and the landing sites were.
+`apollo.py` does the climb, the burns, the landing and the way back up, `artemis.py` the hours that Horizons does not have, and
+`flight.py` what both have in common. Cassini goes on for 330 s after its last signal, with gravity alone. The app turns the
+Earth, the Moon, Titan and the comet by itself, so `app_values.mjs` asks it where the launch pad and the landing sites were.
 
 ```sh
 node tools/missions/app_values.mjs /tmp/missions

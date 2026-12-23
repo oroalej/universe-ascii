@@ -13,7 +13,7 @@ import { beam, both, box, build, type Triple, tube, WHITE } from '@/scene/parts/
 
 /**
  * Launch pad 39B with the mobile launcher of Artemis, in m: x up from the pad, y to the east, z to the north. The launcher
- * is a deck on six feet with a tower of 108 m: NASA, "Mobile launcher". Its small parts are a sketch.
+ * is a deck on six feet, 47 feet above the ground, with a tower of 345 feet: NASA, "Mobile Launcher 1", 2021. Its small parts are a sketch.
  */
 
 const STEEL: Triple = [0.6, 0.62, 0.66];
@@ -22,12 +22,9 @@ const LIGHT: Triple = [0.78, 0.8, 0.83];
 const RUST: Triple = [0.5, 0.42, 0.36];
 
 const [FOOT, DECK] = [6.7, 14.3];
-const TOP = DECK + 108;
+const TOP = DECK + 105;
 /** Where the tower stands, and half its width. */
 const [NORTH, HALF] = [20, 6.1];
-
-/** The foot of the boosters. */
-const FOOT_OF_ROCKET = DECK + 1.5;
 
 function deck(): BufferGeometry[] {
   const middle = (FOOT + DECK) / 2;

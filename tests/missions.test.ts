@@ -1,26 +1,18 @@
-import { readFile } from 'node:fs/promises';
 import { Box3, type BufferAttribute, Mesh } from 'three';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { applyView, showMission, focusBody, visitMission } from '@/app/actions.ts';
 import { relativeTo } from '@/app/MissionFlight.ts';
 import { attitude, groundSpeed } from '@/app/missionAttitude.ts';
-import { followed } from '@/app/missionPath.ts';
+import { followed, MissionTrack } from '@/app/missionPath.ts';
 import { shotAim, shotDistance, shotOf } from '@/app/missionShots.ts';
 import { formatView, parseView } from '@/app/shareLink.ts';
-import { Simulation } from '@/app/Simulation.ts';
+import type { Simulation } from '@/app/Simulation.ts';
 import { bodyById } from '@/core/bodies/index.ts';
-import { semiAxes } from '@/core/bodies/shape.ts';
 import { AU_KM } from '@/core/constants.ts';
 import { ICRF_TO_ECLIPTIC } from '@/core/math/frames.ts';
 import { applyTranspose } from '@/core/math/mat3.ts';
 import { distance, length, sub, type Vec3 } from '@/core/math/vec3.ts';
-import {
-  type CraftLook,
-  type Mission,
-  missionById,
-  type MissionId,
-  missions,
-} from '@/core/missions/index.ts';
+import { type CraftLook, type MissionId, missions } from '@/core/missions/index.ts';
 import {
   footprints,
   LEAVES,
@@ -30,58 +22,28 @@ import {
   walkers,
 } from '@/core/missions/moonwalk.ts';
 import { bodyAxes } from '@/core/orientation/index.ts';
-import { calendarToTdb, utcMsToTdb } from '@/core/time/index.ts';
 import { astronaut } from '@/scene/astronautModel.ts';
 import { type LoosePart, missionModel, preparations } from '@/scene/missionModels.ts';
 import { useSettings } from '@/state/settings.ts';
 import { missionNotes } from '@/ui/missionNotes.tsx';
 import { search } from '@/ui/search.ts';
 import horizons from './fixtures/horizons-missions.json';
+import { angleBetween, at, mission, useReplay } from './replay.ts';
 
-const at = (utc: string) => utcMsToTdb(Date.parse(`${utc}Z`));
-
+const replay = useReplay();
+const { goTo, heightOf, between } = replay;
 let simulation: Simulation;
-beforeEach(async () => {
-  vi.stubGlobal('fetch', async (url: string) => {
-    const file = url.slice(url.indexOf('data/') + 5);
-    return new Response(new Uint8Array(await readFile(`public/data/${file}`)));
-  });
-  simulation = await Simulation.create(calendarToTdb(2026, 12, 22));
+beforeEach(() => {
+  ({ simulation } = replay);
 });
-afterEach(() => {
-  vi.unstubAllGlobals();
-  useSettings.setState({ mission: null });
-});
-
-/** Puts the replay on a date, with everything in its place. */
-async function goTo(story: Mission, tdb: number): Promise<void> {
-  const { store, mission, clock } = simulation;
-  await Promise.all([store.loadMission(story.id), store.loadPlanets(tdb), store.loadPaths()]);
-  Object.assign(mission, { story, active: true, playing: false });
-  mission.setDate(tdb);
-  clock.set(tdb);
-  clock.playing = false;
-  simulation.refresh();
-}
-
-const mission = (id: string) => missionById(id)!;
-/** Height above the ground of a round body, km. */
-function heightOf(craft: string, on: string): number {
-  const own = relativeTo(simulation, simulation.flight.get(craft)!, on)!;
-  const body = bodyById(on)!;
-  const place = applyTranspose([0, 0, 0], bodyAxes(body, simulation.snapshot.tdb), own.position);
-  const radii = semiAxes(body.radius);
-  const share = Math.hypot(...place.map((value, i) => value / radii[i]));
-  return length(own.position) * (1 - 1 / share);
-}
-const between = (a: string, b: string) =>
-  distance(simulation.flight.get(a)!.position, simulation.flight.get(b)!.position);
 
 describe('the paths of the missions', () => {
   // The largest errors that the cards and docs/accuracy.md give.
   const largest = (id: string, center: string): number => {
     if (id === 'apollo-11') return 0.1;
     if (id === 'cassini') return center === 'ssb' ? 31 : 17;
+    // The rest of the way to the Moon has burns that are too short to be in the path.
+    if (id === 'artemis-2') return 45;
     return center === 'ssb' ? 131 : center === 'earth' ? 5 : 0.4;
   };
 
@@ -248,6 +210,51 @@ describe('the replay', () => {
         }
       }
     }
+  });
+
+  it('keeps its craft in the picture while the camera flies to the next stage', async () => {
+    const { rig, missionCamera, store } = simulation;
+    let flights = 0;
+    for (const story of missions) {
+      for (const stage of story.stages.slice(1)) {
+        await goTo(story, stage.start - 1e-6);
+        missionCamera.advance(0.01);
+        rig.settle();
+        simulation.tick(0.01);
+        await goTo(story, stage.start + 1e-6);
+        await store.loadPlanets(stage.start);
+        const aside: number[] = [];
+        for (let t = 0; t < 6; t += 0.1) {
+          missionCamera.advance(0.1);
+          simulation.tick(0.1);
+          const craft = simulation.flight.whole(stage.craft)!;
+          const way = sub([0, 0, 0], craft.position, rig.position);
+          aside.push(Math.PI - angleBetween(way, rig.backward));
+        }
+        // The picture is 45 degrees high. Some views look at a planet, with the craft somewhere on its path around it.
+        if (Math.max(aside[0], aside.at(-1)!) > 0.38) continue;
+        flights++;
+        expect(Math.max(...aside), `${story.id}, ${stage.id}`).toBeLessThan(0.4);
+      }
+    }
+    expect(flights).toBeGreaterThan(30);
+  });
+
+  it('lets the way down fade after a landing', async () => {
+    const apollo = mission('apollo-11');
+    const track = new MissionTrack(
+      simulation,
+      apollo.craft.find(({ id }) => id === 'eagle')!,
+    );
+    const landed = at('1969-07-20T20:17:39.9');
+    const lightAfter = async (seconds: number): Promise<number> => {
+      await goTo(apollo, landed + seconds / 86_400);
+      track.update();
+      return track.left;
+    };
+    expect(await lightAfter(-10)).toBe(1);
+    expect(await lightAfter(5)).toBeGreaterThan(0.9);
+    expect(await lightAfter(600)).toBe(0);
   });
 
   it('keeps showing Eagle when it has docked again', async () => {
