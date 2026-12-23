@@ -3,6 +3,7 @@ export * from '@/app/visits/bodies.ts';
 export * from '@/app/visits/cosmos.ts';
 export * from '@/app/visits/events.ts';
 export { visitFall } from '@/app/visits/fall.ts';
+export * from '@/app/visits/kilonova.ts';
 export * from '@/app/visits/paths.ts';
 export { applyView } from '@/app/visits/sharedView.ts';
 export * from '@/app/visits/sizes.ts';

@@ -7,6 +7,8 @@ import { CameraRig } from '@/app/CameraRig.ts';
 import { FALL_PLACE, FALL_POSITION, type FallPicture, FallStage } from '@/app/fall.ts';
 import { FallTime } from '@/app/FallTime.ts';
 import { FarTime } from '@/app/FarTime.ts';
+import { HOST_PLACE, KILONOVA_PLACE, locateKilonova } from '@/app/kilonova.ts';
+import { KilonovaTime } from '@/app/KilonovaTime.ts';
 import { MERGER_PLACE } from '@/app/merger.ts';
 import { Navigator } from '@/app/Navigator.ts';
 import { OVERVIEW } from '@/app/poses.ts';
@@ -65,6 +67,8 @@ export class Simulation {
   readonly galaxyTime = FarTime.galaxy(!prefersReducedMotion());
   /** Time while the two black holes of the first gravitational wave collide. */
   readonly mergerTime = new MergerTime(!prefersReducedMotion());
+  /** The story of two neutron stars that collide. */
+  readonly kilonova = new KilonovaTime(!prefersReducedMotion());
   /** Where the story of the Sun's life has got to. */
   readonly life = new LifeTime(!prefersReducedMotion());
   /** What that looks like from the camera. Kept current by the scene, and null outside the story. */
@@ -118,10 +122,12 @@ export class Simulation {
   /**
    * What the time bar controls: the clock, the thousands of years on the map of stars, the millions of
    * years in which the Galaxy turns, the billions that the Sun lives, the last second before two
-   * black holes collide, your fall into one, or the story of something that is torn apart.
+   * black holes collide, the story of two neutron stars, your fall into a black hole, or the story of something that
+   * is torn apart.
    */
   get time(): { control: TimeControl; speeds: readonly Speed[] } {
     if (this.life.active) return { control: this.life, speeds: LIFE_SPEEDS };
+    if (this.kilonova.active) return { control: this.kilonova, speeds: LIFE_SPEEDS };
     if (this.tides.active) return { control: this.tides, speeds: LIFE_SPEEDS };
     if (this.fallTime.active) return { control: this.fallTime, speeds: LIFE_SPEEDS };
     if (this.drift.active) return { control: this.drift, speeds: DRIFT_SPEEDS };
@@ -141,6 +147,10 @@ export class Simulation {
     }
     if (id === FALL_PLACE) {
       copy(out, FALL_POSITION);
+      return true;
+    }
+    if (id === KILONOVA_PLACE || id === HOST_PLACE) {
+      locateKilonova(this, id, out);
       return true;
     }
     if (id === TIDE_PLACE) {

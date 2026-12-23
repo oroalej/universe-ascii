@@ -24,6 +24,7 @@ export const LOOKS = [
   ...(['field', 'shield', 'spiral', 'eruptions', 'plumes', 'tails', 'eclipse', 'shower'] as const),
   ...(['above', 'side', 'stars', 'hole', 'nebulae'] as const),
   ...(['holes', 'waves'] as const),
+  ...(['crash', 'telescopes'] as const),
   // A cut through a star, in the story of its life.
   ...(['inside'] as const),
 ] as const;
@@ -49,6 +50,8 @@ export interface Place {
   galaxy: boolean;
   /** Shows two black holes that collide, far outside the Milky Way. */
   merger: boolean;
+  /** Shows two neutron stars that collide, and what comes of it. */
+  kilonova: boolean;
   /** Shows your fall into the black hole of the Milky Way, and from where. */
   fall: FallViewId | null;
   /** Shows the Sun at any age, from its birth to its end, instead of the solar system today. */
@@ -111,6 +114,7 @@ const START: Place = {
   look: null,
   galaxy: false,
   merger: false,
+  kilonova: false,
   fall: null,
   life: false,
   tide: null,

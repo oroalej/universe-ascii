@@ -6,6 +6,7 @@ import { cosmosParts } from '@/app/cosmosParts.ts';
 import { characterPx, detailNow } from '@/app/detail.ts';
 import { GALAXY_CENTER, galaxyParts } from '@/app/galaxy.ts';
 import { advanceLife, lifeView } from '@/app/life.ts';
+import { advanceKilonova } from '@/app/kilonova.ts';
 import { guideMerger } from '@/app/merger.ts';
 import { describePaths } from '@/app/paths.ts';
 import { FIELD_OF_VIEW } from '@/app/CameraRig.ts';
@@ -32,10 +33,12 @@ export function SimulationDriver() {
   const pixelRatio = useThree((state) => state.viewport.dpr);
 
   useFrame((_, delta) => {
-    const { life, tide } = useSettings.getState();
+    const { life, kilonova, tide } = useSettings.getState();
     simulation.aspect = size.width / size.height;
     simulation.life.active = life;
+    simulation.kilonova.active = kilonova;
     simulation.tides.active = tide !== null;
+    advanceKilonova(simulation, Math.min(delta, MAX_STEP_SECONDS));
     advanceLife(simulation, Math.min(delta, MAX_STEP_SECONDS));
     advanceTides(simulation, Math.min(delta, MAX_STEP_SECONDS));
     simulation.tick(Math.min(delta, MAX_STEP_SECONDS));
@@ -76,6 +79,7 @@ export function SimulationDriver() {
       !galaxy &&
       !merger &&
       !fall &&
+      !kilonova &&
       !tide &&
       star === null &&
       galaxyParts(simulation).neighbours > 0.5;
@@ -92,7 +96,12 @@ export function SimulationDriver() {
     advanceTour(simulation, Math.min(delta, MAX_STEP_SECONDS));
     simulation.starViews.update(rig.position, markAngle, clock.tdb, drift);
     const outside =
-      galaxy || merger || fall !== null || tide !== null || !galaxyParts(simulation).home;
+      galaxy ||
+      merger ||
+      kilonova ||
+      fall !== null ||
+      tide !== null ||
+      !galaxyParts(simulation).home;
     simulation.paths = outside ? null : describePaths(simulation, motion, trueLength);
   }, FRAME.simulate);
 

@@ -2,6 +2,7 @@ import {
   focusBody,
   visitCosmos,
   visitFall,
+  visitKilonovaStage,
   visitLanding,
   visitLife,
   visitSize,
@@ -11,6 +12,7 @@ import {
 import {
   FALL_VIEWS,
   GALAXY_VIEWS,
+  KILONOVA_VIEWS,
   MILKY_WAY_VIEWS,
   type PlaceView,
   SOLAR_SYSTEM_VIEWS,
@@ -26,6 +28,7 @@ import { CLOSE_UP } from '@/app/whereabouts.ts';
 import { bodies, bodyById } from '@/core/bodies/index.ts';
 import { bodyNotes } from '@/core/bodies/stories/index.ts';
 import type { CosmicPlace } from '@/core/cosmos/places.ts';
+import { kilonovaStory } from '@/core/kilonova/story.ts';
 import { landingSites } from '@/core/landings/index.ts';
 import { theirs, yours } from '@/core/gravity/fallStory.ts';
 import { plumes } from '@/core/plumes/io.ts';
@@ -135,6 +138,18 @@ const FIXED: readonly Entry[] = [
       ),
     ),
   ),
+  ...kilonovaStory.stages.map((stage, i) =>
+    entry(
+      `kilonova ${stage.id}`,
+      {
+        title: stage.name,
+        what: kilonovaStory.title,
+        go: (simulation) => visitKilonovaStage(simulation, i),
+      },
+      stage.also,
+    ),
+  ),
+  ...viewEntries(kilonovaStory.title, KILONOVA_VIEWS.slice(1)),
   ...[yours, theirs].flatMap((story) =>
     story.stages.map((stage, i) =>
       entry(
