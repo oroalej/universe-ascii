@@ -8,6 +8,7 @@ import { SPEEDS, speedIndex } from '@/app/speeds.ts';
 import { visitPlumes, visitTails, visitWeather } from '@/app/visits/bodies.ts';
 import { visitMerger } from '@/app/visits/cosmos.ts';
 import { visitApophis } from '@/app/visits/apophis.ts';
+import { visitCollision } from '@/app/visits/collisions.ts';
 import { visitKilonova } from '@/app/visits/kilonova.ts';
 import { visitBelts, visitEruptions } from '@/app/visits/solarSystem.ts';
 import { SATELLITE_RATE, visit } from '@/app/visits/visit.ts';
@@ -15,6 +16,7 @@ import { visitVisitors } from '@/app/visits/visitors.ts';
 import { weatherById } from '@/app/weather.ts';
 import { bodyById } from '@/core/bodies/index.ts';
 import type { Flyby } from '@/core/bodies/stories/flybys.ts';
+import { collisionStories } from '@/core/collisions/index.ts';
 import { SECONDS_PER_DAY } from '@/core/constants.ts';
 import { direction, ICRF_TO_ECLIPTIC } from '@/core/math/frames.ts';
 import { apply } from '@/core/math/mat3.ts';
@@ -116,6 +118,10 @@ export function visitMoment(simulation: Simulation, moment: Moment): void {
   if (moment.merger) return visitMerger(simulation, 'holes');
   if (moment.apophis) return visitApophis(simulation, 'ring');
   if (moment.kilonova) return visitKilonova(simulation, 'crash', 0);
+  if (moment.collision) {
+    const { id, stage } = moment.collision;
+    return visitCollision(simulation, id, collisionStories[id].startOf(stage));
+  }
   if (moment.eclipse) return visitEclipse(simulation, moment.tdb);
   if (moment.visitor) {
     const found = visitById(moment.visitor).stages.findIndex(({ id }) => id === 'found');

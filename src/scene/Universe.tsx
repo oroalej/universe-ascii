@@ -10,6 +10,9 @@ import { AsteroidCloud } from '@/scene/AsteroidCloud.ts';
 import { Auroras } from '@/scene/Auroras.ts';
 import { BirthdayWays } from '@/scene/BirthdayWays.ts';
 import { BodyMesh } from '@/scene/BodyMesh.ts';
+import { CollisionScales } from '@/scene/collisions/CollisionScales.ts';
+import { CometCrash } from '@/scene/collisions/CometCrash.ts';
+import { DartCrash } from '@/scene/collisions/DartCrash.ts';
 import { CometJets } from '@/scene/CometJets.ts';
 import { CometTail } from '@/scene/CometTail.ts';
 import { CosmicWeb } from '@/scene/CosmicWeb.ts';
@@ -124,6 +127,9 @@ export function Universe({ onReady, onError }: UniverseProps) {
         <OneByOne atOnce={elsewhere}>
           <Layer of={Apophis} />
           <Layer of={BirthdayWays} />
+          <Layer of={CometCrash} />
+          <Layer of={DartCrash} />
+          <Layer of={CollisionScales} />
           <Layer of={VisitorMap} />
           <Layer of={EclipseShadow} />
           <Layer of={LandingMarks} />

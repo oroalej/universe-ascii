@@ -39,6 +39,7 @@ export function visit(simulation: Simulation, { clock = {}, needs, place, fly }:
   if (!place.trip) leaveTrip(simulation);
   if (!place.visitor) simulation.visitors.giveClockBack(own);
   if (!place.apophis) simulation.apophis.giveClockBack(own);
+  if (!place.collision) simulation.collision.giveClockBack(own);
   // The story about our light holds the clock. No other view should get to see that.
   if (!place.reach) releaseClock(simulation);
   let { date } = clock;

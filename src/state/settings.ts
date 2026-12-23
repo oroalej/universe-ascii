@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import type { FallViewId } from '@/app/FallTime.ts';
 import type { PointView } from '@/app/lagrange.ts';
+import type { CollisionId } from '@/core/collisions/story.ts';
 import type { MissionId } from '@/core/missions/index.ts';
 import type { TripChoice } from '@/core/trip/choice.ts';
 import type { MotionFrameId } from '@/core/physics/solarMotion.ts';
@@ -82,6 +83,8 @@ export interface Place {
   moonStory: boolean;
   /** Shows a star or a moon that comes so close to something heavier that it is torn apart. */
   tide: TideId | null;
+  /** Shows a comet or a spacecraft on its way to a collision that people watched. */
+  collision: CollisionId | null;
   /** Shows the Earth as it was, from its birth on. */
   earth: boolean;
   /** Follows what came from other stars through the solar system: all of them, or one. */
@@ -165,6 +168,7 @@ const START: Place = {
   seenFrom: null,
   moonStory: false,
   tide: null,
+  collision: null,
   earth: false,
   visitor: null,
   spiral: false,

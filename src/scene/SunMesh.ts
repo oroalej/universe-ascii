@@ -11,6 +11,7 @@ const DIMMED = 0.3;
 /** The Sun as it is today. */
 export class SunMesh extends SceneLayer {
   readonly object = new Star(SUN_COLORS);
+  private light = 1;
 
   update({ delta, elapsed }: FrameState): void {
     const { simulation, object: star } = this;
@@ -18,7 +19,7 @@ export class SunMesh extends SceneLayer {
     if (!view) return;
     // Drawn larger than it is, it would look out from behind the Moon when that hides it.
     const seen = simulation.mission.active ? simulation.flight.sunSeen : 1;
-    star.visible = view.available && seen > 0;
+    star.visible = view.available && view.presence > 0.5 && seen > 0;
     star.show(view.local, view.drawRadius, elapsed);
     const { tdb } = simulation.snapshot;
     if (!Number.isNaN(tdb)) turnTo(star.disc, bodyAxes(view.body, tdb));
@@ -31,6 +32,7 @@ export class SunMesh extends SceneLayer {
     // In front of its full glow, what the Sun throws out could hardly be seen.
     const { uStrength } = star.corona.material.uniforms;
     const wanted = this.settings.eruptions ? DIMMED : 1;
-    uStrength.value += (wanted - uStrength.value) * Math.min(1, 2 * delta);
+    this.light += (wanted - this.light) * Math.min(1, 2 * delta);
+    uStrength.value = this.light * Math.max(0, 2 * view.presence - 1);
   }
 }

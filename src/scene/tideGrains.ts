@@ -1,5 +1,5 @@
 import { BufferAttribute, BufferGeometry, Points, type WebGLRenderer } from 'three';
-import { dataUrl, fetchBinary } from '@/app/data.ts';
+import { dataUrl, fetchBinary, onDemand } from '@/app/data.ts';
 import type { Vec3 } from '@/core/math/vec3.ts';
 import { fallOf } from '@/core/tides/fall.ts';
 import { between, parseRecord, smoothWeights, type TideRecord } from '@/core/tides/record.ts';
@@ -9,19 +9,10 @@ import { samplesDown } from '@/scene/screenSize.ts';
 import type { SceneMaterial } from '@/scene/parts/materials.ts';
 
 /** The computed places of all pieces, once they have been loaded. Loads on the first call. */
-export function loadRecord(name: 'star' | 'moon'): () => TideRecord | null {
-  let record: TideRecord | null = null;
-  let asked = false;
-  return () => {
-    if (!asked) {
-      asked = true;
-      fetchBinary(dataUrl(`tides/${name}.bin`))
-        .then((data) => (record = parseRecord(data)))
-        .catch((error: unknown) => console.warn(`Could not load the torn ${name}`, error));
-    }
-    return record;
-  };
-}
+export const loadRecord = (name: 'star' | 'moon'): (() => TideRecord | null) =>
+  onDemand(`the torn ${name}`, async () =>
+    parseRecord(await fetchBinary(dataUrl(`tides/${name}.bin`))),
+  );
 
 /** Points whose shader works out their size on the screen from their size in space. */
 export class Grains<

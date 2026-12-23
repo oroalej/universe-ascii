@@ -1,6 +1,7 @@
 import { type CameraPose, type CameraRig, farSeconds, MAX_DISTANCE_KM } from '@/app/CameraRig.ts';
 import { APOPHIS_PATH } from '@/app/apophis.ts';
 import { stepAround } from '@/app/clearance.ts';
+import { COLLISION_PLACE, collisionZoom } from '@/app/collisions/index.ts';
 import { EARTH_AXES, EARTH_PLACE, earthZoom } from '@/app/earthPast.ts';
 import { axesFor, FALL_PLACE, FALL_POSES, FALL_ZOOM } from '@/app/fall.ts';
 import type { FallViewId } from '@/app/FallTime.ts';
@@ -411,6 +412,21 @@ export class Navigator {
       zoom: tideZoom(tides),
       pose,
       pace: this.pace(TIDE_PLACE, pose.distance),
+      instant,
+    });
+  }
+
+  /**
+   * Flies to a collision, as far as its story has got. Its axes point towards the camera, to the right and up, so that
+   * yaw and pitch are only what the user adds.
+   */
+  flyToCollision(pose: CameraPose, instant = prefersReducedMotion()): void {
+    this.leave({
+      id: COLLISION_PLACE,
+      axes: this.simulation.collision.axes,
+      zoom: collisionZoom(this.simulation),
+      pose,
+      pace: this.pace(COLLISION_PLACE, pose.distance),
       instant,
     });
   }

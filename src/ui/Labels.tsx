@@ -9,6 +9,7 @@ import { sizes } from '@/core/sizes/index.ts';
 import { beltMarks } from '@/scene/beltMarks.ts';
 import { apophisMarks } from '@/scene/apophisMarks.ts';
 import { birthdayMarks, COUNTER } from '@/scene/birthdayMarks.ts';
+import { collisionMarks } from '@/app/collisions/marks.ts';
 import { cometMarks } from '@/scene/cometMarks.ts';
 import { cosmicLabels, MILKY_WAY_LABEL, VISITED_LABEL } from '@/scene/cosmicMarks.ts';
 import { earthMarks } from '@/scene/earthMarks.ts';
@@ -171,6 +172,7 @@ export const Labels = memo(function Labels() {
         ...moonStoryMarks,
         ...kilonovaMarks,
         ...tideMarks,
+        ...collisionMarks,
         ...earthMarks,
         ...visitorMarks,
       ].map(({ id, label }) => (

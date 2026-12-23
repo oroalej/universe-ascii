@@ -8,6 +8,7 @@ import {
   visitBelts,
   visitApophis,
   visitBirthday,
+  visitCollision,
   visitCosmicView,
   visitEruptions,
   visitFall,
@@ -167,7 +168,9 @@ export interface Story {
     | 'moon'
     | 'earth'
     | 'torn-star'
-    | 'torn-moon';
+    | 'torn-moon'
+    | 'crash-comet'
+    | 'crash-dart';
   title: string;
   detail: string;
   /** Other words to find it by, in small letters. */
@@ -271,6 +274,22 @@ export const STORIES: readonly Story[] = [
     detail: 'A flash from the Earth, our radio among the stars, and what aliens would see of us',
     words: 'speed of light bubble radio humanity aliens see earth signals broadcast time travel',
     go: REACH_VIEWS[0].go,
+  },
+  {
+    id: 'crash-comet',
+    title: 'A comet hits Jupiter',
+    detail: 'Shoemaker-Levy 9, torn apart in 1992 and gone in July 1994',
+    words:
+      'shoemaker-levy 9 sl9 comet crash collision impact jupiter 1994 string of pearls fragment g scar',
+    go: (simulation) => visitCollision(simulation, 'comet'),
+  },
+  {
+    id: 'crash-dart',
+    title: 'DART hits an asteroid',
+    detail: 'The first test of planetary defence, 26 September 2022',
+    words:
+      'dart dimorphos didymos double asteroid redirection test planetary defense defence kinetic impactor liciacube hera',
+    go: (simulation) => visitCollision(simulation, 'dart'),
   },
   {
     id: 'torn-star',
