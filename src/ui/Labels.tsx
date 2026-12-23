@@ -6,6 +6,7 @@ import { weatherById } from '@/app/weather.ts';
 import { bodies } from '@/core/bodies/index.ts';
 import { landingSites } from '@/core/landings/index.ts';
 import { sizes } from '@/core/sizes/index.ts';
+import { beltMarks } from '@/scene/beltMarks.ts';
 import { cometMarks } from '@/scene/cometMarks.ts';
 import { cosmicLabels, MILKY_WAY_LABEL, VISITED_LABEL } from '@/scene/cosmicMarks.ts';
 import { galaxyMarks } from '@/scene/galaxyMarks.ts';
@@ -123,6 +124,7 @@ export const Labels = memo(function Labels() {
         ...streamMarks,
         ...plumeMarks,
         ...pointMarks,
+        ...beltMarks,
         ...lifeMarks,
         ...tideMarks,
       ].map(({ id, label }) => (

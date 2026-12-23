@@ -7,6 +7,7 @@ import { CameraRig } from '@/app/CameraRig.ts';
 import { FarTime } from '@/app/FarTime.ts';
 import { MERGER_PLACE } from '@/app/merger.ts';
 import { locatePivot, TrojanModel } from '@/app/lagrange.ts';
+import { RadiationModel } from '@/app/radiation.ts';
 import { Navigator } from '@/app/Navigator.ts';
 import { OVERVIEW } from '@/app/poses.ts';
 import { prefersReducedMotion } from '@/app/reducedMotion.ts';
@@ -73,6 +74,7 @@ export class Simulation {
   /** What that looks like from the camera, kept current by the scene. Null from elsewhere. */
   tideView: TideView | null = null;
   readonly aurora = new AuroraModel();
+  readonly radiation = new RadiationModel(this.aurora);
   readonly trojans = new TrojanModel();
   readonly eclipses: EclipseModel;
   /** Width over height of the canvas, kept current by the scene. */

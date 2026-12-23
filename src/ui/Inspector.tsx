@@ -26,6 +26,7 @@ import { starPlace } from '@/core/stars/catalogue.ts';
 import { formatUtc } from '@/core/time/index.ts';
 import { useSettings } from '@/state/settings.ts';
 import { kindText } from '@/ui/bodyKinds.ts';
+import { BeltSection } from '@/ui/beltFacts.tsx';
 import { flybyInView, homeFacts, StorySections } from '@/ui/bodyNotes.tsx';
 import { Card, Chapter } from '@/ui/Card.tsx';
 import { CosmosInspector } from '@/ui/cosmosFacts.tsx';
@@ -224,6 +225,7 @@ function BodyFacts({ simulation, body }: BodyProps) {
       <PlumeSection simulation={simulation} id={body.id} />
       <MagneticSection simulation={simulation} id={body.id} />
       <ShieldSection simulation={simulation} id={body.id} />
+      <BeltSection simulation={simulation} id={body.id} />
       <PointSection simulation={simulation} id={body.id} />
       {body.id === 'sun' && <SolarWindSection simulation={simulation} />}
       {body.id === 'earth' && (

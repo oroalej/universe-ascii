@@ -2,6 +2,7 @@ import type { ActiveMoon } from '@/app/plumes.ts';
 import { FIRST_WAVE } from '@/core/gravity/firstWave.ts';
 import type { SurfacePoint } from '@/core/orientation/index.ts';
 import type { CometId } from '@/core/physics/cometTails.ts';
+import type { BeltPlanet } from '@/core/physics/radiationBelts.ts';
 import type { MotionFrameId } from '@/core/physics/solarMotion.ts';
 import { calendarToTdb } from '@/core/time/index.ts';
 
@@ -40,6 +41,8 @@ export interface Moment {
   merger?: boolean;
   /** The plumes of a moon, from where they are seen best. */
   plumes?: ActiveMoon;
+  /** The belts of particles around this planet, cut open. */
+  belts?: BeltPlanet;
 }
 
 const AU = 149_597_870.7;
@@ -95,6 +98,16 @@ export const moments: readonly Moment[] = [
     distance: 19_000,
     above: { lat: 48, lon: -95 },
     rate: 60,
+  },
+  {
+    id: 'belts-2024',
+    title: 'A new radiation belt, May 2024',
+    detail:
+      'The great storm fills the gap between the belts with electrons, for about three months.',
+    tdb: calendarToTdb(2024, 5, 10, 6),
+    focus: 'earth',
+    rate: 6 * 3600,
+    belts: 'earth',
   },
   {
     id: 'eruptions-2024',

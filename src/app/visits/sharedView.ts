@@ -2,12 +2,14 @@ import type { CameraPose } from '@/app/CameraRig.ts';
 import { hasPoints } from '@/app/lagrange.ts';
 import { LIFE_POSES, shotDistance } from '@/app/life.ts';
 import { MERGER_VIEWS } from '@/app/merger.ts';
+import { hasBelts } from '@/app/radiation.ts';
 import type { SharedView } from '@/app/shareLink.ts';
 import type { Simulation } from '@/app/Simulation.ts';
 import { GALAXY_VIEWS, visitCosmicView, visitCosmos } from '@/app/visits/cosmos.ts';
 import { followPaths } from '@/app/visits/paths.ts';
 import { visitPoints } from '@/app/visits/points.ts';
 import { visitSize } from '@/app/visits/sizes.ts';
+import { visitBelts } from '@/app/visits/solarSystem.ts';
 import { visitStar } from '@/app/visits/stars.ts';
 import { showTide } from '@/app/visits/tides.ts';
 import { visit } from '@/app/visits/visit.ts';
@@ -103,6 +105,9 @@ function showFocus(simulation: Simulation, view: SharedView, id: string): void {
   const size = sizeEntry(id);
   if (size) return visitSize(simulation, size, pose, true);
   if (view.points && hasPoints(id)) return visitPoints(simulation, id, view.points, pose, true);
+  if (view.look === 'belts' && hasBelts(id)) {
+    return visitBelts(simulation, id, { pose, instant: true });
+  }
   const site = view.site ? landingById(view.site) : undefined;
   const storm = view.weather ? weatherById(view.weather) : undefined;
   simulation.drift.set(view.years ?? 0);

@@ -2,13 +2,16 @@ import type { CameraPose } from '@/app/CameraRig.ts';
 import { headingOf, nextCloud } from '@/app/eruptions.ts';
 import { fieldExtent } from '@/app/magnetism.ts';
 import { OVERVIEW } from '@/app/poses.ts';
+import { beltReach } from '@/app/radiation.ts';
 import type { Simulation } from '@/app/Simulation.ts';
 import { INNER_RATE, visit, type Visit } from '@/app/visits/visit.ts';
 import { shieldScale, solarWindAxes } from '@/app/winds.ts';
 import { AU_KM } from '@/core/constants.ts';
 import type { Mat3 } from '@/core/math/mat3.ts';
 import { HELIOSPHERE_AXES } from '@/core/physics/heliosphere.ts';
+import { modelRadius } from '@/core/physics/planetFields.ts';
 import type { ShieldedPlanet } from '@/core/physics/planetShields.ts';
+import type { BeltPlanet } from '@/core/physics/radiationBelts.ts';
 
 /** The edge takes years to swell and shrink. */
 const HELIOSPHERE_RATE = 180 * 86_400;
@@ -41,6 +44,16 @@ const FIELD_POSE: Record<string, Partial<CameraPose>> = {
   venus: { pitch: 1.1 },
   mars: { pitch: -0.85 },
 };
+/** Slow enough for the turning planet, fast enough for the storms. */
+const BELT_RATE = 1800;
+/** Distance in radii of the belts. */
+const BELT_VIEW = { pitch: 0.32, distance: 2.6 };
+interface BeltVisit {
+  date?: number;
+  rate?: number;
+  pose?: Partial<CameraPose>;
+  instant?: boolean;
+}
 const SPIRAL_VIEW = { yaw: OVERVIEW.yaw, pitch: 1.05, distance: 7 * AU_KM };
 /** The Sun, and room for a cloud on its first hours. */
 const ERUPTION_VIEW = { pitch: 0.2, distance: 2.9e6 };
@@ -95,6 +108,30 @@ export function visitField(simulation: Simulation, id: string): void {
         ...FIELD_POSE[id],
         distance: simulation.fitDistance(radius * Math.max(6, (sun ? 2.1 : 2.9) * reach)),
       })),
+  });
+}
+
+/** The belts of particles around a planet, with the Sun on the left. */
+export function visitBelts(
+  simulation: Simulation,
+  id: BeltPlanet,
+  { date, rate = BELT_RATE, pose, instant }: BeltVisit = {},
+): void {
+  simulation.radiation.load();
+  visit(simulation, {
+    clock: { date, rate, playing: true },
+    place: { focusId: id, look: 'belts', belts: true },
+    fly: (navigator) =>
+      navigator.flyTo(
+        id,
+        () => ({
+          ...acrossWind(solarWindAxes(simulation, id)),
+          pitch: BELT_VIEW.pitch,
+          distance: simulation.fitDistance(modelRadius(id) * beltReach(id) * BELT_VIEW.distance),
+          ...pose,
+        }),
+        instant,
+      ),
   });
 }
 

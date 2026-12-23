@@ -29,6 +29,7 @@ import { Nebulae } from '@/scene/Nebulae.ts';
 import { OneByOne } from '@/scene/OneByOne.tsx';
 import { OrbitLine } from '@/scene/OrbitLine.ts';
 import { ProbeLine } from '@/scene/ProbeLine.ts';
+import { RadiationBelts } from '@/scene/RadiationBelts.ts';
 import { SagittariusA } from '@/scene/SagittariusA.ts';
 import { SimulationDriver } from '@/scene/SimulationDriver.tsx';
 import { SizeLine } from '@/scene/SizeLine.ts';
@@ -105,6 +106,7 @@ export function Universe({ onReady, onError }: UniverseProps) {
           <Layer of={Eruptions} />
           <Layer of={FieldLines} />
           <Layer of={DrapedFields} />
+          <Layer of={RadiationBelts} />
           <Layer of={SolarSpiral} />
           <Layer of={WindBoundaries} />
           <Layer of={Winds} />

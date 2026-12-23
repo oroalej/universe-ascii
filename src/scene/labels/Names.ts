@@ -4,6 +4,7 @@ import { galaxyParts } from '@/app/galaxy.ts';
 import type { Simulation } from '@/app/Simulation.ts';
 import { pickCosmic } from '@/scene/cosmicMarks.ts';
 import { ApexName } from '@/scene/labels/ApexName.ts';
+import { BeltNames } from '@/scene/labels/BeltNames.ts';
 import { BodyNames, locateOnScreen, SunFromOutside } from '@/scene/labels/BodyNames.ts';
 import { CosmosNames } from '@/scene/labels/CosmosNames.ts';
 import { EclipseName, FlareName, WeatherName } from '@/scene/labels/EventNames.ts';
@@ -26,7 +27,7 @@ const IN_ORDER = [
   // Before the names of satellites, which would take their place.
   ...[EclipseName, FlareName, WeatherName],
   ...[SunFromOutside, SizeNames, LifeNames, TideNames, StarNames, GalaxyNames, CosmosNames],
-  ...[LandingNames, PlumeNames, PointNames, BodyNames],
+  ...[LandingNames, PlumeNames, PointNames, BeltNames, BodyNames],
   ...[CometNames, WindNames, StreamNames, MergerNames, ApexName],
 ];
 

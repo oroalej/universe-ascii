@@ -5,6 +5,7 @@ import {
   showOverview,
   showSizes,
   showStarMap,
+  visitBelts,
   visitCosmicView,
   visitEruptions,
   visitField,
@@ -23,6 +24,7 @@ import {
 import { hasPoints } from '@/app/lagrange.ts';
 import { outerMoon } from '@/app/paths.ts';
 import { isActiveMoon } from '@/app/plumes.ts';
+import { hasBelts } from '@/app/radiation.ts';
 import type { Simulation } from '@/app/Simulation.ts';
 import { weatherOf } from '@/app/weather.ts';
 import { CLOSE_UP, type StepId } from '@/app/whereabouts.ts';
@@ -196,6 +198,12 @@ export function viewsOf({ id, kind }: BodyDefinition): PlaceView[] {
     views.push({
       ...{ id: 'shield', label: isBare(id) ? 'Bow shock' : 'Magnetic shield' },
       go: (simulation) => visitShield(simulation, id),
+    });
+  }
+  if (hasBelts(id)) {
+    views.push({
+      ...{ id: 'belts', label: 'Radiation belts' },
+      go: (simulation) => visitBelts(simulation, id),
     });
   }
   if (outerMoon(id)) {

@@ -54,12 +54,17 @@ export class OrbitLine extends SceneLayer {
   update(): void {
     const { simulation, id, object: line } = this;
     const view = simulation.views.get(id);
-    const { toggles, motion, focusId } = this.settings;
+    const { toggles, motion, focusId, belts } = this.settings;
     // Moving through space, a path is no longer a closed ellipse; trails replace it.
     const subject = simulation.paths?.subject;
     const system = typeof subject === 'object' ? subject.system : null;
     const trailed = view?.body.kind === 'moon' ? view.body.parent === system : motion !== null;
-    const hidden = !toggles.orbits || trailed || (view && isAside(this.settings, view.body));
+    // Seen along its own orbit, a planet would have a line across its belts.
+    const hidden =
+      !toggles.orbits ||
+      trailed ||
+      (view && isAside(this.settings, view.body)) ||
+      (belts && id === focusId);
     line.visible = false;
     if (!view?.available || hidden || view.presence === 0) return;
     const orbit = currentOrbit(simulation, view.body);

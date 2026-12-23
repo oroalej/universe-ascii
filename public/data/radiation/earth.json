@@ -1,0 +1,36 @@
+{
+  "source": "NASA AE-8 (Vette 1991) and AP-8 (Sawyer & Vette 1976), through aep8 and IRBEM",
+  "stepsPerDecade": 32,
+  "shells": [
+    1.0,
+    10.0
+  ],
+  "latitudes": [
+    0.0,
+    70.0
+  ],
+  "anomaly": {
+    "heightKm": 500,
+    "date": "2025-07-01"
+  },
+  "parts": [
+    {
+      "name": "protons",
+      "offset": 0,
+      "columns": 128,
+      "rows": 48
+    },
+    {
+      "name": "electrons",
+      "offset": 6144,
+      "columns": 128,
+      "rows": 48
+    },
+    {
+      "name": "anomaly",
+      "offset": 12288,
+      "columns": 180,
+      "rows": 90
+    }
+  ]
+}

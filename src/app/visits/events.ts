@@ -7,7 +7,7 @@ import type { Simulation } from '@/app/Simulation.ts';
 import { SPEEDS, speedIndex } from '@/app/speeds.ts';
 import { visitPlumes, visitTails, visitWeather } from '@/app/visits/bodies.ts';
 import { visitMerger } from '@/app/visits/cosmos.ts';
-import { visitEruptions } from '@/app/visits/solarSystem.ts';
+import { visitBelts, visitEruptions } from '@/app/visits/solarSystem.ts';
 import { SATELLITE_RATE, visit } from '@/app/visits/visit.ts';
 import { weatherById } from '@/app/weather.ts';
 import { bodyById } from '@/core/bodies/index.ts';
@@ -117,6 +117,7 @@ export function visitMoment(simulation: Simulation, moment: Moment): void {
   const storm = moment.weather && weatherById(moment.weather);
   if (storm) return visitWeather(simulation, storm);
   if (moment.plumes) return visitPlumes(simulation, moment.plumes);
+  if (moment.belts) return visitBelts(simulation, moment.belts, { rate: moment.rate });
   visit(simulation, {
     clock: { rate: moment.rate, playing: true },
     place: { focusId: moment.focus, motion: moment.motion ?? null },

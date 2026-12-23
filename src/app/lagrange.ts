@@ -234,11 +234,15 @@ export function pointsInView(settings: {
   return settings.points !== null && hasPoints(settings.focusId) ? settings.focusId : null;
 }
 
-/** In a view of Lagrange points, small bodies that have nothing to do with them are left without a name. */
+/**
+ * In a view of Lagrange points or radiation belts, small bodies that have nothing to do with them are left
+ * without a name and a path.
+ */
 export function isAside(
-  settings: { points: PointView | null; focusId: string },
+  settings: { points: PointView | null; focusId: string; belts?: boolean },
   { id, kind, spacecraft }: BodyDefinition,
 ): boolean {
+  if (settings.belts) return spacecraft !== undefined;
   const pair = pointsInView(settings);
   if (!pair) return false;
   if (spacecraft) return pair !== 'earth' && pointSystem(pair).guest !== id;
