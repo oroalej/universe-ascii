@@ -39,7 +39,7 @@ function missionTime({ id, launch }: Mission, tdb: number): string {
 const height = (km: number): string =>
   km < 1 ? `${format.rough(Math.max(0, km) * 1000)} m` : format.distance(km);
 const pace = (kmS: number): string =>
-  kmS < 0.1 ? `${format.number(kmS * 1000)} m/s` : format.speed(kmS);
+  kmS < 1e-6 ? 'Stands still' : kmS < 0.1 ? `${format.number(kmS * 1000)} m/s` : format.speed(kmS);
 
 /** What the craft of the stage is doing right now. */
 function liveFacts(simulation: Simulation): Fact[] {
