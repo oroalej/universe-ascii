@@ -8,8 +8,7 @@ const beltGlsl = /* glsl */ `
 uniform sampler2D uLevels; // over distance and latitude: ions, electrons
 uniform float uReach;
 uniform vec4 uCut; // way to the middle of the opening, cosine and sine of half its angle
-const vec3 IONS = vec3(1.0, 0.5, 0.16);
-const vec3 ELECTRONS = vec3(0.2, 0.55, 1.0);
+uniform float uApart; // 1 to show electrons on one side and ions on the other
 
 /** Where the field line through a place crosses the equator, and the sine of the latitude. */
 vec2 shellOf(vec3 place) {
@@ -38,6 +37,13 @@ float cutOut(vec3 place) {
   float aside = dot(normalize(place.xy + 1e-6), uCut.xy);
   return smoothstep(-0.02, 0.02, aside - uCut.z) * step(1e-4, uCut.w);
 }
+/** Which kinds are shown at a place: both, or each on its own side. */
+vec2 kindsAt(vec3 place) {
+  if (uApart < 0.5) return vec2(1.0);
+  float side = dot(normalize(place.xy + 1e-6), vec2(-uCut.y, uCut.x));
+  float share = smoothstep(-0.12, 0.12, side);
+  return vec2(1.0 - share, share);
+}
 `;
 
 export const beltVertex = /* glsl */ `
@@ -48,19 +54,28 @@ void main() {
 }
 `;
 
-/** The glow of the belts, and the two faces where they are cut open. */
+/** The belts as thick clouds, and the two faces where they are cut open. The colour is multiplied with the alpha. */
 export const beltFragment = /* glsl */ `
 precision highp float;
+precision highp sampler3D;
 uniform vec3 uEye;
 uniform vec3 uPlanet;
 uniform vec3 uSpin;
 uniform float uFlat; // how much longer the planet would have to be to be round
 uniform float uStrength;
-uniform vec2 uDecades;
-uniform float uApart; // 1 to show electrons on one face and ions on the other
+uniform vec2 uDecades; // factors of ten between levels 0 and 1
+uniform float uRadio; // 1 where electrons glow in radio light
+uniform float uEdge; // field line where the cold plasma ends, 0 if there is none
+uniform vec2 uTurns;
+uniform vec2 uUnits;
+uniform sampler3D uNoise;
 varying vec3 vPlace;
 ${beltGlsl}
-const int STEPS = 44;
+uniform int uSteps;
+const vec3 RADIO = vec3(1.0, 0.42, 0.85);
+const float TURN = 6.2831853;
+/** Turns in which a cloud of particles is drawn out into a spiral and gives way to a new one. */
+const float LASTS = 1.5;
 
 vec2 hits(vec3 from, vec3 ray, float radius) {
   float a = dot(ray, ray);
@@ -71,24 +86,66 @@ vec2 hits(vec3 from, vec3 ray, float radius) {
 }
 vec3 rounded(vec3 v) { return v + uSpin * dot(v, uSpin) * uFlat; }
 
-/** The colour of a cut, with a dark line between factors of ten and a thin one at every radius. */
-vec3 faceAt(vec3 place, vec2 kinds) {
+/** Colours from the first few particles to the most. */
+vec3 ions(float level) {
+  vec3 color = mix(vec3(0.3, 0.02, 0.03), vec3(0.95, 0.26, 0.04), smoothstep(0.1, 0.55, level));
+  color = mix(color, vec3(1.0, 0.62, 0.14), smoothstep(0.5, 0.82, level));
+  return mix(color, vec3(1.0, 0.95, 0.72), smoothstep(0.8, 1.0, level));
+}
+vec3 electrons(float level) {
+  vec3 color = mix(vec3(0.13, 0.05, 0.42), vec3(0.07, 0.26, 0.95), smoothstep(0.1, 0.55, level));
+  color = mix(color, vec3(0.1, 0.74, 1.0), smoothstep(0.5, 0.84, level));
+  return mix(color, vec3(0.8, 1.0, 0.92), smoothstep(0.84, 1.02, level));
+}
+
+/** Clouds that drift around the planet, the faster the further out they are, which draws them into spirals. */
+float clouds(vec3 place, float l, float turns, float unit) {
+  float around = atan(place.y, place.x) / TURN;
+  float sum = 0.0;
+  float weights = 0.0;
+  for (int i = 0; i < 2; i++) {
+    float age = fract(turns / LASTS + 0.5 * float(i));
+    float weight = 1.0 - abs(2.0 * age - 1.0);
+    float start = around - (age - 0.5) * LASTS * l / unit;
+    // Clouds, and thin threads along the field lines.
+    vec2 noise = texture(uNoise, vec3(start * 4.0, l * 0.09, 0.21 + 0.5 * float(i))).rg - 0.5;
+    sum += weight * (noise.x + 0.5 * noise.y);
+    weights += weight * weight;
+  }
+  return clamp(0.5 + 1.9 * sum / sqrt(weights), 0.0, 1.0);
+}
+
+/** Radio light of electrons that circle fast: it grows with their number and the square of the field. */
+float radioAt(vec3 place, vec2 shell, float level) {
+  float r = length(place);
+  float field = pow(1.4 / r, 3.0) * sqrt(1.0 + 3.0 * shell.y * shell.y);
+  return min(1.4, 3.4 * pow(10.0, uDecades.y * (level - 1.0)) * field * field) * uRadio;
+}
+
+/** The colour of a cut, and how much it hides. */
+vec4 faceAt(vec3 place, vec2 kinds) {
   vec2 shell = shellOf(place);
+  if (shell.x > uReach) return vec4(0.0);
   vec2 levels = levelsOf(shell) * kinds;
-  if (shell.x > uReach) return vec3(0.0);
-  vec2 tens = levels * uDecades * 2.0;
-  vec2 part = fract(tens);
-  vec2 bands = (floor(tens) + 0.5 + 0.5 * part) / (uDecades * 2.0);
-  vec2 edge = smoothstep(0.0, 0.3, part) * 0.72 + 0.28;
-  vec2 light = pow(bands, vec2(2.3)) * edge * step(0.02, levels);
-  vec3 color = (IONS * light.x * 1.1 + ELECTRONS * light.y) * 0.85;
-  // The brightest places are nearly white.
-  color += (vec3(0.4, 0.34, 0.25) * pow(levels.x, 9.0) + vec3(0.3, 0.34, 0.3) * pow(levels.y, 9.0));
+  bool ionic = levels.x > levels.y;
+  float level = max(levels.x, levels.y);
+  float drift = clouds(place, shell.x, ionic ? uTurns.x : uTurns.y, ionic ? uUnits.x : uUnits.y);
+  // Fine steps, like the lines of a map of heights.
+  float tens = (ionic ? levels.x * uDecades.x : levels.y * uDecades.y) * 2.0;
+  float line = 1.0 - smoothstep(0.0, max(1.6 * fwidth(tens), 0.08), abs(fract(tens) - 0.5));
+  float shine = 0.62 * pow(level, 1.6) * (0.3 + 1.15 * drift) + 0.3 * level * line * step(0.12, level);
+  vec3 color = (ionic ? ions(level) : electrons(level)) * shine;
+  color += RADIO * radioAt(place, shell, levels.y) * 0.8;
   float width = max(fwidth(shell.x), 0.02);
-  float line = 1.0 - smoothstep(0.3, 1.1, abs(fract(shell.x + 0.5) - 0.5) / width);
+  float radius = 1.0 - smoothstep(0.3, 1.0, abs(fract(shell.x + 0.5) - 0.5) / width);
+  // Marks on the equator.
+  radius *= (1.0 - smoothstep(0.1, 0.3, width)) * step(abs(place.z), 0.035 * uReach);
   float equator = 1.0 - smoothstep(0.3, 1.1, abs(place.z) / max(fwidth(place.z), 0.01));
-  float crowded = 1.0 - smoothstep(0.1, 0.3, width);
-  return color + vec3(0.14, 0.16, 0.2) * max(line * crowded, equator) * (1.0 - 0.6 * max(light.x, light.y));
+  color += vec3(0.3, 0.33, 0.4) * max(radius, 0.4 * equator);
+  // The edge of the cold plasma, as dashes.
+  float edge = (1.0 - smoothstep(0.6, 1.5, abs(shell.x - uEdge) / width)) * step(width, 0.5);
+  color += vec3(0.25, 0.9, 0.45) * edge * step(0.4, fract(shell.y * 9.0)) * step(0.5, uEdge);
+  return vec4(color, smoothstep(0.02, 0.3, level));
 }
 
 void main() {
@@ -99,78 +156,61 @@ void main() {
   float to = span.y;
   vec2 ground = hits(rounded(uEye - uPlanet), rounded(ray), 1.0);
   if (ground.x < ground.y && ground.x > 0.0) to = min(to, ground.x);
-  vec3 color = vec3(0.0);
-  // The nearer of the two faces hides most of what is behind it.
+  // The nearer of the two faces. Each kind has one of its own if they would cover each other.
   float wall = 1e9;
-  if (uCut.w > 1e-4) {
-    vec3 found = vec3(0.0);
-    for (int side = 0; side < 2; side++) {
-      vec3 place;
-      float t = faceOn(uEye, ray, side, place);
-      // They would cover each other.
-      vec2 kinds = uApart > 0.5 ? vec2(side, 1 - side) : vec2(1.0);
-      vec3 face = faceAt(place, kinds);
-      if (t > from && t < to && t < wall) {
-        wall = t;
-        found = face;
-      }
-    }
-    color += found;
-  }
-  float grain = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
-  float pace = max(0.0, to - from) / float(STEPS);
-  vec2 glow = vec2(0.0);
-  for (int i = 0; i < STEPS; i++) {
-    float t = from + (float(i) + grain) * pace;
-    vec3 place = uEye + ray * t;
-    vec2 levels = levelsOf(shellOf(place));
-    float open = cutOut(place);
-    glow += levels * levels * levels * (1.0 - open) * (t > wall ? 0.05 : 1.0);
-  }
-  glow *= pace / uReach;
-  color += (IONS * glow.x * 1.6 + ELECTRONS * glow.y) * 3.8;
-  gl_FragColor = vec4(color * uStrength, 1.0);
-}
-`;
-
-/** Particles as short lines that swing between the poles and go around the planet. */
-export const particleVertex = /* glsl */ `
-#include <common>
-#include <logdepthbuf_pars_vertex>
-attribute vec4 aSeed; // distance, turn, moment of the swing, latitude where it turns back
-attribute vec2 aPart; // 1 for an electron, place in the tail
-uniform vec2 uTurns; // of ions and electrons at the distance of the example, towards their side
-uniform vec2 uUnits; // distances of those examples
-uniform vec2 uTail; // turns in the length of a tail
-uniform float uSwings;
-uniform float uStrength;
-uniform vec3 uEye;
-varying vec3 vColor;
-${beltGlsl}
-void main() {
-  bool electron = aPart.x > 0.5;
-  float l = aSeed.x;
-  float pace = l / (electron ? uUnits.y : uUnits.x);
-  float turns = (electron ? uTurns.y : uTurns.x) - (electron ? uTail.y : uTail.x) * aPart.y;
-  // Longer lines take longer.
-  float swings = (uSwings - 0.09 * aPart.y) * sqrt((electron ? uUnits.y : uUnits.x) / l);
-  float latitude = aSeed.w * sin(PI2 * (swings + aSeed.z));
-  float around = PI2 * (aSeed.y + turns * pace);
-  float c = cos(latitude);
-  vec3 place = l * c * c * vec3(c * cos(around), c * sin(around), sin(latitude));
-  vec2 levels = levelsOf(vec2(l, sin(latitude)));
-  float level = electron ? levels.y : levels.x;
-  // Leave the cut readable: dim what is in front of it or behind it.
-  float seen = mix(1.0, 0.2, cutOut(place));
+  vec3 at = vec3(0.0, 0.0, 1.0);
+  vec2 kinds = vec2(1.0);
   for (int side = 0; side < 2; side++) {
-    vec3 crossed;
-    float t = faceOn(uEye, place - uEye, side, crossed);
-    if (t > 0.0 && t < 1.0 && shellOf(crossed).x < uReach) seen = 0.12;
+    vec3 place;
+    float t = faceOn(uEye, ray, side, place);
+    if (uCut.w > 1e-4 && t > from && t < to && t < wall) {
+      wall = t;
+      at = place;
+      if (uApart > 0.5) kinds = vec2(side, 1 - side);
+    }
   }
-  float light = pow(level, 1.4) * pow(1.0 - aPart.y, 1.4) * seen * 1.7;
-  vColor = (electron ? ELECTRONS + 0.25 : IONS + 0.2) * light * uStrength;
-  gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(place, 1.0);
-  #include <logdepthbuf_vertex>
+  vec4 face = faceAt(at, kinds) * step(wall, 1e8);
+  // They are lit from above, only to show their shape.
+  vec3 toEye = normalize(uEye);
+  float up = uEye.z < 0.0 ? -1.0 : 1.0;
+  vec3 light = normalize(vec3(-toEye.y, toEye.x, 0.0) * -0.6 * up + vec3(0.0, 0.0, up) + 0.5 * toEye);
+  float grain = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+  float pace = max(0.0, to - from) / float(uSteps);
+  float reach = uReach / 8.0;
+  vec3 color = vec3(0.0);
+  float clear = 1.0;
+  bool passed = false;
+  for (int i = 0; i < uSteps; i++) {
+    float t = from + (float(i) + grain) * pace;
+    if (!passed && t > wall) {
+      passed = true;
+      color += face.rgb * clear;
+      clear *= 1.0 - face.a;
+    }
+    if (clear < 0.02) break;
+    vec3 place = uEye + ray * t;
+    vec2 shell = shellOf(place);
+    vec2 levels = levelsOf(shell) * kindsAt(place) * (1.0 - cutOut(place));
+    float level = max(levels.x, levels.y);
+    if (level < 0.25) continue;
+    bool ionic = levels.x > levels.y;
+    vec2 lit = levelsOf(shellOf(place + light * 0.22 * reach));
+    float shade = clamp(0.62 + 3.0 * (level - (ionic ? lit.x : lit.y)), 0.22, 1.5);
+    float drift = clouds(place, shell.x, ionic ? uTurns.x : uTurns.y, ionic ? uUnits.x : uUnits.y);
+    float dense = smoothstep(0.25, 0.9, level);
+    dense *= dense;
+    float hides = 1.0 - exp(-dense * pace * 6.0 / reach);
+    float shown = level * 0.75 + 0.3 * drift;
+    vec3 own = (ionic ? ions(shown) : electrons(shown)) * shade * (0.12 + 1.7 * drift * drift);
+    color += (own * hides + RADIO * radioAt(place, shell, levels.y) * pace * 0.9) * clear;
+    clear *= 1.0 - hides;
+  }
+  if (!passed && wall < to) {
+    color += face.rgb * clear;
+    clear *= 1.0 - face.a;
+  }
+
+  gl_FragColor = vec4(color, 1.0 - clear) * uStrength;
 }
 `;
 
@@ -179,8 +219,8 @@ export const spiralVertex = /* glsl */ `
 #include <common>
 #include <logdepthbuf_pars_vertex>
 attribute vec3 aWay; // number of the particle, place on its way from 0 to 1, 1 for an electron
-uniform float uAround[4];
-uniform vec2 uHeads[4]; // where each particle is on its way, and the side it goes to
+uniform float uAround[2];
+uniform vec2 uHeads[2]; // where each particle is on its way, and the side it goes to
 uniform float uStrength;
 varying vec3 vColor;
 void main() {
@@ -196,7 +236,7 @@ void main() {
 }
 `;
 
-export const particleFragment = /* glsl */ `
+export const spiralFragment = /* glsl */ `
 precision highp float;
 #include <common>
 #include <logdepthbuf_pars_fragment>

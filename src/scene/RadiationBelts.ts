@@ -1,11 +1,14 @@
 import {
   BackSide,
   BoxGeometry,
+  CustomBlending,
   DataTexture,
   Group,
   LinearFilter,
   LineSegments,
   Mesh,
+  OneFactor,
+  OneMinusSrcAlphaFactor,
   RedFormat,
   RepeatWrapping,
   RGBAFormat,
@@ -15,6 +18,7 @@ import {
   Vector3,
   Vector4,
 } from 'three';
+import { detailNow } from '@/app/detail.ts';
 import {
   beltFrame,
   type BeltFrame,
@@ -35,7 +39,6 @@ import {
   type BeltTable,
   DECADES,
   fieldAlong,
-  KINDS,
   TABLE,
 } from '@/core/physics/radiationBelts.ts';
 import { calendarToTdb } from '@/core/time/index.ts';
@@ -44,10 +47,10 @@ import {
   anomalyVertex,
   beltFragment,
   beltVertex,
-  particleFragment,
-  particleVertex,
+  spiralFragment,
   spiralVertex,
 } from '@/render/shaders/radiation.ts';
+import { noiseVolume } from '@/render/noiseVolume.ts';
 import { geometryOf, joinLines } from '@/scene/parts/geometry.ts';
 import { GlowMaterial } from '@/scene/parts/materials.ts';
 import { alwaysDrawn, handPlaced, place } from '@/scene/parts/placement.ts';
@@ -57,31 +60,25 @@ import { type FrameState, SceneLayer } from '@/scene/parts/SceneLayer.ts';
 const APPEARS = 1.4;
 /** Seconds in which they are cut open after that. */
 const OPENS = 1.8;
-/** Particles that are drawn, half of them electrons, and the points in the tail of each. */
-const PARTICLES = 2600;
-const TAIL = 7;
 /** Seconds that an example takes at least for one turn around the planet, or the eye could not follow. */
 const FASTEST_TURN = 11;
 /** Seconds for a swing from pole to pole and back. It really takes less than ten seconds, mostly much less. */
 const SWING = 5;
-/** Latitudes at which particles turn back. */
-const LOWEST_TURN = 4 * DEG;
-const HIGHEST_TURN = 58 * DEG;
+
+/** Steps through the belts along each line of sight. */
+const STEPS = 36;
 
 /** Points on the way of a single particle, and how often it circles its field line on the way. */
 const WAY_POINTS = 900;
 const CIRCLES = 34;
 /** Width of its circles in distances from the magnet. In truth they are too small to see. */
 const CIRCLE_WIDTH = 0.045;
-const SPIRALS = 4;
+const SPIRALS = 2;
 
 /** The South Atlantic Anomaly moves west by this much in a year: SPENVIS, Radiation belts. */
 const ANOMALY_DRIFT = -0.3 / 360;
 /** Around the date of the map, in years, for which that is known. */
 const ANOMALY_YEARS = 60;
-
-/** Numbers that look random, but are the same on every visit. */
-const mixed = (index: number, step: number): number => (index * step) % 1;
 
 const smooth = (texture: DataTexture): DataTexture => {
   texture.magFilter = LinearFilter;
@@ -90,34 +87,32 @@ const smooth = (texture: DataTexture): DataTexture => {
   return texture;
 };
 
-const createGlow = (levels: DataTexture, reach: number, apart: boolean) =>
+const createGlow = (id: BeltPlanet, levels: DataTexture, reach: number) =>
   new GlowMaterial({
     vertexShader: beltVertex,
     fragmentShader: beltFragment,
     uniforms: {
       ...{ uLevels: levels, uReach: reach, uCut: new Vector4(1, 0, 1, 0), uStrength: 0 },
       ...{ uEye: new Vector3(), uPlanet: new Vector3(), uSpin: new Vector3(), uFlat: 0 },
-      uApart: apart ? 1 : 0,
       uDecades: new Vector2(DECADES.ions, DECADES.electrons),
+      // Around the other planets both kinds fill the same space.
+      uApart: id === 'earth' ? 0 : 1,
+      uRadio: id === 'jupiter' ? 1 : 0,
+      ...{ uSteps: STEPS, uEdge: 0, uNoise: noiseVolume(), uTurns: new Vector2() },
+      uUnits: new Vector2(EXAMPLES[id][0].l, EXAMPLES[id][1].l),
     },
     side: BackSide,
+    // They hide what is behind them.
+    blending: CustomBlending,
+    blendSrc: OneFactor,
+    blendDst: OneMinusSrcAlphaFactor,
     depthTest: false,
-  });
-
-const createParticles = (examples: readonly [Example, Example]) =>
-  new GlowMaterial({
-    vertexShader: particleVertex,
-    fragmentShader: particleFragment,
-    uniforms: {
-      ...{ uTurns: new Vector2(), uTail: new Vector2(), uSwings: 0 },
-      uUnits: new Vector2(examples[0].l, examples[1].l),
-    },
   });
 
 const createSpirals = () =>
   new GlowMaterial({
     vertexShader: spiralVertex,
-    fragmentShader: particleFragment,
+    fragmentShader: spiralFragment,
     uniforms: {
       uAround: Array<number>(SPIRALS).fill(0),
       uHeads: Array.from({ length: SPIRALS }, () => new Vector2()),
@@ -125,55 +120,13 @@ const createSpirals = () =>
     },
   });
 
-/** Distances with more particles where there are more, and some everywhere for belts that come later. */
-function spread({ bytes, reach }: BeltTable, kind: 0 | 1, count: number): number[] {
-  const weights = Array.from(
-    { length: TABLE.shells },
-    (_, i) => 0.004 + (bytes[i * 4 + kind] / 255) ** 2,
-  );
-  const total = weights.reduce((sum, weight) => sum + weight, 0);
-  const found: number[] = [];
-  let [column, sum] = [0, weights[0]];
-  for (let i = 0; i < count; i++) {
-    const wanted = ((i + 0.5) / count) * total;
-    while (sum < wanted && column < TABLE.shells - 1) sum += weights[++column];
-    found.push(TABLE.from + ((reach - TABLE.from) * column) / (TABLE.shells - 1));
-  }
-  return found;
-}
-
-function particleShape(table: BeltTable) {
-  const seeds = new Float32Array(PARTICLES * TAIL * 4);
-  const parts = new Float32Array(PARTICLES * TAIL * 2);
-  const distances = KINDS.map((_, kind) => spread(table, kind as 0 | 1, PARTICLES / 2));
-  for (let i = 0; i < PARTICLES; i++) {
-    const kind = i % 2;
-    const n = (i - kind) / 2;
-    const l = distances[kind][n];
-    // Whatever goes further along its line hits the air.
-    const deepest = Math.acos(Math.sqrt(Math.min(1, 1.1 / l)));
-    const turnsBack = LOWEST_TURN + (HIGHEST_TURN - LOWEST_TURN) * mixed(i, 0.7548777) ** 1.6;
-    const seed = [l, mixed(i, 0.6180339), mixed(i, 0.5698403), Math.min(deepest, turnsBack)];
-    for (let j = 0; j < TAIL; j++) {
-      seeds.set(seed, (i * TAIL + j) * 4);
-      parts.set([kind, j / (TAIL - 1)], (i * TAIL + j) * 2);
-    }
-  }
-  // three.js wants positions to count the points.
-  const position = new Float32Array(PARTICLES * TAIL * 3);
-  return geometryOf(
-    { position: [position, 3], aSeed: [seeds, 4], aPart: [parts, 2] },
-    joinLines(PARTICLES, TAIL),
-  );
-}
-
-/** Two of each kind, one of them further out than the example. */
+/** One of each kind. */
 function spiralShape(examples: readonly [Example, Example]) {
   const position: number[] = [];
   const ways: number[] = [];
   for (let which = 0; which < SPIRALS; which++) {
     const { kind, l } = examples[which % 2];
-    const highest = [30, 42, 24, 30][which] * DEG;
+    const highest = [30, 42][which] * DEG;
     const deepest = Math.acos(Math.sqrt(Math.min(1, 1.25 / l)));
     const turnsBack = Math.min(highest, deepest);
     const latitudeAt = (share: number) => turnsBack * Math.sin(Math.PI * (share - 0.5));
@@ -249,10 +202,6 @@ class PlanetBelts {
   readonly object = new Group();
   private readonly levels: DataTexture;
   private readonly glow: Mesh<BoxGeometry, ReturnType<typeof createGlow>>;
-  private readonly particles: LineSegments<
-    ReturnType<typeof geometryOf>,
-    ReturnType<typeof createParticles>
-  >;
   private readonly spirals: LineSegments<
     ReturnType<typeof geometryOf>,
     ReturnType<typeof createSpirals>
@@ -279,12 +228,10 @@ class PlanetBelts {
     );
     const reach = beltReach(id);
     const box = new BoxGeometry(2 * reach, 2 * reach, 2 * reach);
-    this.glow = handPlaced(new Mesh(box, createGlow(this.levels, reach, id !== 'earth')), 0);
+    this.glow = handPlaced(new Mesh(box, createGlow(id, this.levels, reach)), 0);
     this.glow.material.set({ uFlat: 1 / (1 - flattening(bodyById(id)!.radius)) - 1 });
-    const moving = createParticles(examples).borrow(this.glow.material);
-    this.particles = handPlaced(new LineSegments(particleShape(table), moving), 2);
     this.spirals = handPlaced(new LineSegments(spiralShape(examples), createSpirals()), 2);
-    this.object.add(this.glow, this.particles, this.spirals);
+    this.object.add(this.glow, this.spirals);
     const days = examples.map(
       (example) => exampleTimes(id, example, simulation.snapshot.tdb).around / 1440,
     );
@@ -294,7 +241,7 @@ class PlanetBelts {
   }
 
   update(simulation: Simulation, { delta }: FrameState, wanted: boolean): void {
-    const { id, glow, particles, spirals } = this;
+    const { id, glow, spirals } = this;
     const { tdb } = simulation.snapshot;
     const { radiation } = simulation;
     const near = (wanted || this.shown > 0) && beltFrame(simulation, id)?.near;
@@ -313,13 +260,18 @@ class PlanetBelts {
       this.version = table.version;
       this.levels.needsUpdate = true;
     }
-    for (const object of [glow, particles, spirals]) {
+    for (const object of [glow, spirals]) {
       place(object, frame.axes, frame.size, frame.at);
     }
     const strength = this.shown * frame.near;
     this.show(frame, strength);
     this.move(simulation, delta, strength);
-    if (id !== 'earth' || !radiation.anomaly) return;
+    if (id !== 'earth') return;
+    const edge = radiation.plasmaEdgeAt(tdb);
+    // It only changes every three hours.
+    radiation.edge += (edge - radiation.edge) * (this.cut === 0 ? 1 : Math.min(1, 3 * delta));
+    glow.material.set({ uEdge: radiation.edge });
+    if (!radiation.anomaly) return;
     if (!this.anomaly) {
       this.anomaly = new Anomaly(radiation.anomaly);
       this.object.add(this.anomaly.object);
@@ -330,24 +282,23 @@ class PlanetBelts {
   private show({ eye, planet, spin, opening, facing }: BeltFrame, uStrength: number): void {
     this.glow.material.set({
       ...{ uEye: eye, uPlanet: planet, uSpin: spin, uStrength },
+      uSteps: Math.round(STEPS * detailNow().steps),
       uCut: [Math.cos(facing), Math.sin(facing), Math.cos(opening), Math.sin(opening)],
     });
   }
 
   /** Electrons go around the needle of a compass like the fingers of a right hand, and ions the other way. */
   private move(simulation: Simulation, delta: number, uStrength: number): void {
-    const { clocks, days, particles, spirals } = this;
+    const { clocks, days, spirals } = this;
     for (const clock of clocks) clock.update(simulation, delta);
     const seconds = simulation.clock.playing ? Math.min(delta, 0.1) : 0;
     this.swings += seconds / SWING;
     const turns = [-clocks[0].days / days[0], clocks[1].days / days[1]];
-    // A tail is as long as the way in this many seconds, at the usual speed.
-    const tail = 0.45 / FASTEST_TURN;
-    particles.material.set({ uTurns: turns, uTail: [-tail, tail], uSwings: this.swings });
+    this.glow.material.set({ uTurns: turns });
     const { uAround, uHeads } = spirals.material.uniforms;
     const { singles } = simulation.radiation;
     for (let which = 0; which < SPIRALS; which++) {
-      const around = TAU * (turns[which % 2] + [0.05, 0.55, 0.62, 0.12][which]);
+      const around = TAU * (turns[which % 2] + [0.05, 0.55][which]);
       uAround.value[which] = around;
       const { kind, l } = EXAMPLES[this.id][which % 2];
       singles[which] = { kind, place: [l * Math.cos(around), l * Math.sin(around), 0] };

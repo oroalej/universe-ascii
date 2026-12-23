@@ -2,12 +2,13 @@ import type { CameraPose } from '@/app/CameraRig.ts';
 import { headingOf, nextCloud } from '@/app/eruptions.ts';
 import { fieldExtent } from '@/app/magnetism.ts';
 import { OVERVIEW } from '@/app/poses.ts';
-import { beltReach } from '@/app/radiation.ts';
+import { beltFrame, beltReach } from '@/app/radiation.ts';
 import type { Simulation } from '@/app/Simulation.ts';
 import { INNER_RATE, visit, type Visit } from '@/app/visits/visit.ts';
 import { shieldScale, solarWindAxes } from '@/app/winds.ts';
 import { AU_KM } from '@/core/constants.ts';
 import type { Mat3 } from '@/core/math/mat3.ts';
+import { dot, sub } from '@/core/math/vec3.ts';
 import { HELIOSPHERE_AXES } from '@/core/physics/heliosphere.ts';
 import { modelRadius } from '@/core/physics/planetFields.ts';
 import type { ShieldedPlanet } from '@/core/physics/planetShields.ts';
@@ -47,7 +48,7 @@ const FIELD_POSE: Record<string, Partial<CameraPose>> = {
 /** Slow enough for the turning planet, fast enough for the storms. */
 const BELT_RATE = 1800;
 /** Distance in radii of the belts. */
-const BELT_VIEW = { pitch: 0.32, distance: 2.6 };
+const BELT_VIEW = { above: 0.52, highest: 1.05, distance: 2.3, sunwards: 0.6 };
 interface BeltVisit {
   date?: number;
   rate?: number;
@@ -111,6 +112,24 @@ export function visitField(simulation: Simulation, id: string): void {
   });
 }
 
+/** How far up to look from, to see belts from a latitude of their own: they lie across the magnet, not the ecliptic. */
+function overBelts(simulation: Simulation, id: BeltPlanet, yaw: number): number {
+  const axes = beltFrame(simulation, id)?.axes;
+  if (!axes) return BELT_VIEW.above;
+  // The end of the magnet that is north of the ecliptic.
+  const north = Math.sign(axes[8]) || 1;
+  const [x, y, z] = [axes[2], axes[5], axes[8]].map((v) => v * north);
+  const level = x * Math.cos(yaw) + y * Math.sin(yaw);
+  const lean = Math.atan2(level, z);
+  const most = Math.asin(Math.min(1, Math.sin(BELT_VIEW.above) / Math.hypot(level, z)));
+  const { views } = simulation;
+  const toSun = sub([0, 0, 0], views.get('sun')!.local, views.get(id)!.local);
+  // From above them, unless that is too steep, or only the dark side of Saturn's rings can be seen from there.
+  const below = most - lean > BELT_VIEW.highest || (id === 'saturn' && dot(toSun, [x, y, z]) < 0);
+  const pitch = below ? -most - lean : most - lean;
+  return Math.max(-BELT_VIEW.highest, pitch);
+}
+
 /** The belts of particles around a planet, with the Sun on the left. */
 export function visitBelts(
   simulation: Simulation,
@@ -124,12 +143,16 @@ export function visitBelts(
     fly: (navigator) =>
       navigator.flyTo(
         id,
-        () => ({
-          ...acrossWind(solarWindAxes(simulation, id)),
-          pitch: BELT_VIEW.pitch,
-          distance: simulation.fitDistance(modelRadius(id) * beltReach(id) * BELT_VIEW.distance),
-          ...pose,
-        }),
+        () => {
+          // Closer to the Sun, so that more of the day side can be seen.
+          const yaw = acrossWind(solarWindAxes(simulation, id)).yaw - BELT_VIEW.sunwards;
+          const reach = modelRadius(id) * beltReach(id);
+          return {
+            ...{ yaw, pitch: overBelts(simulation, id, yaw) },
+            distance: simulation.fitDistance(reach * BELT_VIEW.distance),
+            ...pose,
+          };
+        },
         instant,
       ),
   });

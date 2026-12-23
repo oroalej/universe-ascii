@@ -9,7 +9,7 @@ import { type BeltIndex, EARTH_REACH, EarthBelts } from '@/core/physics/earthBel
 import { TYPICAL_KP } from '@/core/physics/aurora.ts';
 import { dipoleOf } from '@/core/physics/magneticField.ts';
 import { harmonicsOf, isFlipped, modelRadius } from '@/core/physics/planetFields.ts';
-import { CYCLE } from '@/core/physics/radialDiffusion.ts';
+import { CYCLE, PERIOD, plasmapause } from '@/core/physics/radialDiffusion.ts';
 import {
   type BeltPlanet,
   beltShapes,
@@ -44,6 +44,8 @@ export class RadiationModel {
   earth: EarthBelts | null = null;
   /** How far the belts are cut open, 0 to 1. */
   opened = 0;
+  /** Where the edge of the cold plasma is drawn, Earth radii. It follows `plasmaEdgeAt` without a jump. */
+  edge = 0;
   /** Where the single particles are drawn whose spirals can be seen, on the axes of the magnet. */
   readonly singles: { kind: Kind; place: Vec3 }[] = [];
   private readonly tables = new Map<BeltPlanet, BeltTable>();
@@ -80,6 +82,15 @@ export class RadiationModel {
     if (on > last) on -= Math.ceil((on - last) / CYCLE) * CYCLE;
     if (on < first) on += Math.ceil((first - on) / CYCLE) * CYCLE;
     return { kp: record.kpAt(on) ?? TYPICAL_KP, measuredOn: on };
+  }
+
+  /** Field line at the Earth where the cold plasma ends, by the strongest activity of the last day. */
+  plasmaEdgeAt(tdb: number): number {
+    let highest = 0;
+    for (let i = 0; i < 1 / PERIOD; i++) {
+      highest = Math.max(highest, this.storminessAt(tdb - i * PERIOD).kp);
+    }
+    return plasmapause(highest);
   }
 
   /** The levels around a planet on a date, once they are there. */
@@ -163,7 +174,7 @@ export interface BeltFrame {
   facing: number;
 }
 
-const OPENING = 68 * DEG;
+const OPENING = 52 * DEG;
 /** They fade between these distances, in radii of the belts. */
 const FAR = [5, 11] as const;
 

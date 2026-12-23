@@ -219,6 +219,17 @@ describe('the trap', () => {
   });
 });
 
+describe('the edge of the cold plasma', () => {
+  it('moves in with the storm of May 2024 and out again after it', () => {
+    const model = new RadiationModel({ data: { record } } as unknown as AuroraModel);
+    const [calm, storm, after] = [-1, 0.6, 5].map((days) => model.plasmaEdgeAt(STORM_2024 + days));
+    // Carpenter & Anderson 1992, with the highest Kp of the day: 9 on 10 and 11 May.
+    expect(storm).toBeCloseTo(5.6 - 0.46 * 9, 2);
+    expect(calm).toBeGreaterThan(storm + 1);
+    expect(after).toBeGreaterThan(storm + 1);
+  });
+});
+
 describe('the record that drives the storms', () => {
   it('is used as it is, and repeated by cycles of the Sun outside of it', () => {
     const model = new RadiationModel({ data: { record } } as unknown as AuroraModel);

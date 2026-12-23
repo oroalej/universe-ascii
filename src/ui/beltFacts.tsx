@@ -18,11 +18,12 @@ import { MomentList } from '@/ui/MomentList.tsx';
 const NOTES: Record<BeltPlanet, readonly string[]> = {
   earth: [
     'The inner belt holds mostly fast protons. Cosmic rays hit the air and knock out neutrons, and some of those fall apart into protons on their way out. The outer belt holds mostly fast electrons, and it swells, shrinks and moves with the storms from the Sun. In the gap between them, radio waves throw the electrons into the air.',
+    'The green dashes mark the edge of the thin, cold gas that turns with the Earth. The waves that empty the gap live inside it. After a quiet day it lies more than 4 radii out, and a great storm strips it down to 2 or less. The very fastest electrons, above 5 MeV, hardly ever get closer than 2.8 radii.',
     'The magnet inside the Earth is not in the middle. It sits about 600 km off, towards the western Pacific. So the inner belt comes closest to the ground over South America and the South Atlantic. The orange patch there shows the protons that a satellite meets 500 km up. The Hubble telescope does not use its sensitive ultraviolet detectors while it passes through.',
     'The protons and the usual shape come from two models by NASA, AP-8 and AE-8, for protons above 10 MeV and electrons above 1 MeV. A published model for storms moves the electrons, fed with the activity that observatories measured every three hours. It can be off by a factor of ten on a single day. NASA’s models also have fast electrons in the inner belt. The Van Allen Probes hardly ever found any there, so they are left out.',
   ],
   jupiter: [
-    'No planet has stronger belts. Electrons close to Jupiter circle its field lines at nearly the speed of light and glow in radio light, which radio telescopes on the Earth can see.',
+    'No planet has stronger belts. Electrons close to Jupiter circle its field lines at nearly the speed of light and glow in radio light, which radio telescopes on the Earth can see. Here that light is pink. How bright it is follows from the number of electrons and the strength of the field.',
     'The main ring takes ions away, and there are far fewer around the orbit of Io. That is why the ions come in several belts. Their heaviest ones, oxygen and sulphur, come from the volcanoes of Io.',
     'Turned with Jupiter, the particles drift only slowly: it takes hours to days for a turn. Mostly you see them turn with the planet, which takes ten hours.',
   ],
@@ -47,6 +48,7 @@ const SOURCES: Record<BeltPlanet, readonly string[]> = {
     'Electrons in storms: Shprits et al. 2005, Ann. Geophys. 23, 1467; Brautigam & Albert 2000, JGR 105, 291; Carpenter & Anderson 1992, JGR 97, 1097',
     'Activity: Kp index, GFZ Potsdam',
     'Extra belts: Baker et al. 2004, Nature 432, 878; Baker et al. 2013, Science 340, 186; Li et al. 2025, JGR Space Physics 130',
+    'Edge of the fastest electrons: Baker et al. 2014, Nature 515, 531',
     'Few fast electrons in the inner belt: Fennell et al. 2015, GRL 42, 1283; NASA 2017',
     'South Atlantic Anomaly: SPENVIS; Wikipedia, South Atlantic Anomaly',
   ],
@@ -154,9 +156,10 @@ export function BeltSection({ simulation, id }: { simulation: Simulation; id: st
       <p>
         The magnetic field of {name} is a trap for fast particles. They circle around its lines,
         swing from pole to pole and back, and drift around the planet, ions one way and electrons
-        the other. Here the belts are cut open towards you. Orange shows ions, blue shows electrons,
-        and each dark line is a step of about three times more or fewer. The thin lines count radii
-        of the planet.
+        the other. Here the belts are cut open towards you. Orange shows ions and blue shows
+        electrons{id !== 'earth' && ', each on its own side, because they fill the same space'}. The
+        lighter the colour, the more there are, and each thin line on the cut is a step of about
+        three times more or fewer. The marks along the equator count radii of the planet.
       </p>
       {NOTES[id].map((text) => (
         <p key={text}>{text}</p>
@@ -180,11 +183,13 @@ export function BeltSection({ simulation, id }: { simulation: Simulation; id: st
       )}
       {inView && (
         <p className="muted">
-          The moving lines are examples. A swing really takes{' '}
+          The clouds that drift around are made up, and only show the motion: the further out, the
+          faster, so that each is drawn out into a spiral before a new one takes its place. The two
+          spirals are examples of single particles. A swing really takes{' '}
           {Math.min(ions.swing, electrons.swing).toFixed(1)} to{' '}
           {Math.max(ions.swing, electrons.swing).toFixed(1)} seconds and is shown slower
-          {slowed && ', and so is the drift at this speed of the clock'}. The spirals are drawn much
-          wider than they are.
+          {slowed && ', and so is the drift at this speed of the clock'}. Their circles are drawn
+          much wider than they are.
           {id === 'earth' &&
             ' How strong the three extra belts were is an estimate. Dates without a measurement use the activity of the same time one or more solar cycles of 11 years away, as an example.'}
         </p>

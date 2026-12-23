@@ -23,12 +23,16 @@ interface FaceMark {
   latitude?: number;
 }
 
+/** Stands for the edge of the cold plasma, which moves. */
+const EDGE = -1;
+
 /** What there is on the cut through the belts of a planet, the most important first. */
 const FACE_MARKS: Record<BeltPlanet, readonly FaceMark[]> = {
   earth: [
     { text: 'Inner belt: protons', face: 1, l: 1.85 },
     { text: 'Outer belt: electrons', face: 1, l: 4.7, latitude: 14 },
     { text: 'Gap', face: 0, l: 2.75 },
+    { text: 'Edge of the cold plasma', face: 0, l: EDGE, latitude: 30 },
     { text: 'GPS satellites cross here', face: 0, l: 4.17 },
     { text: 'Geostationary satellites', face: 0, l: 6.62 },
   ],
@@ -71,8 +75,8 @@ const SCALE = 'belt-scale';
 const ANOMALY = 'belt-anomaly';
 const SINGLES = ['belt-ion', 'belt-electron'] as const;
 const SINGLE_NAMES = {
-  ions: 'Path of one ion, spiral widened',
-  electrons: 'Path of one electron, spiral widened',
+  ions: 'One ion, circles widened',
+  electrons: 'One electron, circles widened',
 } as const;
 
 /** Names in the radiation belts. The text of most depends on the planet. */
@@ -140,8 +144,9 @@ export function locateBeltMarks(
     const at = locateAnomaly(simulation);
     if (at) marks.push({ id: ANOMALY, text: 'South Atlantic Anomaly', at });
   }
+  const { edge } = simulation.radiation;
   FACE_MARKS[id].forEach(({ text, face, l, latitude }, i) => {
-    mark(markId(i), text, face, l, latitude);
+    mark(markId(i), text, face, l === EDGE ? edge : l, latitude);
   });
   const reach = Math.floor(beltReach(id));
   mark(SCALE, `${reach} radii`, 0, reach);
