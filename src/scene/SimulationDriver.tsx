@@ -5,12 +5,17 @@ import { MARKS_PER_CHARACTER } from '@/app/BodyViews.ts';
 import { cosmosParts } from '@/app/cosmosParts.ts';
 import { characterPx, detailNow } from '@/app/detail.ts';
 import { GALAXY_CENTER, galaxyParts } from '@/app/galaxy.ts';
+import { advanceBirthday, showsCraft } from '@/app/birthday.ts';
 import { advanceLife, lifeView } from '@/app/life.ts';
 import { advanceKilonova } from '@/app/kilonova.ts';
+import { guideMeeting } from '@/app/meeting.ts';
 import { guideMerger } from '@/app/merger.ts';
 import { advanceMoonStory, moonStoryView } from '@/app/moonStory.ts';
 import { describePaths } from '@/app/paths.ts';
+import { advanceReach, reachView } from '@/app/reach.ts';
 import { FIELD_OF_VIEW } from '@/app/CameraRig.ts';
+import { advanceEarth, earthView } from '@/app/earthPast.ts';
+import { sceneSettings } from '@/app/sceneSettings.ts';
 import { advanceTides, tideView } from '@/app/tides.ts';
 import { useSimulation } from '@/app/SimulationContext.ts';
 import { DEG } from '@/core/constants.ts';
@@ -18,6 +23,7 @@ import { cellSize } from '@/render/ascii/glyphAtlas.ts';
 import { SUB_Y, sceneScale } from '@/render/ascii/shapeTable.ts';
 import { FRAME } from '@/scene/priorities.ts';
 import { useSettings } from '@/state/settings.ts';
+import { guestOf } from '@/app/lagrange.ts';
 
 const ORIGIN = new Vector3();
 const target = new Vector3();
@@ -34,21 +40,34 @@ export function SimulationDriver() {
   const pixelRatio = useThree((state) => state.viewport.dpr);
 
   useFrame((_, delta) => {
-    const { life, mission, moonStory, kilonova, tide } = useSettings.getState();
+    const { life, mission, reach, moonStory, kilonova, tide, birthday, earth } =
+      useSettings.getState();
     simulation.aspect = size.width / size.height;
     simulation.life.active = life;
     simulation.moonTime.active = moonStory;
     simulation.kilonova.active = kilonova;
     simulation.tides.active = tide !== null;
+    simulation.earth.active = earth;
+    simulation.birthday.active = birthday;
+    advanceBirthday(simulation, Math.min(delta, MAX_STEP_SECONDS));
     simulation.mission.active = mission !== null;
     simulation.missionCamera.advance(Math.min(delta, MAX_STEP_SECONDS));
     advanceKilonova(simulation, Math.min(delta, MAX_STEP_SECONDS));
     advanceLife(simulation, Math.min(delta, MAX_STEP_SECONDS));
+    simulation.reach.active = reach !== null;
+    advanceReach(simulation, Math.min(delta, MAX_STEP_SECONDS));
     advanceTides(simulation, Math.min(delta, MAX_STEP_SECONDS));
     advanceMoonStory(simulation, Math.min(delta, MAX_STEP_SECONDS));
+    advanceEarth(simulation, Math.min(delta, MAX_STEP_SECONDS));
     simulation.tick(Math.min(delta, MAX_STEP_SECONDS));
     followZoom(simulation);
-    const { toggles, motion, trueLength, galaxy, merger, focusId, star } = useSettings.getState();
+    const { toggles, motion, trueLength, galaxy, merger, meeting, fall, focusId, star } =
+      sceneSettings(simulation);
+    simulation.fallTime.active = fall !== null;
+    simulation.fallPicture = simulation.fallStage.update(
+      simulation,
+      Math.min(delta, MAX_STEP_SECONDS),
+    );
 
     // The camera never moves: the world is placed around it, which keeps 32-bit floats accurate.
     const [x, y, z] = simulation.rig.backward;
@@ -63,9 +82,15 @@ export function SimulationDriver() {
     const markHeight = cell.height / pixelRatio / MARKS_PER_CHARACTER;
     const markAngle = (2 * Math.tan((FIELD_OF_VIEW * DEG) / 2) * markHeight) / size.height;
     simulation.views.updateCamera(simulation.rig.position, markAngle, {
-      satellites: toggles.satellites,
-      focusId,
-      clockRate: simulation.clock.playing ? simulation.clock.rate : 0,
+      satellites: toggles.satellites && showsCraft(simulation),
+      // The one spacecraft that the flash of light is followed to.
+      focusId: reach === 'flash' ? 'voyager-1' : focusId,
+      guest: guestOf(useSettings.getState()),
+      clockRate: birthday
+        ? simulation.birthday.clockRate
+        : simulation.clock.playing
+          ? simulation.clock.rate
+          : 0,
     });
     simulation.flight.updateCamera(
       simulation.rig.position,
@@ -73,9 +98,16 @@ export function SimulationDriver() {
       Math.min(delta, MAX_STEP_SECONDS),
     );
     simulation.lifeView = lifeView(simulation, markAngle);
+    simulation.reachView = reachView(simulation);
     simulation.moonView = moonStoryView(simulation, markAngle);
     simulation.tideView = tideView(simulation, markAngle);
-    const { drift, galaxyTime, mergerTime, rig, clock } = simulation;
+    simulation.earthView = earthView(simulation, markAngle);
+    const { drift, galaxyTime, mergerTime, meetingTime, rig, clock } = simulation;
+    const step = Math.min(delta, MAX_STEP_SECONDS);
+    meetingTime.active = meeting;
+    meetingTime.fade(step);
+    if (!rig.flying) meetingTime.advance(step);
+    if (meeting) guideMeeting(simulation, step);
     mergerTime.active = merger;
     // The collision waits for the camera.
     if (!rig.flying) mergerTime.advance(Math.min(delta, MAX_STEP_SECONDS));
@@ -83,9 +115,13 @@ export function SimulationDriver() {
     drift.active =
       !galaxy &&
       !merger &&
+      !meeting &&
+      !reach &&
+      !fall &&
       !moonStory &&
       !kilonova &&
       !tide &&
+      !earth &&
       star === null &&
       galaxyParts(simulation).neighbours > 0.5;
     drift.advance(Math.min(delta, MAX_STEP_SECONDS));
@@ -100,7 +136,15 @@ export function SimulationDriver() {
     simulation.sizeViews.update(rig.position, markAngle, life);
     advanceTour(simulation, Math.min(delta, MAX_STEP_SECONDS));
     simulation.starViews.update(rig.position, markAngle, clock.tdb, drift);
-    const story = merger || moonStory || kilonova || tide !== null;
+    const story =
+      merger ||
+      moonStory ||
+      kilonova ||
+      meeting ||
+      fall !== null ||
+      tide !== null ||
+      birthday ||
+      earth;
     const outside = galaxy || story || !galaxyParts(simulation).home;
     simulation.paths = outside ? null : describePaths(simulation, motion, trueLength);
   }, FRAME.simulate);

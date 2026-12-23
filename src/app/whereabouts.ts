@@ -19,8 +19,24 @@ const STEP_OF: Record<CosmicPlace['kind'], StepId> = {
 /** Which part of the menus belongs to what is in view, or to where the camera is flying to. */
 export function stepOf({ rig, cosmos }: Simulation): StepId {
   const settings = useSettings.getState();
-  const { life, mission, moonStory, tide, merger, kilonova, size } = settings;
-  if (life || mission || moonStory || tide || merger || kilonova || size) return 'stories';
+  const {
+    life,
+    mission,
+    birthday,
+    moonStory,
+    fall,
+    tide,
+    earth,
+    reach,
+    merger,
+    meeting,
+    kilonova,
+    size,
+  } = settings;
+  const collision = merger || meeting || kilonova;
+  const story =
+    life || mission || birthday || moonStory || fall || tide || earth || reach || collision || size;
+  if (story) return 'stories';
   if (settings.star) return 'stars';
   const place = settings.cosmos && cosmos.place(settings.cosmos);
   if (place) return STEP_OF[place.kind];
@@ -47,7 +63,8 @@ export const CLOSE_UP = 'close-up';
 
 /** Which of the views of a place is chosen: the id of an entry from app/placeViews.ts. */
 export function currentView(simulation: Simulation): string {
-  const { motion, weatherId, siteId, look, focusId } = useSettings.getState();
+  const { motion, weatherId, siteId, look, focusId, fall } = useSettings.getState();
+  if (fall) return fall;
   if (motion !== null) {
     return focusId === 'sun' && !isWholeSystem(simulation) ? 'wobble' : 'paths';
   }

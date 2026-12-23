@@ -8,6 +8,7 @@ import { geometryOf } from '@/scene/parts/geometry.ts';
 import { GlowMaterial } from '@/scene/parts/materials.ts';
 import { handPlaced, place } from '@/scene/parts/placement.ts';
 import { type FrameState, SceneLayer } from '@/scene/parts/SceneLayer.ts';
+import { isUncluttered } from '@/state/settings.ts';
 
 /** Time for working out lines in one frame: milliseconds, or a share of what a slow frame takes. */
 const BUDGET = 4;
@@ -113,6 +114,7 @@ export class FieldLines extends SceneLayer {
   update({ delta }: FrameState): void {
     const { simulation, all } = this;
     const { toggles, eruptions, focusId, weatherId } = this.settings;
+    const cleared = eruptions || isUncluttered(this.settings);
     const origin = bodyById(focusId)?.kind === 'moon' ? bodyById(focusId)?.parent : focusId;
     const { snapshot, clock } = simulation;
     if (clock.playing) this.beads += Math.min(delta, 0.1) * BEADS;
@@ -122,8 +124,8 @@ export class FieldLines extends SceneLayer {
       const view = simulation.views.get(source.id);
       const hidden =
         !toggles.magnetism ||
-        !this.roomForUnseen ||
-        (eruptions && source.id === origin) ||
+        !this.surroundings ||
+        (cleared && source.id === origin) ||
         weatherId !== null;
       const strength = hidden ? 0 : fieldStrength(simulation, source);
       object.visible = false;

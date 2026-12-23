@@ -174,7 +174,7 @@ export class Eruptions extends SceneLayer {
     const { simulation } = this;
     const { snapshot, clock } = simulation;
     const { tdb } = snapshot;
-    const view = eruptionView(simulation, toggles.solarWind && this.roomForUnseen);
+    const view = eruptionView(simulation, toggles.solarWind && this.surroundings);
     if (clock.playing) this.flow += Math.min(delta, 0.1);
     const sun = simulation.views.get('sun');
     this.object.visible = sun !== undefined && !Number.isNaN(tdb);

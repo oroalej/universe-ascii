@@ -11,6 +11,7 @@ import {
   showers,
   solarLongitude,
 } from '@/core/physics/meteors.ts';
+import { isUncluttered, useSettings } from '@/state/settings.ts';
 
 /** Days before and after the peak in which a stream is drawn at full strength, and fades. */
 const NEAR_DAYS = 8;
@@ -18,7 +19,7 @@ const FAR_DAYS = 20;
 
 /** How strongly each stream of dust is drawn from where the camera is, in the order of `showers`. */
 export function streamStrengths(simulation: Simulation, shown: boolean): number[] {
-  const view = shown ? innerView(simulation) : 0;
+  const view = shown && !isUncluttered(useSettings.getState()) ? innerView(simulation) : 0;
   const longitude = solarLongitude(simulation.snapshot.tdb);
   return showers.map((shower) => {
     if (view === 0) return 0;

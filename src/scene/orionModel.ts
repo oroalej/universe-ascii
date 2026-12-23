@@ -314,9 +314,8 @@ export function canopy(
   const at = dome.getAttribute('position');
   const color = dome.getAttribute('normal').clone();
   for (let k = 0; k < at.count; k += 3) {
-    let [cx, cy, cz] = [0, 0, 0];
+    let [cy, cz] = [0, 0];
     for (let n = 0; n < 3; n++) {
-      cx += at.getX(k + n) / 3;
       cy += at.getY(k + n) / 3;
       cz += at.getZ(k + n) / 3;
     }

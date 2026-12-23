@@ -1,32 +1,42 @@
 import { type FormEvent, type ReactNode, useState } from 'react';
 import {
+  visitBirthday,
+  visitEarthPast,
   visitKilonovaStage,
   visitLife,
+  visitMeeting,
   visitMission,
   visitMoonStory,
+  visitReach,
   visitTide,
 } from '@/app/actions.ts';
 import { speedIndex } from '@/app/speeds.ts';
 import type { StagedTime } from '@/app/TimeControl.ts';
 import { DAYS_PER_JULIAN_YEAR, SECONDS_PER_DAY } from '@/core/constants.ts';
+import { stageAt } from '@/core/galaxy/meeting.ts';
 import { kilonovaStory } from '@/core/kilonova/story.ts';
 import { moonStory } from '@/core/moon/story.ts';
 import type { PacedStage } from '@/core/stories/stages.ts';
 import { eventAt } from '@/core/stars/lifeEvents.ts';
 import { formatUtc } from '@/core/time/index.ts';
+import { earthEventAt } from '@/core/earth/events.ts';
+import { earthMoment } from '@/ui/earthFacts.tsx';
+import { birthdayMoment } from '@/ui/birthdayFacts.tsx';
 import { EventsMenu } from '@/ui/EventsMenu.tsx';
+import { fallMoment, fallPace } from '@/ui/fallFacts.tsx';
 import * as format from '@/ui/format.ts';
 import { kilonovaMoment, KilonovaStepLine } from '@/ui/kilonovaFacts.tsx';
 import { momentIn } from '@/ui/lifeFacts.tsx';
 import { moonMoment } from '@/ui/moonStoryFacts.tsx';
 import { parseUtc } from '@/ui/parseUtc.ts';
+import { reachMoment, reachPace } from '@/ui/reachFacts.tsx';
 import { tideMoment } from '@/ui/tideFacts.tsx';
 import { useLive } from '@/ui/useLive.ts';
 
 export function TimeBar() {
   const simulation = useLive();
-  const { clock, drift, galaxyTime, life, mergerTime, mission, moonTime, kilonova, tides } =
-    simulation;
+  const { clock, drift, galaxyTime, life, mergerTime, moonTime } = simulation;
+  const { meetingTime, kilonova, fallTime, tides, earth, reach, birthday, mission } = simulation;
   const { control, speeds } = simulation.time;
   const [draft, setDraft] = useState<string | null>(null);
   const [invalid, setInvalid] = useState(false);
@@ -52,44 +62,78 @@ export function TimeBar() {
   };
 
   const far = drift.active || galaxyTime.active || mergerTime.active;
-  const staged =
-    life.active || moonTime.active || kilonova.active || tides.active || mission.active;
+  const stories = [
+    life,
+    moonTime,
+    kilonova,
+    meetingTime,
+    fallTime,
+    tides,
+    earth,
+    reach,
+    birthday,
+    mission,
+  ];
+  const staged = stories.some(({ active }) => active);
   const yearsPerSecond = moonTime.active
     ? moonStory.perSecond(moonTime.seconds) / DAYS_PER_JULIAN_YEAR
     : kilonova.active
       ? kilonovaStory.perSecond(kilonova.seconds) / (DAYS_PER_JULIAN_YEAR * SECONDS_PER_DAY)
-      : tides.active
-        ? tides.story.perSecond(tides.seconds) / DAYS_PER_JULIAN_YEAR
-        : life.active
-          ? life.story.yearsPerSecond(life.seconds)
-          : 0;
-  const back = backwards ? 'Back ' : '';
+      : meetingTime.active
+        ? meetingTime.yearsPerSecond
+        : tides.active
+          ? tides.story.perSecond(tides.seconds) / DAYS_PER_JULIAN_YEAR
+          : earth.active
+            ? earth.story.perSecond(earth.seconds)
+            : birthday.active
+              ? birthday.pace / DAYS_PER_JULIAN_YEAR
+              : life.active
+                ? life.story.yearsPerSecond(life.seconds)
+                : 0;
+  const pace = fallTime.active
+    ? fallPace(fallTime)
+    : `${format.anyTime(yearsPerSecond * (birthday.active ? 1 : control.rate))} / s`;
+  const filmed = `${backwards ? 'Back ' : ''}${format.filmPace(mission.pace)}`;
   const status = mission.active
-    ? `${back}${format.filmPace(mission.pace)}`
-    : staged
-      ? `${back}${format.anyTime(yearsPerSecond * control.rate)} / s`
-      : far
-        ? speed
-        : clock.atLimit
-          ? 'Data ends here (1800 to 2200)'
-          : simulation.store.hasPlanets(clock.tdb)
+    ? filmed
+    : reach.active
+      ? reachPace(simulation)
+      : birthday.active && yearsPerSecond === 0
+        ? 'The clock waits'
+        : staged
+          ? `${backwards ? 'Back ' : ''}${pace}`
+          : far
             ? speed
-            : 'Loading this date…';
+            : clock.atLimit
+              ? 'Data ends here (1800 to 2200)'
+              : simulation.store.hasPlanets(clock.tdb)
+                ? speed
+                : 'Loading this date…';
 
   return (
     <section
-      className={`time-bar${staged ? ' time-bar-life' : ''}${mission.active ? ' time-bar-mission' : ''}`}
+      className={`time-bar${staged ? ' time-bar-story' : ''}${earth.active ? ' time-bar-long' : ''}${mission.active ? ' time-bar-mission' : ''}`}
       aria-label="Time"
     >
       {staged && <Scrubber />}
-      {moonTime.active ? (
+      {birthday.active ? (
+        <p className="date">{birthdayMoment(simulation)}</p>
+      ) : fallTime.active ? (
+        <p className="date">{fallMoment(fallTime.story, fallTime.moment)}</p>
+      ) : moonTime.active ? (
         <p className="date">{format.capitalised(moonMoment(moonTime.moment))}</p>
       ) : kilonova.active ? (
         <p className="date">{format.capitalised(kilonovaMoment(kilonova.moment))}</p>
       ) : tides.active ? (
         <p className="date">{format.capitalised(tideMoment(tides.story, tides.moment))}</p>
+      ) : earth.active ? (
+        <p className="date">{format.capitalised(earthMoment(earth))}</p>
       ) : life.active ? (
         <p className="date">{format.capitalised(momentIn(life.story, life.age))}</p>
+      ) : meetingTime.active ? (
+        <p className="date">{format.capitalised(format.longTimeAway(meetingTime.myr * 1e6))}</p>
+      ) : reach.active ? (
+        <p className="date">{reachMoment(simulation)}</p>
       ) : drift.active ? (
         <p className="date">
           {format.farYear(2000 + clock.tdb / DAYS_PER_JULIAN_YEAR + drift.years)}{' '}
@@ -159,7 +203,9 @@ export function TimeBar() {
         <button type="button" className="button" onClick={() => change(() => control.now())}>
           {mergerTime.active
             ? 'Replay'
-            : staged && !(life.active && life.story.landmark)
+            : staged &&
+                !(life.active && life.story.landmark) &&
+                !(reach.active && reach.id === 'radio')
               ? 'Start'
               : 'Now'}
         </button>
@@ -189,7 +235,18 @@ export function TimeBar() {
 /** Any point in the story, with the name of each stage where it begins. */
 function Scrubber() {
   const simulation = useLive();
-  const { life, moonTime, kilonova, tides, mission } = simulation;
+  const {
+    life,
+    meetingTime,
+    moonTime,
+    kilonova,
+    fallTime,
+    reach,
+    tides,
+    earth,
+    birthday,
+    mission,
+  } = simulation;
   if (mission.active) {
     const { story, stage } = mission;
     return (
@@ -200,6 +257,61 @@ function Scrubber() {
         stage={stage}
         moment={format.date(mission.tdb)}
         go={(i) => visitMission(simulation, story, story.stages[i].id)}
+      />
+    );
+  }
+  if (meetingTime.active) {
+    const { outcome, myr } = meetingTime;
+    return (
+      <StageScrubber
+        label="Place in the story of the two galaxies"
+        time={meetingTime}
+        story={outcome}
+        stage={stageAt(outcome, myr)}
+        moment={format.longTimeAway(myr * 1e6)}
+        go={(i) => visitMeeting(simulation, outcome, outcome.stages[i].start)}
+      />
+    );
+  }
+  if (birthday.active) {
+    const { story, seconds } = birthday;
+    return (
+      <StageScrubber
+        label="Place in the story"
+        time={birthday}
+        story={story}
+        stage={story.at(seconds).stage}
+        moment={birthdayMoment(simulation)}
+        go={(i) => visitBirthday(simulation, story.stages[i].id)}
+      />
+    );
+  }
+  if (reach.active) {
+    const { course } = reach;
+    return (
+      <StageScrubber
+        label="Place in the story"
+        time={reach}
+        story={course}
+        stage={course.stageAt(reach.seconds)}
+        moment={reachMoment(simulation)}
+        go={(i) => visitReach(simulation, reach.id, course.stageStarts[i])}
+      />
+    );
+  }
+  if (fallTime.active) {
+    const { story, seconds, moment } = fallTime;
+    return (
+      <StageScrubber
+        label="Place in your fall"
+        time={fallTime}
+        story={story}
+        stage={story.stageOf(seconds)}
+        moment={fallMoment(story, moment)}
+        go={(i) => {
+          fallTime.seek(story.stageStarts[i] + 1e-3);
+          simulation.notify();
+        }}
       />
     );
   }
@@ -243,6 +355,25 @@ function Scrubber() {
       />
     );
   }
+  if (earth.active) {
+    const { story, seconds } = earth;
+    const step = earthEventAt(earth.moment);
+    return (
+      <StageScrubber
+        label={story.title}
+        time={earth}
+        story={story}
+        stage={story.stageAt(seconds)}
+        moment={earthMoment(earth)}
+        step={
+          <p className="scrubber-step">
+            <b>{step.title}.</b> {step.text}
+          </p>
+        }
+        go={(i) => visitEarthPast(simulation, story.stageStarts[i])}
+      />
+    );
+  }
   const { story, age } = life;
   const step = eventAt(story.id, age);
   return (
@@ -275,14 +406,18 @@ function Scrubber() {
   );
 }
 
-type StageName = Pick<PacedStage, 'id' | 'name' | 'seconds'>;
-
+type ScrubberStage = Pick<PacedStage, 'id' | 'name' | 'seconds'>;
 interface StageScrubberProps {
   label: string;
   time: StagedTime;
-  story: { stages: readonly StageName[]; stageStarts: readonly number[]; seconds: number };
+  story: {
+    stages: readonly ScrubberStage[];
+    stageStarts: readonly number[];
+    /** How long all of it takes. */
+    seconds: number;
+  };
   /** The one that the story has got to. */
-  stage: StageName;
+  stage: ScrubberStage;
   /** When that is, in words. */
   moment: string;
   /** What just happened, above the bar. */

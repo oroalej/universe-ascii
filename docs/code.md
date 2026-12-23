@@ -71,4 +71,9 @@ default. `CameraRig` does the moving.
 ## A new clock
 
 Extend `StoryTime` (`src/app/TimeControl.ts`) and return it from `time` in `src/app/Simulation.ts`. The time bar then
-controls it. `StagedTime` is for stories told in stages, which stop at the end: `LifeTime`, `TideTime` and `MissionTime`.
+controls it.
+
+A story with named parts extends `StagedTime` instead, such as `LifeTime` or `MissionTime`, and gets a slider with those parts. `tellStages` tells one stage after
+the other, `tellCourse` lets one number, such as a year or a distance, move smoothly through all of them (both in
+`src/core/stories`). Take camera distances from `smoothWay` or `wayThrough`, so that the camera does not stop at every point.
+A story may leave out layers that hide what it is about: see `src/app/sceneSettings.ts`.

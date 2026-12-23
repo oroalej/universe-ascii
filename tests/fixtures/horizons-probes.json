@@ -1,6 +1,6 @@
 {
-  "source": "JPL Horizons API, geometric positions, ICRF, km, JD TDB. Dates halfway between the states in tools/spacecraft/states, so none of them was used to build the paths.",
-  "retrieved": "2026-12-22",
+  "source": "JPL Horizons API, geometric positions, ICRF, km, JD TDB. Dates between the states in tools/spacecraft/states, so none of them was used to build the paths.",
+  "retrieved": "2026-12-22 and 2026-12-23",
   "samples": [
     { "id": "kepler", "center": "ssb", "jd": 2455350.5, "position": [-67655725.303, -129743585.038, -54923657.238] },
     { "id": "kepler", "center": "ssb", "jd": 2458350.5, "position": [-18097978.174, -142594874.086, -60573521.803] },
@@ -30,6 +30,19 @@
     { "id": "voyager-2", "center": "ssb", "jd": 2444367.5, "position": [-973456454.411, 198235716.834, 121674844.834] },
     { "id": "voyager-2", "center": "ssb", "jd": 2458967.5, "position": [5110972254.540, -8311174682.669, -15724091881.597] },
     { "id": "new-horizons", "center": "ssb", "jd": 2454925.5, "position": [65583744.498, -1793884204.226, -719530880.021] },
-    { "id": "new-horizons", "center": "ssb", "jd": 2459925.5, "position": [2476778271.767, -7276567771.153, -2845971615.864] }
+    { "id": "new-horizons", "center": "ssb", "jd": 2459925.5, "position": [2476778271.767, -7276567771.153, -2845971615.864] },
+    { "id": "ace", "center": "earth", "jd": 2460936.5, "position": [-1434204.157, 371569.345, 65300.260] },
+    { "id": "ace", "center": "earth", "jd": 2461356.5, "position": [-753716.540, -1217559.923, -370459.592] },
+    { "id": "wind", "center": "earth", "jd": 2460936.5, "position": [-1256639.132, 236597.406, 30057.355] },
+    { "id": "wind", "center": "earth", "jd": 2461356.5, "position": [-581404.826, -1410510.743, -556966.236] },
+    { "id": "dscovr", "center": "earth", "jd": 2460936.5, "position": [-1574702.490, -10174.462, 133378.787] },
+    { "id": "dscovr", "center": "earth", "jd": 2461296.5, "position": [-1571753.178, 181132.896, 197255.010] },
+    { "id": "imap", "center": "earth", "jd": 2461074.5, "position": [1062885.793, -816404.062, -341929.585] },
+    { "id": "imap", "center": "earth", "jd": 2461274.5, "position": [-1415913.134, 507479.345, 274612.055] },
+    { "id": "carruthers", "center": "earth", "jd": 2461074.5, "position": [1286055.164, -436538.069, -249239.980] },
+    { "id": "carruthers", "center": "earth", "jd": 2461554.5, "position": [1080046.927, 912064.618, 306649.163] },
+    { "id": "lucy", "center": "ssb", "jd": 2461484.5, "position": [-520568094.052, -570417411.509, -282483237.705] },
+    { "id": "lucy", "center": "ssb", "jd": 2461690.5, "position": [-442808075.488, -659203756.421, -311861587.998] },
+    { "id": "lucy", "center": "ssb", "jd": 2461966.5, "position": [-294207083.711, -706776012.354, -319508706.480] }
   ]
 }

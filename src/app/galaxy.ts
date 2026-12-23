@@ -1,3 +1,4 @@
+import { meetingStrength } from '@/app/MeetingTime.ts';
 import type { Simulation } from '@/app/Simulation.ts';
 import { fromLine, LINE_REACH_KM } from '@/app/sizes.ts';
 import { ramp } from '@/app/winds.ts';
@@ -90,14 +91,19 @@ const ONLY_SKY: GalaxyParts = {
   ...{ disc: 0, crowd: 0, stars: 0, hole: 0 },
 };
 
+const NOTHING: GalaxyParts = { ...ONLY_SKY, sky: 0 };
+
 export function galaxyParts(simulation: Simulation): GalaxyParts {
-  const { rig, cosmos, life, moonTime, tides } = simulation;
+  const { rig, cosmos, life, moonTime, tides, earth, fallPicture } = simulation;
   // The dying Sun throws its gas out over light-years, where a map of today's stars would only confuse.
   if (life.active) return ONLY_SKY;
+  // The fall into the black hole has a sky of its own.
+  if (fallPicture?.strength === 1) return NOTHING;
+  const open = 1 - (fallPicture?.strength ?? 0);
   const fromSun = length(rig.position);
   const home = fromSun < HOME_REACH_KM;
   // These stories have places of their own, with no other stars close by.
-  if ((moonTime.active || tides.active) && !home) return ONLY_SKY;
+  if ((moonTime.active || tides.active || earth.active) && !home) return ONLY_SKY;
   const outside = ramp(fromSun, NEIGHBOURHOOD_FADES);
   const sky = 1 - outside;
   // On the way between two stars the camera is far from both, so the map shows then too.
@@ -110,10 +116,11 @@ export function galaxyParts(simulation: Simulation): GalaxyParts {
   const away = distance(rig.position, GALAXY_POSITION);
   return {
     ...{ home, sky, neighbours },
-    disc: ramp(away, DISC_FADES) * outside,
-    crowd: between(away, CROWD_FADES),
-    stars: between(away, STARS),
-    hole: 1 - ramp(away, HOLE_FADES),
+    // The story of how it meets Andromeda has a Milky Way of its own.
+    disc: ramp(away, DISC_FADES) * outside * (1 - meetingStrength(simulation)),
+    crowd: open * between(away, CROWD_FADES),
+    stars: open * between(away, STARS),
+    hole: open * (1 - ramp(away, HOLE_FADES)),
   };
 }
 

@@ -42,13 +42,20 @@ export const MERGER_SPEEDS: readonly Speed[] = [1000, 500, 200, 100, 50, 20, 10,
   }),
 );
 /** Speeds of the story of the Sun, which has its own pace: it slows down where a lot happens. */
-export const FILM_SPEEDS: readonly Speed[] = [
+export const LIFE_SPEEDS: readonly Speed[] = [
   { rate: 0.1, label: '1/10 of the usual pace' },
   { rate: 0.25, label: '1/4 of the usual pace' },
   { rate: 0.5, label: 'half the usual pace' },
   { rate: 1, label: 'usual pace' },
   { rate: 2, label: '2 × the usual pace' },
   { rate: 4, label: '4 × the usual pace' },
+];
+/** Stands for the speed at which a second of the story is a second for its light. */
+export const REAL_TIME = 0.001;
+/** Speeds of the story about a flash of light, which also runs as fast as real light. */
+export const FLASH_SPEEDS: readonly Speed[] = [
+  { rate: REAL_TIME, label: 'real time' },
+  ...LIFE_SPEEDS,
 ];
 
 /** Index of the offered speed closest to `rate`, ignoring direction. */

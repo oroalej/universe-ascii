@@ -1,20 +1,28 @@
 import {
   focusBody,
+  visitBirthday,
   visitCosmos,
+  visitFall,
   visitKilonovaStage,
   visitLanding,
   visitLife,
   visitMission,
+  visitMeeting,
   visitMoonStory,
+  visitReach,
   visitSize,
   visitTide,
+  visitEarthPast,
+  visitEarthYear,
   visitWeather,
 } from '@/app/actions.ts';
 import {
+  FALL_VIEWS,
   GALAXY_VIEWS,
   KILONOVA_VIEWS,
   MILKY_WAY_VIEWS,
   type PlaceView,
+  REACH_VIEWS,
   SOLAR_SYSTEM_VIEWS,
   STEPS,
   STORIES,
@@ -27,17 +35,27 @@ import { weatherViews } from '@/app/weather.ts';
 import { CLOSE_UP } from '@/app/whereabouts.ts';
 import { bodies, bodyById } from '@/core/bodies/index.ts';
 import { bodyNotes } from '@/core/bodies/stories/index.ts';
+import { tellBirthday } from '@/core/birthday/story.ts';
 import type { CosmicPlace } from '@/core/cosmos/places.ts';
+import { outcomes } from '@/core/galaxy/meeting.ts';
 import { kilonovaStory } from '@/core/kilonova/story.ts';
 import { landingSites } from '@/core/landings/index.ts';
 import { missions } from '@/core/missions/index.ts';
+import { theirs, yours } from '@/core/gravity/fallStory.ts';
 import { plumes } from '@/core/plumes/io.ts';
 import { moonStory } from '@/core/moon/story.ts';
 import { darkPlumes } from '@/core/plumes/triton.ts';
+import { flash } from '@/core/reach/flash.ts';
+import { lookBack } from '@/core/reach/lookBack.ts';
+import { tellRadio } from '@/core/reach/radio.ts';
+import type { Course } from '@/core/stories/course.ts';
 import { sizes } from '@/core/sizes/index.ts';
 import { allStarPlaces, starMatches } from '@/core/stars/catalogue.ts';
 import { lifeEvents } from '@/core/stars/lifeEvents.ts';
 import { lives } from '@/core/stars/lives.ts';
+import { earthEvents } from '@/core/earth/events.ts';
+import { earthStory } from '@/core/earth/story.ts';
+import type { ReachId } from '@/state/settings.ts';
 import { tideStories } from '@/core/tides/index.ts';
 import { kindText } from '@/ui/bodyKinds.ts';
 import { pastEvents, upcomingEvents } from '@/ui/events.ts';
@@ -75,8 +93,16 @@ const PLUME_WORDS: Record<ActiveMoon, readonly string[]> = {
 const storyWords = (id: string): string =>
   bodyNotes[id]?.stories.map(([title]) => title).join(' ') ?? '';
 
+/** Other words that find a view. */
+const VIEW_WORDS: Readonly<Record<string, string>> = {
+  belts: 'van allen belt particles protons electrons south atlantic anomaly trapped',
+  points: 'l1 l2 l3 l4 l5 trojans halo orbit',
+};
+
 const viewEntries = (what: string, views: readonly PlaceView[]): Entry[] =>
-  views.map(({ id, label, go }) => entry(`${what} ${id}`, { title: label, what, go }));
+  views.map(({ id, label, go }) =>
+    entry(`${what} ${id}`, { title: label, what, go }, VIEW_WORDS[id]),
+  );
 
 /** Storms and landings are listed by themselves, with more words. */
 const LISTED_APART: ReadonlySet<string> = new Set([
@@ -84,6 +110,15 @@ const LISTED_APART: ReadonlySet<string> = new Set([
   ...weatherViews.map(({ id }) => id),
   ...landingSites.map(({ id }) => id),
 ]);
+
+/** The stages are the same for every birthday. */
+const birthdayStages = tellBirthday(0, 365).stages;
+/** Every stage of the story about our light and our radio. */
+const reachStages: readonly { id: ReachId; what: string; course: Course }[] = [
+  { id: 'flash', what: 'A flash of light', course: flash },
+  { id: 'radio', what: 'Our radio', course: tellRadio(new Date().getUTCFullYear()) },
+  { id: 'seen', what: 'What others see of the Earth', course: lookBack },
+];
 
 /** All that does not depend on the date, the most wanted first. */
 const FIXED: readonly Entry[] = [
@@ -104,6 +139,7 @@ const FIXED: readonly Entry[] = [
   ...viewEntries('Milky Way', MILKY_WAY_VIEWS),
   ...viewEntries('Galaxies', GALAXY_VIEWS),
   ...viewEntries('Universe', UNIVERSE_VIEWS),
+  ...viewEntries('How far our light gets', REACH_VIEWS),
   ...weatherViews.map((storm) =>
     entry(storm.id, {
       title: storm.name,
@@ -148,6 +184,15 @@ const FIXED: readonly Entry[] = [
       }),
     ),
   ),
+  ...Object.values(outcomes).flatMap((outcome) =>
+    outcome.stages.map((stage) =>
+      entry(`meeting ${outcome.id} ${stage.id}`, {
+        title: stage.name,
+        what: `Milky Way and Andromeda: ${outcome.name.toLowerCase()}`,
+        go: (simulation) => visitMeeting(simulation, outcome, stage.start),
+      }),
+    ),
+  ),
   ...moonStory.stages.map((stage, i) =>
     entry(
       `moon ${stage.id}`,
@@ -171,6 +216,20 @@ const FIXED: readonly Entry[] = [
     ),
   ),
   ...viewEntries(kilonovaStory.title, KILONOVA_VIEWS.slice(1)),
+  ...[yours, theirs].flatMap((story) =>
+    story.stages.map((stage, i) =>
+      entry(
+        `fall ${stage.id}`,
+        {
+          title: stage.name,
+          what: 'Fall into a black hole',
+          go: (simulation) =>
+            visitFall(simulation, story === yours ? 'eyes' : 'far', story.stageStarts[i]),
+        },
+        stage.also,
+      ),
+    ),
+  ),
   ...Object.values(tideStories).flatMap(({ id, title, stages, stageStarts }) =>
     stages.map((stage, i) =>
       entry(
@@ -179,6 +238,49 @@ const FIXED: readonly Entry[] = [
           title: stage.name,
           what: title,
           go: (simulation) => visitTide(simulation, id, stageStarts[i]),
+        },
+        stage.also,
+      ),
+    ),
+  ),
+  ...birthdayStages.map(({ id, name, also }) =>
+    entry(
+      `birthday ${id}`,
+      {
+        title: name,
+        what: 'Your birthday in space',
+        go: (simulation) => visitBirthday(simulation, id),
+      },
+      also,
+    ),
+  ),
+  ...viewEntries('Fall into a black hole', FALL_VIEWS),
+  ...earthStory.stages.map((stage, i) =>
+    entry(
+      `earth ${stage.id}`,
+      {
+        title: stage.name,
+        what: earthStory.title,
+        go: (simulation) => visitEarthPast(simulation, earthStory.stageStarts[i]),
+      },
+      stage.also,
+    ),
+  ),
+  ...earthEvents.map(({ at, title }) =>
+    entry(`earth ${title}`, {
+      title,
+      what: earthStory.title,
+      go: (simulation) => visitEarthYear(simulation, at),
+    }),
+  ),
+  ...reachStages.flatMap(({ id, what, course }) =>
+    course.stages.map((stage, i) =>
+      entry(
+        `${id} ${stage.id}`,
+        {
+          title: stage.name,
+          what,
+          go: (simulation) => visitReach(simulation, id, course.stageStarts[i]),
         },
         stage.also,
       ),

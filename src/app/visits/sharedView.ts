@@ -1,18 +1,28 @@
 import type { CameraPose } from '@/app/CameraRig.ts';
+import { hasPoints } from '@/app/lagrange.ts';
 import { LIFE_POSES, shotNow } from '@/app/life.ts';
+import { loadMeetingStars, meetingPose } from '@/app/meeting.ts';
 import { MERGER_VIEWS } from '@/app/merger.ts';
+import { hasBelts } from '@/app/radiation.ts';
 import type { SharedView } from '@/app/shareLink.ts';
 import type { Simulation } from '@/app/Simulation.ts';
+import { showBirthday } from '@/app/visits/birthday.ts';
 import { GALAXY_VIEWS, visitCosmicView, visitCosmos } from '@/app/visits/cosmos.ts';
+import { showEarthPast } from '@/app/visits/earth.ts';
+import { showFall } from '@/app/visits/fall.ts';
 import { showKilonova } from '@/app/visits/kilonova.ts';
 import { showMission } from '@/app/visits/missions.ts';
 import { followPaths } from '@/app/visits/paths.ts';
 import { showMoonStory } from '@/app/visits/moonStory.ts';
+import { visitPoints } from '@/app/visits/points.ts';
+import { visitReach } from '@/app/visits/reach.ts';
 import { visitSize } from '@/app/visits/sizes.ts';
+import { visitBelts } from '@/app/visits/solarSystem.ts';
 import { visitStar } from '@/app/visits/stars.ts';
 import { showTide } from '@/app/visits/tides.ts';
 import { visit } from '@/app/visits/visit.ts';
 import { weatherById } from '@/app/weather.ts';
+import { type OutcomeId, outcomes } from '@/core/galaxy/meeting.ts';
 import { landingById } from '@/core/landings/index.ts';
 import { type MissionId, missionById } from '@/core/missions/index.ts';
 import { sizeEntry } from '@/core/sizes/index.ts';
@@ -29,11 +39,18 @@ export function applyView(simulation: Simulation, view: SharedView): void {
   else if (view.galaxy) showGalaxy(simulation, view);
   else if (view.mission) openMission(simulation, view, view.mission);
   else if (view.merger) showMerger(simulation, view);
+  else if (view.meeting) showMeeting(simulation, view, view.meeting);
   else if (view.kilonova) showKilonova(simulation, view, poseOf(view));
   else if (view.life) showLife(simulation, view, view.life);
+  else if (view.fall) showFall(simulation, view.fall, poseOf(view));
   else if (view.moonStory !== null) showMoonStory(simulation, view.moonStory, poseOf(view));
   else if (view.tide) showTide(simulation, view.tide, poseOf(view));
-  else if (view.focus) showFocus(simulation, view, view.focus);
+  else if (view.birthday) showBirthday(simulation, view.birthday);
+  else if (view.earth) showEarthPast(simulation, view.earth, poseOf(view));
+  else if (view.reach) {
+    const { part, seconds } = view.reach;
+    visitReach(simulation, part, seconds, { playing: false, pose: poseOf(view), instant: true });
+  } else if (view.focus) showFocus(simulation, view, view.focus);
   else followPaths(simulation, 'planets', true);
   setLook(view.look);
   simulation.notify();
@@ -91,6 +108,20 @@ function openMission(simulation: Simulation, view: SharedView, id: MissionId): v
   missionCamera.open(poseOf(view));
 }
 
+function showMeeting(simulation: Simulation, view: SharedView, outcome: OutcomeId): void {
+  const { meetingTime } = simulation;
+  void loadMeetingStars();
+  meetingTime.outcome = outcomes[outcome];
+  meetingTime.setMyr((view.years ?? 0) / 1e6);
+  meetingTime.active = true;
+  meetingTime.shown = 1;
+  const pose = { ...meetingPose(simulation), ...poseOf(view) };
+  visit(simulation, {
+    place: { meeting: true, motion: view.motion },
+    fly: (navigator) => navigator.flyToMeeting(pose, view.distance === null, true),
+  });
+}
+
 function showLife(
   simulation: Simulation,
   view: SharedView,
@@ -120,6 +151,10 @@ function showFocus(simulation: Simulation, view: SharedView, id: string): void {
   if (star) return visitStar(simulation, star, pose, true);
   const size = sizeEntry(id);
   if (size) return visitSize(simulation, size, pose, true);
+  if (view.points && hasPoints(id)) return visitPoints(simulation, id, view.points, pose, true);
+  if (view.look === 'belts' && hasBelts(id)) {
+    return visitBelts(simulation, id, { pose, instant: true });
+  }
   const site = view.site ? landingById(view.site) : undefined;
   const storm = view.weather ? weatherById(view.weather) : undefined;
   simulation.drift.set(view.years ?? 0);
@@ -128,6 +163,7 @@ function showFocus(simulation: Simulation, view: SharedView, id: string): void {
     clock: { rate: storm?.rate ?? 1 },
     place: {
       ...{ focusId: id, siteId: site?.id ?? null, weatherId: storm?.id ?? null },
+      seenFrom: view.seenFrom,
       motion: view.motion,
     },
     fly: (navigator) => {

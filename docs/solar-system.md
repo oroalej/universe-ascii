@@ -53,6 +53,27 @@ The stories are in `src/core/missions`, and [tools/missions](../tools/missions/R
 
 Winds, magnetic fields and meteors are hidden during a replay, because nobody could see them.
 
+## Your birthday in space
+
+"Your birthday in space" under Stories asks for a date, a city and, if known, the local time. It then shows the Earth,
+the Moon and the planets at that moment, and four journeys since: with the turning Earth, around the Sun, around the
+Milky Way, and against the oldest light. The birthday stays in the browser. Only a link that somebody copies contains it.
+
+- **Computed from JPL's positions:** the place, constellation and height of the Sun, the Moon and the planets, the phase
+  of the Moon and the eclipses around the date. The way around the Sun adds up the real speed of the Earth, which
+  changes by 3% within a year.
+- **Measured:** the speed of the Sun around the Milky Way, 251.5 km/s, and against the oldest light, 369.8 km/s, with
+  their directions. Published values for the first differ by one or two parts in a hundred.
+- **Never added up:** the four distances are the same life, measured against four different things. Each has its own
+  counter that says against what.
+- **Simplified:** the way around the Milky Way is a straight line, since a life is far too short to see it bend.
+- **Drawn differently:** the laps around the Sun lie below each other. On the way through space, the way forward is drawn
+  33 times shorter, and more for people over 37. At the end it stretches to its true length.
+- **Not included:** trips away from the city of birth.
+
+A birthday between 1800 and today works. The story takes the clock with it, and gives it back at the end
+(`src/app/BirthdayTime.ts`). [tools/birthday](../tools/birthday/README.md) builds the constellations and the cities.
+
 ## Landing sites
 
 Pick the Moon, Mars or Venus and open the landing sites on its card, or type a name such as "Apollo" or
@@ -146,6 +167,56 @@ needle points. They turn with the body.
 
 [tools/magnetism](../tools/magnetism/README.md) builds the coefficients.
 
+## Radiation belts
+
+Pick the Earth, Jupiter, Saturn, Uranus or Neptune, and then "Radiation belts" on its card. The belts are thick
+rings with a wedge cut out towards you: orange shows ions, blue shows electrons, lighter means more, and each thin line on the
+cut is a step of about three times more or fewer. Around the other planets both kinds fill the same space, so each has a side of
+its own. The lines of the magnetic field and the solar wind are hidden meanwhile.
+
+- **Earth, the usual belts:** NASA's models AP-8 (protons above 10 MeV) and AE-8 (electrons above 1 MeV). The fast
+  electrons that AE-8 has in the inner belt are left out, because the Van Allen Probes hardly ever found any there.
+- **Earth, storms:** the outer belt follows a published model (Shprits et al. 2005, `src/core/physics/radialDiffusion.ts`),
+  fed with the Kp index that was measured every three hours. One factor scales it to AE-8. The mean over 2001 to 2010
+  then agrees with AE-8 within about a factor of two from 3.5 to 6.6 radii. On a single day it can be off by ten.
+  Where Kp was not measured, that of the same time one or more solar cycles of 11 years away serves as an example, and the card
+  names its date.
+- **Edge of the cold plasma**, the green dashes: 5.6 radii less 0.46 for each step of the highest Kp of the last day
+  (Carpenter & Anderson 1992).
+- **Three extra belts** that one storm left behind, in October 2003, September 2012 and May 2024. Where they were and
+  for how long was measured. How strong they were is an estimate.
+- **South Atlantic Anomaly:** AP-8 in the Earth's real field, 500 km up. It moves west by 0.3 degrees a year.
+- **Other planets:** where the belts and the gaps of moons and rings are was measured, by spacecraft from Pioneer to
+  Juno and Cassini, and at Uranus and Neptune only once, by Voyager 2. How strong the belts are compared with each other is an estimate,
+  and they never change. Inside 4.7 radii of Uranus nothing was measured, so its belts fade out there.
+- **The trap** is a bar magnet that is tilted and off the middle, as the measured fields say
+  (`src/core/physics/radiationBelts.ts`).
+- **Radio light of Jupiter**, in pink: worked out from the number of electrons and the square of the field.
+- **Moving clouds** are made up to show the drift. They go around the planet the right way round, at the real speed as long as
+  the clock is slow enough to follow them, and faster further out, which draws them into spirals.
+- **Two single particles** are examples. Their swing from pole to pole is shown slower, and their circles are far wider than
+  in reality.
+
+[tools/radiation](../tools/radiation/README.md) builds the data of the Earth.
+
+## Lagrange points
+
+"Lagrange points" on the card of the Earth, the Moon, Mars, Jupiter, Saturn, Uranus or Neptune. The view turns with the
+two bodies, so that the five points stand still.
+
+- **Computed:** the points, and the map of the forces around them, for two bodies on circular orbits around each other. The
+  masses are those of DE440.
+- **Real paths:** the spacecraft at L1 and L2 from JPL Horizons, and the Trojans of five planets from the JPL Small-Body
+  Database, followed from 1800 to 2200 with the pull of all planets. Of Jupiter's more than 15,000 the 495 with the best known orbits
+  are shown. The asteroid cloud of the other views uses the same paths.
+- **Dates:** JPL plans some of the spacecraft only days ahead. The view next to the Earth may start up to 200 days back, to show whole loops.
+- **Examples:** the grains that are let go next to L1 and L2, and those that stay around L4 and L5 of the Moon. They
+  feel only the two bodies. In truth the Sun disturbs things around the Moon's points.
+- **Ideal orbits:** the two loops at the Moon, from JPL's list of periodic orbits. They stand for the kinds of orbit
+  that CAPSTONE and the Chinese relay satellites use, not for their real paths.
+
+[tools/lagrange](../tools/lagrange/README.md) follows the Trojans.
+
 ## Plasma bursts
 
 Pick the Sun, and then "Plasma bursts" on its card. The clock goes to the next burst and the camera
@@ -225,6 +296,33 @@ the Sun.
   drawn eight times too large. The bulge of the seas is drawn millions of times too high.
 
 [tools/moon](../tools/moon/README.md) computes the collision and builds the data.
+
+## Earth through time
+
+"Earth through time" under Stories shows the Earth from space, from the first solid grains 4,567 million years ago to
+the lights of today, in 18 stages and seven and a half minutes. The card has about 95 dated steps, each with its source,
+and `src/core/earth/events.ts` holds them.
+
+- **Published maps, 540 million years ago to today:** heights of land and sea floor every five million years (Scotese and
+  Wright 2018), moved from one map to the next by a plate model. Rain and warmth come from a climate
+  model (Li et al. 2022), the mean temperature on the card from Scotese et al. 2021, and the ice of the last 80,000
+  years from Gowan et al. 2021.
+- **A published plate model, back to 1.8 billion years ago:** where the continents were (Cao et al. 2024). Their coasts,
+  mountains and heights are made up before 690 million years ago, and rough up to 540.
+- **Made up:** everything older. No map can exist, because next to nothing is left of that ground.
+- **The impact, second by second:** an asteroid of 14 km at 12 km/s, and a wave that goes around the Earth in two days (Range et
+  al. 2022). When the wave gets where is computed from the depth of the sea of that time. The rock that it throws up flies on real ellipses. When the cloud of dust closes follows Morgan et al. 2022.
+- **Computed from these:** where it is green or dry, by the rules of Köppen; how much water the rivers carry and where they
+  run; and the lakes along the ice of the last ice age. Ridges, small bays and valleys are added to the smooth maps. They
+  show what such land looks like, not where each valley lay.
+- **Flowing into each other:** what takes a blink in this story, such as the return of the ice, is spread over some
+  seconds around its date (`softLookAt`). A jump on the time bar dissolves from one Earth into the other.
+- **Sketched:** steam, haze, lava, fires, and the ice ages before 80,000 years ago, which look like the last one.
+  Before 700,000 years ago only their mean is shown. Clouds are those of today, moved by the winds. The asteroid's shape,
+  its trail, the flash and the cloud of fire are sketches, too.
+- **Left out:** the turning of the Earth, which would be a blur, the Moon, and the crash that made it, which "Story of the Moon" shows.
+
+Names move with the land they stand on. [tools/earth](../tools/earth/README.md) builds the maps.
 
 ## Phobos becomes a ring
 

@@ -1,0 +1,13 @@
+{
+  "source": "JPL Horizons, 23 December 2026: the Earth seen from the middle of each target, corrected for light time",
+  "url": "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND='399'&CENTER='500@499'&EPHEM_TYPE=VECTORS&TLIST='2461397.5'&VEC_CORR='LT'&VEC_TABLE='6'",
+  "arrivesTdb": 9852.5,
+  "seconds": {
+    "moon": 1.195779682250474,
+    "sun": 490.8491584845389,
+    "mars": 492.7692964037088,
+    "jupiter": 2353.794137697203,
+    "pluto": 18206.23911358072,
+    "voyager-1": 86582.88298492166
+  }
+}

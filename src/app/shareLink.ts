@@ -1,13 +1,18 @@
+import type { FallViewId } from '@/app/FallTime.ts';
+import { POINT_VIEWS, type PointView } from '@/app/lagrange.ts';
 import { weatherById } from '@/app/weather.ts';
-import { type LookId, LOOKS } from '@/state/settings.ts';
+import { type LookId, LOOKS, type ReachId } from '@/state/settings.ts';
 import { bodyById } from '@/core/bodies/index.ts';
+import { outcomeById, type OutcomeId } from '@/core/galaxy/meeting.ts';
 import { landingById } from '@/core/landings/index.ts';
 import { type MissionId, missionById } from '@/core/missions/index.ts';
 import { motionFrames, type MotionFrameId } from '@/core/physics/solarMotion.ts';
+import { isWatcher } from '@/core/reach/watchers.ts';
 import { sizeEntry } from '@/core/sizes/index.ts';
 import { starPlace } from '@/core/stars/catalogue.ts';
 import { lifeById } from '@/core/stars/lives.ts';
 import type { LifeId } from '@/core/stars/starLife.ts';
+import { earthStory } from '@/core/earth/story.ts';
 import { moonStory } from '@/core/moon/story.ts';
 import { type TideId, tideStories } from '@/core/tides/index.ts';
 import { formatUtc, utcMsToTdb } from '@/core/time/index.ts';
@@ -25,6 +30,8 @@ export interface SharedView {
   weather: string | null;
   /** What the menus show as the chosen view. The camera angles say the rest. */
   look: LookId | null;
+  /** Which of the Lagrange points of the body in focus. The camera turns with them. */
+  points: PointView | null;
   distance: number | null;
   yaw: number | null;
   pitch: number | null;
@@ -36,16 +43,36 @@ export interface SharedView {
   life: { star: LifeId; age: number } | null;
   /** The space mission that is replayed. The date says where in it. */
   mission: MissionId | null;
+  /** The part of the story about our light and our radio, and seconds into it. Null outside that. */
+  reach: { part: ReachId; seconds: number } | null;
+  /** The star from which it looks back at the Earth. */
+  seenFrom: string | null;
+  /** Your fall into a black hole: from where it is seen, and the second of that story. */
+  fall: { view: FallViewId; seconds: number } | null;
   /** Days since the collision, in the story of the Moon. Null outside it. */
   moonStory: number | null;
   /** What is torn apart, and the day in that story. Null outside such a story. */
   tide: { id: TideId; day: number } | null;
+  /** Years from today in the story of the Earth, or hours since the great impact. Null outside that story. */
+  earth: { years: number; hours: number | null } | null;
+  /** Whose birthday it is, or null outside its story. Without `born`, the story shows an example. */
+  birthday: {
+    /** UTC, milliseconds. */
+    born: number | null;
+    /** The number of the city in GeoNames. */
+    city: number | null;
+    timeKnown: boolean;
+    /** Into the story. */
+    seconds: number;
+  } | null;
   /** The black holes of the first gravitational wave. */
   merger: boolean;
   /** Two neutron stars that collide. */
   kilonova: boolean;
   /** Seconds before or after either crash. */
   seconds: number | null;
+  /** How the Milky Way and Andromeda meet. `years` says when. */
+  meeting: OutcomeId | null;
   /** Time on the map of nearby stars, in years from the date. */
   years: number | null;
 }
@@ -61,6 +88,19 @@ function parseLife(params: URLSearchParams): SharedView['life'] {
   return { star: id, age: finite(params.get('age')) ?? opening };
 }
 
+const REACH_PARTS: readonly ReachId[] = ['flash', 'radio', 'seen'];
+function parseReach(params: URLSearchParams): SharedView['reach'] {
+  const part = REACH_PARTS.find((id) => id === params.get('part')) ?? 'flash';
+  return { part, seconds: Math.max(0, finite(params.get('at')) ?? 0) };
+}
+
+const FALL_VIEW = 'fall-';
+const FALL_IDS: readonly FallViewId[] = ['eyes', 'tides', 'far'];
+function parseFall(params: URLSearchParams): SharedView['fall'] {
+  const view = FALL_IDS.find((id) => params.get('view') === FALL_VIEW + id);
+  return view ? { view, seconds: finite(params.get('seconds')) ?? 0 } : null;
+}
+
 /** An explosion is a matter of days, and a star is torn apart in hours: six digits after the point. */
 const fine = (value: number): string => String(Number(value.toFixed(6)));
 
@@ -71,6 +111,26 @@ function parseTide(params: URLSearchParams): SharedView['tide'] {
   return story ? { id: story.id, day: finite(params.get('day')) ?? story.momentAt(0) } : null;
 }
 
+const EARTH_VIEW = 'earth-story';
+const sharedYears = ({ years, hours }: NonNullable<SharedView['earth']>): Record<string, string> =>
+  hours === null ? { years: fine(years) } : { hours: fine(hours) };
+function parseEarth(params: URLSearchParams): SharedView['earth'] {
+  if (params.get('view') !== EARTH_VIEW) return null;
+  const hours = finite(params.get('hours'));
+  return { years: finite(params.get('years')) ?? earthStory.momentAt(0), hours };
+}
+/** The positions start in 1800, and nobody is born tomorrow. */
+const EARLIEST = Date.UTC(1800, 0, 3);
+function parseBirthday(params: URLSearchParams): SharedView['birthday'] {
+  if (params.get('view') !== 'birthday') return null;
+  const born = Date.parse(params.get('born') ?? '');
+  return {
+    born: born >= EARLIEST && born <= Date.now() ? born : null,
+    city: finite(params.get('city')),
+    timeKnown: params.get('time') !== 'unknown',
+    seconds: finite(params.get('seconds')) ?? 0,
+  };
+}
 const MOON_STORY = 'moon-story';
 
 /** How the ids of places far outside are written. The list of galaxies may not be loaded yet. */
@@ -90,6 +150,7 @@ export function parseView(hash: string): SharedView {
     site: site?.id ?? null,
     weather: site ? null : (storm?.id ?? null),
     look: LOOKS.find((look) => look === params.get('look')) ?? null,
+    points: POINT_VIEWS.find((view) => view === params.get('points')) ?? null,
     distance: distance !== null && distance > 0 ? distance : null,
     yaw: finite(params.get('yaw')),
     pitch: finite(params.get('pitch')),
@@ -101,15 +162,36 @@ export function parseView(hash: string): SharedView {
       params.get('view') === 'mission'
         ? (missionById(params.get('mission') ?? '')?.id ?? null)
         : null,
+    reach: params.get('view') === 'light' ? parseReach(params) : null,
+    seenFrom: focus === 'earth' && isWatcher(params.get('from') ?? '') ? params.get('from') : null,
+    fall: parseFall(params),
     moonStory:
       params.get('view') === MOON_STORY
         ? (finite(params.get('day')) ?? moonStory.momentAt(0))
         : null,
     tide: parseTide(params),
+    earth: parseEarth(params),
+    birthday: parseBirthday(params),
     merger: params.get('view') === 'black-holes',
     kilonova: params.get('view') === 'neutron-stars',
     seconds: finite(params.get('seconds')),
+    meeting: params.get('view') === 'andromeda' ? outcomeById(params.get('outcome')).id : null,
     years: finite(params.get('years')),
+  };
+}
+
+function birthdayParams({
+  born,
+  city,
+  timeKnown,
+  seconds,
+}: NonNullable<SharedView['birthday']>): Record<string, string> {
+  return {
+    view: 'birthday',
+    ...(born !== null && { born: `${new Date(born).toISOString().slice(0, 16)}Z` }),
+    ...(city !== null && { city: String(city) }),
+    ...(!timeKnown && { time: 'unknown' }),
+    seconds: seconds.toFixed(1),
   };
 }
 
@@ -120,6 +202,7 @@ export function formatView(view: {
   site: string | null;
   weather?: string | null;
   look?: LookId | null;
+  points?: PointView | null;
   distance: number;
   yaw: number;
   pitch: number;
@@ -128,10 +211,16 @@ export function formatView(view: {
   galaxy: boolean;
   life?: SharedView['life'];
   mission?: SharedView['mission'];
+  reach?: SharedView['reach'];
+  seenFrom?: string | null;
+  fall?: SharedView['fall'];
   moonStory?: SharedView['moonStory'];
   tide?: SharedView['tide'];
+  earth?: SharedView['earth'];
+  birthday?: SharedView['birthday'];
   /** Seconds before or after two black holes collide, while that is in view. */
   mergerSeconds?: number | null;
+  meeting?: OutcomeId | null;
   /** The same for two neutron stars. */
   kilonovaSeconds?: number | null;
   years?: number;
@@ -144,28 +233,44 @@ export function formatView(view: {
         ? { place: view.place }
         : typeof view.mergerSeconds === 'number'
           ? { view: 'black-holes', seconds: view.mergerSeconds.toFixed(4) }
-          : typeof view.kilonovaSeconds === 'number'
-            ? { view: 'neutron-stars', seconds: String(Number(view.kilonovaSeconds.toFixed(5))) }
-            : view.mission
-              ? { view: 'mission', mission: view.mission }
-              : view.life
-                ? { view: 'life', star: view.life.star, age: fine(view.life.age) }
-                : typeof view.moonStory === 'number'
-                  ? { view: MOON_STORY, day: fine(view.moonStory) }
-                  : view.tide
-                    ? { view: TIDE_VIEW + view.tide.id, day: fine(view.tide.day) }
-                    : view.site
-                      ? { site: view.site }
-                      : view.weather
-                        ? { storm: view.weather }
-                        : { focus: view.focus }),
+          : view.meeting
+            ? { view: 'andromeda', outcome: view.meeting }
+            : typeof view.kilonovaSeconds === 'number'
+              ? { view: 'neutron-stars', seconds: String(Number(view.kilonovaSeconds.toFixed(5))) }
+              : view.mission
+                ? { view: 'mission', mission: view.mission }
+                : view.life
+                  ? { view: 'life', star: view.life.star, age: fine(view.life.age) }
+                  : view.fall
+                    ? { view: FALL_VIEW + view.fall.view, seconds: view.fall.seconds.toFixed(2) }
+                    : typeof view.moonStory === 'number'
+                      ? { view: MOON_STORY, day: fine(view.moonStory) }
+                      : view.reach
+                        ? {
+                            view: 'light',
+                            part: view.reach.part,
+                            at: view.reach.seconds.toFixed(1),
+                          }
+                        : view.tide
+                          ? { view: TIDE_VIEW + view.tide.id, day: fine(view.tide.day) }
+                          : view.earth
+                            ? { view: EARTH_VIEW, ...sharedYears(view.earth) }
+                            : view.birthday
+                              ? birthdayParams(view.birthday)
+                              : view.site
+                                ? { site: view.site }
+                                : view.weather
+                                  ? { storm: view.weather }
+                                  : { focus: view.focus }),
     d: view.distance.toPrecision(5),
     yaw: view.yaw.toFixed(3),
     pitch: view.pitch.toFixed(3),
   });
+  if (view.seenFrom) params.set('from', view.seenFrom);
   if (view.years) params.set('years', view.years.toFixed(0));
   if (view.motion) params.set('motion', view.motion);
   if (view.look) params.set('look', view.look);
+  if (view.points) params.set('points', view.points);
   if ((view.motion || view.galaxy) && view.trueLength) params.set('length', 'true');
   return `#${params.toString()}`;
 }

@@ -8,7 +8,7 @@ import { semiAxes } from '@/core/bodies/shape.ts';
 import { SECONDS_PER_DAY } from '@/core/constants.ts';
 import { applyTranspose } from '@/core/math/mat3.ts';
 import { length } from '@/core/math/vec3.ts';
-import { type Mission, missions } from '@/core/missions/index.ts';
+import { type Mission, type MissionId, missions } from '@/core/missions/index.ts';
 import { bodyAxes } from '@/core/orientation/index.ts';
 import { Card, Chapter, KeyFacts } from '@/ui/Card.tsx';
 import { type Fact, FactList, Sources } from '@/ui/Facts.tsx';
@@ -20,12 +20,15 @@ import { useLive } from '@/ui/useLive.ts';
 /** Heights above the ground say more than distances from the middle below this many radii. */
 const LOW = 4;
 
+/** Missions whose crew counted hours, minutes and seconds all the way. */
+const WITH_CREW: ReadonlySet<MissionId> = new Set<MissionId>(['apollo-11', 'artemis-2']);
+
 const pad = (value: number): string => String(value).padStart(2, '0');
 
-/** Time since the launch: "102:45:40" for Apollo, as its crew counted it, and days or years for the others. */
+/** Time to or since the launch: "102:45:40" for Apollo, as its crew counted it, and days or years for the others. */
 function missionTime({ id, launch }: Mission, tdb: number): string {
-  const days = Math.max(0, tdb - launch);
-  if (id !== 'apollo-11' && days >= 2) {
+  const days = Math.abs(tdb - launch);
+  if (!WITH_CREW.has(id) && days >= 2) {
     const years = Math.floor(days / 365.25);
     const rest = Math.floor(days - years * 365.25);
     const dayText = `${rest} ${rest === 1 ? 'day' : 'days'}`;
@@ -45,7 +48,11 @@ const pace = (kmS: number): string =>
 function liveFacts(simulation: Simulation): Fact[] {
   const { flight, mission, snapshot } = simulation;
   const { story, stage } = mission;
-  const time: [string, string] = ['Since launch', missionTime(story, mission.tdb)];
+  const until = mission.tdb < story.launch;
+  const time: [string, string] = [
+    until ? 'Until launch' : 'Since launch',
+    missionTime(story, mission.tdb),
+  ];
   const view = flight.whole(stage.craft);
   const body = bodyById(stage.center);
   const own = view?.available && relativeTo(simulation, view, stage.center);

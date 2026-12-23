@@ -1,7 +1,8 @@
 import type { RootState } from '@react-three/fiber';
 import type { Object3D } from 'three';
+import { sceneSettings } from '@/app/sceneSettings.ts';
 import type { Simulation } from '@/app/Simulation.ts';
-import { type Settings, useSettings } from '@/state/settings.ts';
+import type { Settings } from '@/state/settings.ts';
 
 /** What a layer may need to know about the frame that is about to be drawn. */
 export interface FrameState extends Pick<RootState, 'camera' | 'size'> {
@@ -27,15 +28,15 @@ export abstract class SceneLayer {
   abstract update(frame: FrameState): void;
 
   protected get settings(): Settings {
-    return useSettings.getState();
+    return sceneSettings(this.simulation);
   }
 
   /**
-   * Whether there is room for winds, fields and dust, which nobody can see with their eyes: not while everything moves,
-   * nor in the replay of a mission.
+   * Whether winds, fields and dust show around the planets, which nobody can see with their eyes. Next to ways through
+   * space they would clutter, and in the replay of a mission as well.
    */
-  protected get roomForUnseen(): boolean {
-    const { motion, mission } = this.settings;
-    return motion === null && mission === null;
+  protected get surroundings(): boolean {
+    const { motion, birthday, mission } = this.settings;
+    return motion === null && !birthday && mission === null;
   }
 }

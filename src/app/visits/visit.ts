@@ -1,4 +1,5 @@
 import type { Navigator } from '@/app/Navigator.ts';
+import { releaseClock } from '@/app/reach.ts';
 import type { Simulation } from '@/app/Simulation.ts';
 import { type Place, type ToggleId, useSettings } from '@/state/settings.ts';
 
@@ -33,6 +34,9 @@ export function visit(simulation: Simulation, { clock = {}, needs, place, fly }:
   const { date, rate, atMost = Infinity, playing } = clock;
   const { clock: own, navigator, mission } = simulation;
   if (!place.mission) mission.release(own);
+  if (!place.birthday) simulation.birthday.giveClockBack(own);
+  // The story about our light holds the clock. No other view should get to see that.
+  if (!place.reach) releaseClock(simulation);
   if (date !== undefined) own.set(date);
   if (rate !== undefined) own.setRate(rate);
   if (Math.abs(own.rate) > atMost) own.setRate(Math.sign(own.rate) * atMost);

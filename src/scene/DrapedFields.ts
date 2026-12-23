@@ -73,7 +73,7 @@ export class DrapedFields extends SceneLayer {
     const { toggles, weatherId } = this.settings;
     clock.update(simulation, delta);
     for (const { id, radius, life, step, speed, paths, threads } of all) {
-      const shown = toggles.magnetism && this.roomForUnseen && weatherId === null;
+      const shown = toggles.magnetism && this.surroundings && weatherId === null;
       const strength = shown ? fieldStrength(simulation, { id, radius, reach: DRAPED_REACH }) : 0;
       const view = simulation.views.get(id);
       const wind = strength > 0 ? solarWindAxes(simulation, id) : null;

@@ -27,7 +27,7 @@ const TOP = DECK + 108;
 const [NORTH, HALF] = [20, 6.1];
 
 /** The foot of the boosters. */
-export const FOOT_OF_ROCKET = DECK + 1.5;
+const FOOT_OF_ROCKET = DECK + 1.5;
 
 function deck(): BufferGeometry[] {
   const middle = (FOOT + DECK) / 2;

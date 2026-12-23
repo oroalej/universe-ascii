@@ -1,5 +1,7 @@
 import type { BodyView } from '@/app/BodyViews.ts';
+import { namedBodies } from '@/app/birthday.ts';
 import { locateInGalaxy } from '@/app/galaxy.ts';
+import { isAside } from '@/app/lagrange.ts';
 import type { Simulation } from '@/app/Simulation.ts';
 import { isSatellite } from '@/core/bodies/index.ts';
 import { distance, dot, length, scale, sub } from '@/core/math/vec3.ts';
@@ -29,8 +31,9 @@ export function locateOnScreen(simulation: Simulation, board: LabelBoard, { outs
 /** The Sun as a point among the stars, or in the Milky Way. */
 export class SunFromOutside extends NameGroup {
   place({ outside, settings, galaxy, cosmos }: View): void {
-    const { views, sizeViews, life, moonTime, tides, rig } = this.simulation;
-    if (!outside || sizeViews.active || life.active || moonTime.active || tides.active) return;
+    const { views, sizeViews, life, reach, moonTime, tides, earth, rig } = this.simulation;
+    const telling = life.active || reach.active || moonTime.active || tides.active || earth.active;
+    if (!outside || sizeViews.active || telling) return;
     const inGalaxy =
       galaxy.disc > 0.5 && cosmos.milkyWay > 0.5 && !this.simulation.cosmos.place(rig.focusId);
     const amongStars = settings.toggles.labels && galaxy.sky > 0;
@@ -44,13 +47,15 @@ export class BodyNames extends NameGroup {
   place({ outside, settings }: View): void {
     if (outside || !settings.toggles.labels) return;
     const { focusId } = settings;
+    const named = namedBodies(this.simulation);
     const { views, rig } = this.simulation;
     const { board } = this;
     const ordered = [...views.list].sort((a, b) => priority(a, focusId) - priority(b, focusId));
     for (const view of ordered) {
       const { screen, body } = view;
-      if (!screen || view.presence * view.steady <= 0.5) continue;
-      if (!isRelevant(view, focusId, rig.distance) || this.isCovered(view)) continue;
+      if (!named(body) || !screen || view.presence * view.steady <= 0.5) continue;
+      if (!isRelevant(view, focusId, rig.distance) || isAside(settings, body)) continue;
+      if (this.isCovered(view)) continue;
       const offset = Math.min(view.pixels * board.markPx, board.width / 3) + 8;
       board.place(body.id, screen.x + offset, screen.y, body.id === focusId);
     }

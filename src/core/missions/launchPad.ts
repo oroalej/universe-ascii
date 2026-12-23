@@ -1,8 +1,6 @@
 /**
- * What stands around the launch pads of Apollo 11 and Artemis II, 39A and 39B, which were built alike.
- *
- * What stood around the launch pad of Apollo 11, in m from the middle of the rocket: up from the pad, east and north.
- * Sizes: NASA SP-4204, "Moonport", with its appendix B; NASA, "Launch Complex 39, Pads A and B"; apollomaniacs.com. The
+ * What stands around the launch pads of Apollo 11 and Artemis II, 39A and 39B, which were built alike, in m from the
+ * middle of the rocket: up from the pad, east and north. Sizes: NASA SP-4204, "Moonport", with its appendix B; NASA, "Launch Complex 39, Pads A and B"; apollomaniacs.com. The
  * buildings are where maps show them, and what is inside the fence is a sketch.
  */
 

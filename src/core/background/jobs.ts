@@ -6,8 +6,11 @@ import {
 } from '@/core/cosmos/galaxyMaps.ts';
 import { drawNebula, FULLEST, type NebulaId } from '@/core/cosmos/nebulaShapes.ts';
 import { columnsOf, discToPicture } from '@/core/cosmos/pictures.ts';
+import { unpackStars } from '@/core/galaxy/meeting.ts';
 import { type BarMap, drawBarMap, drawGalaxyMap, type GalaxyMap } from '@/core/galaxy/structure.ts';
+import { drawGravityMap } from '@/core/gravity/lagrange.ts';
 import { halfFloats } from '@/core/math/halfFloat.ts';
+import { castShadows } from '@/core/math/shadows.ts';
 import { type BirthRecord, parseBirth } from '@/core/moon/record.ts';
 import { drawGrain, drawNoise } from '@/core/math/noiseVolumes.ts';
 
@@ -70,6 +73,8 @@ const galaxyPicture = ({
   placement: Parameters<typeof discToPicture>;
 }) => layPicture(size, { ...picture, toPicture: discToPicture(...placement) });
 
+const gravityMap = ({ mu }: { mu: number }) => drawGravityMap(mu);
+
 /** The computed birth of the Moon, unpacked. */
 function* moonBirth({ data }: { data: ArrayBuffer }): Generator<void, BirthRecord, void> {
   yield;
@@ -77,10 +82,13 @@ function* moonBirth({ data }: { data: ArrayBuffer }): Generator<void, BirthRecor
 }
 
 export const jobs = {
+  gravityMap,
   nebula,
   milkyWay,
   galaxy,
   galaxyPicture,
+  meetingStars: unpackStars,
+  shadows: castShadows,
   moonBirth,
   noise: drawNoise as (order: null) => ReturnType<typeof drawNoise>,
   grain: drawGrain as (order: null) => ReturnType<typeof drawGrain>,

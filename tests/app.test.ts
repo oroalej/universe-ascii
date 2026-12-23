@@ -116,14 +116,21 @@ describe('links and dates', () => {
       mission: null,
       trueLength: false,
       life: null,
+      fall: null,
       years: null,
       galaxy: false,
       merger: false,
+      meeting: null,
       kilonova: false,
       seconds: null,
       tide: null,
+      earth: null,
+      birthday: null,
       moonStory: null,
       look: null,
+      points: null,
+      reach: null,
+      seenFrom: null,
     });
   });
 

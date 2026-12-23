@@ -1,8 +1,9 @@
+import { pairFrame } from '@/app/lagrange.ts';
 import type { Simulation } from '@/app/Simulation.ts';
 import { createState } from '@/core/ephemeris/types.ts';
 import { ICRF_TO_ECLIPTIC } from '@/core/math/frames.ts';
-import { apply, applyTranspose, type Mat3 } from '@/core/math/mat3.ts';
-import { cross, normalize, sub, type Vec3 } from '@/core/math/vec3.ts';
+import { apply, applyTranspose } from '@/core/math/mat3.ts';
+import { sub, type Vec3 } from '@/core/math/vec3.ts';
 
 /** Points per polynomial of the track. The polynomials themselves get shorter where it bends. */
 const POINTS_PER_SEGMENT = 24;
@@ -83,12 +84,12 @@ export function loopOf(simulation: Simulation, id: string): ProbePath | null {
   if (!view || !earthView) return null;
   const own = createState();
   const earth = createState();
-  /** Positions on the axes of `sunEarthAxes`, by number of steps since J2000; null without data. */
+  /** Positions on axes that turn with the Sun and the Earth, by number of steps since J2000; null without data. */
   const known = new Map<number, Vec3 | null>();
   let revision = -1;
 
   const locate = (tdb: number): Vec3 | null => {
-    const axes = sunEarthAxes(simulation, tdb);
+    const axes = pairFrame(simulation, 'earth', tdb)?.axes;
     if (!axes || !system.stateAt(id, tdb, own) || !system.stateAt('earth', tdb, earth)) return null;
     const offset = sub([0, 0, 0], own.position, earth.position);
     return applyTranspose(offset, axes, apply(offset, ICRF_TO_ECLIPTIC, offset));
@@ -101,7 +102,7 @@ export function loopOf(simulation: Simulation, id: string): ProbePath | null {
       if (revision !== store.revision || known.size > 4000) known.clear();
       revision = store.revision;
       const { tdb } = snapshot;
-      const axes = sunEarthAxes(simulation, tdb);
+      const axes = pairFrame(simulation, 'earth', tdb)?.axes;
       if (!axes) return;
       const last = Math.floor(tdb / LOOP_STEP_DAYS);
       for (let step = last - LOOP_STEPS + 1; step <= last + LOOP_STEPS; step++) {
@@ -116,19 +117,4 @@ export function loopOf(simulation: Simulation, id: string): ProbePath | null {
       }
     },
   });
-}
-
-/** Columns on ecliptic axes: from the Sun to the Earth, along the Earth's way, and north. */
-function sunEarthAxes({ system }: Simulation, tdb: number): Mat3 | null {
-  const sun = createState();
-  const earth = createState();
-  if (!system.barycenterStateAt('sun', tdb, sun)) return null;
-  // The common path of Earth and Moon, because the Earth itself sways with every month.
-  if (!system.barycenterStateAt('earth', tdb, earth)) return null;
-  const out = apply([0, 0, 0], ICRF_TO_ECLIPTIC, sub([0, 0, 0], earth.position, sun.position));
-  const along = apply([0, 0, 0], ICRF_TO_ECLIPTIC, sub([0, 0, 0], earth.velocity, sun.velocity));
-  const x = normalize(out, out);
-  const z = normalize([0, 0, 0], cross([0, 0, 0], x, along));
-  const y = cross([0, 0, 0], z, x);
-  return [x[0], y[0], z[0], x[1], y[1], z[1], x[2], y[2], z[2]];
 }

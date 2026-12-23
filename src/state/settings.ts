@@ -1,4 +1,6 @@
 import { create } from 'zustand';
+import type { FallViewId } from '@/app/FallTime.ts';
+import type { PointView } from '@/app/lagrange.ts';
 import type { MissionId } from '@/core/missions/index.ts';
 import type { MotionFrameId } from '@/core/physics/solarMotion.ts';
 import type { TideId } from '@/core/tides/index.ts';
@@ -22,6 +24,7 @@ export type ToggleId =
 export const LOOKS = [
   ...(['inner', 'outer', 'heliosphere'] as const),
   ...(['field', 'shield', 'spiral', 'eruptions', 'plumes', 'tails', 'eclipse', 'shower'] as const),
+  ...(['points', 'belts'] as const),
   ...(['above', 'side', 'stars', 'hole', 'nebulae'] as const),
   ...(['holes', 'waves'] as const),
   ...(['crash', 'telescopes'] as const),
@@ -29,6 +32,9 @@ export const LOOKS = [
   ...(['inside'] as const),
 ] as const;
 export type LookId = (typeof LOOKS)[number];
+
+/** The parts of the story about how far our light and our radio waves reach. */
+export type ReachId = 'flash' | 'radio' | 'seen';
 
 /** Where the camera is, and how it looks at what is there. */
 export interface Place {
@@ -50,16 +56,28 @@ export interface Place {
   galaxy: boolean;
   /** Shows two black holes that collide, far outside the Milky Way. */
   merger: boolean;
+  /** Shows how the Milky Way and Andromeda may meet, billions of years from now. */
+  meeting: boolean;
   /** Shows two neutron stars that collide, and what comes of it. */
   kilonova: boolean;
+  /** Shows your fall into the black hole of the Milky Way, and from where. */
+  fall: FallViewId | null;
   /** Shows the Sun at any age, from its birth to its end, instead of the solar system today. */
   life: boolean;
   /** The space mission that is replayed. */
   mission: MissionId | null;
+  /** Shows the day somebody was born, and how far they have come since. */
+  birthday: boolean;
+  /** Follows a flash of light, our radio waves, or what others see of us, from the Earth outwards. */
+  reach: ReachId | null;
+  /** Id of the star from which the camera looks back at the Earth, while it does. */
+  seenFrom: string | null;
   /** Tells how the Moon was born and drifts away, far from the solar system of today. */
   moonStory: boolean;
   /** Shows a star or a moon that comes so close to something heavier that it is torn apart. */
   tide: TideId | null;
+  /** Shows the Earth as it was, from its birth on. */
+  earth: boolean;
   /** Shows how the Sun's field winds up between the planets. It hides the streams of meteors. */
   spiral: boolean;
   /**
@@ -67,7 +85,15 @@ export interface Place {
    * is thrown out.
    */
   eruptions: boolean;
+  /** Shows the Lagrange points of the body in focus: all of them, those next to it, or one. */
+  points: PointView | null;
+  /** Shows the particles that the magnetic field of the planet in focus holds, and hides its lines. */
+  belts: boolean;
 }
+
+/** Whether the view is about something that the solar wind, the dust of comets and other lines would hide. */
+export const isUncluttered = ({ points, belts }: Pick<Place, 'points' | 'belts'>): boolean =>
+  points !== null || belts;
 
 export interface Settings extends Place {
   toggles: Record<ToggleId, boolean>;
@@ -119,13 +145,21 @@ const START: Place = {
   look: null,
   galaxy: false,
   merger: false,
+  meeting: false,
   kilonova: false,
+  fall: null,
   life: false,
   mission: null,
+  birthday: false,
+  reach: null,
+  seenFrom: null,
   moonStory: false,
   tide: null,
+  earth: false,
   spiral: false,
   eruptions: false,
+  points: null,
+  belts: false,
   motion: null,
 };
 

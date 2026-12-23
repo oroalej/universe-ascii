@@ -29,6 +29,7 @@ jobs:
     env:
       HEAD: ${{ github.event.pull_request.head.sha }}
       URL: https://universe-ascii-git-preview-pr-${{ github.event.number }}-oroalejs-projects.vercel.app
+      RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
     steps:
       # Vercel skips a commit that it has seen on another branch, so this makes a new one: the pull request merged into main.
       - name: Copy to the preview branch
@@ -39,21 +40,30 @@ jobs:
             gh api "$REPO/git/refs" -f ref="refs/$BRANCH" -f sha="$commit" --silent
           echo "COMMIT=$commit" >> "$GITHUB_ENV"
 
-      - name: Wait for Vercel
+      # The daily limit says nothing about the pull request, so it only leaves a note. A build that fails turns this red.
+      - name: Wait for Vercel and tell the pull request
         run: |
+          note() {
+            gh api "$REPO/statuses/$HEAD" -f state=success -f context=Preview -f description="$1" -f target_url="$2" --silent
+          }
           for _ in $(seq 60); do
             sleep 10
-            status=$(gh api "$REPO/commits/$COMMIT/status" --jq '.statuses[] | select(.context == "Vercel") | .state + ": " + .description')
-            case "$status" in
-              success*) exit 0 ;;
+            answer=$(gh api "$REPO/commits/$COMMIT/status" --jq '.statuses[] | select(.context == "Vercel") | .state + ": " + .description')
+            case "$answer" in
+              success*)
+                note "Open it" "$URL"
+                exit 0
+                ;;
+              *"rate limited"*)
+                note "Not built: Vercel's daily limit is reached" "$RUN"
+                echo "::warning::No preview, because Vercel's daily limit is reached. Later, turn the pull request into a draft and mark it ready again."
+                exit 0
+                ;;
               failure* | error*) break ;;
             esac
           done
-          echo "::error::No preview. Vercel says: ${status:-nothing}"
+          echo "::error::No preview. Vercel says: ${answer:-nothing}"
           exit 1
-
-      - name: Link the preview on the pull request
-        run: gh api "$REPO/statuses/$HEAD" -f state=success -f context=Preview -f description="Open it" -f target_url="$URL" --silent
 
   remove:
     if: github.event.action == 'closed'

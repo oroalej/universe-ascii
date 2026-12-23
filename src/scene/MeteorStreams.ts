@@ -63,7 +63,7 @@ export class MeteorStreams extends SceneLayer {
     const { toggles, spiral } = this.settings;
     clock.update(simulation, delta);
     // The spiral fills the same space, and both together are a tangle.
-    const shown = toggles.skyLights && !spiral && this.roomForUnseen;
+    const shown = toggles.skyLights && !spiral && this.surroundings;
     const strengths = streamStrengths(simulation, shown);
     const sun = simulation.views.get('sun');
     streams.forEach((stream, index) => {
