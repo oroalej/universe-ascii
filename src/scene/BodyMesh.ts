@@ -17,6 +17,7 @@ import { type FrameState, SceneLayer } from '@/scene/parts/SceneLayer.ts';
 import { PlanetRings } from '@/scene/PlanetRings.ts';
 import { shapeGeometry } from '@/scene/shapes.ts';
 import { sphereFor, unitSphere } from '@/scene/spheres.ts';
+import { airStrength } from '@/scene/MissionAir.ts';
 import { approach, createWeather, type Weather } from '@/scene/weather.ts';
 
 /** Below this size on screen a body is a dot, and eclipses and maps cannot be seen. */
@@ -27,6 +28,8 @@ const FIRST_CITY_LIGHTS = calendarToTdb(1882, 1, 1);
 const PLAIN = { from: 0.45, over: 0.35 };
 /** The ground of a measured shape gets made-up details below this height, radii. */
 const ROUGH_BELOW = 3;
+/** How bright the edge of a body with air is. */
+const AIR = 0.7;
 /** Sunlight bent through Earth's atmosphere turns the eclipsed Moon copper red. */
 const COPPER = [0.24, 0.07, 0.03] as const;
 /** Fills the uniform array with the moons or planet that could cast a shadow here. */
@@ -105,7 +108,7 @@ export class BodyMesh extends SceneLayer {
   }
 
   /** What changes for a camera next to a craft in a mission. */
-  private closeLook(near: boolean): { uNightLight: number; uPlain: number; uRough: number } {
+  private closeLook(near: boolean) {
     const { simulation, view } = this;
     const { appearance, radius } = view.body;
     const beside = simulation.missionCamera.fromAfar < 0.5;
@@ -119,6 +122,8 @@ export class BodyMesh extends SceneLayer {
       // Over the night side there is not much else to see.
       uNightLight: beside ? 0.2 : 0.022,
       uPlain: appearance.site ? 0 : 0.85 * plain,
+      // Close to a craft the air is drawn by itself.
+      uAtmosphereStrength: appearance.atmosphere ? AIR * (beside ? 1 - airStrength(height) : 1) : 0,
       uRough: beside && appearance.shape && height < ROUGH_BELOW ? 1 : 0,
     };
   }

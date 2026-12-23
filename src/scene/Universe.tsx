@@ -23,6 +23,7 @@ import { Merger } from '@/scene/Merger.ts';
 import { MeteorStreams } from '@/scene/MeteorStreams.ts';
 import { Meteors } from '@/scene/Meteors.ts';
 import { MoonPlumes } from '@/scene/MoonPlumes.ts';
+import { MissionAir } from '@/scene/MissionAir.ts';
 import { MissionCraft } from '@/scene/MissionCraft.ts';
 import { MissionPath } from '@/scene/MissionPath.ts';
 import { Layer } from '@/scene/parts/Layer.tsx';
@@ -97,6 +98,7 @@ export function Universe({ onReady, onError }: UniverseProps) {
         ))}
         <Layer of={CometJets} />
         <Layer of={MissionPath} />
+        <Layer of={MissionAir} />
         <Layer of={MissionCraft} />
         <Layer of={AsteroidCloud} />
         <Layer of={MotionTrails} />

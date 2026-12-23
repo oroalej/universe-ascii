@@ -14,7 +14,7 @@ const FIRST_RING = 0.08;
 const BEYOND = 1.12;
 
 /** East, north and up at a place on a ball, as columns. */
-function uprightAt(latitude: number, longitude: number): Mat3 {
+export function uprightAt(latitude: number, longitude: number): Mat3 {
   const [sinLat, cosLat] = [Math.sin(latitude), Math.cos(latitude)];
   const [sinLon, cosLon] = [Math.sin(longitude), Math.cos(longitude)];
   return [
