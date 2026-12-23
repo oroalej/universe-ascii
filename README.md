@@ -37,6 +37,7 @@ browser, in real time, from public astronomical data.
 
 - The Moon from its likely birth in a collision to its last total eclipse, with days on Earth that get longer
 - The life of the Sun and of three other stars, from the falling cloud to the end, step by step and cut open
+- Apollo 11, Cassini, Rosetta and Artemis II, from launch to the end, on their real paths
 - Your birthday in space: the sky on the day you were born, and how far you have travelled since
 - The asteroid Apophis, which passes closer than TV satellites on 13 April 2029: the scare of 2004, who can see it, and how the Earth bends its path
 - How long would it take? SpaceX Starship to Mars, or any of 13 vehicles to 14 places, from the Moon to the oldest light, with a film of the flight there

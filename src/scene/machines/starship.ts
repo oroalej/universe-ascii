@@ -94,36 +94,52 @@ const degrees = (turn: number): number => (turn * Math.PI * RADIUS) / 180;
 
 /** Up to here the tip is covered all around. */
 const TIP_END = 1.05;
-/** Where the tiles begin, in degrees from the top. They reach farther up beside the nose and at the back flaps. */
-const EDGE: readonly Point[] = [
-  [TIP_END, 38],
-  [3, 52],
-  [5.6, 52],
-  [12.6, 52],
-  [12.602, 75],
-  [36.598, 74],
-  [36.6, 57],
-  [49.8, 57],
-  [49.802, 72],
-  [LENGTH, 72],
+/**
+ * Where the tiles begin, in degrees from the top, for each part of the hull: they reach farther up beside the nose and
+ * at the back flaps, with a step in between.
+ */
+const EDGES: readonly (readonly Point[])[] = [
+  [
+    [TIP_END, 38],
+    [3, 52],
+    [5.6, 52],
+    [12.6, 52],
+  ],
+  [
+    [12.6, 75],
+    [36.6, 74],
+  ],
+  [
+    [36.6, 57],
+    [49.8, 57],
+  ],
+  [
+    [49.8, 72],
+    [LENGTH, 72],
+  ],
 ];
 
-const edgeAt = (station: number): number => {
+const edgeAt = (edge: readonly Point[], station: number): number => {
   let i = 1;
-  while (i < EDGE.length - 1 && EDGE[i][0] < station) i++;
-  const [[s0, e0], [s1, e1]] = [EDGE[i - 1], EDGE[i]];
+  while (i < edge.length - 1 && edge[i][0] < station) i++;
+  const [[s0, e0], [s1, e1]] = [edge[i - 1], edge[i]];
   return e0 + ((e1 - e0) * (station - s0)) / (s1 - s0);
 };
 
 /** Welds around the hull: between the parts of the nose, and between the rings. */
 const NOSE_WELDS = [1.6, 5, 9.3, NOSE];
 const WELDS = [...NOSE_WELDS, ...steps(RINGS - 1, 1, RINGS - 2).map(weld)];
-/** Where the skin has corners. */
-const ROWS = [
-  ...[1.3, 2.2, 3.9, 6, 7.1, 8.2, 10.4, 11.5],
-  ...[...WELDS, ...EDGE.map(([station]) => station)],
-  ...steps(0.5, RINGS - 0.5, RINGS - 1).map(weld),
-].sort((a, b) => a - b);
+/** Where the skin has corners, on one part of the hull. */
+const rowsOf = (edge: readonly Point[]): number[] => {
+  const [from, to] = [edge[0][0], edge[edge.length - 1][0]];
+  const all = [
+    ...[1.3, 2.2, 3, 3.9, 6, 7.1, 8.2, 10.4, 11.5],
+    ...[...WELDS, ...steps(0.5, RINGS - 0.5, RINGS - 1).map(weld)],
+  ];
+  const between = all.filter((station) => station > from + 0.01 && station < to - 0.01);
+  // A little below the next part, so that no gap shows between them.
+  return [from, ...between.sort((a, b) => a - b), Math.min(LENGTH, to + 0.03)];
+};
 
 /** Thin steel is never quite even, and shows a dim, bent picture of what is around it: bands along the ship. */
 function polished(geometry: BufferGeometry): BufferGeometry {
@@ -168,22 +184,27 @@ function strokes(
 }
 
 /** By the place along the ship and the share of the way from the top to the tiles, on both sides. */
-const lee: Surface = (station, share, lift) =>
-  body(station, degrees(share * (edgeAt(station) + 0.4)), lift);
+const lee =
+  (edge: readonly Point[]): Surface =>
+  (station, share, lift) =>
+    body(station, degrees(share * (edgeAt(edge, station) + 0.4)), lift);
 
 /** The bare half. Each ring comes from another roll, and shines a little differently. */
 function steelSide(): BufferGeometry[] {
   const shares = steps(-1, 1, 20);
-  const plates = cover(lee, ROWS, shares, (x) => {
-    const plate = WELDS.findIndex((place) => place > LENGTH / 2 - x);
-    return tinted(STEEL, 0.76 + 0.4 * chance(plate + 40));
-  });
+  const plates = EDGES.map((edge) =>
+    cover(lee(edge), rowsOf(edge), shares, (x) => {
+      const plate = WELDS.findIndex((place) => place > LENGTH / 2 - x);
+      return tinted(STEEL, 0.76 + 0.4 * chance(plate + 40));
+    }),
+  );
   const seams = painted(
-    WELDS.flatMap((place) =>
-      [place - 0.06, place + 0.06].flatMap((side) =>
-        shares.map((share) => lee(side, share, 0.015)),
-      ),
-    ),
+    WELDS.flatMap((place) => {
+      const surface = lee(EDGES.find((edge) => edge[edge.length - 1][0] > place)!);
+      return [place - 0.06, place + 0.06].flatMap((side) =>
+        shares.map((share) => surface(side, share, 0.015)),
+      );
+    }),
     WELDS.flatMap((_, k) =>
       shares.slice(1).flatMap((__, i) => {
         const a = 2 * k * shares.length + i;
@@ -208,25 +229,28 @@ function steelSide(): BufferGeometry[] {
   const petals = NOSE_WELDS.slice(0, -1).flatMap((from, i) =>
     steps(-3 - (i % 2) / 2, 3 + (i % 2) / 2, 6 + (i % 2))
       .map((k) => degrees(k * 22))
-      .filter((place) => Math.abs(place) < degrees(edgeAt(from) - 2))
+      .filter((place) => Math.abs(place) < degrees(edgeAt(EDGES[0], from) - 2))
       .map((place) =>
         straight(body, [from, place], [NOSE_WELDS[i + 1], place], 0.05, SEAM, 1.1, 0.018),
       ),
   );
-  return [polished(plates), seams, along, ...petals];
+  return [...plates.map(polished), seams, along, ...petals];
 }
 
 /** Dark steel below the tiles, which shows in the gaps between them. */
 const darkSide = (): BufferGeometry[] => [
-  cover(
-    (station, share, lift) => {
-      const edge = edgeAt(station) - 0.3;
-      return body(station, degrees(edge + share * (360 - 2 * edge)), lift);
-    },
-    ROWS.filter((station, i) => station < NOSE || i % 4 === 0 || edgeAt(station) < 74.1),
-    steps(0, 1, 20),
-    GAP,
-    0.012,
+  ...EDGES.map((edge) =>
+    cover(
+      (station, share, lift) => {
+        const start = edgeAt(edge, station) - 0.3;
+        return body(station, degrees(start + share * (360 - 2 * start)), lift);
+      },
+      // Nothing bends on the straight part.
+      rowsOf(edge).filter((row, i, all) => row <= NOSE || i === 0 || i === all.length - 1),
+      steps(0, 1, 24),
+      GAP,
+      0.012,
+    ),
   ),
   cover(
     body,
@@ -321,10 +345,9 @@ function tiled(
 }
 
 /** On the nose fewer tiles go around where it is thinner, so that they stay as large. */
-const heatShield = (): BufferGeometry[] =>
-  EDGE.slice(1).flatMap(([to, e1], i) => {
-    const [from, e0] = EDGE[i];
-    if (to - from < 0.1) return [];
+const shieldBeside = (edge: readonly Point[]): BufferGeometry[] =>
+  edge.slice(1).map(([to, e1], i) => {
+    const [from, e0] = edge[i];
     const [radius, lean] = profile((from + to) / 2);
     const around = Math.round((2 * Math.PI * radius) / WIDE);
     const count = Math.round((to - from) / (ROW * Math.cos(lean)));
@@ -343,6 +366,8 @@ const heatShield = (): BufferGeometry[] =>
       },
     );
   });
+
+const heatShield = (): BufferGeometry[] => EDGES.flatMap(shieldBeside);
 
 // The flaps
 

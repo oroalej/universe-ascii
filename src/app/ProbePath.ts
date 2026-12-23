@@ -27,7 +27,8 @@ export interface ProbePath {
   update(): void;
 }
 
-class Points {
+/** Points of a line, relative to the camera, with their ages in days. */
+export class PathPoints {
   readonly positions: Float32Array;
   readonly ages: Float32Array;
   count = 0;
@@ -55,7 +56,7 @@ export function journeyOf(simulation: Simulation, id: string): ProbePath | null 
     track.stateAt(tdb, state);
     return { tdb, position: apply([0, 0, 0], ICRF_TO_ECLIPTIC, state.position) };
   });
-  const points = new Points(samples.length + 1);
+  const points = new PathPoints(samples.length + 1);
   return Object.assign(points, {
     spanDays: track.end - track.start,
     update() {
@@ -93,7 +94,7 @@ export function loopOf(simulation: Simulation, id: string): ProbePath | null {
     const offset = sub([0, 0, 0], own.position, earth.position);
     return applyTranspose(offset, axes, apply(offset, ICRF_TO_ECLIPTIC, offset));
   };
-  const points = new Points(LOOP_STEPS * 2 + 2);
+  const points = new PathPoints(LOOP_STEPS * 2 + 2);
   return Object.assign(points, {
     spanDays: LOOP_DAYS,
     update() {

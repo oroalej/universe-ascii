@@ -28,9 +28,24 @@ export interface SpacecraftPack extends Pack {
   source: string;
 }
 
+/** The part of a flight that is told from one centre. */
+export interface FlightLeg extends PackTrack {
+  /** TDB days since J2000. */
+  start: number;
+  end: number;
+}
+
+/** The path of a whole mission, from launch to end, for all of its craft. Written by tools/missions. */
+export interface MissionPack extends Pack {
+  id: string;
+  source: string;
+  tracks: FlightLeg[];
+}
+
 export interface EphemerisManifest {
   version: number;
   planets: { source: string; maxErrorKm: number; chunks: Pack[] };
   smallBodies: SmallBodyPack[];
   spacecraft: SpacecraftPack[];
+  missions: MissionPack[];
 }

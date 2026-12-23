@@ -33,7 +33,8 @@ export interface Visit {
 /** Every view starts here: it sets the clock, then the settings, and sends the camera off. */
 export function visit(simulation: Simulation, { clock = {}, needs, place, fly }: Visit): void {
   const { date, rate, atMost = Infinity, playing } = clock;
-  const { clock: own, navigator } = simulation;
+  const { clock: own, navigator, mission } = simulation;
+  if (!place.mission) mission.release(own);
   if (!place.birthday) simulation.birthday.giveClockBack(own);
   if (!place.trip) leaveTrip(simulation);
   if (!place.apophis) simulation.apophis.giveClockBack(own);

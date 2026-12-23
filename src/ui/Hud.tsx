@@ -130,7 +130,7 @@ export function Hud() {
     const { motion, trueLength, galaxy, merger, meeting, kilonova } = useSettings.getState();
     const { life, moonStory, fall, tide, earth, birthday, reach, seenFrom, look } =
       useSettings.getState();
-    const { points, trip, apophis } = useSettings.getState();
+    const { points, trip, apophis, mission } = useSettings.getState();
     const lent = [simulation.trip, simulation.apophis, simulation.birthday].map(
       ({ loan }) => loan.date,
     );
@@ -150,6 +150,7 @@ export function Hud() {
       // Zoomed out from the Sun, it still looks at the Sun.
       galaxy: galaxy && rig.focusId !== 'sun',
       life: life ? { star: simulation.life.story.id, age: simulation.life.age } : null,
+      mission,
       reach: reach && { part: reach, seconds: simulation.reach.seconds },
       seenFrom,
       moonStory: moonStory ? simulation.moonTime.moment : null,

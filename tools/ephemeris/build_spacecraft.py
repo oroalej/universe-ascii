@@ -69,14 +69,14 @@ class Coast:
         return self._run(times, np.zeros((1, 3)), a1)[:, 0].T * AU_KM
 
 
-def load_states(craft, ephem):
+def load_states(file, ephem):
     """Rows of (day, x, y, z, vx, vy, vz), barycentric, in days from the kernel reference and au.
 
     A line may name a planet in its last column: that state is counted from the planet. Horizons itself
     places Voyager 2 up to 14,000 km apart from Neptune when both are asked for from the barycentre.
     """
     rows = []
-    for line in (STATES / f"{craft}.csv").read_text().splitlines():
+    for line in file.read_text().splitlines():
         cells = line.split(",")
         row = np.array(cells[:7], dtype=float)
         row[0] -= ephem.jd_ref
@@ -106,7 +106,7 @@ def sunlight(coasts):
 def path(craft, skip=()):
     """The solved coasts of one craft, leaving out the states with the given row numbers."""
     ephem = assist.Ephem(de440(), sb441())
-    rows = load_states(craft, ephem)
+    rows = load_states(STATES / f"{craft}.csv", ephem)
     kept = [row for i, row in enumerate(rows) if i not in skip]
     coasts = [Coast(ephem, a, b) for a, b in zip(kept, kept[1:])]
     a1 = sunlight(coasts) if craft in SUNLIGHT else 0.0

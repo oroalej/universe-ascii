@@ -13,9 +13,11 @@ import type { SpacecraftGeometry } from '@/scene/parts/craft.ts';
 /** Radius on screen, in marks, below which a model would only be a smudge. */
 const MODEL_PIXELS = 3;
 const KM_PER_METRE = 1e-3;
+const NONE: Readonly<Vec3> = [0, 0, 0];
+const FULL: Readonly<Vec3> = [1, 1, 1];
 const dotGeometry = new SphereGeometry(1, 12, 8);
 
-const createHullMaterial = (fill: number) =>
+const createHullMaterial = (fill: number, dusty: boolean) =>
   new SceneMaterial({
     vertexShader: spacecraftVertex,
     fragmentShader: spacecraftFragment,
@@ -28,8 +30,11 @@ const createHullMaterial = (fill: number) =>
       uSunlight: 1,
       uEarthlight: 1,
       uFill: fill,
+      uDusty: Number(dusty),
       uLamp: 0,
       uPresence: 1,
+      uSky: new Vector3(),
+      uSunTint: new Vector3(1, 1, 1),
     },
   });
 
@@ -60,6 +65,9 @@ export interface CraftSight {
   earthlight: number;
   /** Light from the camera, which is not there in reality. Usually none. */
   lamp?: number;
+  /** Inside of the air: light from the sky, and the colour that is left of the sunlight. */
+  sky?: Readonly<Vec3>;
+  sunTint?: Readonly<Vec3>;
   /** 0 when it is hidden, 1 when it is fully shown. */
   strength: number;
 }
@@ -74,9 +82,17 @@ export class CraftModel {
   private readonly wings: Mesh | null;
   private readonly dot: Mesh<SphereGeometry, ReturnType<typeof createDotMaterial>>;
 
-  /** @param fill brightness of the shaded side, where only starlight and the Earth help */
-  constructor({ hull, panels }: SpacecraftGeometry, color: Readonly<Vec3>, fill: number) {
-    this.material = createHullMaterial(fill);
+  /**
+   * @param fill brightness of the shaded side, where only starlight and the Earth help
+   * @param dusty not a craft at all, but a rock
+   */
+  constructor(
+    { hull, panels }: SpacecraftGeometry,
+    color: Readonly<Vec3>,
+    fill: number,
+    dusty = false,
+  ) {
+    this.material = createHullMaterial(fill, dusty);
     this.model.add(alwaysDrawn(new Mesh(hull, this.material)));
     this.wings = panels && alwaysDrawn(new Mesh(panels, this.material));
     if (this.wings) this.model.add(this.wings);
@@ -112,6 +128,7 @@ export class CraftModel {
     material.set({
       ...{ uSun: toSun, uUp: sight.up, uSunlight: sunlight },
       ...{ uEarthlight: sight.earthlight, uPresence: strength, uLamp: sight.lamp ?? 0 },
+      ...{ uSky: sight.sky ?? NONE, uSunTint: sight.sunTint ?? FULL },
     });
   }
 }

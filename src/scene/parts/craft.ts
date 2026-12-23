@@ -57,6 +57,10 @@ export function tube(
   return paint(geometry, color, at);
 }
 
+/** Something that points along x, moved out to a hull and turned around the axis of that. */
+export const aroundHull = (geometry: BufferGeometry, away: number, angle: number): BufferGeometry =>
+  geometry.translate(0, 0, away).rotateX(angle);
+
 /** Turns something that lies along x around its middle, so that it goes from one place to another. */
 export function along(geometry: BufferGeometry, from: Triple, to: Triple): BufferGeometry {
   const [x, y, z] = to.map((value, i) => value - from[i]);

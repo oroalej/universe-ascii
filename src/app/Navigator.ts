@@ -276,6 +276,29 @@ export class Navigator {
     this.rig.guided = guided && !prefersReducedMotion();
   }
 
+  /** Flies to a craft of the mission that is replayed, or to a body that it visits. */
+  flyToMission({
+    id,
+    axes,
+    least,
+    pose,
+    seconds,
+    instant = prefersReducedMotion(),
+  }: {
+    id: string;
+    /** What yaw and pitch refer to. */
+    axes: Mat3;
+    /** Closest distance, km. */
+    least: number;
+    pose: CameraPose;
+    seconds: number;
+    instant?: boolean;
+  }): void {
+    const zoom = { min: least, max: MAX_DISTANCE_KM };
+    // What it leaves stays in the middle until the view is wide enough to hold both.
+    this.leave({ id, axes, zoom, pose, pace: { seconds, far: true }, instant });
+  }
+
   /** Flies to the story of the Milky Way and Andromeda. The camera then follows it by itself. */
   flyToMeeting(pose: CameraPose, guided: boolean, instant = prefersReducedMotion()): void {
     this.leave({

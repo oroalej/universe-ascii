@@ -44,7 +44,7 @@ export function SimulationDriver() {
   const pixelRatio = useThree((state) => state.viewport.dpr);
 
   useFrame((_, delta) => {
-    const { life, reach, moonStory, kilonova, tide, birthday, apophis, earth, trip } =
+    const { life, mission, reach, moonStory, kilonova, tide, birthday, apophis, earth, trip } =
       useSettings.getState();
     simulation.aspect = size.width / size.height;
     simulation.life.active = life;
@@ -56,6 +56,8 @@ export function SimulationDriver() {
     simulation.trip.active = trip !== null;
     simulation.apophis.active = apophis;
     advanceBirthday(simulation, Math.min(delta, MAX_STEP_SECONDS));
+    simulation.mission.active = mission !== null;
+    simulation.missionCamera.advance(Math.min(delta, MAX_STEP_SECONDS));
     advanceApophis(simulation, Math.min(delta, MAX_STEP_SECONDS));
     advanceKilonova(simulation, Math.min(delta, MAX_STEP_SECONDS));
     advanceLife(simulation, Math.min(delta, MAX_STEP_SECONDS));
@@ -102,6 +104,11 @@ export function SimulationDriver() {
             : 0,
       shown: shownInTrip(simulation),
     });
+    simulation.flight.updateCamera(
+      simulation.rig.position,
+      markAngle,
+      Math.min(delta, MAX_STEP_SECONDS),
+    );
     simulation.lifeView = lifeView(simulation, markAngle);
     simulation.reachView = reachView(simulation);
     simulation.moonView = moonStoryView(simulation, markAngle);

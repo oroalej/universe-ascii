@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import type { FallViewId } from '@/app/FallTime.ts';
 import type { PointView } from '@/app/lagrange.ts';
+import type { MissionId } from '@/core/missions/index.ts';
 import type { TripChoice } from '@/core/trip/choice.ts';
 import type { MotionFrameId } from '@/core/physics/solarMotion.ts';
 import type { TideId } from '@/core/tides/index.ts';
@@ -64,6 +65,8 @@ export interface Place {
   fall: FallViewId | null;
   /** Shows the Sun at any age, from its birth to its end, instead of the solar system today. */
   life: boolean;
+  /** The space mission that is replayed. */
+  mission: MissionId | null;
   /** Shows the day somebody was born, and how far they have come since. */
   birthday: boolean;
   /** Shows how long this vehicle takes to this place. */
@@ -151,6 +154,7 @@ const START: Place = {
   kilonova: false,
   fall: null,
   life: false,
+  mission: null,
   birthday: false,
   trip: null,
   apophis: false,

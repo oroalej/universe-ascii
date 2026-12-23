@@ -1,6 +1,7 @@
 import { ChebyshevTrack } from '@/core/ephemeris/ChebyshevTrack.ts';
 import type {
   EphemerisManifest,
+  MissionPack,
   Pack,
   SmallBodyPack,
   SpacecraftPack,
@@ -14,6 +15,15 @@ type Tracks = Map<string, ChebyshevTrack>;
 interface LoadedPack {
   pack: Pack;
   tracks: Tracks;
+  /** The same in the order of the file. A flight has several with the same id. */
+  inOrder: readonly ChebyshevTrack[];
+}
+
+/** The part of a flight that is told from one centre. */
+export interface Leg {
+  /** 'ssb' (solar system barycentre) or a body id. */
+  readonly center: string;
+  readonly track: ChebyshevTrack;
 }
 
 const RETRY_DELAY_MS = 3000;
@@ -33,6 +43,9 @@ export class EphemerisStore {
   private readonly retryAfter = new Map<string, number>();
   private readonly smallBodies = new Map<string, SmallBodyPack>();
   private readonly spacecraft = new Map<string, SpacecraftPack>();
+  private readonly missions = new Map<string, MissionPack>();
+  /** By mission and craft, once worked out. */
+  private readonly flights = new Map<string, readonly Leg[]>();
   private revisionCount = 0;
 
   constructor(manifest: EphemerisManifest, fetchBinary: FetchBinary) {
@@ -44,6 +57,7 @@ export class EphemerisStore {
     this.end = chunks[chunks.length - 1].end;
     for (const pack of manifest.smallBodies) this.smallBodies.set(pack.tracks[0].id, pack);
     for (const pack of manifest.spacecraft) this.spacecraft.set(pack.tracks[0].id, pack);
+    for (const pack of manifest.missions) this.missions.set(pack.id, pack);
   }
 
   /** Increases whenever new data arrives, so caches know when to rebuild. */
@@ -103,6 +117,37 @@ export class EphemerisStore {
     for (const pack of this.manifest.spacecraft) this.request(pack);
   }
 
+  missionPack(id: string): MissionPack | undefined {
+    return this.missions.get(id);
+  }
+
+  /** Same as `prefetch`, for the flight of a mission. Only its replay needs that. */
+  prefetchMission(id: string): void {
+    const pack = this.missions.get(id);
+    if (pack) this.request(pack);
+  }
+
+  /** Resolves once the flight of a mission is available. */
+  async loadMission(id: string): Promise<void> {
+    const pack = this.missions.get(id);
+    if (pack) await this.load(pack);
+  }
+
+  /** The way of one craft of a mission, in order of time. Empty until it has arrived. */
+  flight(mission: string, craft: string): readonly Leg[] {
+    const key = `${mission} ${craft}`;
+    const known = this.flights.get(key);
+    if (known) return known;
+    const pack = this.missions.get(mission);
+    const loaded = pack && this.loaded.get(pack.file);
+    if (!loaded) return [];
+    const legs = pack.tracks.flatMap(({ id, center }, i) =>
+      id === craft ? [{ center, track: loaded.inOrder[i] }] : [],
+    );
+    this.flights.set(key, legs);
+    return legs;
+  }
+
   /** True while the path of one of those still has to arrive. */
   isWaitingFor(id: string): boolean {
     const pack = this.ownPack(id);
@@ -142,7 +187,7 @@ export class EphemerisStore {
     if (inFlight) return inFlight;
     const request = this.fetchBinary(pack.file)
       .then((buffer) => {
-        this.loaded.set(pack.file, { pack, tracks: parsePack(pack, buffer) });
+        this.loaded.set(pack.file, { pack, ...parsePack(pack, buffer) });
         this.revisionCount++;
       })
       .finally(() => this.pending.delete(pack.file));
@@ -151,18 +196,14 @@ export class EphemerisStore {
   }
 }
 
-function parsePack(pack: Pack, buffer: ArrayBuffer): Tracks {
+function parsePack(pack: Pack, buffer: ArrayBuffer): Pick<LoadedPack, 'tracks' | 'inOrder'> {
   // The files are little-endian, as is every platform that runs WebGL.
   const values = new Float64Array(buffer);
-  const tracks: Tracks = new Map();
-  for (const { id, offset, segments, terms } of pack.tracks) {
+  const inOrder = pack.tracks.map(({ offset, segments, terms }) => {
     const first = offset + segments + 1;
     const end = first + segments * 3 * terms;
     if (end > values.length) throw new Error(`${pack.file} is truncated`);
-    tracks.set(
-      id,
-      new ChebyshevTrack(values.subarray(offset, first), values.subarray(first, end), terms),
-    );
-  }
-  return tracks;
+    return new ChebyshevTrack(values.subarray(offset, first), values.subarray(first, end), terms);
+  });
+  return { inOrder, tracks: new Map(pack.tracks.map(({ id }, i) => [id, inOrder[i]])) };
 }

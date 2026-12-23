@@ -40,7 +40,7 @@ export class ProbeLine extends SceneLayer {
       looping || focused
         ? 1
         : Math.min(1, Math.max(0, Math.log(zoom / from) / Math.log(to / from)));
-    if (room === 0) return;
+    if (room === 0 || simulation.missionCamera.orbits < 1) return;
 
     if (!this.drawn) {
       const path = looping ? loopOf(simulation, id) : journeyOf(simulation, id);

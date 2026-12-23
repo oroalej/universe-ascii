@@ -106,6 +106,12 @@ export class CameraRig {
     this.targetDistance = this.clampDistance(distance);
   }
 
+  /** Circles on, on top of what the user does. */
+  turn(yaw: number, pitch = 0): void {
+    this.targetYaw += yaw;
+    this.targetPitch = Math.min(MAX_PITCH, Math.max(-MAX_PITCH, this.targetPitch + pitch));
+  }
+
   rotate(deltaYaw: number, deltaPitch: number): void {
     this.guided = false;
     this.targetYaw += deltaYaw;
