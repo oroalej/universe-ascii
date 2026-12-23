@@ -1,8 +1,8 @@
 import type { BodyView } from '@/app/BodyViews.ts';
-import { namedBodies } from '@/app/birthday.ts';
 import { locateInGalaxy } from '@/app/galaxy.ts';
 import { isAside } from '@/app/lagrange.ts';
 import type { Simulation } from '@/app/Simulation.ts';
+import { namedBodies } from '@/app/subjects.ts';
 import { isSatellite } from '@/core/bodies/index.ts';
 import { distance, dot, scale, sub } from '@/core/math/vec3.ts';
 import { galaxyMoment, sunPlaceAt } from '@/scene/galaxyMarks.ts';

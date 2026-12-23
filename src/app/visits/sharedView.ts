@@ -6,6 +6,7 @@ import { MERGER_VIEWS } from '@/app/merger.ts';
 import { hasBelts } from '@/app/radiation.ts';
 import type { SharedView } from '@/app/shareLink.ts';
 import type { Simulation } from '@/app/Simulation.ts';
+import { showApophis } from '@/app/visits/apophis.ts';
 import { showBirthday } from '@/app/visits/birthday.ts';
 import { GALAXY_VIEWS, visitCosmicView, visitCosmos } from '@/app/visits/cosmos.ts';
 import { showEarthPast } from '@/app/visits/earth.ts';
@@ -42,6 +43,7 @@ export function applyView(simulation: Simulation, view: SharedView): void {
   else if (view.fall) showFall(simulation, view.fall, poseOf(view));
   else if (view.moonStory !== null) showMoonStory(simulation, view.moonStory, poseOf(view));
   else if (view.tide) showTide(simulation, view.tide, poseOf(view));
+  else if (view.apophis !== null) showApophis(simulation, view.apophis);
   else if (view.birthday) showBirthday(simulation, view.birthday);
   else if (view.earth) showEarthPast(simulation, view.earth, poseOf(view));
   else if (view.reach) {

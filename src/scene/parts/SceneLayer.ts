@@ -33,7 +33,7 @@ export abstract class SceneLayer {
 
   /** Whether winds, fields and dust show around the planets. Next to ways through space they would clutter. */
   protected get surroundings(): boolean {
-    const { motion, birthday } = this.settings;
-    return motion === null && !birthday;
+    const { motion, birthday, apophis } = this.settings;
+    return motion === null && !birthday && !apophis;
   }
 }

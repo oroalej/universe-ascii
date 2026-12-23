@@ -11,14 +11,17 @@ export interface ShapeModel {
   horizons: Uint8Array;
 }
 
-/** Reads a file made by tools/assets/build_shapes.py. */
-export function parseShape(data: ArrayBuffer): ShapeModel {
+/**
+ * Reads a file made by tools/assets/build_shapes.py or build_apophis.py.
+ * @param step km from one whole number in it to the next
+ */
+export function parseShape(data: ArrayBuffer, step: number): ShapeModel {
   const [points, plates] = new Uint16Array(data, 0, 2);
   const cornersAt = 4 + points * 6;
   const horizonsAt = cornersAt + plates * 6;
-  const metres = new Int16Array(data, 4, points * 3);
+  const places = new Int16Array(data, 4, points * 3);
   return {
-    positions: Float32Array.from(metres, (value) => value / 1000),
+    positions: Float32Array.from(places, (value) => value * step),
     corners: new Uint16Array(data, cornersAt, plates * 3),
     horizons: new Uint8Array(data, horizonsAt, points * HORIZON_DIRECTIONS),
   };

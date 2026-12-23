@@ -176,6 +176,7 @@ button {
 }
 
 .label-apex,
+.label-apophis,
 .label-birthday,
 .label-hole {
   pointer-events: none;
@@ -1193,6 +1194,20 @@ summary {
   vertical-align: top;
 }
 
+.apophis-nights :is(th, td) {
+  white-space: nowrap;
+  padding-right: 6px;
+}
+
+.apophis-nights tbody tr:first-child td {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.apophis-nights tbody tr:last-child td {
+  padding-top: 0;
+}
+
 .kilonova-chart text,
 .tide-chart text {
   fill: var(--muted);
@@ -1210,6 +1225,20 @@ summary {
 .tide-chart .tide-limit {
   stroke: var(--muted);
   stroke-dasharray: 4 4;
+}
+
+/* The chance of an impact. */
+.apophis-odds rect {
+  fill: #ff5a3c;
+  opacity: 0.55;
+}
+
+.apophis-odds text {
+  font-size: 10px;
+}
+
+.apophis-odds .is-now {
+  opacity: 1;
 }
 
 .tide-gas {
