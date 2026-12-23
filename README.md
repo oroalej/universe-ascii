@@ -39,6 +39,7 @@ browser, in real time, from public astronomical data.
 - Two black holes that collide, in slow motion and with sound
 - How far a flash of light, our radio and our messages to the stars get, and what anybody out there sees of the Earth
 - Two neutron stars that collide, and the glowing cloud in which gold was made
+- Your own fall into a black hole, through your eyes, from next to you and from far away
 - A black hole that tears a star apart, and Mars' moon Phobos on its way to becoming a ring
 
 ## Find your way

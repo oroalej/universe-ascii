@@ -7,6 +7,7 @@ import {
   showStarMap,
   visitCosmicView,
   visitEruptions,
+  visitFall,
   visitField,
   visitGalaxy,
   visitKilonova,
@@ -115,8 +116,24 @@ export const KILONOVA_VIEWS: readonly PlaceView[] = [
   },
 ];
 
+/** From where to watch the fall. */
+export const FALL_VIEWS: readonly PlaceView[] = [
+  { id: 'eyes', label: 'Your own eyes', go: (simulation) => visitFall(simulation, 'eyes') },
+  { id: 'tides', label: 'Next to you', go: (simulation) => visitFall(simulation, 'tides') },
+  { id: 'far', label: 'From far away', go: (simulation) => visitFall(simulation, 'far') },
+];
+
 export interface Story {
-  id: 'life' | 'sizes' | 'merger' | 'kilonova' | 'reach' | 'moon' | 'torn-star' | 'torn-moon';
+  id:
+    | 'life'
+    | 'sizes'
+    | 'merger'
+    | 'kilonova'
+    | 'fall'
+    | 'reach'
+    | 'moon'
+    | 'torn-star'
+    | 'torn-moon';
   title: string;
   detail: string;
   /** Other words to find it by, in small letters. */
@@ -160,6 +177,14 @@ export const STORIES: readonly Story[] = [
     words:
       'kilonova gw170817 at2017gfo neutron star merger gold heavy elements gamma ray burst ligo',
     go: (simulation) => visitKilonova(simulation, 'crash', 0),
+  },
+  {
+    id: 'fall',
+    title: 'Fall into a black hole',
+    detail: 'Sagittarius A*, through your own eyes and from far away',
+    words:
+      'falling spaghettification event horizon singularity time dilation gravitational lensing inside sagittarius a* journey plunge',
+    go: (simulation) => visitFall(simulation),
   },
   {
     id: 'reach',

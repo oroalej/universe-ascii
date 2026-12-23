@@ -15,6 +15,7 @@ import type { PacedStage, StagedStory } from '@/core/stories/stages.ts';
 import { eventAt } from '@/core/stars/lifeEvents.ts';
 import { formatUtc } from '@/core/time/index.ts';
 import { EventsMenu } from '@/ui/EventsMenu.tsx';
+import { fallMoment, fallPace } from '@/ui/fallFacts.tsx';
 import * as format from '@/ui/format.ts';
 import { kilonovaMoment, KilonovaStepLine } from '@/ui/kilonovaFacts.tsx';
 import { momentIn } from '@/ui/lifeFacts.tsx';
@@ -27,7 +28,7 @@ import { useLive } from '@/ui/useLive.ts';
 export function TimeBar() {
   const simulation = useLive();
   const { clock, drift, galaxyTime, life, mergerTime, moonTime } = simulation;
-  const { kilonova, tides, reach } = simulation;
+  const { kilonova, fallTime, tides, reach } = simulation;
   const { control, speeds } = simulation.time;
   const [draft, setDraft] = useState<string | null>(null);
   const [invalid, setInvalid] = useState(false);
@@ -53,7 +54,8 @@ export function TimeBar() {
   };
 
   const far = drift.active || galaxyTime.active || mergerTime.active;
-  const staged = life.active || moonTime.active || kilonova.active || tides.active || reach.active;
+  const stories = [life, moonTime, kilonova, fallTime, tides, reach];
+  const staged = stories.some(({ active }) => active);
   const yearsPerSecond = moonTime.active
     ? moonStory.perSecond(moonTime.seconds) / DAYS_PER_JULIAN_YEAR
     : kilonova.active
@@ -66,7 +68,7 @@ export function TimeBar() {
   const status = reach.active
     ? reachPace(simulation)
     : staged
-      ? `${backwards ? 'Back ' : ''}${format.anyTime(yearsPerSecond * control.rate)} / s`
+      ? `${backwards ? 'Back ' : ''}${fallTime.active ? fallPace(fallTime) : `${format.anyTime(yearsPerSecond * control.rate)} / s`}`
       : far
         ? speed
         : clock.atLimit
@@ -78,7 +80,9 @@ export function TimeBar() {
   return (
     <section className={staged ? 'time-bar time-bar-life' : 'time-bar'} aria-label="Time">
       {staged && <Scrubber />}
-      {moonTime.active ? (
+      {fallTime.active ? (
+        <p className="date">{fallMoment(fallTime.story, fallTime.moment)}</p>
+      ) : moonTime.active ? (
         <p className="date">{format.capitalised(moonMoment(moonTime.moment))}</p>
       ) : kilonova.active ? (
         <p className="date">{format.capitalised(kilonovaMoment(kilonova.moment))}</p>
@@ -189,7 +193,7 @@ export function TimeBar() {
 /** Any point in the story, with the name of each stage where it begins. */
 function Scrubber() {
   const simulation = useLive();
-  const { life, moonTime, kilonova, reach, tides } = simulation;
+  const { life, moonTime, kilonova, fallTime, reach, tides } = simulation;
   if (reach.active) {
     const { course } = reach;
     return (
@@ -200,6 +204,22 @@ function Scrubber() {
         stage={course.stageAt(reach.seconds)}
         moment={reachMoment(simulation)}
         go={(i) => visitReach(simulation, reach.id, course.stageStarts[i])}
+      />
+    );
+  }
+  if (fallTime.active) {
+    const { story, seconds, moment } = fallTime;
+    return (
+      <StageScrubber
+        label="Place in your fall"
+        time={fallTime}
+        story={story}
+        stage={story.stageOf(seconds)}
+        moment={fallMoment(story, moment)}
+        go={(i) => {
+          fallTime.seek(story.stageStarts[i] + 1e-3);
+          simulation.notify();
+        }}
       />
     );
   }

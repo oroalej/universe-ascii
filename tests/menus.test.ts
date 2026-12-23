@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { applyView, focusBody, showStarMap, visitCosmos } from '@/app/actions.ts';
 import { layersInView } from '@/app/layers.ts';
 import {
+  FALL_VIEWS,
   GALAXY_VIEWS,
   MERGER_VIEWS,
   MILKY_WAY_VIEWS,
@@ -93,6 +94,7 @@ describe('the views on a card', () => {
     check(GALAXY_VIEWS, 'galaxies');
     check(UNIVERSE_VIEWS, 'universe');
     check(MERGER_VIEWS, 'black holes');
+    check(FALL_VIEWS, 'fall');
   });
 
   it('stay on the body they belong to', () => {

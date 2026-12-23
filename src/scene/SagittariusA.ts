@@ -3,19 +3,20 @@ import { cosmosParts } from '@/app/cosmosParts.ts';
 import { detailNow } from '@/app/detail.ts';
 import { GALAXY_CENTER, GALAXY_POSITION, galaxyParts } from '@/app/galaxy.ts';
 import { WindClock } from '@/app/WindClock.ts';
-import { AU_KM, DEG, SECONDS_PER_DAY, TAU } from '@/core/constants.ts';
+import { AU_KM, SECONDS_PER_DAY, TAU } from '@/core/constants.ts';
 import type { ExampleStars } from '@/core/cosmos/exampleStars.ts';
 import { createCrowd } from '@/core/galaxy/milkyWay.ts';
 import {
+  GAS_AXIS,
+  GAS_SIDE,
   GRAVITATIONAL_RADIUS_KM,
   GRAVITATIONAL_SECONDS,
   phaseAt,
   placeOnOrbit,
   semiMajorAxis,
   sStars,
-  TOWARDS_SUN,
 } from '@/core/galaxy/sagittariusA.ts';
-import { addScaled, cross, normalize, scale, sub, type Vec3 } from '@/core/math/vec3.ts';
+import { scale, sub } from '@/core/math/vec3.ts';
 import { KPC_KM } from '@/core/physics/galacticOrbit.ts';
 import { randomVolume } from '@/render/noiseVolume.ts';
 import {
@@ -31,11 +32,6 @@ import { alwaysDrawn } from '@/scene/parts/placement.ts';
 import { type FrameState, SceneLayer } from '@/scene/parts/SceneLayer.ts';
 import { PlaceMark } from '@/scene/PlaceMark.ts';
 
-/**
- * Tilt of the glowing gas against our line of sight, degrees. Not measured: the Event Horizon
- * Telescope only found that more than 50 is unlikely. Flares go around clockwise as seen from here.
- */
-const GAS_TILT = 30;
 /** Minutes of the gas per second at most, so that it can be followed by eye. */
 const FASTEST_MINUTES = 12;
 const ORBIT_STEPS = 240;
@@ -98,15 +94,6 @@ function crowdOfStars(): ExampleStars {
 }
 
 function createHole() {
-  // The axis points away from us, turned by the tilt.
-  const side = normalize([0, 0, 0], cross([0, 0, 0], [0, 0, 1], TOWARDS_SUN));
-  const up = cross([0, 0, 0], TOWARDS_SUN, side);
-  const axis = addScaled(
-    [0, 0, 0],
-    TOWARDS_SUN.map((value) => -value * Math.cos(GAS_TILT * DEG)) as Vec3,
-    up,
-    Math.sin(GAS_TILT * DEG),
-  );
   return new Mesh(
     new PlaneGeometry(2, 2),
     new SceneMaterial({
@@ -114,8 +101,8 @@ function createHole() {
       fragmentShader: holeFragment,
       uniforms: {
         uEye: new Vector3(),
-        uAxis: new Vector3(...axis),
-        uSide: new Vector3(...side),
+        uAxis: new Vector3(...GAS_AXIS),
+        uSide: new Vector3(...GAS_SIDE),
         uTime: 0,
         uStrength: 1,
         uStride: 1,

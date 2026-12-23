@@ -36,6 +36,8 @@ Horizons has no stars or galaxies. The tests compare them with other published m
 | Furthest place that light can still get to        | arXiv 2507.09322, for Planck 2020      | 0.1%                         |
 | Arrival of 15 messages to the stars               | Zaitsev 2006                           | 0.9 years                    |
 | When five stars see the Earth cross the Sun       | Kaltenegger & Faherty 2021             | 6 years, or 3%               |
+| Dark disc for eyes that fall into a black hole    | Riazuelo 2019, arXiv 1911.02190        | 0.06 degrees                 |
+| When the tide of a black hole starts to hurt      | Gott & Freedman 2003                   | 0.2 thousandths of a second  |
 | Light of the torn star AT2019qiz, all of it       | Nicholl et al. 2020                    | 7%                           |
 | Share of its gas that the star loses              | Fit by Nicholl et al. 2020             | 89% instead of 75%           |
 | Distance at which Phobos breaks up                | Agrusa & Michel 2026                   | 2.14 radii instead of 2.09   |

@@ -195,13 +195,14 @@ export class GalaxyView extends SceneLayer {
 
   update(): void {
     const { simulation, object: group, path, circle, sun } = this;
-    const { galaxy, reach } = this.settings;
+    const { galaxy, fall, reach } = this.settings;
     const parts = galaxyParts(simulation);
     const { milkyWay, stars, nebulae } = cosmosParts(simulation);
     const { rig, cosmos } = simulation;
     const visiting = cosmos.place(rig.focusId);
-    const drawn = galaxy || visiting || reach ? this.prepare() : null;
-    group.visible = parts.sky < 1 && distance(rig.position, GALAXY_POSITION) < FARTHEST_KM;
+    const drawn = galaxy || fall || visiting || reach ? this.prepare() : null;
+    group.visible =
+      parts.sky < 1 && parts.disc > 0 && distance(rig.position, GALAXY_POSITION) < FARTHEST_KM;
     if (!group.visible) return;
     // The scene works in km around the camera; here one unit is a kiloparsec, which looks the same.
     // From closer by, everything looks larger.

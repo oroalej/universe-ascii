@@ -1,0 +1,49 @@
+{
+  "note": "Published values for black holes that do not spin. Lengths in G M / c^2.",
+  "darkWidth": {
+    "source": "Riazuelo 2019, arXiv 1511.06025: full width of the dark disc for somebody who falls from rest far away",
+    "degrees": [
+      [
+        2,
+        84.2
+      ],
+      [
+        0,
+        180
+      ]
+    ]
+  },
+  "darkRadius": {
+    "source": "arXiv 1911.02190: half width in free fall",
+    "degrees": [
+      [
+        3,
+        35.3
+      ],
+      [
+        2,
+        42.1
+      ]
+    ]
+  },
+  "criticalMiss": {
+    "source": "Hilbert 1917: sqrt(27)",
+    "value": 5.196152
+  },
+  "insidePerSun": {
+    "source": "Taylor, Wheeler & Bertschinger, Exploring Black Holes, chapter 7: from the horizon to the end, seconds per solar mass",
+    "seconds": 6.57e-06
+  },
+  "hurts": {
+    "source": "Gott & Freedman 2003, arXiv astro-ph/0308325: 10 g between head and feet, seconds before the end",
+    "seconds": 0.0904
+  },
+  "insideSagittariusA": {
+    "source": "Lewis & Kwan 2007, arXiv 0705.1029: at most pi G M / c^3 inside",
+    "most": 3.14159265
+  },
+  "fading": {
+    "source": "Cardoso et al. 2021, arXiv 2102.07784, and Misner, Thorne & Wheeler 1973, section 32.3: light from somebody who falls gets redder by e in this many G M / c^3",
+    "time": 4
+  }
+}

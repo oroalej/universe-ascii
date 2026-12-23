@@ -4,6 +4,8 @@ import { EclipseModel } from '@/app/EclipseModel.ts';
 import { GALAXY_CENTER, GALAXY_POSITION } from '@/app/galaxy.ts';
 import { BodyViews } from '@/app/BodyViews.ts';
 import { CameraRig } from '@/app/CameraRig.ts';
+import { FALL_PLACE, FALL_POSITION, type FallPicture, FallStage } from '@/app/fall.ts';
+import { FallTime } from '@/app/FallTime.ts';
 import { FarTime } from '@/app/FarTime.ts';
 import { HOST_PLACE, KILONOVA_PLACE, locateKilonova } from '@/app/kilonova.ts';
 import { KilonovaTime } from '@/app/KilonovaTime.ts';
@@ -80,6 +82,11 @@ export class Simulation {
   /** Where the story of how far our light and our radio get is, and what that looks like from the camera. */
   readonly reach = new ReachTime(!prefersReducedMotion());
   reachView: ReachView | null = null;
+  /** The story of your fall into a black hole. */
+  readonly fallTime = new FallTime(!prefersReducedMotion());
+  readonly fallStage = new FallStage();
+  /** What that looks like from the camera, kept current by the scene. Null from elsewhere. */
+  fallPicture: FallPicture | null = null;
   /** The story of the Moon. */
   readonly moonTime = new MoonTime(!prefersReducedMotion());
   /** What that looks like from the camera, kept current by the scene. Null from elsewhere. */
@@ -128,14 +135,15 @@ export class Simulation {
   /**
    * What the time bar controls: the clock, the thousands of years on the map of stars, the millions of
    * years in which the Galaxy turns, the billions that the Sun lives, the last second before two
-   * black holes collide, the story of two neutron stars, that of something that is torn apart, or that of
-   * our light and our radio.
+   * black holes collide, the story of two neutron stars, your fall into a black hole, the story of something that
+   * is torn apart, or that of our light and our radio.
    */
   get time(): { control: TimeControl; speeds: readonly Speed[] } {
     if (this.life.active) return { control: this.life, speeds: LIFE_SPEEDS };
     if (this.moonTime.active) return { control: this.moonTime, speeds: LIFE_SPEEDS };
     if (this.kilonova.active) return { control: this.kilonova, speeds: LIFE_SPEEDS };
     if (this.tides.active) return { control: this.tides, speeds: LIFE_SPEEDS };
+    if (this.fallTime.active) return { control: this.fallTime, speeds: LIFE_SPEEDS };
     if (this.reach.active) {
       const speeds = this.reach.id === 'flash' ? FLASH_SPEEDS : LIFE_SPEEDS;
       return { control: this.reach, speeds };
@@ -153,6 +161,10 @@ export class Simulation {
     }
     if (id === MERGER_PLACE) {
       copy(out, FIRST_WAVE_POSITION);
+      return true;
+    }
+    if (id === FALL_PLACE) {
+      copy(out, FALL_POSITION);
       return true;
     }
     if (id === KILONOVA_PLACE || id === HOST_PLACE) {

@@ -154,6 +154,31 @@ a millisecond to a year per second. The second view, "As telescopes saw it", sho
   height of the waves is not to scale.
 - **The sound** is the computed wave at its real pitch.
 
+## Your fall into a black hole
+
+"Fall into a black hole" under Stories lets you fall into Sagittarius A*, the black hole in the middle of the Milky Way.
+There are three views of the same fall: through your own eyes, from next to you, and from far away. A change of view keeps
+the moment. The story takes about 100 seconds, from 1.3 billion kilometres out to the end. The time bar says how
+fast it runs: nearly an hour per second at first, millionths of a second at the end.
+
+- **Calculated:** light, clocks and tides follow from Einstein's equations for a hole that does not spin, with the mass
+  from the GRAVITY Collaboration 2022. Every line of sight is followed backwards from the eye with sums that also work
+  inside the horizon (`src/core/gravity/bentLight.ts`, `src/render/shaders/fall.ts`). The fall itself has a short formula
+  (`freeFall.ts`).
+- **Your eyes:** the dark disc is 84 degrees wide when you cross the horizon and never covers more than half of the sky.
+  Stars show twice, get bluer ahead and redder behind you, and end up in one thin ring.
+- **Next to you:** a spacesuit modelled on the one of the space station, from NASA's description (`src/scene/astronaut.ts`).
+  Beads that nothing holds together are drawn out and squeezed exactly as the tide does. The arrows grow
+  with the logarithm of the pull. It hurts 0.09 seconds before the end, for every black hole (Gott and Freedman 2003).
+- **From far away:** each flash of your lamp takes the way that its light would take, past the hole and once around the
+  other side. You never seem to cross the horizon. Your light gets redder and fades, by a factor e every 85 seconds.
+- **Theory only:** all that happens inside. No signal can come out to tell, and at the very end the theory itself fails.
+  Real holes spin, and a spinning one is expected to be different inside (Hamilton 2019). The card says so.
+- **Examples:** the clouds, thickness and colours of the gas, and most of the stars. Those are spread like the measured
+  cluster (Gallego-Cano et al. 2020). The S stars with names are where they are on the date.
+- **Chosen:** you fall straight in, and survive the heat of the gas. Differences in brightness are far smaller than in
+  truth, the lamp is drawn enormous, and colours beyond violet and red are drawn as violet and red.
+
 ## A star torn apart
 
 "A black hole tears a star apart" under Stories shows AT2019qiz: in 2019 a black hole of about 780,000 Suns in a
