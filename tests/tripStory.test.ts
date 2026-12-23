@@ -4,6 +4,7 @@ import {
   applyView,
   focusBody,
   visitBirthday,
+  visitCollision,
   visitReach,
   visitTrip,
   visitTripStage,
@@ -358,6 +359,7 @@ describe('choosing', () => {
       ['how long would it take', 'How long would it take?'],
       ['how long to get to jupiter', 'How long to Jupiter'],
       ['starship to the moon', 'Starship to the Moon'],
+      ['starship to the moon', 'Starship to a Moon base'],
       ['starship to mars', 'Starship to Mars'],
       ['x15 to neptune', 'The X-15 to Neptune'],
     ]) {
@@ -658,6 +660,22 @@ describe('a link to the trip', () => {
     await arrive();
     expect(simulation.clock.tdb).not.toBe(tdb);
     expect(simulation.trip.dateBefore).toBe(tdb);
+  });
+
+  it('hands the clock on to a collision and gets it back, and the date stays', async () => {
+    const { trip, collision, clock } = simulation;
+    const { tdb } = clock;
+    visitTrip(simulation, { machine: 'apollo' });
+    await arrive();
+    visitCollision(simulation, 'dart');
+    expect(simulation.clockStory).toBe(collision);
+    expect([trip.dateBefore, collision.dateBefore]).toEqual([null, tdb]);
+    visitTrip(simulation, { goal: 'jupiter' });
+    await arrive();
+    expect(simulation.clockStory).toBe(trip);
+    expect([trip.dateBefore, collision.dateBefore]).toEqual([tdb, null]);
+    focusBody(simulation, 'earth');
+    expect([simulation.clockStory, clock.tdb]).toEqual([null, tdb]);
   });
 
   it('opens as usual where the address makes no sense', () => {

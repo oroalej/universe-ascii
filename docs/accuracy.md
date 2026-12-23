@@ -98,6 +98,7 @@ Radiation belts and Lagrange points are compared with published values as well:
 - The replay of Apollo 11 meets the positions that NASA wrote down, but some of them do not quite fit together. In between, the path needs pushes of up to 57 m/s that the ship did not make.
 - The first three and a half hours of Artemis II are worked out backwards from the first position that Horizons has, through the burns that NASA listed. The burn to the high orbit lasts 17 minutes in the app, where NASA's own pages give 15 and 20.
 - How the capsules of Apollo 11 and Artemis II steered through the air is not published. The app takes a way that starts, slows down and ends as they did, and heights in between can be off by some kilometres.
+- The two missions of Starship have not been flown, so there is nothing to compare their paths with. The tests check that they coast with the pull of the Sun, the Earth, the Moon and Mars alone, and that the one to the Moon meets the published speeds, heights and orbits. The one to Mars reaches the air at 6.5 km/s, where SpaceX expects 7.5.
 - JPL Horizons puts Rosetta 563 km from the asteroid Šteins, four minutes too early, because the orbit of Šteins is not known well enough. The replay uses the measured time and distance.
 - Cassini's way after its last signal ignores the drag of the air.
 - Comet 67P turns once in 12.4 hours before September 2015 and in 12.06 hours after that. In reality this changed little by little, so in 2015 and early 2016 the wrong side may face the Sun, and also after 2016.

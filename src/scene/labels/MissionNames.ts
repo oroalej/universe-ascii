@@ -1,18 +1,29 @@
 import { type CraftView, PADS, ROCKS } from '@/app/MissionFlight.ts';
 import { followed } from '@/app/missionPath.ts';
+import { column } from '@/app/Turning.ts';
+import { SECONDS_PER_DAY } from '@/core/constants.ts';
 import { apply, applyTranspose, type Mat3 } from '@/core/math/mat3.ts';
 import { add, addScaled, distance, dot, length, scale, sub, type Vec3 } from '@/core/math/vec3.ts';
 import { type Asteroid, asteroids, craterPlaces } from '@/core/missions/asteroids.ts';
-import type { CraftLook } from '@/core/missions/index.ts';
-import { landmarks, landmarksB, PAD_HEIGHT } from '@/core/missions/launchPad.ts';
+import { type CraftLook, standsAt } from '@/core/missions/index.ts';
+import {
+  type Landmark,
+  landmarks,
+  landmarksB,
+  landmarksStarship,
+  PAD_HEIGHT,
+} from '@/core/missions/launchPad.ts';
 import { LEAVES, paceAt, things, walkers } from '@/core/missions/moonwalk.ts';
 import { PICKED_UP, porchAt, seenPickedUp, SHIP } from '@/core/missions/pickedUp.ts';
 import { RECOVERY, seenAfloat } from '@/core/missions/recovery.ts';
+import { poleNames } from '@/core/missions/southPole.ts';
 import { craters } from '@/core/missions/tranquility.ts';
 import { hawkAt } from '@/scene/pickedUpModel.ts';
 import { helicopterAt } from '@/scene/recoveryModel.ts';
 import {
   afloatMark,
+  baseMark,
+  baseNames,
   craftMark,
   craterMark,
   landmarkMark,
@@ -31,6 +42,22 @@ const CARD = 322;
 const NEAR_PAD_KM = 0.8;
 const SMOKE_M = 500;
 
+/** The names in a planned base are there from this close, km. */
+const BASE_KM = 6;
+
+/**
+ * Craters at the pole of the Moon: only from this high up most of them are not behind the horizon, km, and close to a
+ * craft they would be in its way.
+ */
+const POLE = { from: 1, beside: 0.09, radius: 1737.4, near: ['Shackleton', 'Spudis'] };
+
+/** What stands around each pad, and how far the place of its model is above the ground there, m. */
+const AROUND: Partial<Record<CraftLook, { list: readonly Landmark[]; raised: number }>> = {
+  'launch-tower': { list: landmarks, raised: PAD_HEIGHT },
+  'mobile-launcher': { list: landmarksB, raised: PAD_HEIGHT },
+  'starship-tower': { list: landmarksStarship, raised: 0 },
+};
+
 /** The craters of an asteroid have a name if they are this many marks wide, are not seen from the side, and lie in the light. */
 const CRATER = { marks: 9, facing: 0.42, sunlit: 0.12 };
 
@@ -44,6 +71,9 @@ const SLIM: ReadonlySet<CraftLook> = new Set<CraftLook>([
   ...(['saturn-v', 'saturn-v-upper', 'saturn-v-bare', 'third-stage', 'turnaround'] as const),
   ...(['sls', 'sls-core', 'sls-bare', 'icps-orion', 'icps'] as const),
   ...(['apollo-stack', 'apollo-docked', 'apollo-reunited', 'columbia'] as const),
+  ...(['moon-stack', 'super-heavy', 'super-heavy-landing', 'depot', 'tanker'] as const),
+  ...(['moon-starship', 'moon-starship-landing', 'moon-starship-landed'] as const),
+  ...(['starship', 'starship-entry', 'starship-landing', 'starship-landed'] as const),
 ]);
 
 /** Names of the places on the way of a mission. */
@@ -77,22 +107,56 @@ export class MissionNames extends NameGroup {
       if (view.available && view.look === 'orion-afloat') this.placePickedUp(view);
       if (view.available && view.look === 'tranquility') this.placeCraters(view);
       if (view.available && view.craft.passes) this.placeOnAsteroid(view);
+      if (view.available && baseNames[view.look]) this.placeBase(view);
+      if (view.available && view.look === 'moon-base') this.placePole(view);
     }
   }
 
   /** What stands around the launch pad, while the rocket is still low. */
   private placeLandmarks({ look, local, axes, burning }: CraftView): void {
     const { rig } = this.simulation;
-    if (!axes || length(local) > NEAR_PAD_KM || rig.distance > NEAR_PAD_KM) return;
-    for (const { id, place, height } of look === 'launch-tower' ? landmarks : landmarksB) {
+    const around = AROUND[look];
+    if (!axes || !around) return;
+    if (length(local) > NEAR_PAD_KM || rig.distance > NEAR_PAD_KM) return;
+    for (const { id, place, height } of around.list) {
       const from = apply([0, 0, 0], axes, [
-        (height - PAD_HEIGHT + 8) * 1e-3,
+        (height - around.raised + 8) * 1e-3,
         ...([place[0] * 1e-3, place[1] * 1e-3] as const),
       ]);
       // What is close to the pad ends up in the smoke.
       if (burning && Math.hypot(...place) < SMOKE_M) continue;
       const at = this.board.project(...add(from, from, local));
       if (at) this.board.place(landmarkMark(id), at.x + 6, at.y - 10);
+    }
+  }
+
+  /** What a planned base has at this time. */
+  private placeBase({ look, local, axes, craft }: CraftView): void {
+    const { tdb } = this.simulation.snapshot;
+    const rest = standsAt(craft, tdb);
+    if (!axes || !rest || length(local) > BASE_KM) return;
+    const now = (tdb - rest.at) * SECONDS_PER_DAY;
+    for (const { id, at, from, to = Infinity } of baseNames[look] ?? []) {
+      if (now < from || now >= to) continue;
+      const there = apply([0, 0, 0], axes, scale([0, 0, 0], at, 1e-3));
+      const seen = this.board.project(...add(there, there, local));
+      if (seen) this.board.place(baseMark(look, id), seen.x + 6, seen.y - 8);
+    }
+  }
+
+  /** The craters and mountains around the south pole of the Moon, on the way down to it. */
+  private placePole({ local, axes }: CraftView): void {
+    if (!axes) return;
+    const height = -dot(local, column(axes, 0));
+    if (height < POLE.from && this.simulation.rig.distance < POLE.beside) return;
+    const horizon = Math.sqrt(2 * POLE.radius * Math.max(0, height));
+    for (const { name, at, radius } of poleNames()) {
+      if (height < POLE.from && !POLE.near.includes(name)) continue;
+      const there = apply([0, 0, 0], axes, scale([0, 0, 0], at, 1e-3));
+      const away = length(add(there, there, local));
+      if (away > horizon + POLE.radius / 50 || away > 0.03 * radius) continue;
+      const seen = this.board.project(...there);
+      if (seen) this.board.place(craterMark(name), seen.x, seen.y - 8);
     }
   }
 

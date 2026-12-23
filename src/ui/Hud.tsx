@@ -23,6 +23,7 @@ import { SearchBox } from '@/ui/SearchBox.tsx';
 import { SizeBar } from '@/ui/SizeBar.tsx';
 import { StepList } from '@/ui/StepList.tsx';
 import { TimeBar } from '@/ui/TimeBar.tsx';
+import { UpcomingAlone } from '@/ui/Upcoming.tsx';
 import { useKeyboard } from '@/ui/useKeyboard.ts';
 import { useLive } from '@/ui/useLive.ts';
 
@@ -240,9 +241,12 @@ export function Hud() {
 
   if (hidden) {
     return (
-      <button type="button" className="button show-controls" onClick={() => setHidden(false)}>
-        Show controls
-      </button>
+      <>
+        <button type="button" className="button show-controls" onClick={() => setHidden(false)}>
+          Show controls
+        </button>
+        <UpcomingAlone />
+      </>
     );
   }
 

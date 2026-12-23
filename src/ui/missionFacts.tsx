@@ -1,5 +1,6 @@
 import { visitMission } from '@/app/actions.ts';
-import { craftDistance, relativeTo } from '@/app/MissionFlight.ts';
+import { craftDistance, relativeTo, ROCKS } from '@/app/MissionFlight.ts';
+import type { MissionTime } from '@/app/MissionTime.ts';
 import type { PlaceView } from '@/app/placeViews.ts';
 import type { Simulation } from '@/app/Simulation.ts';
 import { groundSpeed } from '@/app/missionAttitude.ts';
@@ -48,9 +49,11 @@ const pace = (kmS: number): string =>
 function liveFacts(simulation: Simulation): Fact[] {
   const { flight, mission, snapshot } = simulation;
   const { story, stage } = mission;
-  const until = mission.tdb < story.launch;
+  // Its clock and the planets stand for years that nobody can date yet.
+  if (stage.when) return [['When', stage.when], ...(stage.facts ?? [])];
+  const start = story.id === 'starship-mars' ? 'departure' : 'launch';
   const time: [string, string] = [
-    until ? 'Until launch' : 'Since launch',
+    `${mission.tdb < story.launch ? 'Until' : 'Since'} ${start}`,
     missionTime(story, mission.tdb),
   ];
   const view = flight.whole(stage.craft);
@@ -70,7 +73,11 @@ function liveFacts(simulation: Simulation): Fact[] {
     : length(own.velocity);
   const home = length(earth.position);
   const partner = flight.list.find(
-    (other) => other !== view && other.available && craftDistance(other, view) > 0.001,
+    (other) =>
+      other !== view &&
+      other.available &&
+      !ROCKS.has(other.look) &&
+      craftDistance(other, view) > 0.001,
   );
   return [
     time,
@@ -81,10 +88,19 @@ function liveFacts(simulation: Simulation): Fact[] {
   ];
 }
 
-/** A button for each mission that can be replayed. */
+/** When a stage begins. The bases grow over years that nobody can date yet. */
+export const stageDate = (story: Mission, i: number): string =>
+  story.stages[i].when ?? format.date(i === 0 ? story.launch : story.stages[i].start);
+
+/** For the slider: the date, or the years that a stage stands for. */
+export const missionMoment = ({ stage, tdb }: MissionTime): string =>
+  stage.when ?? format.date(tdb);
+
+/** A button for each mission that can be replayed, and for each one that is still to come. */
 const MISSIONS: readonly PlaceView[] = missions.map((story) => ({
   id: story.id,
   label: story.name,
+  group: story.planned ? 'Upcoming: planned, not flown yet' : 'Flown',
   go: (simulation) => visitMission(simulation, story),
 }));
 
@@ -95,15 +111,28 @@ export function MissionInspector() {
   const { story, stage } = mission;
   const notes = missionNotes[story.id];
   return (
-    <Card title={story.title} kind={stage.name} views={MISSIONS} view={story.id}>
+    <Card
+      title={story.title}
+      kind={stage.name}
+      notice={
+        story.planned && (
+          <>
+            <strong>Upcoming, not flown yet.</strong> {story.planned.hoped} The dates, the paths and
+            the look of the base here are examples, after the plans of {story.planned.asOf}.
+          </>
+        )
+      }
+      views={MISSIONS}
+      view={story.id}
+    >
       <p>{stage.text}</p>
       <KeyFacts facts={liveFacts(simulation)} />
-      <Chapter title="Stages">
+      <Chapter title={story.planned ? 'Stages, with example dates' : 'Stages'}>
         <MomentList
           moments={story.stages.map((one, i) => ({
             id: one.id,
             title: one.name,
-            detail: format.date(i === 0 ? story.launch : one.start),
+            detail: stageDate(story, i),
             current: one.id === stage.id,
             go: () => visitMission(simulation, story, one.id),
           }))}
@@ -118,7 +147,7 @@ export function MissionInspector() {
           </section>
         ))}
       </Chapter>
-      <Chapter title="What is real here">
+      <Chapter title={story.planned ? 'What is known, and what is not' : 'What is real here'}>
         {notes.real}
         <Sources sources={notes.sources} />
       </Chapter>

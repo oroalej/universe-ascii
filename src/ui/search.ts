@@ -189,15 +189,28 @@ const FIXED: readonly Entry[] = [
       ),
     ),
   ),
-  ...missions.flatMap((story) =>
-    story.stages.map((stage) =>
+  ...missions.flatMap((story) => [
+    ...(story.planned
+      ? [
+          entry(
+            story.name,
+            {
+              title: story.title,
+              what: 'Upcoming, planned',
+              go: (simulation) => visitMission(simulation, story),
+            },
+            `space mission spacex nasa future ${story.name}`,
+          ),
+        ]
+      : []),
+    ...story.stages.map((stage) =>
       entry(`${story.id} ${stage.id}`, {
         title: stage.name,
-        what: story.title,
+        what: story.planned ? `${story.name}, planned` : story.title,
         go: (simulation) => visitMission(simulation, story, stage.id),
       }),
     ),
-  ),
+  ]),
   ...Object.values(outcomes).flatMap((outcome) =>
     outcome.stages.map((stage) =>
       entry(`meeting ${outcome.id} ${stage.id}`, {
@@ -297,7 +310,7 @@ const FIXED: readonly Entry[] = [
       `trip to ${id}`,
       {
         title: `How long to ${inText}`,
-        what: 'How long would it take?',
+        what: 'Story',
         go: (simulation) => visitTrip(simulation, { goal: id }, true),
       },
       `${TRIP_WORDS} ${id} ${also}`,
@@ -308,7 +321,7 @@ const FIXED: readonly Entry[] = [
       `trip with ${id}`,
       {
         title: `Trip with ${inText.name}`,
-        what: 'How long would it take?',
+        what: 'How long?',
         go: (simulation) => visitTrip(simulation, { machine: id }, true),
       },
       `${title} ${also}`,
@@ -413,7 +426,7 @@ function tripEntries(parts: readonly string[]): Entry[] {
       .map((goal) =>
         entry(`${machine} to ${goal.id}`, {
           title: `${capitalised(inText.short)} to ${goal.inText}`,
-          what: 'How long would it take?',
+          what: 'How long?',
           go: (simulation) => visitTrip(simulation, { machine, goal: goal.id }, true),
         }),
       ),
@@ -426,6 +439,9 @@ const COSMIC_KINDS: Record<CosmicPlace['kind'], string> = {
   galaxy: 'Galaxy',
   landmark: 'Far away',
 };
+
+/** Left out: "starship to the moon" is to find a Moon base as well. */
+const ARTICLES: readonly string[] = ['the', 'a', 'an'];
 
 /** Hits after this many are left out. */
 const MOST = 40;
@@ -445,7 +461,9 @@ export function search(simulation: Simulation, text: string, now: number): Hit[]
   const typed = text.trim().toLowerCase();
   const query = plain(typed);
   if (!query) return [];
-  const parts = query.split(/\s+/);
+  const typedParts = query.split(/\s+/);
+  const told = typedParts.filter((part) => !ARTICLES.includes(part));
+  const parts = told.length ? told : typedParts;
   const found = [...FIXED, ...eventEntries(now)].filter(({ words }) =>
     parts.every((part) => words.includes(part)),
   );

@@ -324,7 +324,7 @@ describe('the models of the missions', () => {
     expect(Math.abs(sizeOf('capsule').x - 3.6)).toBeLessThan(0.25);
   });
 
-  it('makes all of them in steps before they are needed', () => {
+  it('makes all of them in steps before they are needed', { timeout: 20_000 }, () => {
     for (const story of missions) {
       const looks = new Set(story.craft.flatMap(({ phases }) => phases.map(({ look }) => look)));
       const steps = preparations(story);

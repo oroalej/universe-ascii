@@ -44,7 +44,9 @@ export const crawlerwayB: readonly (readonly [east: number, north: number])[] = 
 export const PAD_B: readonly [east: number, north: number] = [-1610, 2090];
 
 export interface Landmark {
-  id: 'assembly' | 'service' | 'pad-a' | 'pad-b' | 'oxygen' | 'hydrogen' | 'lightning';
+  id:
+    | ('assembly' | 'service' | 'pad-a' | 'pad-b' | 'oxygen' | 'hydrogen' | 'lightning')
+    | ('falcon' | 'hangar' | 'methane' | 'water' | 'arms');
   name: string;
   /** Of its foot. */
   place: readonly [east: number, north: number];
@@ -66,6 +68,27 @@ export const landmarksB: readonly Landmark[] = [
   { id: 'oxygen', name: 'Liquid oxygen', place: [-290, 285], height: 22 },
   { id: 'hydrogen', name: 'Liquid hydrogen', place: [290, 285], height: 27 },
   { id: 'lightning', name: 'Lightning tower', place: [92, -38], height: 181 },
+];
+/**
+ * The middle of the older pad 39A, from which Falcon 9 flew until December 2025, seen from the launch mount of Starship:
+ * from their coordinates.
+ */
+export const PAD_A: readonly [east: number, north: number] = [-323, 44];
+
+/**
+ * Around the pad of Starship at the end of 2026, seen from its launch mount, with heights above the ground there. The
+ * round tank of the Space Shuttle for hydrogen now holds methane: nasaspaceflight.com, 9 December 2024. The rows of
+ * tanks are east of the mount, and the water is behind the tower: the same, 23 July 2025. How far is a sketch.
+ */
+export const landmarksStarship: readonly Landmark[] = [
+  { id: 'assembly', name: 'Vehicle Assembly Building', place: [-4868, -2426], height: 160 },
+  { id: 'pad-b', name: 'Launch pad B', place: [-1933, 2134], height: 14 },
+  { id: 'falcon', name: 'Falcon 9 pad', place: [-350, 56], height: 118 },
+  { id: 'hangar', name: 'Falcon hangar', place: [-323, -306], height: 22 },
+  { id: 'oxygen', name: 'Liquid oxygen', place: [80, -56], height: 9 },
+  { id: 'methane', name: 'Liquid methane', place: [-33, 329], height: 22 },
+  { id: 'water', name: 'Water for the launch', place: [-78, -20], height: 7 },
+  { id: 'arms', name: 'Catch arms', place: [-22, 0], height: 88 },
 ];
 /** Three towers of about 181 m carry wires that catch lightning: NASA, "Launch Complex 39B". Their places are a sketch. */
 export const lightningTowers: readonly (readonly [east: number, north: number])[] = [

@@ -36,6 +36,8 @@ uniform vec3 uTo;
 uniform vec3 uCellsFrom;
 uniform vec3 uCellsTo;
 uniform float uPad;
+/** How much light gets stuck in the clouds on the pad, 0 to 1. */
+uniform float uThick;
 uniform float uFastest;
 uniform float uTime;
 uniform vec3 uSun;
@@ -220,7 +222,7 @@ void main() {
       if (body > 0.08) {
         lump = drifting(p, flow, 5);
         shape = carved(body, lump);
-        opaque = THICK * 20.0 / uLumps * clamp(shape * 7.0, 0.0, 1.0);
+        opaque = THICK * uThick * 20.0 / uLumps * clamp(shape * 7.0, 0.0, 1.0);
       }
     }
     float ofTrail = 0.0;

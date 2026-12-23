@@ -1,6 +1,7 @@
+import { DEG } from '@/core/constants.ts';
 import { chanceAt } from '@/core/math/noise.ts';
 import type { Vec3 } from '@/core/math/vec3.ts';
-import type { SmokePuff } from '@/core/missions/SmokeGrid.ts';
+import { PAD_BOX, type SmokeBox, type SmokePuff } from '@/core/missions/SmokeGrid.ts';
 
 /**
  * Smoke, steam, ice and spray around the craft of a mission. Each puff has a moment at which it starts, and from then on
@@ -29,6 +30,19 @@ export interface Flame {
   strength: number;
 }
 
+/** Clouds that are drawn as one. Each has its own object, by which it is known. */
+export interface Clouds {
+  /** Adds all of its balls at a moment, s. Returns whether there are any. */
+  fill: (t: number, add: AddCloud) => boolean;
+  /** When the clouds that are there at a moment began to grow, s. */
+  began: (t: number) => number;
+  /** How much light gets stuck in it at a moment, 0 to 1. Thick from the start to the end without this. */
+  thick?: (t: number) => number;
+  /** The colours of steam and of smoke in it, and where its cells are. */
+  tones: readonly [Readonly<Vec3>, Readonly<Vec3>];
+  box: SmokeBox;
+}
+
 export type Shade = 'steam' | 'ice' | 'spray';
 
 /** How a rocket starts. Times are in s after the moment from which its mission time counts. */
@@ -39,9 +53,13 @@ export interface Start {
   /** How much of the clouds the first engines make, 0 to 1. */
   first: number;
   liftoff: number;
-  /** Heights from which cold vapour comes, m above the pad, and how far to the west of the middle. */
+  /**
+   * Heights from which cold vapour comes, m above the pad, how far from the middle that is, and to which side it
+   * drifts: degrees from north over east.
+   */
   vents: readonly number[];
   side: number;
+  drifts: number;
   /** How much ice falls off its tanks, 0 to 1. */
   ice: number;
   /** The flame: how long it is, m, and how bright compared with the largest while only the first engines run. */
@@ -50,6 +68,10 @@ export interface Start {
   mass: number;
   /** Where the trench leads the clouds: to the north, and maybe to the south too. */
   ways: readonly (1 | -1)[];
+  /** Where the trench ends, m from the middle, how high the clouds are there, and how high the platform stands above that. */
+  trench: { mouth: number; floor: number; platform: number };
+  /** Between the steam is smoke, 0 for none. */
+  sooty: number;
   /**
    * Its trail: until when, how long each part of it is seen, how dense it is, how fast it gets thinner with the air,
    * how far below the middle it begins, and its colour.
@@ -67,7 +89,8 @@ export interface Start {
 /** Times: NASA SP-4029, "Apollo 11 timeline". */
 export const SATURN: Start = {
   ...{ ignition: -6.4, power: [-5.9, -0.9], first: 0.45, liftoff: 0.63 },
-  ...{ vents: [41, 58, 79, 86], side: 5.5, ways: [1, -1], ice: 1, mass: 1 },
+  ...{ vents: [41, 58, 79, 86], side: 5.5, drifts: 270, ways: [1, -1], ice: 1, mass: 1 },
+  ...{ trench: { mouth: 38, floor: -4, platform: 9 }, sooty: 1 },
   flame: { length: 170, first: 0.6, wide: [5.5, 11] },
   trail: { until: 161.6, lives: 26, density: 0.75, clears: 1.4, back: 62, tone: [0.8, 0.73, 0.65] },
 };
@@ -77,28 +100,29 @@ export const SATURN: Start = {
  */
 export const ARTEMIS: Start = {
   ...{ ignition: -6.4, power: [-0.05, 0.5], first: 0.3, liftoff: 0.05 },
-  ...{ vents: [58, 63, 78, 88], side: 4.6, ways: [1], ice: 0.2, mass: 1.4 },
+  ...{ vents: [58, 63, 78, 88], side: 4.6, drifts: 270, ways: [1], ice: 0.2, mass: 1.4 },
+  ...{ trench: { mouth: 38, floor: -4, platform: 9 }, sooty: 1 },
   flame: { length: 150, first: 0.12, wide: [7, 11] },
   trail: { until: 127, lives: 34, density: 1, clears: 0.6, back: 78, tone: [0.93, 0.89, 0.84] },
 };
 
-const fade = (value: number, from: number, to: number): number => {
+export const fade = (value: number, from: number, to: number): number => {
   const s = Math.min(1, Math.max(0, (value - from) / (to - from)));
   return s * s * (3 - 2 * s);
 };
 /** How far something gets that starts at a speed and is slowed down by the air, m. */
-const slowed = (speed: number, drag: number, age: number): number =>
+export const slowed = (speed: number, drag: number, age: number): number =>
   (speed * (1 - Math.exp(-drag * age))) / drag;
 
 /** The wind in which the smoke drifts, m/s to the east and to the north. */
-const WIND = [-2.6, 1.6] as const;
+export const WIND = [-2.6, 1.6] as const;
 
 const TRENCH = { every: 0.03, until: 9, lives: 46 };
 
 /** The clouds that the fire drives out of the trench below the rocket, to the north and to the south. */
 function fromTrench(
   t: number,
-  { ignition, power: grows, first, ways, mass }: Start,
+  { ignition, power: grows, first, ways, mass, trench, sooty }: Start,
   add: AddCloud,
 ): void {
   const { every, until, lives } = TRENCH;
@@ -113,14 +137,18 @@ function fromTrench(
     const way = ways[i % ways.length];
     // Fast along the ground at first. It takes some seconds before the heat lifts it.
     const speed = (10 + 78 * a ** 1.4) * power;
-    const out = 38 + slowed(speed, 0.34, age);
+    const gone = slowed(speed, 0.34, age);
     const large = 1 + (mass - 1) * power;
     const radius = large * (4 + 6 * b + slowed((2.2 + 3.4 * c) * (0.45 + 0.55 * power), 0.11, age));
-    const side = (chanceAt(i, 15) - 0.5) * (18 + 0.6 * large * (out - 38)) + WIND[0] * age;
+    const side = (chanceAt(i, 15) - 0.5) * (18 + 0.6 * large * gone) + WIND[0] * age;
     const rises = large * (0.8 + 5.5 * c * c);
     const lift = rises * (age - (1 - Math.exp(-0.4 * age)) / 0.4);
     add({
-      place: [-4 + 0.5 * radius + lift * Math.exp(-0.022 * age), side, way * out + WIND[1] * age],
+      place: [
+        trench.floor + 0.5 * radius + lift * Math.exp(-0.022 * age),
+        side,
+        way * (trench.mouth + gone) + WIND[1] * age,
+      ],
       flow: [
         rises * (1 - Math.exp(-0.4 * age)),
         WIND[0],
@@ -130,13 +158,17 @@ function fromTrench(
       density: 0.95 * fade(age, 0, 0.3) * (1 - fade(age, 0.45 * lives, lives)),
       heat: power * Math.exp(-age / 0.35),
       // Water that cools the platform turns into steam.
-      smoke: 0.1 + 0.6 * chanceAt(Math.floor(i / 12), 23),
+      smoke: sooty * (0.1 + 0.6 * chanceAt(Math.floor(i / 12), 23)),
     });
   }
 }
 
 /** The fire strikes the platform while the rocket climbs past it, and drives smoke and steam to all sides. */
-function overPlatform(t: number, { liftoff, mass }: Start, add: AddCloud): void {
+function overPlatform(
+  t: number,
+  { liftoff, mass, trench: { platform }, sooty }: Start,
+  add: AddCloud,
+): void {
   const [every, from, until, lives] = [0.045, liftoff + 0.5, 8.5, 24];
   for (let i = 0; i < (until - from) / every; i++) {
     const age = t - (from + i * every);
@@ -150,7 +182,7 @@ function overPlatform(t: number, { liftoff, mass }: Start, add: AddCloud): void 
     const out = 11 + slowed(speed, 0.55, age);
     const radius = mass * (3 + 4 * c + slowed(4.5, 0.2, age));
     const [east, north] = [Math.cos(around), Math.sin(around)];
-    const falls = 9 * Math.exp(-Math.max(0, out - 24) / 9);
+    const falls = platform * Math.exp(-Math.max(0, out - 24) / 9);
     const lift = 2.6 * c * (age - (1 - Math.exp(-0.3 * age)) / 0.3);
     const now = speed * Math.exp(-0.55 * age);
     add({
@@ -162,14 +194,15 @@ function overPlatform(t: number, { liftoff, mass }: Start, add: AddCloud): void 
       flow: [2.6 * c * (1 - Math.exp(-0.3 * age)), east * now + WIND[0], north * now + WIND[1]],
       radius,
       density: 0.8 * fade(age, 0, 0.45) * (1 - fade(age, 0.4 * lives, lives)),
-      ...{ heat: 0.5 * Math.exp(-age / 0.3), smoke: 0.3 },
+      ...{ heat: 0.5 * Math.exp(-age / 0.3), smoke: 0.3 * sooty },
     });
   }
 }
 
 /** Wisps of cold vapour from the tanks before the start, m above the hardstand: they sink and drift away. */
-export function vapour(t: number, { vents, side, liftoff }: Start, add: AddPuff): void {
+export function vapour(t: number, { vents, side, drifts, liftoff }: Start, add: AddPuff): void {
   const [every, lives] = [0.035, 4];
+  const [sin, cos] = [Math.sin(drifts * DEG), Math.cos(drifts * DEG)];
   // The rocket takes what is left of it along.
   const left = 1 - fade(t, liftoff, liftoff + 1.4);
   if (left === 0) return;
@@ -179,11 +212,12 @@ export function vapour(t: number, { vents, side, liftoff }: Start, add: AddPuff)
     if (age < 0 || age > lives) continue;
     const [a, b] = [chanceAt(i, 7), chanceAt(i, 8)];
     const vent = vents[i % vents.length];
+    const out = side + (1.2 + 2.2 * b) * age;
     add(
       2000 + i,
       vent - 1.5 * age - 1.1 * a * age,
-      -side - (1.2 + 2.2 * b) * age,
-      (b - 0.5) * 1.6 + (0.6 + 1.6 * a) * age,
+      sin * out,
+      cos * out + (b - 0.5) * 1.6 + (0.6 + 1.6 * a) * age,
       {
         ...{ radius: 0.5 + 0.4 * a + 0.75 * age, shade: 'steam' as const, mist: true },
         density: 0.55 * left * fade(age, 0, 0.3) * (1 - fade(age, 0.25 * lives, lives)),
@@ -199,6 +233,16 @@ export function padClouds(t: number, start: Start, add: AddCloud): boolean {
   if (t > start.liftoff) overPlatform(t, start, add);
   return true;
 }
+
+/** Colours of steam, and of what it washes off the pad. */
+export const STEAM: Readonly<Vec3> = [0.95, 0.95, 0.96];
+
+export const launchClouds = (start: Start): Clouds => ({
+  fill: (t, add) => padClouds(t, start, add),
+  began: () => start.ignition,
+  tones: [STEAM, [0.74, 0.64, 0.53]],
+  box: PAD_BOX,
+});
 
 /** Where the rocket was at a moment, on the axes of the launch pad, m, and its speed there. */
 export type Climb = (t: number) => { place: Readonly<Vec3>; velocity: Readonly<Vec3> } | null;
