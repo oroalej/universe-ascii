@@ -6,8 +6,8 @@ function hills(x: number, y: number, z: number): number {
   v *= v * (3 - 2 * v);
   w *= w * (3 - 2 * w);
   const row = (b: number, c: number): number => {
-    const start = corner(i, b, c);
-    return start + (corner(i + 1, b, c) - start) * u;
+    const start = chanceAt(i, b, c);
+    return start + (chanceAt(i + 1, b, c) - start) * u;
   };
   const face = (c: number): number => {
     const start = row(j, c);
@@ -17,7 +17,8 @@ function hills(x: number, y: number, z: number): number {
   return start + (face(k + 1) - start) * w;
 }
 
-function corner(i: number, j: number, k: number): number {
+/** A number from 0 to 1 that looks random, and is always the same for the same whole numbers. */
+export function chanceAt(i: number, j: number, k = 0): number {
   let h = Math.imul(i, 374761393) + Math.imul(j, 668265263) + Math.imul(k, 1440662683);
   h = Math.imul(h ^ (h >>> 13), 1274126177);
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;

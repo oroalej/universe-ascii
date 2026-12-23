@@ -129,7 +129,7 @@ export function Hud() {
       weather: weatherId,
       look,
       distance: rig.distance,
-      ...simulation.sharedAngles,
+      ...simulation.navigator.sharedAngles,
       motion,
       trueLength,
       // Zoomed out from the Sun, it still looks at the Sun.

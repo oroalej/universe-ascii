@@ -1,8 +1,9 @@
-import { AdditiveBlending, PlaneGeometry, ShaderMaterial, Vector3 } from 'three';
+import { PlaneGeometry, type Texture, Vector3 } from 'three';
 import { heatColor } from '@/core/math/starColor.ts';
 import type { Vec3 } from '@/core/math/vec3.ts';
 import { bodyVertex } from '@/render/shaders/body.ts';
 import { coronaFragment, coronaVertex, sunFragment } from '@/render/shaders/sun.ts';
+import { GlowMaterial, SceneMaterial } from '@/scene/parts/materials.ts';
 
 export const coronaQuad = new PlaneGeometry(2, 2);
 /** Corona half-size in drawn radii of the star. */
@@ -12,8 +13,8 @@ type Tones = Record<'cool' | 'hot', Readonly<Vec3>>;
 export type StarColors = Record<'disc' | 'corona', Tones>;
 
 const tones = ({ cool, hot }: Tones) => ({
-  uCool: { value: new Vector3(...cool) },
-  uHot: { value: new Vector3(...hot) },
+  uCool: new Vector3(...cool),
+  uHot: new Vector3(...hot),
 });
 
 /** Our Sun, as it is drawn everywhere. */
@@ -22,39 +23,35 @@ export const SUN_COLORS: StarColors = {
   corona: { cool: [1, 0.36, 0.06], hot: [1, 0.74, 0.34] },
 };
 
-/** The glowing surface of a star, and the light around it. */
-export function createStarMaterials(colors: StarColors) {
-  const disc = new ShaderMaterial({
+export const createDiscMaterial = (colors: StarColors) =>
+  new SceneMaterial({
     vertexShader: bodyVertex,
     fragmentShader: sunFragment,
     uniforms: {
-      uTime: { value: 0 },
-      uRadii: { value: new Vector3(1, 1, 1) },
-      uMap: { value: null },
-      uHasMap: { value: false },
-      uMapLod: { value: 0 },
-      uFlat: { value: 0 },
-      uGrain: { value: 1 },
-      uSmooth: { value: 0 },
+      uTime: 0,
+      uRadii: new Vector3(1, 1, 1),
+      uMap: null as Texture | null,
+      uHasMap: false,
+      uMapLod: 0,
+      uFlat: 0,
+      uGrain: 1,
+      uSmooth: 0,
       ...tones(colors.disc),
     },
   });
-  const corona = new ShaderMaterial({
+
+export const createCoronaMaterial = (colors: StarColors) =>
+  new GlowMaterial({
     vertexShader: coronaVertex,
     fragmentShader: coronaFragment,
-    blending: AdditiveBlending,
-    transparent: true,
-    depthWrite: false,
     uniforms: {
-      uTime: { value: 0 },
-      uSize: { value: 1 },
-      uStrength: { value: 1 },
-      uDisc: { value: 1 / CORONA_RADII },
+      uTime: 0,
+      uSize: 1,
+      uStrength: 1,
+      uDisc: 1 / CORONA_RADII,
       ...tones(colors.corona),
     },
   });
-  return { disc, corona };
-}
 
 /**
  * The Sun is drawn orange, although it is white from space. Other stars are shifted by as much, so

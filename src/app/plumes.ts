@@ -1,5 +1,5 @@
 import type { CameraPose } from '@/app/CameraRig.ts';
-import { groundAxes } from '@/app/landings.ts';
+import { bodyAxes, groundNormal, groundPoint, subsolarPoint } from '@/core/orientation/index.ts';
 import type { Simulation } from '@/app/Simulation.ts';
 import { ramp } from '@/app/winds.ts';
 import { bodyById } from '@/core/bodies/index.ts';
@@ -7,7 +7,6 @@ import { TAU } from '@/core/constants.ts';
 import { createState } from '@/core/ephemeris/types.ts';
 import { apply, applyTranspose } from '@/core/math/mat3.ts';
 import { addScaled, cross, distance, dot, normalize, sub, type Vec3 } from '@/core/math/vec3.ts';
-import { groundNormal, groundPoint, subsolarPoint } from '@/core/orientation/index.ts';
 import { sunlitFraction } from '@/core/physics/sunlight.ts';
 import { geyserActivity } from '@/core/plumes/enceladus.ts';
 import { activePlumes } from '@/core/plumes/io.ts';
@@ -38,7 +37,7 @@ export function sunFrom({ views, snapshot }: Simulation, id: string): Vec3 {
   const sun = views.get('sun');
   if (!view || !sun) return [1, 0, 0];
   const toSun = sub([0, 0, 0], sun.position, view.position);
-  applyTranspose(toSun, groundAxes(view.body, snapshot.tdb), toSun);
+  applyTranspose(toSun, bodyAxes(view.body, snapshot.tdb), toSun);
   return normalize(toSun, toSun);
 }
 
@@ -135,7 +134,7 @@ const ENCELADUS_PHASE = 2.45;
 export function ioPose(simulation: Simulation): Partial<CameraPose> {
   const { snapshot } = simulation;
   const io = bodyById('io')!;
-  const axes = groundAxes(io, snapshot.tdb);
+  const axes = bodyAxes(io, snapshot.tdb);
   const sun = sunFrom(simulation, 'io');
   const standing = activePlumes(snapshot.tdb).map(({ plume, height }) => ({
     height,
@@ -161,12 +160,12 @@ export function enceladusPose(simulation: Simulation): Partial<CameraPose> {
   const sun = sunFrom(simulation, 'enceladus');
   const toward = Math.atan2(sun[1], sun[0]) + ENCELADUS_PHASE;
   const from: Vec3 = [Math.cos(toward), Math.sin(toward), -0.12];
-  return poseFrom(apply(from, groundAxes(bodyById('enceladus')!, snapshot.tdb), from));
+  return poseFrom(apply(from, bodyAxes(bodyById('enceladus')!, snapshot.tdb), from));
 }
 
 /** Straight above both dark plumes. */
 export function tritonPose({ snapshot }: Simulation): Partial<CameraPose> {
   const triton = bodyById('triton')!;
   const above = groundPoint(triton.radius, { lat: -53.5, lon: 11 });
-  return poseFrom(apply(above, groundAxes(triton, snapshot.tdb), above));
+  return poseFrom(apply(above, bodyAxes(triton, snapshot.tdb), above));
 }

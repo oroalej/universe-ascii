@@ -1,4 +1,4 @@
-import type { TimeControl } from '@/app/SimulationClock.ts';
+import { StoryTime } from '@/app/TimeControl.ts';
 import { FIRST_WAVE, TIME_SECONDS } from '@/core/gravity/firstWave.ts';
 import { SECONDS_PER_DAY } from '@/core/constants.ts';
 import { readTable } from '@/core/math/table.ts';
@@ -26,15 +26,11 @@ const PACE = [
  * Time while two black holes fall together, in seconds before and after the crash as it reached the
  * Earth. All of it is over in less than a second, so it runs slowly, and starts again at the end.
  */
-export class MergerTime implements TimeControl {
+export class MergerTime extends StoryTime {
   seconds = START;
-  rate = USUAL_RATE;
-  playing: boolean;
-  /** Whether the view is open. The clock of the solar system goes on without it. */
-  active = false;
 
   constructor(playing: boolean) {
-    this.playing = playing;
+    super(playing, USUAL_RATE);
   }
 
   advance(realSeconds: number): void {
@@ -66,18 +62,6 @@ export class MergerTime implements TimeControl {
 
   set(seconds: number): void {
     this.seconds = Math.min(END, Math.max(START, seconds));
-  }
-
-  setRate(rate: number): void {
-    this.rate = rate;
-  }
-
-  reverse(): void {
-    this.rate = -this.rate;
-  }
-
-  togglePlaying(): void {
-    this.playing = !this.playing;
   }
 
   /** Starts over. */

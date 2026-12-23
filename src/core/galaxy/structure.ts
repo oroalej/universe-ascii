@@ -1,3 +1,4 @@
+import { chanceAt } from '@/core/math/noise.ts';
 import { DEG } from '@/core/constants.ts';
 import starFormingData from '@/core/galaxy/starForming.json';
 import { direction } from '@/core/math/frames.ts';
@@ -169,15 +170,10 @@ export function fromBar(along: number, across: number): [x: number, y: number] {
 
 /** Smooth random hills from 0 to 1 with a size of 1, always the same. */
 function hills(x: number, y: number): number {
-  const corner = (i: number, j: number): number => {
-    let h = Math.imul(i, 374761393) + Math.imul(j, 668265263);
-    h = Math.imul(h ^ (h >>> 13), 1274126177);
-    return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
-  };
   const [i, j] = [Math.floor(x), Math.floor(y)];
   const [u, v] = [x - i, y - j].map((t) => t * t * (3 - 2 * t));
-  const low = corner(i, j) * (1 - u) + corner(i + 1, j) * u;
-  const high = corner(i, j + 1) * (1 - u) + corner(i + 1, j + 1) * u;
+  const low = chanceAt(i, j) * (1 - u) + chanceAt(i + 1, j) * u;
+  const high = chanceAt(i, j + 1) * (1 - u) + chanceAt(i + 1, j + 1) * u;
   return low * (1 - v) + high * v;
 }
 /** The same with smaller hills on top. */

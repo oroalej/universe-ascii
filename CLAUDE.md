@@ -2,6 +2,7 @@
 
 - Frontend only. Never add a backend, a runtime API call or a paid service.
 - `src/core` stays free of React, three.js and DOM code.
+- Build on the shared classes: `SceneLayer`, `NameGroup`, `visit` and `StoryTime`. `docs/code.md` shows how.
 - Units are km, km/s and TDB days since J2000. Axes are ICRF in `core`, ecliptic J2000 with z up in the scene.
 - World positions are doubles on the CPU. Subtract the camera before anything reaches the GPU.
 - Every physical number needs a public source, listed in the body's `sources`.

@@ -97,6 +97,7 @@ works. Vercel publishes `main` on every push. For GitHub Pages instead, open Set
 | Build, tests | Vite, Vitest, ESLint, Prettier      |                                                        |
 
 - [How it works](docs/how-it-works.md): the folders, the way from data to characters, speed, the menus, and how to add a body
+- [How the code fits together](docs/code.md): the classes to build new features on
 - [CLAUDE.md](CLAUDE.md): the rules for changes
 - `tools`: the scripts that build `public/data`, each with a page on its sources:
   [ephemeris](tools/ephemeris/README.md), [spacecraft](tools/spacecraft/README.md), [pictures of bodies](tools/assets/README.md),

@@ -19,6 +19,8 @@ export const locateInGalaxy = ([x, y, z]: Readonly<Vec3>): Vec3 =>
     z * KPC_KM,
   ]);
 
+/** A place the camera can circle that is not a body. */
+export const GALAXY_CENTER = 'galaxy-center';
 /** The centre of the Milky Way as seen from the solar system. */
 export const GALAXY_POSITION: Readonly<Vec3> = locateInGalaxy([0, 0, 0]);
 

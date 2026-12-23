@@ -1,6 +1,6 @@
-import { GALAXY_POSITION } from '@/app/galaxy.ts';
+import { GALAXY_CENTER, GALAXY_POSITION } from '@/app/galaxy.ts';
 import { mergerView } from '@/app/merger.ts';
-import { GALAXY_CENTER, type Simulation } from '@/app/Simulation.ts';
+import type { Simulation } from '@/app/Simulation.ts';
 import { ramp } from '@/app/winds.ts';
 import { MPC_KM } from '@/core/cosmos/cosmology.ts';
 import { distance, length } from '@/core/math/vec3.ts';

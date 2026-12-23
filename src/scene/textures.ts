@@ -7,6 +7,7 @@ import {
   Texture,
 } from 'three';
 import { dataUrl } from '@/app/data.ts';
+import { TAU } from '@/core/constants.ts';
 
 export interface SurfaceMap {
   texture: Texture;
@@ -46,6 +47,13 @@ export function loadPicture(url: string, done: (texture: Texture) => void, fail:
     fail,
   );
 }
+
+/**
+ * How blurred a map should be on a sphere, so that a pixel of it is about as large as one on the screen.
+ * @param radius of the sphere, in samples of the picture
+ */
+export const levelOf = ({ width }: SurfaceMap, radius: number): number =>
+  Math.max(0, Math.log2(width / (TAU * radius)));
 
 const cache = new Map<string, SurfaceMap | 'loading' | 'failed'>();
 

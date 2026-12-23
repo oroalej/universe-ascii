@@ -1,11 +1,10 @@
 import type { CameraPose } from '@/app/CameraRig.ts';
-import { groundAxes } from '@/app/landings.ts';
+import { bodyAxes, groundNormal, groundPoint, subsolarPoint } from '@/core/orientation/index.ts';
 import type { Simulation } from '@/app/Simulation.ts';
 import { bodyById } from '@/core/bodies/index.ts';
 import { DEG, SECONDS_PER_DAY } from '@/core/constants.ts';
 import { apply, type Mat3, multiply, rotationZ } from '@/core/math/mat3.ts';
 import { add, dot, scale, sub, type Vec3 } from '@/core/math/vec3.ts';
-import { groundNormal, groundPoint, subsolarPoint } from '@/core/orientation/index.ts';
 import { rotationPeriodDays } from '@/core/physics/spin.ts';
 import { calendarToTdb } from '@/core/time/index.ts';
 import { redSpotPlace, redSpotSize } from '@/core/weather/greatRedSpot.ts';
@@ -45,7 +44,7 @@ const stormView = ({ id, title, view, start }: GlobalStorm): WeatherView => ({
   name: `Dust storm of ${title}`,
   distance: 3.3,
   pose: { yaw: (view.lon + 8) * DEG, pitch: view.lat * DEG },
-  axes: (tdb) => groundAxes(bodyById('mars')!, tdb),
+  axes: (tdb) => bodyAxes(bodyById('mars')!, tdb),
   rate: SECONDS_PER_DAY,
   date: () => start - STORM_LEAD_DAYS,
 });
@@ -58,7 +57,7 @@ export const weatherViews: readonly WeatherView[] = [
     distance: 2.35,
     pose: { yaw: 0, pitch: -0.24 },
     axes: (tdb) =>
-      multiply(groundAxes(bodyById('jupiter')!, tdb), rotationZ(redSpotPlace(tdb).lon * DEG)),
+      multiply(bodyAxes(bodyById('jupiter')!, tdb), rotationZ(redSpotPlace(tdb).lon * DEG)),
     rate: 6 * HOUR,
   },
   {
@@ -67,7 +66,7 @@ export const weatherViews: readonly WeatherView[] = [
     name: 'Hexagon storm',
     distance: 1.85,
     pose: { yaw: -0.9, pitch: 1.44 },
-    axes: (tdb) => groundAxes(bodyById('saturn')!, tdb),
+    axes: (tdb) => bodyAxes(bodyById('saturn')!, tdb),
     rate: 6 * HOUR,
     date: (simulation) => {
       const height = sunOverNorthPole(simulation);
@@ -102,8 +101,8 @@ const BLUR = { all: 5, none: 8 };
  * How far day and night of a body run into each other, 0 to 1. A camera that turns with the ground
  * would see the Sun rise several times a second when the clock is fast.
  */
-export function dayBlur({ clock, anchoredTo }: Simulation, id: string): number {
-  const rotation = anchoredTo === id ? bodyById(id)?.rotation : null;
+export function dayBlur({ clock, navigator }: Simulation, id: string): number {
+  const rotation = navigator.anchoredTo === id ? bodyById(id)?.rotation : null;
   if (!rotation) return 0;
   const seconds = Math.abs((rotationPeriodDays(rotation) * SECONDS_PER_DAY) / clock.rate);
   return 1 - ramp(BLUR.all, BLUR.none, seconds);
@@ -120,7 +119,7 @@ export function locateWeather(simulation: Simulation): { at: Vec3; radius: numbe
   if (!view?.available) return null;
   const { radius } = view.body;
   if (view.cameraDistance > simulation.fitDistance(NAMED_WITHIN * radius.equatorial)) return null;
-  const axes = groundAxes(view.body, snapshot.tdb);
+  const axes = bodyAxes(view.body, snapshot.tdb);
   const ground = groundPoint(radius, redSpotPlace(snapshot.tdb));
   const at = apply([0, 0, 0], axes, ground);
   add(at, scale(at, at, view.enlargement), view.local);

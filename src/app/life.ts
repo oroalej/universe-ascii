@@ -1,5 +1,6 @@
 import { currentOrbit } from '@/app/orbits.ts';
-import { OVERVIEW, type Simulation } from '@/app/Simulation.ts';
+import { OVERVIEW } from '@/app/poses.ts';
+import type { Simulation } from '@/app/Simulation.ts';
 import { bodies } from '@/core/bodies/index.ts';
 import { AU_KM } from '@/core/constants.ts';
 import { ICRF_TO_ECLIPTIC } from '@/core/math/frames.ts';

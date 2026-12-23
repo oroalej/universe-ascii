@@ -8,11 +8,13 @@ The parts of the app, how it stays fast, and where new features go.
 src/core     Physics and data. Plain TypeScript, no React or three.js (ESLint enforces this).
 src/app      Simulation: clock, camera, views, trails, moments, share links.
 src/render   ASCII pipeline and shaders.
-src/scene    React Three Fiber components.
+src/scene    Everything that is drawn, one class each, and its names.
 src/ui       Menus, cards, labels, time bar, input.
 src/state    View settings.
 tools        Offline scripts that build public/data.
 ```
+
+[How the code fits together](code.md) shows the classes to build on, for a new layer, name, view or clock.
 
 1. `EphemerisStore` loads the 25-year chunk of JPL data for the current date and evaluates its Chebyshev polynomials.
 2. `SolarSystem` adds the moons and turns the result into positions in kilometres (ICRF axes).

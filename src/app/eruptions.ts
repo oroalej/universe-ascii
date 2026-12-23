@@ -2,10 +2,9 @@ import type { Simulation } from '@/app/Simulation.ts';
 import { ramp } from '@/app/winds.ts';
 import { sun } from '@/core/bodies/catalog/sun.ts';
 import { AU_KM } from '@/core/constants.ts';
-import { ICRF_TO_ECLIPTIC } from '@/core/math/frames.ts';
-import { apply, identity, type Mat3, multiply } from '@/core/math/mat3.ts';
+import { apply, type Mat3, multiply } from '@/core/math/mat3.ts';
 import { cross, normalize, type Vec3 } from '@/core/math/vec3.ts';
-import { bodyToIcrf } from '@/core/orientation/index.ts';
+import { bodyAxes } from '@/core/orientation/index.ts';
 import { cloudFront } from '@/core/physics/plasmaCloud.ts';
 import {
   type Cloud,
@@ -49,10 +48,6 @@ export function eruptionView({ views, rig, clock }: Simulation, shown: boolean):
   };
 }
 
-/** Axes of the Sun on ecliptic axes. */
-export const solarAxes = (tdb: number): Mat3 =>
-  multiply(ICRF_TO_ECLIPTIC, bodyToIcrf(sun.rotation!, tdb, identity()));
-
 /**
  * Axes at a place on the Sun, on the Sun's own: along the ground at an angle to the equator, up, and
  * across.
@@ -75,7 +70,7 @@ export function axesAt(place: SunPlace, tilt: number): Mat3 {
  * flying the way that it left, while the Sun turns on below.
  */
 export const cloudAxes = ({ start, toward, tilt }: Cloud): Mat3 =>
-  multiply(solarAxes(start), axesAt(toward, tilt));
+  multiply(bodyAxes(sun, start), axesAt(toward, tilt));
 
 /** Clouds have thinned out so much by here that they are not drawn any more, km. */
 export const CLOUDS_END = 1.6 * AU_KM;
@@ -119,5 +114,5 @@ export function nextCloud(tdb: number): { cloud: Cloud; leaves: number } | null 
 /** The direction in which a cloud flies, on ecliptic axes. */
 export const headingOf = (cloud: Cloud): Vec3 => {
   const heading = towards(cloud.toward);
-  return apply(heading, solarAxes(cloud.start), heading);
+  return apply(heading, bodyAxes(sun, cloud.start), heading);
 };

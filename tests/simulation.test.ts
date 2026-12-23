@@ -127,7 +127,7 @@ describe('landing sites', () => {
 
   it('appear once something has landed, on the near side only', async () => {
     const simulation = await start(calendarToTdb(2026, 12, 22));
-    simulation.flyTo('moon', {}, true);
+    simulation.navigator.flyTo('moon', {}, true);
     simulation.tick(FRAME);
     const all = landingsOn('moon').length;
     const seen = () => marksNow(simulation).filter(({ site }) => site.body === 'moon').length;
@@ -183,7 +183,7 @@ describe('camera flights', () => {
     const simulation = await start(calendarToTdb(2026, 1, 1));
     for (const next of ['neptune', 'mars', 'mars']) {
       const before = [...simulation.rig.position] as [number, number, number];
-      simulation.flyTo(next);
+      simulation.navigator.flyTo(next);
       simulation.tick(1e-6);
       expect(distance(before, simulation.rig.position) / AU_KM).toBeLessThan(0.01);
       run(simulation, 0.7);
@@ -202,9 +202,9 @@ describe('camera flights', () => {
       const radius = bodyById(planet)!.radius.equatorial;
       for (let i = 0; i < 8; i++) {
         simulation.clock.set(calendarToTdb(2026, 1, 1) + i * 3.37);
-        simulation.flyTo(moon, {}, true);
+        simulation.navigator.flyTo(moon, {}, true);
         simulation.tick(FRAME);
-        simulation.flyTo(planet);
+        simulation.navigator.flyTo(planet);
         for (let t = 0; t < 2.4; t += FRAME) {
           simulation.tick(FRAME);
           expect(separation(simulation, planet)).toBeGreaterThan(radius);
@@ -215,7 +215,7 @@ describe('camera flights', () => {
 
   it('ride along with a satellite, with the ground below', async () => {
     const simulation = await start(calendarToTdb(2026, 12, 22));
-    simulation.flyTo('iss', {}, true);
+    simulation.navigator.flyTo('iss', {}, true);
     const above = () => {
       const { up, position } = simulation.rig;
       const earth = simulation.views.get('earth')!.position;
@@ -230,14 +230,14 @@ describe('camera flights', () => {
       expect(separation(simulation, 'iss')).toBeLessThan(1);
     }
     // Back at a planet, north is up again.
-    simulation.flyTo('mars', {}, true);
+    simulation.navigator.flyTo('mars', {}, true);
     simulation.tick(FRAME);
     expect(simulation.rig.up[2]).toBeCloseTo(1, 6);
   });
 
   it('wait at the Earth for a satellite that is not there on the date', async () => {
     const simulation = await start(calendarToTdb(2026, 12, 22));
-    simulation.flyTo('iss', {}, true);
+    simulation.navigator.flyTo('iss', {}, true);
     simulation.clock.set(calendarToTdb(1998, 1, 1));
     // The positions of the planets for that year have to load first.
     await vi.waitFor(() => {
@@ -254,7 +254,7 @@ describe('camera flights', () => {
   it('travel with a probe, and wait at the Sun until it is launched', async () => {
     const simulation = await start(calendarToTdb(2026, 12, 22));
     await loaded(simulation, 'voyager-1');
-    simulation.flyTo('voyager-1', {}, true);
+    simulation.navigator.flyTo('voyager-1', {}, true);
     simulation.clock.playing = true;
     simulation.clock.setRate(86_400);
     run(simulation, 2);
@@ -278,7 +278,7 @@ describe('camera flights', () => {
     const simulation = await start(calendarToTdb(2026, 12, 22));
     for (const id of ['earth', 'iss', 'goes-19', 'hubble', 'tiangong', 'lageos-1', 'moon', 'iss']) {
       const { radius } = bodyById('earth')!;
-      simulation.flyTo(id);
+      simulation.navigator.flyTo(id);
       for (let t = 0; t < 3; t += FRAME) {
         simulation.tick(FRAME);
         expect(separation(simulation, 'earth'), id).toBeGreaterThan(radius.equatorial);
@@ -450,7 +450,7 @@ describe('flybys', () => {
     }
 
     const before = [...rig.backward];
-    const { yaw, pitch } = simulation.sharedAngles;
+    const { yaw, pitch } = simulation.navigator.sharedAngles;
     const link = formatView({
       tdb: clock.tdb,
       focus: 'voyager-2',
@@ -739,7 +739,7 @@ describe('plumes on moons', () => {
 describe('the colliding black holes', () => {
   it('are reached from the Earth without losing the last kilometres to rounding', async () => {
     const simulation = await start(calendarToTdb(2026, 12, 22));
-    simulation.flyTo('earth', {}, true);
+    simulation.navigator.flyTo('earth', {}, true);
     simulation.tick(FRAME);
     const { tdb } = simulation.clock;
     visitMerger(simulation, 'holes');
