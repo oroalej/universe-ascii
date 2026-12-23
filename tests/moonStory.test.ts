@@ -17,7 +17,14 @@ import {
   widthInSky,
 } from '@/core/moon/drift.ts';
 import { evidence, TABLE_RADIUS } from '@/core/moon/evidence.ts';
-import { around, ballsAt, followBall, parseBirth } from '@/core/moon/record.ts';
+import {
+  around,
+  ballsAt,
+  followBall,
+  freshMoments,
+  parseBirth,
+  patternsAt,
+} from '@/core/moon/record.ts';
 import { agoAt, birth, daysAt, moonStory, startOf, TODAY } from '@/core/moon/story.ts';
 import { theiaSpot } from '@/scene/MoonStory.ts';
 import { moonStoryMarks } from '@/scene/moonStoryMarks.ts';
@@ -116,6 +123,25 @@ describe('the computed birth', () => {
     expect(away).toBeGreaterThan(salmon2012.distance[0]);
     expect(away).toBeLessThan(salmon2012.distance[1]);
     expect(birth.gathered / 24).toBeLessThan(salmon2012.days);
+  });
+
+  it('gives the melt a new pattern again and again, without a jump', () => {
+    const { head } = record;
+    const fresh = freshMoments(head);
+    const known = head.moments.slice(head.from);
+    let before = patternsAt(head, fresh, known[0]);
+    for (let hours = known[0]; hours < birth.end; hours += 0.01) {
+      const now = patternsAt(head, fresh, hours);
+      expect(now.share).toBeGreaterThanOrEqual(0);
+      expect(now.share).toBeLessThanOrEqual(1);
+      expect(Math.abs(now.share - before.share)).toBeLessThan(0.11);
+      // A pattern is only swapped while it cannot be seen.
+      if (now.one !== before.one) expect(now.share).toBeGreaterThan(0.89);
+      if (now.two !== before.two) expect(now.share).toBeLessThan(0.11);
+      for (const moment of [now.one, now.two])
+        expect(known[moment]).toBeLessThanOrEqual(hours + 1e-9);
+      before = now;
+    }
   });
 
   it('is packed with every grain at every moment', () => {

@@ -663,7 +663,10 @@ int main(int count, char **args) {
 
   // Moments to write: often around the impact, then ever more seldom.
   vector<double> moments;
-  for (double t = -1; t < end; t += t < 2 ? 0.1 : t < 8 ? 0.2 : t < 16 ? 0.4 : 0.8) moments.push_back(t);
+  for (long k = -20; k * 0.05 < end - 1e-6;) {
+    moments.push_back(k * 0.05);
+    k += k < -2 ? 2 : k < 28 ? 1 : k < 160 ? 2 : k < 240 ? 4 : k < 320 ? 8 : 16;
+  }
   moments.push_back(end);
   size_t next = 0;
   const auto began = std::chrono::steady_clock::now();

@@ -153,13 +153,13 @@ const fromMoon = (at: number, distance: number, lift: number, ahead: number): Ro
 });
 
 const SHOTS: readonly Row[] = [
-  // Theia comes from the left and hits the side that faces us. Then the camera follows its arm around the Earth, to
+  // Theia comes from the left, and we see the two touch from the side. Then the camera follows its arm around the Earth, to
   // where that falls back.
-  { at: 0, distance: 70_000, lift: 0.3, around: 0.75, aside: [15_000, 1000] },
-  { at: 5.5, distance: 52_000, lift: 0.36, around: 0.95, aside: [10_000, 3000] },
-  { at: COLLISION, distance: 31_000, lift: 0.42, around: 1.15, aside: [4000, 3500] },
-  { at: COLLISION + 4, distance: 30_000, lift: 0.5, around: 1.4, aside: [1000, 2500] },
-  { at: COLLISION + 9, distance: 54_000, lift: 0.75, around: 2.1, aside: [-8000, -4000] },
+  { at: 0, distance: 70_000, lift: 0.2, around: 1.5, aside: [14_000, 1000] },
+  { at: 5.5, distance: 52_000, lift: 0.26, around: 1.62, aside: [10_000, 2500] },
+  { at: COLLISION, distance: 31_000, lift: 0.34, around: 1.8, aside: [3500, 2500] },
+  { at: COLLISION + 4, distance: 35_000, lift: 0.45, around: 1.95, aside: [0, 2000] },
+  { at: COLLISION + 9, distance: 54_000, lift: 0.72, around: 2.35, aside: [-8000, -4000] },
   { at: SECOND, distance: 80_000, lift: 0.9, around: 3.2, aside: [-12_000, -14_000] },
   { at: SECOND + 5, distance: 76_000, lift: 0.8, around: 4.1, aside: [-7000, -13_000] },
   { at: SECOND + 9, distance: 50_000, lift: 0.55, around: 4.9, aside: [0, -6000] },

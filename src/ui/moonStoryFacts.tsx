@@ -185,10 +185,11 @@ export function MoonStoryInspector() {
           sums of our own. The future one keeps the drift of today.
         </p>
         <p>
-          A sketch: how both planets looked, the cloud of vapour, the glow of the magma, the first
-          seas and lands, and each rock that hits the Moon. Basins without a date are spread evenly
-          between those that have one. The lava comes in the order of its measured ages, with the
-          borders of today’s dark seas.
+          A sketch: how both planets looked, cracks and crust on the melt, the drops of the spray,
+          the vapour, dust and arms of the disc, the first seas and lands, and each rock that hits
+          the Moon with what it throws up. The computed pieces are drawn as one flowing surface.
+          Basins without a date are spread evenly between those that have one. The lava comes in the
+          order of its measured ages, with the borders of today’s dark seas.
         </p>
         <p>
           Shown slower: laps of the Moon and turns of the Earth, which would be a blur. The Earth is

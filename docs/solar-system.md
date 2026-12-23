@@ -193,8 +193,8 @@ the Sun.
   Earth are so alike.
 - **Our own simple sums:** the first few million years of the drift, and the future, which keeps today's pace. The Moon's full
   shadow then begins to miss the Earth after about 620 million years, as published.
-- **A sketch:** how both planets looked, the clouds of vapour and the glow of the magma, the first seas and lands, each rock
-  that falls on the Moon, and the order in which lava filled each sea. Basins without a date are spread evenly between
+- **A sketch:** how both planets looked, cracks and crust on the melt, drops, dust, vapour and the arms of the disc, the
+  first seas and lands, each rock that falls on the Moon and what it throws up, and the order in which lava filled each sea. Basins without a date are spread evenly between
   those with one.
 - **Shown larger or slower:** laps of the Moon and turns of the Earth are slowed. While the whole orbit is in view, both are
   drawn eight times too large. The bulge of the seas is drawn millions of times too high.

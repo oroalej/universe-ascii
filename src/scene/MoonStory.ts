@@ -29,6 +29,7 @@ import {
   Balls,
   cloudLayers,
   createBulge,
+  createDust,
   createEjecta,
   createIncoming,
   Debris,
@@ -111,8 +112,8 @@ const MOON = {
     [LAVA, 0.7],
   ]),
   skin: through([
-    [MOLTEN - 3, 0.1],
-    [MOLTEN + 6, 0.7],
+    [MOLTEN - 3, 0.55],
+    [MOLTEN + 6, 0.85],
     [CRUST, 1],
   ]),
   pale: through([
@@ -177,12 +178,13 @@ function dashes(count: number, color: Vec3): MapLines {
 export class MoonStory extends SceneLayer {
   private readonly record = loadBirth();
   private ground: GroundMap | null = null;
-  private readonly earth = new YoungWorld([0.34, 0.3, 0.28], 6.4, 0);
-  private readonly theia = new YoungWorld([0.44, 0.33, 0.27], 3.6, 31.7);
+  private readonly earth = new YoungWorld([0.34, 0.3, 0.28], 6.4);
+  private readonly theia = new YoungWorld([0.44, 0.33, 0.27], 3.6);
   private readonly moon = new YoungMoon();
   private readonly debris = new Debris();
   private readonly balls = new Balls();
   private readonly clouds = cloudLayers();
+  private readonly dust = createDust();
   private readonly ejecta = createEjecta();
   private readonly incoming = createIncoming();
   private readonly orbit = MapLines.circles([1], 256, ORBIT_COLOR);
@@ -211,8 +213,10 @@ export class MoonStory extends SceneLayer {
       line.material.depthTest = true;
       object.add(line);
     }
-    object.add(this.earth, this.theia, moon, this.bulge, this.debris.rocks, this.debris.vapour);
-    object.add(this.balls.balls, this.balls.trails, ...this.clouds, ejecta, incoming);
+    object.add(this.earth, this.theia, moon, this.bulge, this.debris.stream);
+    object.add(this.debris.spray, this.debris.haze);
+    object.add(this.balls.balls, this.balls.trails, ...this.clouds, this.dust);
+    object.add(ejecta, incoming);
   }
 
   update({ camera }: FrameState): void {
@@ -230,6 +234,7 @@ export class MoonStory extends SceneLayer {
     this.updateLines(view);
     const way = new Vector3(...view.sun).transformDirection(camera.matrixWorldInverse);
     this.balls.balls.material.set({ uSunView: way });
+    this.debris.stream.material.set({ uSunView: way });
   }
 
   /** Radius of something on the screen, in samples of the picture. */
@@ -250,7 +255,10 @@ export class MoonStory extends SceneLayer {
       this.ground ??= new GroundMap(across, down);
       const turned = this.ground.show(record, hours);
       if (seconds < GATHERING) axes = rotationZ(turned);
-      earth.material.set({ uSurface: this.ground });
+      earth.material.set({
+        uSurface: this.ground,
+        uNames: this.debris.patterns(record, hours),
+      });
     } else if (seconds < GATHERING) {
       const { four, weights } = around([-1, 0, 2, birth.end], hours);
       axes = rotationZ(four.reduce((sum, k, i) => sum + weights[i] * [0, 0, 2.8, 12][k], 0));
@@ -290,33 +298,34 @@ export class MoonStory extends SceneLayer {
     theia.visible = hours < 0.03;
     if (!theia.visible) return;
     const spot = theiaSpot(hours);
-    place(theia, rotationZ(0.6 + hours), THOUSAND, add([0, 0, 0], view.earth, spot));
+    place(theia, identity(), THOUSAND, add([0, 0, 0], view.earth, spot));
     theia.material.set({
       uTime: seconds,
+      uNamedAt: scale([0, 0, 0], theiaSpot(-0.1), 1 / THOUSAND),
       uSun: view.sun,
       uSunPosition: scale([0, 0, 0], view.sun, AU_KM),
     });
   }
 
   private updateDebris(view: MoonView): void {
-    const { rocks, vapour } = this.debris;
+    const { stream, spray, haze } = this.debris;
     const { hours, seconds } = view;
     const record = this.record();
     const there = record !== null && hours > record.head.moments[record.head.from];
     const strength = there ? 1 - ramp(seconds, GATHERING, GATHERING + 3.5) : 0;
-    rocks.visible = vapour.visible = strength > 0;
+    for (const part of [stream, spray, haze]) part.visible = strength > 0;
     if (!record || strength === 0) return;
     this.debris.show(record, hours);
     // While it fades it goes on around with the Earth.
     const axes = rotationZ(shownSpin(seconds) - shownSpin(Math.min(seconds, GATHERING)));
-    for (const points of [rocks, vapour]) {
-      place(points, axes, THOUSAND, view.earth);
-      points.material.set({
-        uSun: view.sun,
-        uStrength: strength * ramp(hours, -0.15, -0.05),
-        uOrigins: this.settings.origins ? 1 : 0,
-      });
-    }
+    const look = {
+      uStrength: strength * ramp(hours, -0.12, -0.04),
+      uOrigins: this.settings.origins ? 1 : 0,
+    };
+    const uThick = 1 - 0.45 * ramp(hours, 0.4, 1.2) - 0.49 * ramp(hours, 3, 10);
+    for (const part of [stream, spray, haze]) place(part, axes, THOUSAND, view.earth);
+    for (const points of [spray, haze]) points.material.set({ uSun: view.sun, uThick, ...look });
+    stream.material.set({ uTime: seconds, ...look });
   }
 
   private updateBalls(view: MoonView): void {
@@ -410,12 +419,22 @@ export class MoonStory extends SceneLayer {
       if (!cloud.visible) continue;
       place(cloud, identity(), THOUSAND, view.earth);
       cloud.material.set({
-        uStrength: 0.17 * strength,
+        uStrength: 0.21 * strength,
         uWarm: 3.3 - 1.5 * cooled,
         uLap: seconds < GATHERING ? covered : lap,
         uEdges: [7.2, 44 - 14 * cooled],
       });
     }
+    const { dust } = this;
+    dust.visible = strength > 0;
+    place(dust, identity(), THOUSAND, view.earth);
+    dust.material.set({
+      uStrength: strength * (1 - 0.6 * cooled),
+      uWarm: 2.7 - 1.1 * cooled,
+      uLap: seconds < GATHERING ? covered : lap,
+      // The Moon sweeps up what is close to its orbit first.
+      uSwept: 60 - 38 * cooled,
+    });
   }
 
   private updateLines(view: MoonView): void {

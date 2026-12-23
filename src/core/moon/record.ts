@@ -153,6 +153,39 @@ export function around(times: readonly number[], time: number): Around {
   return { four, weights: smoothWeights(when, share) };
 }
 
+/**
+ * Moments at which the melt gets a new pattern, so that it is drawn out by the streams but never beyond recognition:
+ * often at first, more seldom later. Counted from the first moment at which grains are known.
+ */
+export function freshMoments({ moments, from }: Head): number[] {
+  const fresh = [0];
+  let next = moments[from];
+  for (let i = from + 1; i < moments.length; i++) {
+    next = Math.max(next, moments[from + fresh[fresh.length - 1]]);
+    const wait = Math.min(0.7, 0.16 + 0.08 * Math.max(0, next));
+    if (moments[i] < next + wait) continue;
+    fresh.push(i - from);
+    next = moments[i];
+  }
+  return fresh;
+}
+
+/** The two patterns that are seen at a time: from which of `fresh` each is, and the share of the second. */
+export function patternsAt(
+  { moments, from }: Head,
+  fresh: readonly number[],
+  hours: number,
+): { one: number; two: number; share: number } {
+  const times = fresh.map((i) => moments[from + i]);
+  const last = Math.min(times.length - 2, indexAt(times, hours));
+  const share = ramp(hours, times[last], times[last + 1]);
+  // The latest one comes while the one before it goes. They take turns in being first.
+  const [latest, before] = [fresh[last], fresh[Math.max(0, last - 1)]];
+  return last % 2 === 0
+    ? { one: latest, two: before, share: 1 - share }
+    : { one: before, two: latest, share };
+}
+
 /** G in units of 1000 km, hours and 10^21 kg. */
 const GRAVITY = 0.066743 * 3.6 ** 2;
 const EARTH_MASS = 5972.2;
