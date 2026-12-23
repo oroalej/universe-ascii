@@ -57,7 +57,7 @@ export interface Machine {
 const GUINNESS = 'Guinness World Records';
 const KMH = 1 / 3600;
 const NOT_YET =
-  'Not yet. Before it can leave for the Moon or for Mars, other Starships have to fill it up in orbit, says SpaceX. No Starship has ever been filled up there. SpaceX names 2028 as the earliest year for cargo to Mars.';
+  'Not yet. Before it can leave for the Moon or for Mars, other Starships have to fill it up in orbit, says SpaceX. No Starship has ever been filled up there. SpaceX names 2028 as the earliest year for cargo flights to the Moon and to Mars.';
 
 export const machines: readonly Machine[] = [
   {
@@ -106,7 +106,7 @@ export const machines: readonly Machine[] = [
       ],
     ],
     sources: [
-      'SpaceX, pages on Starship and Mars, read in December 2026: sizes, fuel, engines, filling up in orbit, earliest year for Mars, six months',
+      'SpaceX, pages on Starship, the Moon and Mars, read in December 2026: sizes, fuel, engines, filling up in orbit, earliest year for the Moon and for Mars, six months',
       'Space.com, live page of 14 November 2026: 26,442 km/h at 260 km. The speed of 27,900 km/h is worked out from that height',
       'SpacePolicyOnline, 28 September, 14 November, 21 and 22 December 2026: first orbit, first catch, flight 16, nothing filled up in orbit yet',
       'Payload, 14 November 2026: the turn before the catch',
@@ -223,9 +223,9 @@ export const machines: readonly Machine[] = [
     reach:
       'Jupiter after 13 months, Pluto after nine and a half years. It is still on its way out, with 13.6 km/s today, because the Sun has pulled it back all the time. It will never catch up with Voyager 1.',
     truly:
-      'Not any more. It is far out past Pluto and cannot turn around. It was only this fast as it left the Earth. The Sun has pulled it back ever since.',
+      'Not any more. It is far out past Pluto and cannot turn around. Three quarters of an hour after its launch it was this fast, measured from the Earth. Today it does 13.6 km/s, measured from the Sun, which has slowed it down.',
     elsewhere: {
-      edge: 'It is on its way. In June 2026 it was about 66 times as far from the Sun as the Earth is, a little more than half of the way. But it was only this fast as it left the Earth. The Sun has pulled it back ever since.',
+      edge: 'It is on its way. In December 2026 it is about 66 times as far from the Sun as the Earth is, a little more than half of the way. But today it only does 13.6 km/s, measured from the Sun, which has slowed it down.',
     },
     facts: [
       [
@@ -250,8 +250,7 @@ export const machines: readonly Machine[] = [
       'NASA history, “15 years ago: New Horizons launched to Pluto and beyond”: past the Moon’s orbit in nine hours',
       'NASA news releases of 28 February 2007 and 14 July 2015: Jupiter and Pluto',
       'NASA, “New Horizons wakes from hibernation in good health”, July 2026',
-      'JPL Horizons: positions from an hour after the launch until today',
-      'Southwest Research Institute, news release of 29 June 2026: 66 times as far from the Sun as the Earth is',
+      'JPL Horizons: positions from an hour after the launch until today, 66.4 times as far from the Sun as the Earth is on 23 December 2026',
       'JHU APL, Hersman et al.: size and shape',
     ],
     also: 'pluto fastest launch arrokoth',

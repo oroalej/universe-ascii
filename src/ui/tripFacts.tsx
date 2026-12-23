@@ -82,9 +82,12 @@ function liveFacts(simulation: Simulation, film: Film): Fact[] {
   return [
     ['Time so far', timeText(time)],
     timeCompared(time),
-    [coast && goal.id !== 'moon' ? 'Way around the Sun' : 'Way so far', farText(way.flownAt(km))],
+    [
+      coast && goal.id !== 'moon' ? 'Way around the Sun' : 'Way so far',
+      unbroken(farText(way.flownAt(km))),
+    ],
     coast ? [around, format.speed(coastingSpeed(way, km))] : ['Speed', machine.official],
-    ['From the Earth', farText(home)],
+    ['From the Earth', unbroken(farText(home))],
     ['Radio call home', timeText(home / SPEED_OF_LIGHT_KMS)],
     goal.id !== 'moon' &&
       length(place) < 200 * AU_KM && [
@@ -93,6 +96,9 @@ function liveFacts(simulation: Simulation, film: Film): Fact[] {
       ],
   ];
 }
+
+/** Without a line break in "light-years". */
+const unbroken = (text: string): string => text.replace('-', '-\u2060');
 
 /** How long a vehicle takes to a place, with a film of the flight. */
 export function TripInspector() {
@@ -109,7 +115,9 @@ export function TripInspector() {
         what="Vehicle"
         value={machine.id}
         kinds={MACHINE_KINDS}
-        options={machines}
+        options={machines.map(({ id, kind, name, short }) => ({
+          ...{ id, kind, name: name.length > LONGEST ? short : name },
+        }))}
         pick={(id) => isMachine(id) && visitTrip(simulation, { machine: id })}
       />
       <Picker
@@ -173,8 +181,11 @@ export function TripInspector() {
   );
 }
 
+/** Letters that fit into a closed list. Longer names are cut there. */
+const LONGEST = 24;
+
 interface PickerProps {
-  /** Next to it, short enough for the longest names to fit. */
+  /** Next to it. */
   label: string;
   what: string;
   value: string;
@@ -364,7 +375,7 @@ function Real({ way: { coast, goal, last } }: { way: Way }) {
           <p>
             {goal.id === 'moon'
               ? 'Worked out for this app: one push near the Earth, and then half of an ellipse up to where the Moon is when it is full.'
-              : `Worked out for this app: after one push, the spacecraft gets to ${goal.inText} in less than half a turn around the Sun. The app looks for the day on which that needs the least push. It takes the next such day, unless one soon after it needs about 5% less.`}{' '}
+              : `Worked out for this app: after one push, the spacecraft gets to ${goal.inText} in less than half a turn around the Sun. The good days for that come again and again. The app takes the first one that needs at most 5% more push than the best.`}{' '}
             All places are where they really will be then.
           </p>
           <p>
@@ -379,7 +390,9 @@ function Real({ way: { coast, goal, last } }: { way: Way }) {
           their speed.
           {isFar(goal.id)
             ? ' The distance is that of today. In the time that this takes, the stars would move on.'
-            : ` The planets stand still here, on the day when ${goal.inText} is closest to the Earth next.`}
+            : goal.id === 'moon'
+              ? ' The Earth and the Moon stand still here, on the day of the next full Moon.'
+              : ` The planets stand still here, on the day when ${goal.inText} is closest to the Earth next.`}
         </p>
       )}
       <p>

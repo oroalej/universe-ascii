@@ -229,7 +229,8 @@ function drawWay({ simulation, eyes, machine, film, at, map }: Scene, drawing: D
     const [near, far] = [length(curve[0]), length(curve[curve.length - 1])];
     const inner = goal.id === 'moon' || far < near;
     const leftOf = (text: string): number => -14 - 7.3 * text.length;
-    const above = [-3.7 * last.length, -24] as const;
+    // The number of Earths stands right above the line.
+    const above = [-3.7 * last.length, goal.id === 'moon' ? -42 : -24] as const;
     const below = far > 3 * near ? ([leftOf(first), 6] as const) : ([12, 18] as const);
     marks.push(
       { id: START, text: first, at: start, by: goal.id === 'moon' ? [-30, 28] : below },
@@ -246,14 +247,11 @@ function drawWay({ simulation, eyes, machine, film, at, map }: Scene, drawing: D
     if (first) {
       marks.push({ id: START, text: first, at: start, by: [-98, -44], needed: true });
     }
+    // The edge and the oldest light: not behind the card, and above the name of the vehicle.
+    const over = [-7.3 * last.length, -46] as const;
     // The star has its own name there.
-    marks.push({
-      id: END,
-      text: last,
-      at: end,
-      by: [14, goal.id === 'star' ? 28 : 12],
-      needed: true,
-    });
+    const by = { edge: over, all: over, star: [14, 28], galaxy: [14, 12] } as const;
+    marks.push({ id: END, text: last, at: end, by: by[goal.id], needed: true });
   }
 }
 /** Against the glow of the Milky Way. */

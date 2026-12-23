@@ -9,15 +9,22 @@ import { useSettings } from '@/state/settings.ts';
 /** Just past the start of a stage, so that it is the right one. */
 const JUST_PAST = 1e-3;
 
-/** Shows how long a vehicle takes to a place. What is not given stays as it was. */
-export function visitTrip(simulation: Simulation, change: Partial<TripChoice> = {}): void {
+/**
+ * Shows how long a vehicle takes to a place. What is not given stays as it was.
+ * @param again from the start, even if only the vehicle is another one
+ */
+export function visitTrip(
+  simulation: Simulation,
+  change: Partial<TripChoice> = {},
+  again = false,
+): void {
   const { trip } = simulation;
   const open = useSettings.getState().trip !== null;
   const before = trip.film;
   choose(simulation, { ...trip.choice, ...change });
   trip.setRate(1);
   // The same way with another vehicle goes on where it was. All others are shown from the start.
-  if (!open || trip.film !== before || Object.keys(change).length === 0) {
+  if (again || !open || trip.film !== before) {
     trip.seek(0);
     trip.playing = true;
     usualView(simulation);

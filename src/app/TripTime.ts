@@ -178,7 +178,8 @@ export class TripTime extends ClockStory {
       }
       const { done, value } = this.seeking.steps.next();
       if (!done) continue;
-      this.ways.set(this.seeking.key, value);
+      // Someone may have picked it in the meantime. A film goes on only with the way that it began with.
+      if (!this.ways.has(this.seeking.key)) this.ways.set(this.seeking.key, value);
       this.seeking = null;
     } while (performance.now() < until);
   }

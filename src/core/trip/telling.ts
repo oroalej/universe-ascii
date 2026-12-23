@@ -125,7 +125,7 @@ function remarksOf(machine: Machine, film: Film): readonly Remark[] {
   });
   if (back) {
     list.push({
-      text: 'Almost there. The film slows down again now, to show the end of the way',
+      text: `Back to ${short}. Next to ${goal.inText} the film runs slowly again`,
       ...{ from: back.leave + 1, to: back.arrive - 0.5 },
     });
     const wide = widthOf(goal.id);

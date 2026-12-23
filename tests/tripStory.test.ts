@@ -8,6 +8,7 @@ import {
   visitTrip,
   visitTripStage,
 } from '@/app/actions.ts';
+import { STORIES } from '@/app/placeViews.ts';
 import { formatView, parseView } from '@/app/shareLink.ts';
 import { Simulation } from '@/app/Simulation.ts';
 import { advanceTrip, dateBetween, TRIP_PLACE } from '@/app/trip.ts';
@@ -226,6 +227,40 @@ describe('choosing', () => {
     expect(useSettings.getState().trip).toEqual(FIRST);
   });
 
+  it('starts over from the list of stories, even when it is open', async () => {
+    const row = STORIES.find(({ id }) => id === 'trip')!;
+    row.go!(simulation);
+    await arrive();
+    const { trip } = simulation;
+    trip.seek(trip.film!.seconds);
+    trip.playing = false;
+    row.go!(simulation);
+    expect([trip.seconds, trip.playing]).toEqual([0, true]);
+  });
+
+  it('keeps the film that someone picks while its way is looked for', async () => {
+    // Each part of the search takes a frame of its own.
+    let calls = 0;
+    vi.spyOn(performance, 'now').mockImplementation(() => 10 * calls++);
+    visitTrip(simulation);
+    const { trip } = simulation;
+    const sought = (): string | undefined =>
+      (trip as unknown as { seeking: { key: string } | null }).seeking?.key;
+    for (let i = 0; i < 9000 && sought() !== 'jupiter true'; i++) {
+      step();
+      if (i % 4 === 0) await new Promise((done) => setTimeout(done));
+    }
+    expect(sought()).toBe('jupiter true');
+    visitTrip(simulation, { goal: 'jupiter' });
+    step();
+    const { film } = trip;
+    expect(film!.way.goal.id).toBe('jupiter');
+    expect(sought()).toBe('jupiter true');
+    for (let i = 0; i < 9000 && sought() === 'jupiter true'; i++) step();
+    step();
+    expect(trip.film).toBe(film);
+  });
+
   it('goes on with another vehicle from the same place in the film', async () => {
     visitTrip(simulation, { goal: 'jupiter', flight: 'straight' });
     await arrive();
@@ -321,6 +356,10 @@ describe('choosing', () => {
       ['how long to mars', 'How long to Mars'],
       ['trip to neptune', 'How long to Neptune'],
       ['how long would it take', 'How long would it take?'],
+      ['how long to get to jupiter', 'How long to Jupiter'],
+      ['starship to the moon', 'Starship to the Moon'],
+      ['starship to mars', 'Starship to Mars'],
+      ['x15 to neptune', 'The X-15 to Neptune'],
     ]) {
       expect(
         titles(words).some((hit) => hit.includes(title)),

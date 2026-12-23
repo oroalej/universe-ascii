@@ -232,7 +232,7 @@ export const STORIES: readonly Story[] = [
     detail: 'Starship to Mars, or any of 13 vehicles to 14 places',
     words:
       'starship spacex travel time how long to get to reach mars moon planets trip journey flight distance speed fastest vehicle spacecraft space size scale how far launch window',
-    go: (simulation) => visitTrip(simulation, FIRST),
+    go: (simulation) => visitTrip(simulation, FIRST, true),
   },
   {
     id: 'merger',

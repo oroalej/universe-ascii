@@ -105,13 +105,13 @@ There are two kinds of flight:
 
 - **Realistic:** Starship to the Moon and to all planets. It gets one push at the Earth and then only falls around the
   Sun until the planet is there. It leaves on the next good day, and those come again each time that the Earth and the
-  planet stand the same way: for Mars every 26 months. The app looks at all days until then, and takes the first that
-  needs at most 5% more push than the best one (`src/core/trip/coast.ts`). The way follows from the places of JPL's DE440
+  planet stand the same way: for Mars every 26 months. The app looks a little further ahead than that, and at least 14
+  months. It takes the first day that needs at most 5% more push than the best one (`src/core/trip/coast.ts`). The way follows from the places of JPL's DE440
   and Lambert's problem (`src/core/physics/lambert.ts`), and covers less than half a turn around the Sun. To the Moon it
   is half an ellipse that ends at the first full Moon it can still reach. NASA's handbook has the same flight to Mars one
   day later, on 10 December 2028.
 - **At top speed:** straight ahead, always at the published top speed, or for Voyager 1 at its speed of today. The planets
-  stand still, on the day when the planet is closest to the Earth next. No vehicle can do that. The card says so, and
+  stand still, on the day when the planet is closest to the Earth next, or when the Moon is full. No vehicle can do that. The card says so, and
   says for each vehicle and place whether it could really go there.
 
 What is real, and what is not:
