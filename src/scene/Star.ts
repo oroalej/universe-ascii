@@ -39,7 +39,7 @@ export class Star extends Group {
     disc.position.set(...at);
     corona.position.set(...at);
     disc.scale.setScalar(size);
-    disc.material.set({ uRadii: [size, size, size], uTime: seconds });
+    disc.material.set({ uTime: seconds });
     corona.material.set({ uSize: size * CORONA_RADII, uTime: seconds });
   }
 

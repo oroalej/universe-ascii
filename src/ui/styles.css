@@ -497,6 +497,16 @@ input::placeholder {
   color: var(--sun);
 }
 
+.moment:disabled {
+  background: none;
+  cursor: default;
+}
+
+.moment .source {
+  opacity: 0.75;
+  font-size: 11px;
+}
+
 .swatch {
   flex: none;
   width: 2ch;
@@ -691,7 +701,7 @@ summary {
   justify-content: center;
   gap: 4px 16px;
   bottom: max(6px, env(safe-area-inset-bottom));
-  width: 960px;
+  width: 1100px;
   padding: 6px 14px 8px;
 }
 
@@ -777,8 +787,8 @@ summary {
 
 /* The names of the stages make the time bar taller. */
 .hud:has(.time-bar-life) .panel {
-  bottom: 122px;
-  max-height: calc(100dvh - 56px - 122px);
+  bottom: 174px;
+  max-height: calc(100dvh - 56px - 174px);
 }
 
 .hud:has(.scrubber-step-short) .panel {
@@ -988,6 +998,10 @@ summary {
 }
 
 @media (max-width: 999px) {
+  .scrubber-step {
+    display: none;
+  }
+
   .time-bar-life .date {
     width: 100%;
     text-align: center;

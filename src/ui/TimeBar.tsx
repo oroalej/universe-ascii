@@ -5,6 +5,7 @@ import type { StagedTime } from '@/app/TimeControl.ts';
 import { DAYS_PER_JULIAN_YEAR, SECONDS_PER_DAY } from '@/core/constants.ts';
 import { kilonovaStory } from '@/core/kilonova/story.ts';
 import type { PacedStage, StagedStory } from '@/core/stories/stages.ts';
+import { eventAt } from '@/core/stars/lifeEvents.ts';
 import { formatUtc } from '@/core/time/index.ts';
 import { EventsMenu } from '@/ui/EventsMenu.tsx';
 import * as format from '@/ui/format.ts';
@@ -197,6 +198,7 @@ function Scrubber() {
     );
   }
   const { story, age } = life;
+  const step = eventAt(story.id, age);
   return (
     <StageScrubber
       label="Place in the life of the star"
@@ -204,6 +206,13 @@ function Scrubber() {
       story={story}
       stage={story.stageAt(age)}
       moment={momentIn(story, age)}
+      step={
+        step && (
+          <p className="scrubber-step">
+            <b>{step.title}.</b> {step.text}
+          </p>
+        )
+      }
       go={(i) => visitLife(simulation, story, story.stages[i].start)}
     >
       {story.landmark && (

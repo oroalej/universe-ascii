@@ -104,5 +104,42 @@
     },
     "windOf15": 3000,
     "giantsBelow": 100
+  },
+  "birth": {
+    "note": "Bergin & Tafalla 2007, table 1; Evans et al. 2009; Wang et al. 2017; David et al. 2016; Luisi et al. 2021; Motte et al. 2018",
+    "moleculesPerCm3": 100000.0,
+    "halfGrownYears": 160000,
+    "outOfCloudYears": 700000,
+    "gasGoneYears": 3800000.0,
+    "youngPair": {
+      "years": 10800000.0,
+      "radius": 0.4335,
+      "light": 0.01215
+    },
+    "rcw120": {
+      "years": 150000,
+      "widthPc": 4.5,
+      "speed": 15
+    },
+    "heavyCloudAu": 2063
+  },
+  "layers": {
+    "note": "Sun: NASA Marshall Space Flight Center, solar interior. Crust of a neutron star: arXiv 2407.11153",
+    "sun": [
+      0.7,
+      0.25
+    ],
+    "crustKm": 1
+  },
+  "zone": {
+    "note": "Habitable zone, au: Schroeder & Smith 2008, section 4",
+    "today": [
+      0.95,
+      1.37
+    ],
+    "tip": [
+      49.4,
+      71.4
+    ]
   }
 }

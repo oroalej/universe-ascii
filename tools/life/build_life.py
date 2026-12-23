@@ -26,6 +26,22 @@ TODAY = 4.58 * GYR
 TIP = 12.167 * GYR
 """Tip of the red giant branch: Schröder & Smith 2008, section 2."""
 
+CLOUD_FALLS = 100_000
+"""Years in which a cloud falls in freely: sqrt(3 pi / 32 G rho) for 100,000 molecules of hydrogen, and the helium with
+them, per cubic centimetre: the upper end for such clouds in Bergin & Tafalla 2007, table 1."""
+FIRST_CORE = 1500
+"""The first ball of gas in the middle of the cloud is 7 au in radius: Bhandare 2023, arXiv 2312.03039."""
+# Million years since birth, light, radius, mass.
+GROWING = [
+    (0, 0.1, 1.5, 0.01),
+    (0.02, 0.4, 1.9, 0.07),
+    (0.05, 0.8, 2.3, 0.17),
+    (0.1, 1.5, 2.9, 0.33),
+    (0.16, 2.2, 3.2, 0.5),
+    (0.4, 2.3, 3.0, 0.8),
+    (0.7, 2.2, 2.7, 0.98),
+]
+
 # Bahcall, Pinsonneault & Basu 2001, model BP2000: age in Gyr, radius, light.
 MAIN_SEQUENCE = """
 0.0 0.869 0.677; 0.2 0.882 0.721; 0.6 0.892 0.744; 1.0 0.901 0.764; 1.4 0.910 0.786; 1.8 0.920 0.808
@@ -97,9 +113,18 @@ def main():
     points = []
     add = lambda age, light, size, mass: points.append((age, light, size, mass))
 
+    # The star is born in the middle of a falling cloud, and grows for as long as such stars are seen inside their clouds:
+    # 0.16 and then 0.54 million years (Evans et al. 2009). At the end of the first time half of the mass is there (André
+    # et al. 2000). It starts with 1.5 radii (Kunitomo et al. 2017), and models that grow at this pace have 2.5 to 4.9
+    # radii in the end (Hosokawa & Omukai 2009; Kunitomo et al. 2017). The light in between is estimated.
+    birth = -50 * MYR
+    add(birth - CLOUD_FALLS, 0, FIRST_CORE, 1)
+    add(birth - 1, 0, FIRST_CORE, 1)
+    for age, light, size, mass in GROWING:
+        add(birth + age * MYR, light, size, mass)
+
     # Before hydrogen burns: D'Antona & Mazzitelli 1994 at one million years, then light falls as t^(-2/3), as for
     # any star that shrinks at a steady temperature (Hayashi 1961).
-    birth = -50 * MYR
     for age in np.geomspace(1, 12, 8):
         light = 2.0 * age ** (-2 / 3)
         add(birth + age * MYR, light, radius(light, 4440), 1)
