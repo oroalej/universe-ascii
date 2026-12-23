@@ -57,7 +57,7 @@ export class MissionCamera {
   advance(seconds: number): void {
     const { mission, flight, clock, store, rig } = this.simulation;
     if (!mission.active) {
-      this.shown = '';
+      this.forget();
       return;
     }
     const { story } = mission;
@@ -120,6 +120,12 @@ export class MissionCamera {
     this.shared = null;
     // Names and orbits are those that belong to this body.
     useSettings.setState({ focusId: stage.center });
+  }
+
+  /** The next view is that of a stage, whatever was open before. */
+  forget(): void {
+    this.shown = '';
+    this.shared = null;
   }
 
   /** Shows the next view at once, turned as a link says. */

@@ -1,3 +1,5 @@
+import { cross, dot, sub, type Vec3 } from '@/core/math/vec3.ts';
+
 /** Directions in which the height of the horizon is known, from the east by way of the north. */
 export const HORIZON_DIRECTIONS = 16;
 
@@ -22,4 +24,41 @@ export function parseShape(data: ArrayBuffer): ShapeModel {
     corners: new Uint16Array(data, cornersAt, plates * 3),
     horizons: new Uint8Array(data, horizonsAt, points * HORIZON_DIRECTIONS),
   };
+}
+
+/**
+ * How far below the ground a place is, looking in a direction: the way to the first plate above it, km. 0 for a place
+ * outside, from where such a line goes through the body an even number of times.
+ */
+export function depthBelow(
+  { positions, corners }: ShapeModel,
+  place: Readonly<Vec3>,
+  up: Readonly<Vec3>,
+): number {
+  let crossings = 0;
+  let nearest = Infinity;
+  const point = (corner: number): Vec3 => {
+    const at = corners[corner] * 3;
+    return [positions[at], positions[at + 1], positions[at + 2]];
+  };
+  for (let i = 0; i < corners.length; i += 3) {
+    // Möller & Trumbore 1997.
+    const a = point(i);
+    const b = sub([0, 0, 0], point(i + 1), a);
+    const c = sub([0, 0, 0], point(i + 2), a);
+    const p = cross([0, 0, 0], up, c);
+    const size = dot(b, p);
+    if (Math.abs(size) < 1e-15) continue;
+    const from = sub([0, 0, 0], place, a);
+    const u = dot(from, p) / size;
+    if (u < 0 || u > 1) continue;
+    const q = cross([0, 0, 0], from, b);
+    const v = dot(up, q) / size;
+    if (v < 0 || u + v > 1) continue;
+    const way = dot(c, q) / size;
+    if (way <= 0) continue;
+    crossings++;
+    nearest = Math.min(nearest, way);
+  }
+  return crossings % 2 ? nearest : 0;
 }

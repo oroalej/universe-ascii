@@ -43,7 +43,7 @@ export function followed(simulation: Simulation, view: CraftView): number {
   const { of } = shotOf(mission.story, mission.stage);
   const own = of && relativeTo(simulation, view, of);
   if (!own || !mission.playing) return 1;
-  const turns = (length(own.velocity) / length(own.position)) * mission.pace;
+  const turns = (length(own.velocity) / length(own.position)) * Math.abs(mission.pace);
   const share = (FOLLOWED.never - turns) / (FOLLOWED.never - FOLLOWED.easily);
   return Math.min(1, Math.max(0, share));
 }

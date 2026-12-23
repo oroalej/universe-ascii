@@ -3,6 +3,8 @@ import { noiseGlsl, shadowGlsl } from '@/render/shaders/common.ts';
 import { weatherGlsl } from '@/render/shaders/weather.ts';
 
 export const MAX_OCCLUDERS = 4;
+/** The coordinates of the ground close to the camera start again after this many km, which keeps them exact. */
+export const GROUND_REPEATS = 64;
 
 /**
  * Axes: the sphere's own geometry is the body-fixed frame, z = north pole, x = prime meridian.
@@ -174,16 +176,20 @@ float dayMean(vec3 p) {
  * the axes of the body. span is the width of a sample, km.
  */
 vec3 closeSlope(vec3 at, float span) {
+  // How many of each size fit into the stretch after which the coordinates of the ground start again, and after how
+  // many of them the pattern does. That way nothing changes where they do.
+  int fit[9] = int[9](10, 28, 78, 214, 640, 1920, 5120, 12800, 35840);
   vec3 slope = vec3(0.0);
-  float size = 6.4;
   for (int i = 0; i < 9; i++) {
+    float size = ${GROUND_REPEATS}.0 / float(fit[i]);
+    float period = float(min(fit[i], 640));
     // Neither those that are smaller than a sample, nor those that are larger than the view.
     float seen = (1.0 - smoothstep(0.12, 0.35, span / size)) * smoothstep(0.0015, 0.004, span / size);
     if (seen > 0.0) {
       vec3 cell = floor(at / size);
       for (int k = 0; k < 8; k++) {
         vec3 corner = cell + vec3(k & 1, (k >> 1) & 1, k >> 2) - step(fract(at / size), vec3(0.5));
-        vec3 key = mod(corner, 640.0) + float(i) * 17.0;
+        vec3 key = mod(corner, period) + float(i) * 17.0;
         vec3 rim = vec3(hash3(key), hash3(key + 40.0), hash3(key + 80.0));
         vec3 middle = (corner + 0.25 + 0.5 * rim) * size;
         float radius = size * (0.1 + 0.3 * rim.x * rim.y);
@@ -194,9 +200,29 @@ vec3 closeSlope(vec3 at, float span) {
         slope += away / max(length(away), 1e-9) * steep * seen * step(r, 2.0);
       }
     }
-    size *= 0.36;
   }
   return slope;
+}
+
+/** Stains on the ground, so many per km. They too go on where its coordinates start again. */
+float stains(vec3 at, float perKm) {
+  float sum = 0.0;
+  float weight = 0.5;
+  for (int octave = 0; octave < 4; octave++) {
+    float period = perKm * ${GROUND_REPEATS}.0;
+    vec3 f = fract(at * perKm);
+    f = f * f * (3.0 - 2.0 * f);
+    vec3 low = mod(floor(at * perKm), period);
+    vec3 high = mod(low + 1.0, period);
+    vec4 near = vec4(hash3(low), hash3(vec3(high.x, low.yz)), hash3(vec3(low.x, high.y, low.z)), hash3(vec3(high.xy, low.z)));
+    vec4 far = vec4(hash3(vec3(low.xy, high.z)), hash3(vec3(high.x, low.y, high.z)), hash3(vec3(low.x, high.yz)), hash3(high));
+    vec4 level = mix(near, far, f.z);
+    vec2 row = mix(level.xz, level.yw, f.x);
+    sum += weight * mix(row.x, row.y, f.y);
+    perKm *= 2.0;
+    weight *= 0.5;
+  }
+  return sum;
 }
 
 /** Land, water and roads around the launch pad of Apollo 11. The coast is measured, the rest is a sketch. */
@@ -274,9 +300,9 @@ void main() {
       vec3 near = closeSlope(vGround, span);
       near -= p * dot(near, p);
       slopes += 0.6 * dot(near, sun);
-      surface *= 0.8 + 0.25 * fractalNoise(vGround * 3.0) + 0.15 * fractalNoise(vGround * 90.0);
+      surface *= 0.8 + 0.25 * stains(vGround, 3.0) + 0.15 * stains(vGround, 90.0);
     } else {
-      surface *= 0.8 + 0.25 * fractalNoise(vGround * 0.9) + 0.15 * fractalNoise(vGround * 14.0);
+      surface *= 0.8 + 0.25 * stains(vGround, 1.0) + 0.15 * stains(vGround, 14.0);
       if (uHasSiteMap) surface = launchSite(surface, span);
     }
   }

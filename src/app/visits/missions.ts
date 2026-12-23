@@ -25,7 +25,8 @@ export function visitMission(
 
 /** Opens the replay of a mission wherever it is. The camera then leaves by itself, see MissionCamera. */
 export function showMission(simulation: Simulation, story: Mission): void {
-  const { mission } = simulation;
+  const { mission, missionCamera } = simulation;
+  missionCamera.forget();
   mission.story = story;
   mission.active = true;
   simulation.store.prefetchMission(story.id);

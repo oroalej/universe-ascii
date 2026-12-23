@@ -1,8 +1,10 @@
+import { shapeModels } from '@/app/shapeModels.ts';
 import type { Simulation } from '@/app/Simulation.ts';
 import { bodies, bodyById, isSatellite } from '@/core/bodies/index.ts';
 import { longestRadius, semiAxes } from '@/core/bodies/shape.ts';
+import { depthBelow } from '@/core/bodies/shapeModel.ts';
 import { apply, applyTranspose } from '@/core/math/mat3.ts';
-import { add, addScaled, distance, scale, sub, type Vec3 } from '@/core/math/vec3.ts';
+import { add, addScaled, distance, normalize, scale, sub, type Vec3 } from '@/core/math/vec3.ts';
 import { bodyAxes } from '@/core/orientation/index.ts';
 
 /** The camera stays this many radii away from the centre of every body it passes. */
@@ -48,9 +50,25 @@ export function stepAround(simulation: Simulation): void {
 /** Lifts the camera out of the ground, whatever the shape of the body. */
 function stayAbove({ rig, views, snapshot }: Simulation, id: string): void {
   const view = views.get(id);
-  if (!view || view.body.appearance.shape) return;
-  const { position } = rig;
+  if (!view) return;
+  const { position, focusPosition } = rig;
+  const { shape } = view.body.appearance;
   const axes = bodyAxes(view.body, snapshot.tdb);
+  if (shape) {
+    const model = shapeModels.get(shape);
+    if (!model || distance(position, view.position) > longestRadius(view.body.radius)) return;
+    // Up is what it is for the craft in view, or for the camera itself.
+    const up = sub([0, 0, 0], rig.focusId === id ? position : focusPosition, view.position);
+    normalize(up, up);
+    const inside = sub([0, 0, 0], position, view.position);
+    const depth = depthBelow(
+      model,
+      applyTranspose(inside, axes, inside),
+      applyTranspose([0, 0, 0], axes, up),
+    );
+    if (depth > 0) addScaled(position, position, up, depth + LEAST_HEIGHT);
+    return;
+  }
   const place = applyTranspose([0, 0, 0], axes, sub([0, 0, 0], position, view.position));
   const radii = semiAxes(view.body.radius);
   const height = Math.hypot(...place.map((value, i) => value / (radii[i] + LEAST_HEIGHT)));

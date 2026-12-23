@@ -1,8 +1,9 @@
 import { readFile } from 'node:fs/promises';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { applyView, showMission, visitMission } from '@/app/actions.ts';
+import { applyView, showMission, focusBody, visitMission } from '@/app/actions.ts';
 import { relativeTo } from '@/app/MissionFlight.ts';
 import { attitude, groundSpeed } from '@/app/missionAttitude.ts';
+import { followed } from '@/app/missionPath.ts';
 import { shotDistance, shotOf } from '@/app/missionShots.ts';
 import { formatView, parseView } from '@/app/shareLink.ts';
 import { Simulation } from '@/app/Simulation.ts';
@@ -328,6 +329,46 @@ describe('the moonwalk of Apollo 11', () => {
     const moon = bodyAxes(bodyById('moon')!, simulation.snapshot.tdb);
     const north = axes[1] * moon[2] + axes[4] * moon[5] + axes[7] * moon[8];
     expect(north).toBeGreaterThan(0.999);
+  });
+});
+
+describe('leaving a mission', () => {
+  it('flies away from the craft, and not out of the middle of the target', async () => {
+    const apollo = mission('apollo-11');
+    await goTo(apollo, at('1969-07-21T04:00:00'));
+    visitMission(simulation, apollo, 'surface');
+    await goTo(apollo, at('1969-07-21T04:00:00'));
+    simulation.missionCamera.advance(0.01);
+    simulation.rig.settle();
+    simulation.tick(0.01);
+    const from: Vec3 = [...simulation.rig.position];
+    focusBody(simulation, 'mars');
+    simulation.missionCamera.advance(0.02);
+    simulation.tick(0.02);
+    expect(simulation.mission.active).toBe(false);
+    // The Moon goes on, so not to the metre.
+    expect(distance(simulation.rig.position, from)).toBeLessThan(1e4);
+    const mars = simulation.views.get('mars')!.position;
+    expect(distance(simulation.rig.position, mars)).toBeGreaterThan(1e7);
+  });
+
+  it('forgets the camera of a link that was never shown', () => {
+    const link = '#t=2015-08-13T02:00:00Z&view=mission&mission=rosetta&d=5e8&yaw=1&pitch=0.4';
+    applyView(simulation, parseView(link));
+    focusBody(simulation, 'mars');
+    simulation.missionCamera.advance(0.02);
+    expect(simulation.missionCamera).toMatchObject({ shared: null, shown: '' });
+  });
+
+  it('hides a craft that races around, forwards and backwards', async () => {
+    const cassini = mission('cassini');
+    await goTo(cassini, at('2016-01-01T00:00:00'));
+    simulation.mission.playing = true;
+    const view = simulation.flight.get('cassini')!;
+    const forwards = followed(simulation, view);
+    simulation.mission.reverse();
+    expect(followed(simulation, view)).toBe(forwards);
+    expect(forwards).toBeLessThan(1);
   });
 });
 

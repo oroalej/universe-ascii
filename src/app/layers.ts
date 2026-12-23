@@ -5,21 +5,23 @@ import { type ToggleId, useSettings } from '@/state/settings.ts';
 
 /** The switches that change something in the view of the moment, in the order of the menu. */
 export function layersInView(simulation: Simulation): ToggleId[] {
-  const { motion, life, tide, merger, star, focusId } = useSettings.getState();
+  const { motion, life, mission, tide, merger, star, focusId } = useSettings.getState();
   const step = stepOf(simulation);
   if (life) return ['orbits', 'labels', 'solarWind', 'strongColors'];
+  const nearEarth = focusId === 'earth' || bodyById(focusId)?.parent === 'earth';
+  const clouds = nearEarth ? (['clouds'] as const) : [];
+  if (mission) return ['orbits', 'labels', ...clouds, 'strongColors'];
   if (tide) return ['orbits', 'labels', 'strongColors'];
   if (merger || step !== 'solar') {
     return star ? ['orbits', 'labels', 'strongColors'] : ['labels', 'strongColors'];
   }
   // On the way through space, trails take the place of the orbits, and only what moves is drawn.
   const still: ToggleId[] = ['solarWind', 'magnetism', 'skyLights'];
-  const nearEarth = focusId === 'earth' || bodyById(focusId)?.parent === 'earth';
   return [
     ...(motion !== null && focusId === 'sun' ? [] : (['orbits'] as const)),
     ...(['labels', 'asteroids', 'satellites'] as const),
     ...(motion === null ? still : []),
-    ...(nearEarth ? (['clouds'] as const) : []),
+    ...clouds,
     ...(['constellations', 'strongColors'] as const),
   ];
 }

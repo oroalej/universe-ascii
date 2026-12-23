@@ -1,6 +1,7 @@
 import { DEG } from '@/core/constants.ts';
 import { apply, applyTranspose, type Mat3 } from '@/core/math/mat3.ts';
 import { cross, normalize, scale, sub, type Vec3 } from '@/core/math/vec3.ts';
+import { GROUND_REPEATS } from '@/render/shaders/body.ts';
 import { LiveGeometry } from '@/scene/parts/geometry.ts';
 
 const AROUND = 72;
@@ -11,8 +12,6 @@ const NEAR = 0.03;
 const FIRST_RING = 0.08;
 /** How far past the horizon it goes, as a share of the way there. */
 const BEYOND = 1.12;
-/** The details of the ground repeat after this many km, which keeps their coordinates exact. */
-const REPEATS = 64;
 
 /** East, north and up at a place on a ball, as columns. */
 function uprightAt(latitude: number, longitude: number): Mat3 {
@@ -84,9 +83,9 @@ export class GroundPatch extends LiveGeometry<'position' | 'aLocal' | 'aGround' 
         for (let k = 0; k < 3; k++) {
           point[k] = cos * up[k] + x * east[k] + y * north[k];
           place[k] = point[k] * radii[k];
-          const cell = place[k] / REPEATS;
+          const cell = place[k] / GROUND_REPEATS;
           // One point of a triangle must not lie in another cell than the rest, so the cell is that of the camera.
-          ground[at + k] = (cell - Math.floor(camera[k] / REPEATS)) * REPEATS;
+          ground[at + k] = (cell - Math.floor(camera[k] / GROUND_REPEATS)) * GROUND_REPEATS;
           unit[at + k] = point[k];
         }
         if (this.site) {

@@ -98,6 +98,9 @@ export class MissionFlight {
   /** From the main craft to the one in view, while they are about to dock and shortly after that, km. */
   private readonly gap: Vec3 = [0, 0, 0];
 
+  /** The craft that the camera was at last, so that it can fly away from there when the mission is no longer shown. */
+  private left: { place: string; center: string; offset: Vec3 } | null = null;
+
   constructor(private readonly simulation: Simulation) {}
 
   get(id: string): CraftView | undefined {
@@ -115,9 +118,20 @@ export class MissionFlight {
     if (!place.startsWith(PREFIX)) return false;
     const id = place.slice(PREFIX.length);
     const view = this.whole(id);
-    if (!view?.available) return false;
+    if (!view?.available) return this.locateLeft(place, out);
     copy(out, view.position);
     if (view.craft.id !== id) add(out, out, this.gap);
+    const { center } = this.simulation.mission.stage;
+    const middle = this.simulation.views.get(center);
+    if (middle) this.left = { place, center, offset: sub([0, 0, 0], out, middle.position) };
+    return true;
+  }
+
+  private locateLeft(place: string, out: Vec3): boolean {
+    const { left } = this;
+    const middle = left?.place === place && this.simulation.views.get(left.center);
+    if (!middle) return false;
+    add(out, middle.position, left.offset);
     return true;
   }
 
