@@ -4,7 +4,7 @@ import { isAside } from '@/app/lagrange.ts';
 import type { Simulation } from '@/app/Simulation.ts';
 import { namedBodies } from '@/app/subjects.ts';
 import { isSatellite } from '@/core/bodies/index.ts';
-import { distance, dot, scale, sub } from '@/core/math/vec3.ts';
+import { distance, dot, length, scale, sub } from '@/core/math/vec3.ts';
 import { galaxyMoment, sunPlaceAt } from '@/scene/galaxyMarks.ts';
 import type { LabelBoard } from '@/scene/labels/LabelBoard.ts';
 import { NameGroup, type View } from '@/scene/labels/NameGroup.ts';
@@ -50,26 +50,48 @@ export class BodyNames extends NameGroup {
     const named = namedBodies(this.simulation);
     const { views, rig } = this.simulation;
     const { board } = this;
-    const ordered = [...views.list].sort((a, b) => priority(a, focusId) - priority(b, focusId));
-    for (const view of ordered) {
+    // In a mission, its craft comes first.
+    const required = !this.simulation.mission.active;
+    for (const view of this.choose(views.list, focusId)) {
       const { screen, body } = view;
       if (!named(body) || !screen || view.presence * view.steady <= 0.5) continue;
       if (!isRelevant(view, focusId, rig.distance) || isAside(settings, body)) continue;
       if (this.isCovered(view)) continue;
       const offset = Math.min(view.pixels * board.markPx, board.width / 3) + 8;
-      board.place(body.id, screen.x + offset, screen.y, body.id === focusId);
+      board.place(body.id, screen.x + offset, screen.y, required && body.id === focusId);
     }
   }
 
-  /** True when another body lies across the line of sight. */
+  /** Those that may get a name, the most important ones first. */
+  protected choose(all: readonly BodyView[], focusId: string): readonly BodyView[] {
+    return [...all].sort((a, b) => priority(a, focusId) - priority(b, focusId));
+  }
+
+  /** True when another body or the craft of a mission lies across the line of sight. */
   private isCovered(view: BodyView): boolean {
     const { local, cameraDistance } = view;
+    const inFront = this.simulation.flight.list.some((craft) => {
+      if (!craft.available || craft.pixels < COVERING_PIXELS) return false;
+      const away = length(craft.local);
+      const along = dot(craft.local, local) / (cameraDistance * away);
+      // Its hull is slimmer than its wings, and an asteroid is nearly round.
+      const wide = (craft.craft.passes ? 0.85 : 0.4) * craft.drawRadius;
+      return along > 0 && Math.sqrt(1 - Math.min(1, along) ** 2) < wide / away;
+    });
+    if (inFront) return true;
     return this.simulation.views.list.some((other) => {
       if (other === view || other.presence === 0 || other.pixels < COVERING_PIXELS) return false;
       const along = dot(other.local, local) / cameraDistance ** 2;
       if (along <= 0 || along >= 1) return false;
       return distance(other.local, scale([0, 0, 0], local, along)) < other.drawRadius;
     });
+  }
+}
+
+/** In a mission, the name of the body in the middle goes before those of the places on the way. */
+export class MiddleName extends BodyNames {
+  protected override choose(all: readonly BodyView[], focusId: string): readonly BodyView[] {
+    return this.simulation.mission.active ? all.filter(({ body }) => body.id === focusId) : [];
   }
 }
 

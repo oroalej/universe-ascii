@@ -168,6 +168,20 @@ export function toCrash(seconds: number): string {
   return `${text} ${seconds < 0 ? 'before' : 'after'} the crash`;
 }
 
+/** How much time a film shows in each second: "12 seconds / s", "3.4 hours / s", "24 days / s". */
+export function filmPace(seconds: number): string {
+  const size = Math.abs(seconds);
+  const [unit, name] =
+    size < 100
+      ? [1, 'seconds']
+      : size < 6000
+        ? [60, 'minutes']
+        : size < 172800
+          ? [3600, 'hours']
+          : [86400, 'days'];
+  return `${rough(size / unit)} ${name} / s`;
+}
+
 const MONTHS = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
 /** "4 Jan 2027" */
 export function date(tdb: number): string {

@@ -9,7 +9,7 @@ const createMaterial = (color: Readonly<Vec3>, fragmentShader: string, strength:
   new GlowMaterial({
     vertexShader: trailVertex,
     fragmentShader,
-    uniforms: { uSpan: 1, uColor: new Vector3(...color), uStrength: strength },
+    uniforms: { uSpan: 1, uColor: new Vector3(...color), uStrength: strength, uLasting: 0.3 },
   });
 
 /** A line through the places that something passed, which fades with their age in days. */

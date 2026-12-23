@@ -18,6 +18,7 @@ import {
   visitLife,
   visitMeeting,
   visitMerger,
+  visitMission,
   visitPlumes,
   visitMoonStory,
   visitPoints,
@@ -150,6 +151,7 @@ export const FALL_VIEWS: readonly PlaceView[] = [
 export interface Story {
   id:
     | 'life'
+    | 'missions'
     | 'birthday'
     | 'apophis'
     | 'sizes'
@@ -184,6 +186,13 @@ export const STORIES: readonly Story[] = [
     detail: 'A red dwarf, the Sun, 15 Suns or 40 Suns, from birth to end',
     words: 'life story of the sun birth death supernova red giant white dwarf',
     go: (simulation) => visitLife(simulation),
+  },
+  {
+    id: 'missions',
+    title: 'Space missions',
+    detail: 'Apollo 11, Cassini, Rosetta and Artemis II, from launch to end',
+    words: 'mission replay flight moon landing saturn comet spacecraft history',
+    go: (simulation) => visitMission(simulation),
   },
   {
     id: 'birthday',

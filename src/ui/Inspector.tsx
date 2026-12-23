@@ -48,6 +48,7 @@ import { KilonovaInspector } from '@/ui/kilonovaFacts.tsx';
 import { MeetingInspector } from '@/ui/meetingFacts.tsx';
 import { ReachInspector, WatcherInspector } from '@/ui/reachFacts.tsx';
 import { MergerInspector } from '@/ui/mergerFacts.tsx';
+import { MissionInspector } from '@/ui/missionFacts.tsx';
 import { MotionSection } from '@/ui/motionFacts.tsx';
 import { ProbeAccuracy, probeLiveFacts, probePathFacts } from '@/ui/probeFacts.tsx';
 import { GalaxyInspector } from '@/ui/galaxyFacts.tsx';
@@ -75,7 +76,8 @@ export function Inspector() {
   const simulation = useLive();
   const { galaxy, merger, kilonova, meeting, fall, life, moonStory, tide, earth, birthday, reach } =
     useSettings();
-  const { star, size: sizeId, cosmos, seenFrom, apophis, visitor } = useSettings();
+  const { star, size: sizeId, cosmos, seenFrom, mission, apophis, visitor } = useSettings();
+  if (mission) return <MissionInspector />;
   if (merger) return <MergerInspector />;
   if (meeting) return <MeetingInspector />;
   if (kilonova) return <KilonovaInspector />;

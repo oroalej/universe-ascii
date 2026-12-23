@@ -130,7 +130,7 @@ export function Hud() {
     const { motion, trueLength, galaxy, merger, meeting, kilonova } = useSettings.getState();
     const { life, moonStory, fall, tide, earth, birthday, reach, seenFrom, look } =
       useSettings.getState();
-    const { points, apophis, visitor } = useSettings.getState();
+    const { points, apophis, mission, visitor } = useSettings.getState();
     const hash = formatView({
       // Some stories move the clock. The link has the date that it goes back to.
       tdb: simulation.reach.held?.tdb ?? simulation.clockStory?.dateBefore ?? clock.tdb,
@@ -147,6 +147,7 @@ export function Hud() {
       // Zoomed out from the Sun, it still looks at the Sun.
       galaxy: galaxy && rig.focusId !== 'sun',
       life: life ? { star: simulation.life.story.id, age: simulation.life.age } : null,
+      mission,
       reach: reach && { part: reach, seconds: simulation.reach.seconds },
       seenFrom,
       moonStory: moonStory ? simulation.moonTime.moment : null,

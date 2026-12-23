@@ -113,6 +113,7 @@ describe('links and dates', () => {
       yaw: null,
       pitch: null,
       motion: null,
+      mission: null,
       trueLength: false,
       life: null,
       fall: null,

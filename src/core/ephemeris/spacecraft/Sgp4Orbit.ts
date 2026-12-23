@@ -5,6 +5,7 @@ import { apply, identity } from '@/core/math/mat3.ts';
 import type { Vec3 } from '@/core/math/vec3.ts';
 import { temeToIcrf } from '@/core/orientation/earth.ts';
 import { tdbToUtcMs } from '@/core/time/scales.ts';
+import { ResonanceSteps } from './ResonanceSteps.ts';
 
 /** Mean orbital elements as published for every tracked satellite, for use with SGP4 only. */
 export interface MeanElements {
@@ -34,29 +35,35 @@ const DRAG_DAYS = 10;
 /** One matrix per instant serves every spacecraft. */
 const frame = { tdb: Number.NaN, matrix: identity() };
 
+/** One set of elements, and the date from which SGP4 counts for them. */
+interface Epoch {
+  record: SatRec;
+  steps: ResonanceSteps;
+  epochMs: number;
+}
+
 /** A satellite of Earth on the standard SGP4 model, relative to the centre of the Earth. */
 export class Sgp4Orbit implements TrajectorySource {
-  private readonly epochMs: number;
-  private readonly near: SatRec;
+  private readonly near: Epoch;
   /** Drag-free orbits that take over before and after the time the drag is known for. */
-  private readonly before: { record: SatRec; epochMs: number };
-  private readonly after: { record: SatRec; epochMs: number };
+  private readonly before: Epoch;
+  private readonly after: Epoch;
 
   constructor(elements: MeanElements) {
-    this.epochMs = Date.parse(elements.epoch);
-    this.near = toRecord(elements);
+    this.near = toEpoch(elements, Date.parse(elements.epoch));
     this.before = this.withoutDrag(elements, -DRAG_DAYS);
     this.after = this.withoutDrag(elements, DRAG_DAYS);
   }
 
   stateAt(tdb: number, out: StateVector): boolean {
     const utc = tdbToUtcMs(tdb);
-    const days = (utc - this.epochMs) / MS_PER_MINUTE / MINUTES_PER_DAY;
-    let { near: record, epochMs } = this;
-    if (days < -DRAG_DAYS) ({ record, epochMs } = this.before);
-    else if (days > DRAG_DAYS) ({ record, epochMs } = this.after);
+    const { near, before, after } = this;
+    const days = (utc - near.epochMs) / MS_PER_MINUTE / MINUTES_PER_DAY;
+    const { record, steps, epochMs } = days < -DRAG_DAYS ? before : days > DRAG_DAYS ? after : near;
 
-    const result = sgp4(record, (utc - epochMs) / MS_PER_MINUTE);
+    const minutes = (utc - epochMs) / MS_PER_MINUTE;
+    steps.resume(minutes);
+    const result = sgp4(record, minutes);
     if (!result) return false;
     if (frame.tdb !== tdb) {
       temeToIcrf(tdb, frame.matrix);
@@ -69,13 +76,14 @@ export class Sgp4Orbit implements TrajectorySource {
   }
 
   /** The mean orbit `days` from the epoch, continued from there without drag. */
-  private withoutDrag(elements: MeanElements, days: number) {
-    const epochMs = this.epochMs + days * MINUTES_PER_DAY * MS_PER_MINUTE;
-    const mean = sgp4(this.near, days * MINUTES_PER_DAY)?.meanElements;
-    if (!mean) return { record: toRecord({ ...elements, bstar: 0 }), epochMs: this.epochMs };
+  private withoutDrag(elements: MeanElements, days: number): Epoch {
+    const { near } = this;
+    const epochMs = near.epochMs + days * MINUTES_PER_DAY * MS_PER_MINUTE;
+    const mean = sgp4(near.record, days * MINUTES_PER_DAY)?.meanElements;
+    if (!mean) return toEpoch({ ...elements, bstar: 0 }, near.epochMs);
     // SGP4 rescales the published mean motion on input; undo that for its own output.
-    const published = elements.meanMotion / ((this.near.no * MINUTES_PER_DAY) / TAU);
-    const record = toRecord({
+    const published = elements.meanMotion / ((near.record.no * MINUTES_PER_DAY) / TAU);
+    const continued = {
       epoch: new Date(epochMs).toISOString(),
       meanMotion: ((mean.nm * MINUTES_PER_DAY) / TAU) * published,
       eccentricity: mean.em,
@@ -84,9 +92,14 @@ export class Sgp4Orbit implements TrajectorySource {
       argumentOfPerigee: mean.om / DEG,
       meanAnomaly: mean.mm / DEG,
       bstar: 0,
-    });
-    return { record, epochMs };
+    };
+    return toEpoch(continued, epochMs);
   }
+}
+
+function toEpoch(elements: MeanElements, epochMs: number): Epoch {
+  const record = toRecord(elements);
+  return { record, steps: new ResonanceSteps(record), epochMs };
 }
 
 function toRecord(elements: MeanElements): SatRec {

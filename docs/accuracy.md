@@ -20,6 +20,10 @@ Differences from JPL's own values, measured when the data was built. The tests k
 | Voyager 1, 2                                | Horizons states, integrated  | 23,000 km in 1983, 2,400 km                        |
 | Other probes                                | Horizons states, integrated  | under 740 km                                       |
 | Craft at L1 (ACE, Wind, DSCOVR, IMAP), Lucy | Horizons states, integrated  | 20 km (Lucy) to 330 km (IMAP)                      |
+| Cassini in its replay                       | Horizons states, joined      | 31 km between the planets, 17 km at Saturn         |
+| Rosetta in its replay                       | Horizons states, joined      | 131 km between the planets, 0.4 km at the comet    |
+| Apollo 11 in its replay                     | NASA SP-4029, joined         | 0.1 km, for the one position that Horizons has     |
+| Artemis II in its replay                    | Horizons states, joined      | 42 km, on the day after a burn on the way out      |
 | Space stations, satellites                  | SGP4, fitted to Horizons     | 1.2 km (Chandra 33 km) on 21 and 22 Dec 2026       |
 
 Apophis passes the Earth in 2029 within 1 km of where Horizons has it (`tests/fixtures/horizons-apophis-flyby.json`), and its
@@ -56,6 +60,19 @@ Horizons has no stars or galaxies. The tests compare them with other published m
 | When total solar eclipses begin to fail           | Meeus, 620 million years from now      | under 5%                     |
 | How Apophis tumbles after 2029, one swing         | Ďurech et al. 2026, 24.5 to 27.5 hours | 25.2 hours, within that      |
 
+The replays of the space missions meet these published values:
+
+| What                                                | Published  | In the app |
+| --------------------------------------------------- | ---------- | ---------- |
+| Artemis II: the Earth sets behind the Moon          | 22:41 UTC  | 22:41:45   |
+| Artemis II: the Earth rises again                   | 23:22 UTC  | 23:21:45   |
+| Artemis II: closest to the ground of the Moon       | 6,545 km   | 6,544.5 km |
+| Artemis II: furthest from the ground of the Earth   | 406,771 km | 406,767 km |
+| Rosetta: closest to Šteins                          | 803 km     | 803 km     |
+| Rosetta: angle between Sun and craft at Šteins then | 51°        | 51.5°      |
+| Rosetta: closest to Lutetia                         | 3,168 km   | 3,174 km   |
+| Cassini: first flight between Saturn and its rings  | 3,000 km   | 2,946 km   |
+
 Radiation belts and Lagrange points are compared with published values as well:
 
 | What                                              | Compared with                         | Largest difference     |
@@ -72,6 +89,12 @@ Radiation belts and Lagrange points are compared with published values as well:
 - The map of nearby stars and the view of the whole Milky Way are the exception to the two points above. They have a time scale of their own, on which everything moves.
 - Planets of other stars drift from their computed places over the years, as far as the measured period is uncertain. Some have no measured date at all, and the card says so.
 - Apophis is only shown for 1950 to 2060, Encke and 67P for 1980 to 2060. Their orbits are not predictable enough outside that.
+- The replay of Apollo 11 meets the positions that NASA wrote down, but some of them do not quite fit together. In between, the path needs pushes of up to 57 m/s that the ship did not make.
+- The first three and a half hours of Artemis II are worked out backwards from the first position that Horizons has, through the burns that NASA listed. The burn to the high orbit lasts 17 minutes in the app, where NASA's own pages give 15 and 20.
+- How the capsules of Apollo 11 and Artemis II steered through the air is not published. The app takes a way that starts, slows down and ends as they did, and heights in between can be off by some kilometres.
+- JPL Horizons puts Rosetta 563 km from the asteroid Šteins, four minutes too early, because the orbit of Šteins is not known well enough. The replay uses the measured time and distance.
+- Cassini's way after its last signal ignores the drag of the air.
+- Comet 67P turns once in 12.4 hours before September 2015 and in 12.06 hours after that. In reality this changed little by little, so in 2015 and early 2016 the wrong side may face the Sun, and also after 2016.
 - The visitors from other stars follow the best orbits of JPL. Those rest on 80 days (’Oumuamua) to under two years of measurements, so that the places decades before and after are far less certain than the table above suggests.
 - Moons outside 1950 to 2050 are extrapolated and unchecked.
 - Local times of birthdays follow the time zones of the browser. For dates before 1970 those can miss local exceptions.

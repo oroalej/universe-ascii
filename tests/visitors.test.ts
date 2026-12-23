@@ -6,6 +6,7 @@ import {
   visitApophis,
   visitBirthday,
   visitMerger,
+  visitMission,
   visitReach,
   visitTails,
   visitVisitors,
@@ -24,6 +25,7 @@ import { createState } from '@/core/ephemeris/types.ts';
 import { ECLIPTIC_TO_ICRF } from '@/core/math/frames.ts';
 import { apply, applyTranspose, identity, multiply, transpose } from '@/core/math/mat3.ts';
 import { cross, distance, dot, length, normalize, sub, type Vec3 } from '@/core/math/vec3.ts';
+import { missions } from '@/core/missions/index.ts';
 import { tumblingBodyToIcrf, tumblingOf } from '@/core/orientation/tumbling.ts';
 import { passageOf } from '@/core/physics/passage.ts';
 import { formatUtc, utcMsToTdb } from '@/core/time/index.ts';
@@ -192,6 +194,22 @@ describe('the story of the visitors', () => {
     expect(visitors.active).toBe(true);
     visitMerger(simulation, 'holes');
     expect(clock.tdb).toBe(tdb);
+  });
+
+  it('takes over from a mission, which leaves its date behind', async () => {
+    const { clock, visitors, mission } = simulation;
+    const { rate, playing } = clock;
+    await open('atlas-3i', 30);
+    visitMission(simulation, missions[0]);
+    expect([visitors.active, mission.active]).toEqual([false, true]);
+    mission.drive(clock);
+    const { tdb } = clock;
+    expect(tdb).toBe(mission.tdb);
+    await open('borisov', 5);
+    expect([visitors.active, mission.active]).toEqual([true, false]);
+    expect(visitors.dateBefore).toBe(tdb);
+    visitMerger(simulation, 'holes');
+    expect([clock.tdb, clock.rate, clock.playing]).toEqual([tdb, rate, playing]);
   });
 
   it('stays on the date when the reader goes to the visitor itself', async () => {

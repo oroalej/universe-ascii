@@ -25,6 +25,8 @@ export interface IauRotation {
   poleDec: readonly [number, number];
   /** Prime meridian W, degrees: [constant, per day, per day squared]. */
   w: readonly [number, number, number];
+  /** For a body whose spin has changed: the prime meridian from a date on. */
+  later?: { from: number; w: readonly [number, number, number] };
   periodic?: readonly PeriodicTerm[];
 }
 
@@ -83,6 +85,16 @@ export interface BodyAppearance {
   texture?: string;
   /** Night-side emission map (Earth's city lights). */
   nightTexture?: string;
+  /** A place on the ground that is drawn sharper when the camera is close: see `tools/missions/build_coast.py`. */
+  site?: {
+    latitude: number;
+    longitude: number;
+    texture?: string;
+    /** Hills with river beds that are drawn by the app: see `core/missions/titanGround.ts`. */
+    rivers?: true;
+    /** The land around it is this much lower than the map says, km. */
+    lower?: number;
+  };
   /** Clouds and water: red = cloud cover, green = open water, which reflects the Sun. */
   cloudTexture?: string;
   /** Surface slopes, for shading mountains and craters: red = east, green = north, 0.5 = flat. */

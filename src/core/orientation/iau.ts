@@ -15,7 +15,8 @@ export function poleAndMeridian(model: IauRotation, tdb: number): PoleAndMeridia
   const t = tdb / DAYS_PER_JULIAN_CENTURY;
   let ra = model.poleRa[0] + model.poleRa[1] * t;
   let dec = model.poleDec[0] + model.poleDec[1] * t;
-  let w = model.w[0] + (model.w[1] + model.w[2] * tdb) * tdb;
+  const turns = model.later && tdb >= model.later.from ? model.later.w : model.w;
+  let w = turns[0] + (turns[1] + turns[2] * tdb) * tdb;
   if (model.periodic) {
     for (const term of model.periodic) {
       const argument = (term.phase + (term.rate + (term.acceleration ?? 0) * t) * t) * DEG;

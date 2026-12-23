@@ -2,11 +2,16 @@ import { readFile } from 'node:fs/promises';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { bodyById } from '@/core/bodies/index.ts';
 import { longestRadius, semiAxes } from '@/core/bodies/shape.ts';
-import { HORIZON_DIRECTIONS, parseShape, type ShapeModel } from '@/core/bodies/shapeModel.ts';
+import {
+  depthBelow,
+  HORIZON_DIRECTIONS,
+  parseShape,
+  type ShapeModel,
+} from '@/core/bodies/shapeModel.ts';
 import { landingById } from '@/core/landings/index.ts';
 import { direction } from '@/core/math/frames.ts';
 import { VISITORS } from '@/core/visitors/index.ts';
-import { cross, dot, length, sub, type Vec3 } from '@/core/math/vec3.ts';
+import { addScaled, cross, dot, length, normalize, sub, type Vec3 } from '@/core/math/vec3.ts';
 
 const comet = bodyById('churyumov-gerasimenko')!;
 
@@ -31,6 +36,23 @@ describe('the measured shape of comet 67P', () => {
     expect(shape.horizons.length).toBe(points * HORIZON_DIRECTIONS);
     // Euler's rule for a surface without holes: every plate has three edges, each shared by two.
     expect(points - plates.length / 2).toBe(2);
+  });
+
+  it('knows how far below the ground a place is', () => {
+    const { positions } = shape;
+    for (let i = 0; i < positions.length; i += 300) {
+      const ground = [...positions.slice(i, i + 3)] as Vec3;
+      const up = normalize([0, 0, 0], ground);
+      const moved = (by: number) => addScaled([0, 0, 0], ground, up, by);
+      // Outside of everything, and above the highest ground on this line.
+      expect(depthBelow(shape, moved(10), up)).toBe(0);
+    }
+    // The middle is inside.
+    expect(depthBelow(shape, [0, 0, 0], [0, 0, 1])).toBeGreaterThan(0.3);
+    const up: Vec3 = [0, 0, 1];
+    const depth = depthBelow(shape, [0, 0, 0], up);
+    expect(depthBelow(shape, [0, 0, depth - 0.01], up)).toBeCloseTo(0.01, 9);
+    expect(depthBelow(shape, [0, 0, depth + 1e-6], up)).toBe(0);
   });
 
   it('has the volume that Jorda et al. 2016 published, 18.8 cubic km, around its centre', () => {
