@@ -121,9 +121,10 @@ export function Hud() {
     const { rig, clock, drift, galaxyTime, mergerTime } = simulation;
     const { focusId, siteId, weatherId, star, size, cosmos } = useSettings.getState();
     const { motion, trueLength, galaxy, merger, kilonova } = useSettings.getState();
-    const { fall, life, moonStory, tide, look } = useSettings.getState();
+    const { life, moonStory, fall, tide, reach, seenFrom, look } = useSettings.getState();
     const hash = formatView({
-      tdb: clock.tdb,
+      // While a flash of light is on its way, the clock is ahead of the moment when it left.
+      tdb: simulation.reach.held?.tdb ?? clock.tdb,
       focus: size ?? star ?? focusId,
       place: cosmos,
       site: siteId,
@@ -136,6 +137,8 @@ export function Hud() {
       // Zoomed out from the Sun, it still looks at the Sun.
       galaxy: galaxy && rig.focusId !== 'sun',
       life: life ? { star: simulation.life.story.id, age: simulation.life.age } : null,
+      reach: reach && { part: reach, seconds: simulation.reach.seconds },
+      seenFrom,
       moonStory: moonStory ? simulation.moonTime.moment : null,
       kilonovaSeconds: kilonova ? simulation.kilonova.moment : null,
       fall: fall && { view: fall, seconds: simulation.fallTime.seconds },
