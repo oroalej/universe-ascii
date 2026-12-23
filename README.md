@@ -49,6 +49,8 @@ browser, in real time, from public astronomical data.
 - The Earth through 4.6 billion years: magma, drifting continents, snowball Earth, the asteroid that ended the dinosaurs, ice ages
 - The Milky Way and Andromeda over the next 10 billion years: a merger, or a miss
 - A black hole that tears a star apart, and Mars' moon Phobos on its way to becoming a ring
+- Comet Shoemaker-Levy 9, torn apart by Jupiter and then hitting it in 1994, piece by piece
+- NASA's DART, from its launch to the asteroid that it pushed off its course in 2022, and what Hera found there in 2026
 
 ## Find your way
 

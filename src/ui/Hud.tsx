@@ -130,7 +130,7 @@ export function Hud() {
     const { motion, trueLength, galaxy, merger, meeting, kilonova } = useSettings.getState();
     const { life, moonStory, fall, tide, earth, birthday, reach, seenFrom, look } =
       useSettings.getState();
-    const { points, apophis, mission, visitor } = useSettings.getState();
+    const { points, apophis, collision, mission, visitor } = useSettings.getState();
     const hash = formatView({
       // Some stories move the clock. The link has the date that it goes back to.
       tdb: simulation.reach.held?.tdb ?? simulation.clockStory?.dateBefore ?? clock.tdb,
@@ -154,6 +154,7 @@ export function Hud() {
       kilonovaSeconds: kilonova ? simulation.kilonova.moment : null,
       fall: fall && { view: fall, seconds: simulation.fallTime.seconds },
       tide: tide && { id: tide, day: simulation.tides.moment },
+      collision: collision && { id: collision, seconds: simulation.collision.seconds },
       earth: earth ? simulation.earth.shared : null,
       birthday: birthday ? sharedBirthday(simulation) : null,
       apophis: apophis ? simulation.apophis.seconds : null,

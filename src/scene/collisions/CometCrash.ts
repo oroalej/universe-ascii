@@ -1,0 +1,487 @@
+import {
+  BufferAttribute,
+  type BufferGeometry,
+  CustomBlending,
+  DataTexture,
+  DataUtils,
+  DoubleSide,
+  Group,
+  HalfFloatType,
+  IcosahedronGeometry,
+  InstancedBufferAttribute,
+  InstancedBufferGeometry,
+  Line,
+  LinearFilter,
+  Mesh,
+  OneFactor,
+  OneMinusSrcAlphaFactor,
+  PlaneGeometry,
+  RedFormat,
+  SphereGeometry,
+  Vector2,
+  Vector3,
+  Vector4,
+} from 'three';
+import {
+  alongTrack,
+  breakUp,
+  type CometTracks,
+  cometTracks,
+  jupiterAxes,
+  middleOfComet,
+} from '@/app/collisions/comet.ts';
+import {
+  seenFireball,
+  type Pearl,
+  pearlsAt,
+  wholeComet,
+  type Strike,
+  strikeAt,
+  thrownBack,
+} from '@/app/collisions/cometLook.ts';
+import type { CollisionView } from '@/app/collisions/index.ts';
+import { PULL } from '@/core/collisions/fireball.ts';
+import { dayBlur } from '@/app/weather.ts';
+import type { Simulation } from '@/app/Simulation.ts';
+import { semiAxes } from '@/core/bodies/shape.ts';
+import { type BreakUp, grainsAt } from '@/core/collisions/breakup.ts';
+import { BREAK_UP_ENDS, CLOSEST, fragments, JUPITER } from '@/core/collisions/comet.ts';
+import { HOUR } from '@/core/collisions/story.ts';
+import { endOf, startOf } from '@/core/collisions/tracks.ts';
+import { DEG, SECONDS_PER_DAY } from '@/core/constants.ts';
+import { applyTranspose, identity, type Mat3 } from '@/core/math/mat3.ts';
+import { add, addScaled, dot, length, normalize, scale, sub, type Vec3 } from '@/core/math/vec3.ts';
+import { ramp } from '@/core/stories/stages.ts';
+import { jupiterDrift } from '@/core/weather/jupiterWinds.ts';
+import { randomVolume } from '@/render/noiseVolume.ts';
+import { CrashSite } from '@/scene/collisions/CrashSite.ts';
+import { FallingPiece } from '@/scene/collisions/FallingPiece.ts';
+import { aroundGrains, createRocks } from '@/scene/collisions/rubble.ts';
+import {
+  crumbDustFragment,
+  crumbDustVertex,
+  MOST_STRIKES,
+  pearlFragment,
+  pearlVertex,
+  scarFragment,
+  scarVertex,
+  sheetFragment,
+  sheetVertex,
+  wayFragment,
+  wayVertex,
+} from '@/render/shaders/cometCrash.ts';
+import { geometryOf, LiveGeometry } from '@/scene/parts/geometry.ts';
+import { GlowMaterial } from '@/scene/parts/materials.ts';
+import { handPlaced, place } from '@/scene/parts/placement.ts';
+import { type FrameState, SceneLayer } from '@/scene/parts/SceneLayer.ts';
+import { Grains } from '@/scene/tideGrains.ts';
+import { drawnStarColor } from '@/scene/starMaterials.ts';
+
+/** Finer rocks and specks of dust around each grain of the pile. */
+const FINER = 3;
+const SPECKS = 5;
+/** Radius of the cloud and length of the tail of a piece that falls, in marks. */
+const SMALLEST = { cloud: 2.4, tail: 16 };
+/** Hours after the closest pass in which the stream of rubble gives way to clouds of dust. */
+const GIVES_WAY = [42, 130] as const;
+/** After the end of the computed break-up, the stream goes on growing by this share an hour. */
+const GROWS = 0.031;
+/** Jupiter throws back about half of the sunlight: its geometric albedo is 0.52. */
+const PLANETSHINE = 0.52;
+
+const createSpecks = () =>
+  new GlowMaterial({
+    vertexShader: crumbDustVertex,
+    fragmentShader: crumbDustFragment,
+    uniforms: { uSpread: 1, uHeight: 1, uStrength: 0, uBlown: new Vector3() },
+  });
+
+const COVERING = {
+  blending: CustomBlending,
+  blendSrc: OneFactor,
+  blendDst: OneMinusSrcAlphaFactor,
+} as const;
+
+/** Winds of Jupiter from the south pole to the north pole, radians per day. */
+function driftTexture(): DataTexture {
+  const size = 1024;
+  const drift = Uint16Array.from({ length: size }, (_, i) =>
+    DataUtils.toHalfFloat(jupiterDrift(((i + 0.5) / size - 0.5) * 180) * DEG),
+  );
+  const texture = new DataTexture(drift, size, 1, RedFormat, HalfFloatType);
+  texture.minFilter = texture.magFilter = LinearFilter;
+  texture.needsUpdate = true;
+  return texture;
+}
+
+const plumeUniforms = () => ({
+  ...{ uRandom: randomVolume(), uThrown: new Vector3(0, 0, 1), uFlown: 1, uPull: PULL },
+});
+
+/** The scars lie so far above the clouds, in radii, that the flat sides of the planet do not cut through. */
+const ABOVE = 1.0007;
+const createScars = () =>
+  new GlowMaterial({
+    vertexShader: scarVertex,
+    fragmentShader: scarFragment,
+    ...COVERING,
+    uniforms: {
+      ...plumeUniforms(),
+      ...{ uRadii: new Vector3(), uSunward: new Vector3(), uSunBody: new Vector3(), uDayMean: 0 },
+      ...{ uStrikes: Array.from({ length: MOST_STRIKES }, () => new Vector4()), uCount: 0 },
+      ...{ uDrift: driftTexture(), uBelt: 0, uDays: 0, uClose: 0 },
+      ...{ uFlash: new Vector4(), uFlashAt: new Vector2(), uLanding: 0 },
+    },
+  });
+
+const createPearls = () =>
+  new GlowMaterial({
+    vertexShader: pearlVertex,
+    fragmentShader: pearlFragment,
+    side: DoubleSide,
+    uniforms: { uStrength: 1 },
+  });
+const createSheet = () =>
+  new GlowMaterial({
+    vertexShader: sheetVertex,
+    fragmentShader: sheetFragment,
+    side: DoubleSide,
+    uniforms: { uStrength: 0 },
+  });
+const createWay = (color: Readonly<Vec3>) =>
+  new GlowMaterial({
+    vertexShader: wayVertex,
+    fragmentShader: wayFragment,
+    uniforms: { uNow: 0, uStrength: 0, uFades: 100, uColor: new Vector3(...color) },
+  });
+
+/** Steps along the sheet of dust and across it, up to three chains beyond its ends. */
+const SHEET = { along: 40, across: 6 } as const;
+function sheetGeometry() {
+  const { along, across } = SHEET;
+  const corners: number[] = [];
+  for (let i = 0; i < along; i++) {
+    for (let k = 0; k < across; k++) {
+      const a = i * (across + 1) + k;
+      corners.push(a, a + across + 1, a + 1, a + 1, a + across + 1, a + across + 2);
+    }
+  }
+  return LiveGeometry.ofSize((along + 1) * (across + 1), { position: 3, aSpot: 2 }, corners);
+}
+
+/** Points along the way of the comet, which bends most close to Jupiter. */
+const WAY_POINTS = 700;
+function wayGeometry(place: (moment: number) => Vec3, from: number, to: number): BufferGeometry {
+  // Even steps of an angle that runs fast near the middle of a pass.
+  const reach = [CLOSEST.moment - from, to - CLOSEST.moment];
+  const steps = Array.from({ length: WAY_POINTS }, (_, i) => {
+    const share = (2 * i) / (WAY_POINTS - 1) - 1;
+    const [side, long] = share < 0 ? [-1, reach[0]] : [1, reach[1]];
+    return (
+      CLOSEST.moment +
+      side * Math.min(long, 0.05 * Math.expm1(Math.abs(share) * Math.log1p(long / 0.05)))
+    );
+  });
+  return geometryOf({
+    position: [steps.flatMap(place), 3],
+    aTime: [steps, 1],
+  });
+}
+
+const WARM: Readonly<Vec3> = [1, 0.86, 0.66];
+
+/** Comet Shoemaker-Levy 9: Jupiter tears it apart in 1992, and its pieces hit the planet in 1994. */
+export class CometCrash extends SceneLayer {
+  private readonly rocks = createRocks({});
+  private readonly gravel = createRocks({ FINE: 1 });
+  private readonly specks = createSpecks();
+  private stream: { group: Group; grains: Float32Array; send: () => void; at: number } | null =
+    null;
+  private readonly pearls = handPlaced(
+    new Mesh(
+      (() => {
+        const geometry = new InstancedBufferGeometry();
+        const plane = new PlaneGeometry(2, 2);
+        geometry.setIndex(plane.getIndex());
+        geometry.setAttribute('position', plane.getAttribute('position'));
+        for (const name of ['aHead', 'aTail', 'aCloud']) {
+          const size = name === 'aCloud' ? 1 : 4;
+          const values = new Float32Array(fragments.length * size);
+          geometry.setAttribute(name, new InstancedBufferAttribute(values, size));
+        }
+        return geometry;
+      })(),
+      createPearls(),
+    ),
+    2,
+  );
+  private readonly sheet = handPlaced(new Mesh(sheetGeometry(), createSheet()), 1);
+  private way: Line<BufferGeometry, ReturnType<typeof createWay>> | null = null;
+  private readonly site = new CrashSite();
+  private readonly falling = new FallingPiece();
+  /** From 14 to 76 degrees south, where the scars are. */
+  private readonly scars = handPlaced(
+    new Mesh(
+      new SphereGeometry(1, 240, 60, 0, 2 * Math.PI, 104 * DEG, 62 * DEG).rotateX(Math.PI / 2),
+      createScars(),
+    ),
+    3,
+  );
+  readonly object = new Group();
+
+  constructor(simulation: Simulation) {
+    super(simulation);
+    this.object.add(this.sheet, this.pearls, this.scars, this.site.object, this.falling.object);
+  }
+
+  update({ camera }: FrameState): void {
+    const view = this.simulation.collisionView;
+    this.object.visible = view?.story.id === 'comet';
+    // Asks for the data only once the story is open.
+    const tracks = this.object.visible && cometTracks();
+    if (!view || !tracks) return;
+    const jupiter = view.body('jupiter');
+    const middle = view.seen(jupiter);
+    const toSun = sub([0, 0, 0], view.body('sun'), jupiter);
+    const sunward = normalize([0, 0, 0], toSun);
+    const sample = (2 * view.markAngle) / 3;
+    this.updateStream(view, tracks, sunward, camera.matrixWorldInverse, sample);
+    this.updatePearls(view, tracks, middle);
+    this.updateWay(view, tracks, middle);
+    const strike = strikeAt(view.moment, view.seconds);
+    const axes = jupiterAxes(view.tdb);
+    this.updateScars(view, strike, axes, middle, sunward);
+    const close = 1 - ramp(Math.log10(this.simulation.rig.distance), 3.45, 4);
+    this.site.show(view, tracks, strike, axes, sunward, close);
+    this.falling.show(view, tracks, strike, axes, sunward, camera.matrixWorldInverse);
+  }
+
+  /** The pile of rubble in the hours around the closest pass. */
+  private updateStream(
+    { moment, seen, body }: CollisionView,
+    tracks: CometTracks,
+    sunward: Vec3,
+    toView: FrameState['camera']['matrixWorldInverse'],
+    sample: number,
+  ): void {
+    const hours = (moment - CLOSEST.moment) / HOUR;
+    const record = Math.abs(hours) < GIVES_WAY[1] && breakUp();
+    const from = middleOfComet(tracks, moment);
+    const at = seen(add([0, 0, 0], body('jupiter'), from));
+    const away = length(at);
+    const left = 1 - ramp(hours, ...GIVES_WAY);
+    const visible = record && left > 0 && hours > -40 && away < 2e4;
+    if (this.stream) this.stream.group.visible = Boolean(visible);
+    if (!record || !visible) return;
+    this.stream ??= this.buildStream(record);
+    const { stream, rocks, gravel, specks } = this;
+    if (stream.at !== hours) {
+      stream.at = hours;
+      grainsAt(record, hours, stream.grains);
+      stream.send();
+    }
+    const grown = 1 + GROWS * Math.max(0, hours - BREAK_UP_ENDS);
+    place(stream.group, CLOSEST.axes, grown, at);
+    const near = length(from);
+    // How much of the lit half of Jupiter the comet sees, and how large the planet is in its sky.
+    const lit = 0.5 + 0.5 * (dot(from, sunward) / near);
+    const planetshine = PLANETSHINE * (JUPITER.radius.mean / near) ** 2 * lit * 2;
+    const uSunView = new Vector3(...sunward).transformDirection(toView);
+    const uPlanetView = new Vector3(...from).negate().transformDirection(toView);
+    const uLoose = 0.04 + 0.09 * ramp(hours, 0.5, 12);
+    for (const material of [rocks, gravel]) {
+      material.set({ uSample: sample, uSunView, uPlanetView, uPlanetshine: planetshine, uLoose });
+    }
+    const uSpread = 0.1 + 0.05 * Math.max(0, hours + 1) + 0.25 * ramp(hours, 6, 44) * 8;
+    const uBlown = applyTranspose(
+      [0, 0, 0],
+      CLOSEST.axes,
+      scale([0, 0, 0], sunward, -2.2 * uSpread),
+    );
+    specks.set({ uSpread, uBlown });
+    specks.uniforms.uStrength.value = 0.1 * ramp(hours, -1.2, 1.5) * left;
+    for (const material of [rocks, gravel]) material.set({ uStrength: Math.sqrt(left) });
+  }
+
+  private buildStream({ count, radii }: BreakUp) {
+    const grains = new Float32Array(4 * count);
+    const parts = [
+      { ...aroundGrains(new IcosahedronGeometry(1, 1), grains, radii, 1), material: this.rocks },
+      {
+        ...aroundGrains(new IcosahedronGeometry(1, 0), grains, radii, FINER),
+        material: this.gravel,
+      },
+    ];
+    const group = new Group();
+    group.matrixAutoUpdate = false;
+    const meshes = parts.map(({ geometry, material }) => handPlaced(new Mesh(geometry, material)));
+    for (const mesh of meshes) group.add(mesh);
+    const dust = new InstancedBufferGeometry();
+    dust.setAttribute('position', new BufferAttribute(new Float32Array(3 * SPECKS), 3));
+    const around = new InstancedBufferAttribute(grains, 4);
+    dust.setAttribute('aGrain', around);
+    dust.instanceCount = count;
+    group.add(handPlaced(new Grains(dust, this.specks), 1));
+    this.object.add(group);
+    const places = [...parts.map((part) => part.places), around];
+    const send = () => {
+      for (const one of places) one.needsUpdate = true;
+    };
+    return { group, grains, send, at: Number.NaN };
+  }
+
+  /** The pieces, each with its cloud of dust and its tail, and the sheet of dust between them. */
+  private updatePearls(view: CollisionView, tracks: CometTracks, middle: Vec3): void {
+    const { pearls, sheet } = this;
+    const hours = (view.moment - CLOSEST.moment) / HOUR;
+    const strong = ramp(hours, ...GIVES_WAY);
+    const away = length(
+      view.seen(add([0, 0, 0], view.body('jupiter'), middleOfComet(tracks, view.moment))),
+    );
+    const all =
+      strong > 0 ? pearlsAt(tracks, view) : wholeComet(tracks, view, away * view.markAngle);
+    pearls.visible = all.length > 0;
+    sheet.visible = all.length > 1;
+    if (!pearls.visible) return;
+    const [heads, tails, clouds] = ['aHead', 'aTail', 'aCloud'].map(
+      (name) => pearls.geometry.getAttribute(name) as BufferAttribute,
+    );
+    const jupiter = view.body('jupiter');
+    all.forEach(({ at, tail, light, cloud, piece, drawn }, i) => {
+      const away = length(view.seen(add([0, 0, 0], jupiter, at)));
+      // From inside its cloud there is nothing left of it to see but rocks.
+      const outside = ramp(Math.log(away / cloud), Math.log(1.5), Math.log(12));
+      heads.setXYZW(i, ...add([0, 0, 0], at, middle), light * outside);
+      // One that falls stays large enough to follow, also from afar.
+      const mark = view.markAngle * drawn * away;
+      const longer = Math.max(1, (SMALLEST.tail * mark) / length(tail));
+      tails.setXYZW(
+        i,
+        ...scale([0, 0, 0], tail, longer),
+        fragments.indexOf(piece) / fragments.length,
+      );
+      clouds.setX(i, Math.max(cloud, SMALLEST.cloud * mark));
+    });
+    for (const attribute of [heads, tails, clouds]) attribute.needsUpdate = true;
+    pearls.geometry.instanceCount = all.length;
+    pearls.material.set({ uStrength: strong || 1 });
+    if (sheet.visible) this.updateSheet(all, middle, strong, view);
+  }
+
+  private updateSheet(
+    all: readonly Pearl[],
+    middle: Vec3,
+    strong: number,
+    { moment }: CollisionView,
+  ): void {
+    const { sheet } = this;
+    const { along, across } = SHEET;
+    const line = all.map(({ at }) => at);
+    const [first, last] = [line[0], line[line.length - 1]];
+    const chain = length(sub([0, 0, 0], last, first));
+    const { position, aSpot } = sheet.geometry.attributes;
+    const { tail } = all[all.length >> 1];
+    // Before a piece hits, the chain bends too much for a sheet.
+    const straight = 1 - ramp(moment, -60, -20);
+    sheet.visible = straight > 0;
+    sheet.material.set({ uStrength: 0.5 * strong * straight });
+    if (!sheet.visible) return;
+    for (let i = 0; i <= along; i++) {
+      const share = -1 + (3.2 * i) / along;
+      const inside = Math.min(1, Math.max(0, share)) * (line.length - 1);
+      const k = Math.min(line.length - 2, Math.floor(inside));
+      const spot = addScaled([0, 0, 0], line[k], sub([0, 0, 0], line[k + 1], line[k]), inside - k);
+      const beyond = share < 0 ? share : Math.max(0, share - 1);
+      const [a, b] =
+        share < 0 ? [line[0], line[1]] : [line[line.length - 2], line[line.length - 1]];
+      const way = normalize([0, 0, 0], sub([0, 0, 0], b, a));
+      addScaled(spot, spot, way, beyond * chain);
+      for (let j = 0; j <= across; j++) {
+        const out = -0.07 + (1.07 * j) / across;
+        const at = addScaled([0, 0, 0], spot, tail, out);
+        const vertex = i * (across + 1) + j;
+        position.setXYZ(vertex, ...add(at, at, middle));
+        aSpot.setXY(vertex, share, out);
+      }
+    }
+    sheet.geometry.send();
+  }
+
+  /** The way of the comet around Jupiter: piece G after the break-up. */
+  private updateWay(
+    { moment, seen, body }: CollisionView,
+    tracks: CometTracks,
+    middle: Vec3,
+  ): void {
+    const { whole, pieces } = tracks;
+    if (!this.way) {
+      const piece = pieces[fragments.findIndex(({ id }) => id === 'G')];
+      const at = (when: number) => alongTrack(when < CLOSEST.moment + 0.02 ? whole : piece, when);
+      const geometry = wayGeometry(at, startOf(whole), endOf(piece));
+      this.way = handPlaced(new Line(geometry, createWay(WARM)), 1);
+      this.object.add(this.way);
+    }
+    const { way } = this;
+    const comet = length(seen(add([0, 0, 0], body('jupiter'), middleOfComet(tracks, moment))));
+    // Close up, single numbers of the graphics card are too coarse for it.
+    const strength =
+      this.settings.toggles.orbits && moment < 0.02
+        ? 0.75 * ramp(Math.log10(comet), 5.2, 6.4) * (1 - ramp(moment, -2.3, -1.8))
+        : 0;
+    way.visible = strength > 0;
+    if (!way.visible) return;
+    place(way, identity(), 1, middle);
+    const since = Math.abs(moment - CLOSEST.moment);
+    way.material.set({ uNow: moment, uStrength: strength, uFades: 6 + 0.45 * since });
+  }
+
+  private updateScars(
+    view: CollisionView,
+    strike: Strike | null,
+    axes: Mat3,
+    middle: Vec3,
+    sunward: Vec3,
+  ): void {
+    const { scars, simulation } = this;
+    const { moment } = view;
+    const marked = fragments.filter(({ hit, mark }) => mark > 0 && moment > hit);
+    const last = fragments[fragments.length - 1].hit;
+    const uClose = 1 - ramp(simulation.rig.distance, 4e3, 5e4);
+    scars.visible = marked.length > 0 || strike !== null || (uClose > 0 && moment > -3);
+    if (!scars.visible) return;
+    const radii = semiAxes(JUPITER.radius);
+    place(scars, axes, scale([0, 0, 0], radii, ABOVE), middle);
+    const { uniforms } = scars.material;
+    marked.forEach(({ lon, lat, hit, mark }, i) =>
+      uniforms.uStrikes.value[i].set(lon * DEG, lat * DEG, (moment - hit) * SECONDS_PER_DAY, mark),
+    );
+    const sunBody = applyTranspose([0, 0, 0], axes, sunward);
+    const uDays = moment - last;
+    scars.material.set({
+      ...{ uRadii: [...radii], uSunward: sunward, uSunBody: sunBody, uCount: marked.length },
+      ...{ uDays, uBelt: ramp(uDays, 12, 55) * (1 - ramp(uDays, 150, 345)) },
+      uDayMean: dayBlur(simulation, 'jupiter'),
+      uClose,
+    });
+    this.lightClouds(strike);
+  }
+
+  /** The light of an explosion on the clouds, and the glow where the plume lands. */
+  private lightClouds(strike: Strike | null): void {
+    const { material } = this.scars;
+    if (!strike || strike.since < 0) return material.set({ uFlash: [0, 0, 0, 0], uLanding: 0 });
+    const { piece, since, slowed } = strike;
+    const { kelvin, km } = seenFireball(since);
+    const color = drawnStarColor(kelvin);
+    const strength = 1.9 * (kelvin / 6000) ** 1.5 * (1 - ramp(since, 60, 200));
+    const flash = scale([0, 0, 0], color, slowed ? 2.2 * Math.exp(-since / 90) : strength);
+    const landing = ramp(since, 300, 520) * (1 - ramp(since, 900, 1800));
+    material.set({
+      uFlash: [...flash, slowed ? 2600 : 70 + 2.6 * km + 6 * since],
+      uFlashAt: [piece.lon * DEG, piece.lat * DEG],
+      uLanding: (slowed ? 2.2 : 0.62) * landing,
+      // What fell last stays warm for a while.
+      ...{ uFlown: Math.min(900, Math.max(1, since)), uThrown: thrownBack(piece) },
+    });
+  }
+}

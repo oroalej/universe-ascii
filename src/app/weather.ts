@@ -1,5 +1,6 @@
 import type { CameraPose } from '@/app/CameraRig.ts';
 import { bodyAxes, groundNormal, groundPoint, subsolarPoint } from '@/core/orientation/index.ts';
+import { riddenOn } from '@/app/collisions/index.ts';
 import type { Simulation } from '@/app/Simulation.ts';
 import { bodyById } from '@/core/bodies/index.ts';
 import { DEG, SECONDS_PER_DAY } from '@/core/constants.ts';
@@ -101,11 +102,24 @@ const BLUR = { all: 5, none: 8 };
  * How far day and night of a body run into each other, 0 to 1. A camera that turns with the ground
  * would see the Sun rise several times a second when the clock is fast.
  */
-export function dayBlur({ clock, navigator }: Simulation, id: string): number {
-  const rotation = navigator.anchoredTo === id ? bodyById(id)?.rotation : null;
+export function dayBlur(simulation: Simulation, id: string): number {
+  const { clock, navigator, collision } = simulation;
+  const ridden = collision.active ? riddenOn(simulation) : navigator.anchoredTo;
+  const rotation = ridden === id ? bodyById(id)?.rotation : null;
   if (!rotation) return 0;
-  const seconds = Math.abs((rotationPeriodDays(rotation) * SECONDS_PER_DAY) / clock.rate);
+  const { story, seconds: told } = collision;
+  const rate = collision.active ? story.perSecond(told) * SECONDS_PER_DAY : clock.rate;
+  const seconds = Math.abs((rotationPeriodDays(rotation) * SECONDS_PER_DAY) / rate);
   return 1 - ramp(BLUR.all, BLUR.none, seconds);
+}
+
+/**
+ * How much of the sky a story of a collision shows, 0 to 1. Around a camera that turns with the ground, stars and moons
+ * would whirl while days fly by.
+ */
+export function skyLeft(simulation: Simulation): number {
+  const ridden = riddenOn(simulation);
+  return ridden ? 1 - dayBlur(simulation, ridden) : 1;
 }
 
 /** Camera distance in radii within which the spot has its name next to it. */

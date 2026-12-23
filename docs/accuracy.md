@@ -25,6 +25,10 @@ Differences from JPL's own values, measured when the data was built. The tests k
 | Apollo 11 in its replay                     | NASA SP-4029, joined         | 0.1 km, for the one position that Horizons has     |
 | Artemis II in its replay                    | Horizons states, joined      | 42 km, on the day after a burn on the way out      |
 | Space stations, satellites                  | SGP4, fitted to Horizons     | 1.2 km (Chandra 33 km) on 21 and 22 Dec 2026       |
+| Dimorphos, which DART hit                   | Published orbits, integrated | under a metre before the impact, 16 metres after   |
+| Pieces G and K of Shoemaker-Levy 9          | Horizons states, integrated  | 9,400 km in 1993, 31 km three days before Jupiter  |
+| DART, LICIACube                             | Horizons states, integrated  | 3,500 km on the way, under a metre at the asteroid |
+| Hera                                        | Horizons states, integrated  | 3,300 km, and about 5,000 km when it passed Mars   |
 
 Apophis passes the Earth in 2029 within 1 km of where Horizons has it (`tests/fixtures/horizons-apophis-flyby.json`), and its
 brightness is within 0.05 magnitudes. The planned path of OSIRIS-APEX is within 40 km

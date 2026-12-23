@@ -1,0 +1,43 @@
+{
+  "impacts": {
+    "source": "Chodas & Yeomans 1996, in The Collision of Comet Shoemaker-Levy 9 and Jupiter, tables of impact times and places. The places here may differ by this many degrees. Light time from Jupiter to the Earth from 16 to 22 July 1994, minutes: 42.67 to 43.36, JPL Horizons",
+    "degrees": 0.15,
+    "lightMinutes": 43.0
+  },
+  "pass": {
+    "source": "Chodas & Yeomans 1996, section 6: the passes of all pieces lie between 93,000 and 95,000 km from the centre of Jupiter; Sekanina 1996: 7.860364 July 1992 TDB",
+    "nearest": 93000,
+    "farthest": 95000,
+    "jd": 2448811.360364
+  },
+  "fireball": {
+    "source": "Carlson et al. 1997, Icarus 128, 251: flash of piece G seen by Galileo, K",
+    "kelvin": 7800
+  },
+  "cooling": {
+    "source": "Chapman 1996, IAU Colloquium 156, 121, table 1 and text: temperature of the fireball of piece G as Galileo saw it, seconds and K",
+    "kelvin": [
+      [
+        20,
+        2200
+      ],
+      [
+        35,
+        1500
+      ],
+      [
+        60,
+        1000
+      ]
+    ]
+  },
+  "dart": {
+    "source": "Daly et al. 2023, Nature 616, 443, table 1: speed of the impact, km/s. Naidu et al. 2024, PSJ 5, 74: change of the orbit, minutes",
+    "speed": 6.1449,
+    "shorter": 33.24
+  },
+  "cube": {
+    "source": "Dotto et al. 2024, Nature 627, 505: closest pass of LICIACube, km from Dimorphos",
+    "km": 58
+  }
+}
