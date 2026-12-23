@@ -156,7 +156,7 @@ export class CometTail extends SceneLayer {
     const flare = 10 ** (0.4 * flareAt(activity, tdb));
     const light = now.awake * flare * (0.6 + 0.4 * ramp(extent, [1e5, 4e7]));
     // From inside, the haze around the nucleus is too thin to see.
-    const beyond = ramp(view.cameraDistance / now.coma, [0.12, 1]);
+    const beyond = ramp(view.cameraDistance / now.coma, [0.05, 0.8]);
     coma.visible = beyond > 0;
     const sun = simulation.views.get('sun');
     if (sun?.available) normalize(this.away, sub(this.away, view.position, sun.position));
@@ -183,7 +183,7 @@ export class CometTail extends SceneLayer {
       [dust, now.dustTail, LIGHT.dust * (1 - (1 - BESIDE_FAN.tail) * ahead)],
     ] as const) {
       // From within, only single dots right next to the camera would be left.
-      const outside = ramp(view.cameraDistance / length, [0.06, 0.5]);
+      const outside = ramp(view.cameraDistance / length, [0.03, 0.3]);
       if (length < smallest || outside === 0) continue;
       tail.visible = true;
       tail.material.set({

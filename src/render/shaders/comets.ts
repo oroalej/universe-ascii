@@ -17,7 +17,7 @@ void main() {
   float dense = uLength / aSize;
   vLight = aLight * uStrength * dense * dense * min(1.0, width / drawn);
   // Right next to the camera, single dots would show.
-  vLight *= 1.0 - smoothstep(26.0, 70.0, width);
+  vLight *= 1.0 - smoothstep(40.0, 110.0, width);
   gl_PointSize = drawn;
   gl_Position = projectionMatrix * view;
   #include <logdepthbuf_vertex>
@@ -73,13 +73,13 @@ void main() {
   float off = length(vOff);
   if (off > 1.0) discard;
   vec2 way = vOff / max(1e-4, off);
-  float push = 0.42 * length(vAway);
+  float push = 0.3 * length(vAway);
   // An ellipse around the nucleus, which is at the focus on the side of the Sun.
   off *= (1.0 - push * dot(way, normalize(vAway + 1e-5))) / (1.0 - push);
   float turn = atan(way.y, way.x);
   float uneven = sin(3.0 * turn + 1.3) + 0.8 * sin(5.0 * turn + 4.1) + 0.6 * sin(11.0 * turn + 2.2);
   off *= 1.0 + 0.1 * (1.0 + 0.4 * uneven) * smoothstep(0.1, 0.8, off);
-  float light = 0.24 * max(0.0, 1.0 / (off + 0.09) - 1.0 / 1.09) * smoothstep(1.0, 0.45, off);
+  float light = 0.24 * max(0.0, 1.0 / (off + 0.09) - 1.0 / 1.09) * smoothstep(1.0, 0.8, off);
   vec3 color = mix(uColor, vec3(1.0), 0.6 * smoothstep(0.25, 0.0, off));
   gl_FragColor = vec4(color * light * uStrength, 1.0);
   #include <logdepthbuf_fragment>

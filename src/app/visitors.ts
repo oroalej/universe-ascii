@@ -67,7 +67,7 @@ export function advanceVisitors(simulation: Simulation, seconds: number): void {
 }
 
 /** How far from the visitor the camera may look, in distances of the camera. */
-const MOST_ASIDE = 0.34;
+const MOST_ASIDE = 0.28;
 
 /** The point that the camera circles, for the date on the clock. */
 export function locateVisitorPlace({ visitors, views }: Simulation, out: Vec3): boolean {

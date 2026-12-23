@@ -86,7 +86,7 @@ export const borisovEvents: readonly PathEvent[] = [
     date: '2018-12-13',
     mark: 'First picture, 13 Dec 2018',
     title: 'On a picture, unnoticed',
-    text: 'The Zwicky Transient Facility in California had it, 7.9 times as far from the Sun as the Earth.',
+    text: 'The Zwicky Transient Facility in California had it, almost 8 times as far from the Sun as the Earth.',
   },
   {
     id: 'found',
