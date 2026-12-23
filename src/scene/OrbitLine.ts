@@ -1,7 +1,6 @@
 import type { BodyView } from '@/app/BodyViews.ts';
 import { isAside } from '@/app/lagrange.ts';
 import { currentOrbit } from '@/app/orbits.ts';
-import { trackInTrip } from '@/app/tripView.ts';
 import type { Simulation } from '@/app/Simulation.ts';
 import { orbitStrength } from '@/app/subjects.ts';
 import { bodyById, isSatellite } from '@/core/bodies/index.ts';
@@ -73,15 +72,14 @@ export class OrbitLine extends SceneLayer {
     const orbit = told > 0 && currentOrbit(simulation, view.body);
     if (!orbit) return;
     line.visible = true;
-    const about = trackInTrip(simulation) ?? focusId;
     line.material.set({
       uBody: view.local,
       uMajor: ecliptic(orbit.major),
       uMinor: ecliptic(orbit.minor),
       uAnomaly: orbit.eccentricAnomaly,
       uStrength:
-        strength(view, about) *
-        nearness(view, about, orbit.semiMajorAxis, simulation.rig.distance) *
+        strength(view, focusId) *
+        nearness(view, focusId, orbit.semiMajorAxis, simulation.rig.distance) *
         told,
     });
   }

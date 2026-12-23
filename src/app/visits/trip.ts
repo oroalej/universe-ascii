@@ -1,79 +1,71 @@
-import { leadOver, TRIP_PLACE } from '@/app/trip.ts';
-import { machineInView } from '@/app/tripView.ts';
-import { releaseClock } from '@/app/reach.ts';
 import type { SharedView } from '@/app/shareLink.ts';
 import type { Simulation } from '@/app/Simulation.ts';
+import { TRIP_PLACE } from '@/app/trip.ts';
+import { freeClock } from '@/app/visits/freeClock.ts';
 import { visit } from '@/app/visits/visit.ts';
-import { fastest, type MachineId } from '@/core/trip/machines.ts';
-import { type TripStageId, startOf } from '@/core/trip/story.ts';
+import type { TripChoice } from '@/core/trip/choice.ts';
 import { useSettings } from '@/state/settings.ts';
 
 /** Just past the start of a stage, so that it is the right one. */
 const JUST_PAST = 1e-3;
 
-/** The trip through space, from a stage on. */
-export function visitTrip(simulation: Simulation, stage: TripStageId = 'record'): void {
+/** Shows how long a vehicle takes to a place. What is not given stays as it was. */
+export function visitTrip(simulation: Simulation, change: Partial<TripChoice> = {}): void {
   const { trip } = simulation;
-  openTrip(simulation, trip.machine.id);
-  usualView(simulation);
-  leadOver(simulation);
-  trip.seek(startOf(stage) + JUST_PAST);
-  trip.filmed = trip.seconds;
+  const open = useSettings.getState().trip !== null;
+  const before = trip.film;
+  choose(simulation, { ...trip.choice, ...change });
+  trip.setRate(1);
+  // The same way with another vehicle goes on where it was. All others are shown from the start.
+  if (!open || trip.film !== before || Object.keys(change).length === 0) {
+    trip.seek(0);
+    trip.playing = true;
+    usualView(simulation);
+  }
+  simulation.notify();
+}
+
+/** Goes to one of the stages of the film that is open. */
+export function visitTripStage(simulation: Simulation, stage: number): void {
+  const { trip } = simulation;
+  if (!trip.film) return;
+  trip.seek(trip.film.stageStarts[stage] + JUST_PAST);
   trip.playing = true;
   trip.setRate(1);
+  usualView(simulation);
   simulation.notify();
-}
-
-/** Goes on with another machine from the same place in the film. */
-export function tripWith(simulation: Simulation, id: MachineId): void {
-  const { trip } = simulation;
-  if (!useSettings.getState().trip) {
-    trip.seek(0);
-    openTrip(simulation, id);
-    trip.playing = true;
-  } else if (id !== trip.machine.id) changeTo(simulation, id);
-  simulation.notify();
-}
-
-function changeTo(simulation: Simulation, id: MachineId): void {
-  leadOver(simulation, machineInView(simulation.trip));
-  simulation.trip.choose(id);
-  useSettings.setState({ trip: id });
 }
 
 /** The film from a link, from where the link was copied. It waits there. */
 export function showTrip(
   simulation: Simulation,
-  { machine, seconds }: NonNullable<SharedView['trip']>,
+  { choice, seconds }: NonNullable<SharedView['trip']>,
 ): void {
   const { trip } = simulation;
-  const id = machine ?? fastest.id;
-  if (useSettings.getState().trip) changeTo(simulation, id);
-  else openTrip(simulation, id);
-  trip.seek(seconds);
-  // The camera is on its way there already.
-  if (trip.move) trip.filmed = trip.seconds;
+  choose(simulation, choice);
   trip.setRate(1);
+  trip.seek(seconds);
   trip.playing = seconds <= JUST_PAST;
 }
 
 /** Back to the usual side and distance. */
 function usualView({ rig, trip }: Simulation): void {
   if (rig.focusId !== TRIP_PLACE) return;
-  rig.rotate(-rig.yaw, -rig.pitch);
+  rig.face();
   rig.zoom(trip.shot / rig.aim);
 }
 
-function openTrip(simulation: Simulation, id: MachineId): void {
+/** Opens the story, or changes what it is about. */
+function choose(simulation: Simulation, choice: TripChoice): void {
   const { trip, clock } = simulation;
-  trip.choose(id);
-  if (useSettings.getState().trip) return;
-  trip.setRate(1);
-  // Another story may still hold the clock.
-  releaseClock(simulation);
-  simulation.birthday.giveClockBack(clock);
+  trip.choose(choice);
+  if (useSettings.getState().trip) {
+    useSettings.setState({ trip: choice });
+    return;
+  }
+  freeClock(simulation);
   trip.borrowClock(clock);
   trip.active = true;
   // The camera leaves with the first frame of the film.
-  visit(simulation, { place: { trip: id }, fly: () => {} });
+  visit(simulation, { place: { trip: choice }, fly: () => {} });
 }

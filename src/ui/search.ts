@@ -13,7 +13,6 @@ import {
   visitSize,
   visitTide,
   visitTrip,
-  tripWith,
   visitEarthPast,
   visitEarthYear,
   visitWeather,
@@ -59,8 +58,8 @@ import { earthEvents } from '@/core/earth/events.ts';
 import { earthStory } from '@/core/earth/story.ts';
 import type { ReachId } from '@/state/settings.ts';
 import { tideStories } from '@/core/tides/index.ts';
+import { goals } from '@/core/trip/goals.ts';
 import { machines } from '@/core/trip/machines.ts';
-import { stages as tripStages } from '@/core/trip/story.ts';
 import { kindText } from '@/ui/bodyKinds.ts';
 import { pastEvents, upcomingEvents } from '@/ui/events.ts';
 import { timeUntil } from '@/ui/format.ts';
@@ -260,24 +259,29 @@ const FIXED: readonly Entry[] = [
       also,
     ),
   ),
-  ...tripStages.map(({ id, name, also }) =>
+  ...goals.map(({ id, inText, also }) =>
     entry(
-      `trip ${id}`,
-      { title: name, what: 'How big space is', go: (simulation) => visitTrip(simulation, id) },
-      also,
+      `trip to ${id}`,
+      {
+        title: `How long to ${inText}`,
+        what: 'How long would it take?',
+        go: (simulation) => visitTrip(simulation, { goal: id }),
+      },
+      `trip flight travel to ${id} ${also}`,
     ),
   ),
   ...machines.map(({ id, name, title, also }) =>
     entry(
       `trip with ${id}`,
       {
-        title: `Trip: ${name}`,
-        what: 'How big space is',
-        go: (simulation) => tripWith(simulation, id),
+        title: `Trip with ${name}`,
+        what: 'How long would it take?',
+        go: (simulation) => visitTrip(simulation, { machine: id }),
       },
       `${title} ${also}`,
     ),
   ),
+
   ...viewEntries('Fall into a black hole', FALL_VIEWS),
   ...earthStory.stages.map((stage, i) =>
     entry(

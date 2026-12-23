@@ -1,6 +1,4 @@
-import { calendarToTdb } from '@/core/time/index.ts';
-
-/** The vehicles to choose from: the fastest that people have built, each in its own field, the fastest first. */
+/** The vehicles to choose from: Starship, and the fastest that people have built, each in its own field. */
 
 export const MACHINE_KINDS = [
   { id: 'space', label: 'Spacecraft' },
@@ -11,17 +9,11 @@ export const MACHINE_KINDS = [
 export type MachineKind = (typeof MACHINE_KINDS)[number]['id'];
 
 export const MACHINE_IDS = [
-  ...(['parker', 'voyager', 'new-horizons', 'apollo', 'station', 'x43', 'x15'] as const),
+  ...(['starship', 'parker', 'voyager', 'new-horizons', 'apollo', 'station'] as const),
+  ...(['x43', 'x15'] as const),
   ...(['blackbird', 'concorde', 'thrust', 'maglev', 'car'] as const),
 ] as const;
 export type MachineId = (typeof MACHINE_IDS)[number];
-
-/** Degrees. */
-export interface Site {
-  lon: number;
-  lat: number;
-  name: string;
-}
 
 export interface Machine {
   id: MachineId;
@@ -43,18 +35,13 @@ export interface Machine {
   when: string;
   /** Who flew or drove it. */
   who?: string;
-  /** The moment that the story opens with, TDB days since J2000. Null is today. */
-  tdb: number | null;
-  /** Where it set its record, and which way it went, degrees from north over east. */
-  site?: Site;
-  heading?: number;
+  /** Whether it was built to fly to other worlds, so that it can coast there like a real spacecraft. */
+  coasts?: true;
   /** Its longest side, m. */
   size: number;
-  /** What the first two stages of the story say. */
+  /** What it is known for, and how far it really got. */
   record: string;
   reach: string;
-  /** A real way that it went, along the ground, and what to call it. */
-  route?: { from: Site; to: Site; text: string };
   /** Whether it could really go on such a trip. */
   truly: string;
   /** What else there is to tell. */
@@ -67,10 +54,61 @@ export interface Machine {
 const GUINNESS = 'Guinness World Records';
 const KMH = 1 / 3600;
 
-const NEW_YORK: Site = { lon: -73.78, lat: 40.64, name: 'New York' };
-const LONDON: Site = { lon: -0.46, lat: 51.47, name: 'London' };
-
 export const machines: readonly Machine[] = [
+  {
+    id: 'starship',
+    name: 'SpaceX Starship',
+    short: 'Starship',
+    kind: 'crew',
+    speed: 27_900 * KMH,
+    official: 'about 27,900 km/h',
+    measured: 'the Earth’s centre',
+    coasts: true,
+    title: 'The rocket that is meant for Mars',
+    when: '2026',
+    size: 52,
+    record:
+      'SpaceX builds it to fly people to the Moon and to Mars. This is the upper stage of a rocket with two: 52 m long, 9 m wide and made of stainless steel. It got into orbit for the first time on 28 September 2026.',
+    reach:
+      'So far it has only flown close to the Earth, about 260 km up. Three of its 16 flights got into orbit. On the last one, on 21 December 2026, the launch tower caught the booster, and about 22 hours later the ship as well.',
+    truly:
+      'Not yet. Before it can leave for Mars, other Starships have to fill it up in orbit, says SpaceX. No Starship has ever been filled up there. SpaceX names 2028 as the earliest year for cargo to Mars.',
+    facts: [
+      [
+        'How fast it really is',
+        'In its orbit 260 km up, everything goes around the Earth at about 27,900 km/h. In a live video of November 2026 it was 26,442 km/h, which fits its speed over the turning ground.',
+      ],
+      [
+        'Six months to Mars',
+        'That is what SpaceX says. The flight in this film takes longer, because it needs the least push. NASA says that a flight to Mars generally takes seven to ten months.',
+      ],
+      [
+        'Caught by a tower',
+        'On 14 November 2026 a ship came back from 14 rounds in orbit. It lit three engines, swung upright and sank into the arms of the launch tower. No ship had been caught before.',
+      ],
+      [
+        'Larger than the Moon rocket',
+        'With its booster it stands 124 m tall. The Saturn V of the Apollo flights had 111 m. The 33 engines of the booster push more than twice as hard.',
+      ],
+      [
+        'A ship of steel',
+        'The first plan was carbon fibre. In December 2018 Elon Musk told that it would be stainless steel, which stays strong in the heat. Thousands of tiles protect it on its way back through the air.',
+      ],
+      [
+        'What it burns',
+        'It takes 1,600 t of liquid methane and liquid oxygen on board. It has six engines, and three of them have large nozzles for space.',
+      ],
+    ],
+    sources: [
+      'SpaceX, pages on Starship and Mars, read in December 2026: sizes, fuel, engines, filling up in orbit, earliest year for Mars, six months',
+      'Space.com, live page of 14 November 2026: 26,442 km/h at 260 km. The speed of 27,900 km/h is worked out from that height',
+      'SpacePolicyOnline, 28 September, 14 November, 21 and 22 December 2026: first orbit, first catch, flight 16, nothing filled up in orbit yet',
+      'Payload, 14 November 2026: the turn before the catch',
+      'NASA, “What was the Saturn V?” and “How long does it take to get to the Moon, Mars, Jupiter?”',
+      'Space.com, January 2019, and SpaceNews, December 2018: from carbon fibre to steel',
+    ],
+    also: 'spacex elon musk mars rocket super heavy booster',
+  },
   {
     id: 'parker',
     name: 'Parker Solar Probe',
@@ -81,7 +119,6 @@ export const machines: readonly Machine[] = [
     measured: 'the Sun',
     title: 'The fastest machine ever built',
     when: '24 December 2024',
-    tdb: calendarToTdb(2024, 12, 24, 10, 45),
     size: 6.55,
     record:
       'The fastest machine that people ever built falls past the Sun. On 24 December 2024 it first reached 687,000 km/h, only 6.2 million km above the surface. It has no big engine for that: the pull of the Sun does it.',
@@ -129,7 +166,6 @@ export const machines: readonly Machine[] = [
     ofToday: true,
     title: 'The farthest machine, and the fastest on its way out',
     when: 'December 2026',
-    tdb: null,
     size: 17.4,
     record:
       'Nothing that people built is farther away, and none of the five craft that leave the solar system is faster. It left in 1977. Jupiter and Saturn threw it out at a speed that hardly falls any more: 16.9 km every second.',
@@ -175,7 +211,6 @@ export const machines: readonly Machine[] = [
     measured: 'the Earth',
     title: 'The fastest launch',
     when: '19 January 2006',
-    tdb: calendarToTdb(2006, 1, 19, 20, 12),
     size: 3.2,
     record:
       'Nothing has ever left the Earth faster. Three quarters of an hour after its launch, this craft moved away at 58,338 km/h. It crossed the orbit of the Moon after nine hours. Apollo crews needed three days for that.',
@@ -222,9 +257,6 @@ export const machines: readonly Machine[] = [
     title: 'The fastest people',
     when: '26 May 1969',
     who: 'Thomas Stafford, John Young, Eugene Cernan',
-    tdb: calendarToTdb(1969, 5, 26, 16, 39),
-    site: { lon: -164.65, lat: -15.07, name: 'Splashdown' },
-    heading: 72,
     size: 3.91,
     record:
       'Stafford, Young and Cernan are the fastest people ever. On their way back from the Moon they fell into the air at 39,937.7 km/h. Artemis II came close in April 2026, but by the figures that NASA gave it stayed a little slower.',
@@ -267,7 +299,6 @@ export const machines: readonly Machine[] = [
     measured: 'the Earth’s centre',
     title: 'A home at 27,600 km/h',
     when: 'every day',
-    tdb: calendarToTdb(2026, 6, 1, 9, 0),
     size: 109,
     record:
       'People live at this speed. The station does 7.67 km every second, about 420 km above the ground, and it has to: any slower, and it would start to come down. With its panels it is 109 m long.',
@@ -305,19 +336,11 @@ export const machines: readonly Machine[] = [
     title: 'The fastest aircraft that breathes air',
     when: '16 November 2004',
     who: 'nobody on board',
-    tdb: calendarToTdb(2004, 11, 16, 22, 30),
-    site: { lon: -122.5, lat: 33.6, name: 'Off California' },
-    heading: 268,
     size: 3.76,
     record:
       'No aircraft with an engine that breathes air has been faster: 9.68 times the speed of sound, about 33 km up. It was no longer than a small car, had no pilot, and was built to fly only once.',
     reach:
       'The engine ran for about ten seconds. Then it glided on over the Pacific for minutes. Its signal was lost close to the water, 1,574 km from where a bomber had dropped it.',
-    route: {
-      from: { lon: -120.3, lat: 33.6, name: 'Dropped' },
-      to: { lon: -137.0, lat: 32.0, name: 'Signal lost' },
-      text: '1,574 km',
-    },
     truly:
       'No. Its engine needs air, and there is none in space. To leave the Earth, it would have to be almost four times as fast.',
     facts: [
@@ -346,19 +369,11 @@ export const machines: readonly Machine[] = [
     title: 'The fastest rocket plane',
     when: '3 October 1967',
     who: 'William “Pete” Knight',
-    tdb: calendarToTdb(1967, 10, 3, 21, 34),
-    site: { lon: -117.45, lat: 36.4, name: 'Nevada and California' },
-    heading: 195,
     size: 16,
     record:
       'A rocket with wings and a pilot. Pete Knight was let go from under a bomber over Nevada, lit the engine and reached 7,274 km/h, about 31 km up. Apart from craft that fly into orbit, no plane with a pilot has been so fast under its own power.',
     reach:
       'The whole flight took 8 minutes and 17 seconds, from Mud Lake in Nevada to a dry lake in California. Another X-15 once went up to 108 km, higher than the line where space is often said to begin.',
-    route: {
-      from: { lon: -117.06, lat: 37.87, name: 'Mud Lake' },
-      to: { lon: -117.83, lat: 34.95, name: 'Rogers Dry Lake' },
-      text: 'About 330 km',
-    },
     truly:
       'No. It carried its own oxygen, so its engine could run without air. But its tanks were empty within a few minutes, and it had less than a fifth of the speed that it takes to leave the Earth.',
     facts: [
@@ -396,15 +411,11 @@ export const machines: readonly Machine[] = [
     title: 'The fastest jet that takes off by itself',
     when: '28 July 1976',
     who: 'Eldon Joersz, George Morgan',
-    tdb: calendarToTdb(1976, 7, 28, 19, 0),
-    site: { lon: -117.9, lat: 34.9, name: 'California' },
-    heading: 330,
     size: 32.74,
     record:
       'A spy plane, black all over. Joersz and Morgan flew it over California at 3,529.56 km/h, the average of two runs. That is the highest official speed of any jet that takes off from a runway.',
     reach:
       'On 1 September 1974 another crew flew from New York to London in 1 hour and 55 minutes, and refuelled once in the air. That is still the record for crossing the Atlantic.',
-    route: { from: NEW_YORK, to: LONDON, text: '5,571 km' },
     truly:
       'No. Its engines need air, and there is none in space. To leave the Earth, it would have to be more than eleven times as fast.',
     facts: [
@@ -434,15 +445,11 @@ export const machines: readonly Machine[] = [
     measured: 'the air around it',
     title: 'Passengers at twice the speed of sound',
     when: '1976 to 2003',
-    tdb: calendarToTdb(1996, 2, 7, 15, 0),
-    site: { lon: -38, lat: 50.2, name: 'The Atlantic' },
-    heading: 75,
     size: 62.1,
     record:
       'The airliner that flew twice as fast as sound, up to 18.3 km high. More than 2.5 million people flew with it at more than the speed of sound. Only the Soviet Tu-144 is said to have been a little faster.',
     reach:
       'On 7 February 1996 it flew from New York to London in 2 hours, 52 minutes and 59 seconds. No airliner has ever crossed the Atlantic faster.',
-    route: { from: NEW_YORK, to: LONDON, text: '5,571 km' },
     truly:
       'No. Its engines need air, and there is none in space. To leave the Earth, it would have to be more than eighteen times as fast.',
     facts: [
@@ -473,14 +480,11 @@ export const machines: readonly Machine[] = [
     title: 'The fastest car',
     when: '15 October 1997',
     who: 'Andy Green',
-    tdb: calendarToTdb(1997, 10, 15, 17, 4),
-    site: { lon: -119.06, lat: 40.88, name: 'Black Rock Desert' },
-    heading: 20,
     size: 16.5,
     record:
       'A car with two jet engines of a fighter. In the Black Rock Desert of Nevada, Andy Green drove it faster than sound: 1,227.985 km/h over a mile, out and back within an hour. Nobody has beaten that on land since 1997.',
     reach:
-      'Its course was about 21 km long, too short to see on this map. At full speed that is one minute. The bangs of both runs shook buildings 24 km away.',
+      'Its course was about 21 km long. At full speed that is one minute. The bangs of both runs shook buildings 24 km away.',
     truly:
       'No. Its jet engines need air, and its wheels need the ground. To leave the Earth, it would have to be more than thirty times as fast.',
     facts: [
@@ -518,14 +522,11 @@ export const machines: readonly Machine[] = [
     title: 'The fastest train',
     when: '21 April 2015',
     who: '49 people of the railway on board',
-    tdb: calendarToTdb(2015, 4, 21, 1, 48),
-    site: { lon: 138.93, lat: 35.58, name: 'Yamanashi' },
-    heading: 80,
     size: 177.5,
     record:
       'It floats about 10 cm above its track, held and pushed by magnets. On 21 April 2015 seven cars with 49 people on board reached 603 km/h in Japan. It stayed above 600 km/h for 10.8 seconds.',
     reach:
-      'The test line is 42.8 km long, too short to see on this map. In the same month a train went back and forth on it for 4,064 km in a single day.',
+      'The test line is 42.8 km long. In the same month a train went back and forth on it for 4,064 km in a single day.',
     truly:
       'No. It needs its track, which holds it and pushes it on. To leave the Earth, it would have to be more than sixty times as fast.',
     facts: [
@@ -560,14 +561,10 @@ export const machines: readonly Machine[] = [
     title: 'The fastest car that you can buy',
     when: '1 November 2026',
     who: 'Marc Basseng',
-    tdb: calendarToTdb(2026, 11, 1, 4, 0),
-    site: { lon: 53.4, lat: 24.0, name: 'Abu Dhabi' },
-    heading: 265,
     size: 4.97,
     record:
       'An electric car from China, on a closed motorway in the desert of the emirate of Abu Dhabi. On 1 November 2026 Marc Basseng drove it at 503.17 km/h, in one direction. No production car has been faster.',
-    reach:
-      'The closed part of the road was 10 km long, too short to see on this map. At full speed that is 72 seconds.',
+    reach: 'The closed part of the road was 10 km long. At full speed that is 72 seconds.',
     truly:
       'No. It needs a road under its wheels. To leave the Earth, it would have to be about eighty times as fast.',
     facts: [
@@ -596,8 +593,6 @@ export const machines: readonly Machine[] = [
 ];
 
 const byId = new Map(machines.map((machine) => [machine.id, machine]));
-export const machineById = (id: string): Machine | undefined => byId.get(id as MachineId);
+export const machineById = (id: MachineId): Machine => byId.get(id)!;
 export const isMachine = (id: string | null | undefined): id is MachineId =>
   byId.has(id as MachineId);
-
-export const fastest: Machine = machines.reduce((a, b) => (b.speed > a.speed ? b : a));

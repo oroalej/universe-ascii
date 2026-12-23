@@ -3,24 +3,28 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   applyView,
   focusBody,
-  tripWith,
   visitBirthday,
   visitReach,
   visitTrip,
+  visitTripStage,
 } from '@/app/actions.ts';
 import { formatView, parseView } from '@/app/shareLink.ts';
 import { Simulation } from '@/app/Simulation.ts';
-import { advanceTrip, TRIP_PLACE } from '@/app/trip.ts';
+import { advanceTrip, dateBetween, TRIP_PLACE } from '@/app/trip.ts';
 import { tripEyes } from '@/app/tripView.ts';
 import { followZoom } from '@/app/visits/cosmos.ts';
 import { distance, dot, length, sub, type Vec3 } from '@/core/math/vec3.ts';
+import { earthRotationAngle } from '@/core/orientation/earth.ts';
 import { calendarToTdb } from '@/core/time/index.ts';
-import { MACHINE_IDS, type MachineId, machineById } from '@/core/trip/machines.ts';
-import { BEATS, kmAt, passing, stages, startOf, TRIP_SECONDS } from '@/core/trip/story.ts';
-import { drawTrip, tripMarks } from '@/scene/tripMarks.ts';
+import { ut1Days } from '@/core/time/scales.ts';
+import { FIRST, type TripChoice } from '@/core/trip/choice.ts';
+import { GOAL_IDS } from '@/core/trip/goals.ts';
+import { MACHINE_IDS, machineById } from '@/core/trip/machines.ts';
+import { GO } from '@/core/trip/story.ts';
+import { drawTrip, roundTimes, tripMarks } from '@/scene/tripMarks.ts';
 import { useSettings } from '@/state/settings.ts';
 import { search } from '@/ui/search.ts';
-import { tripPace } from '@/ui/tripFacts.tsx';
+import { tripMoment, tripPace } from '@/ui/tripFacts.tsx';
 
 const FRAME = 1 / 60;
 const NOW = Date.UTC(2026, 11, 23, 4);
@@ -50,13 +54,18 @@ function step(seconds = FRAME): void {
 /** Until the data is there and the camera has arrived. */
 async function arrive(): Promise<void> {
   const { trip, rig } = simulation;
-  for (let i = 0; i < 3000 && (trip.move || rig.focusId !== TRIP_PLACE); i++) {
+  const there = (): boolean =>
+    rig.focusId === TRIP_PLACE &&
+    !trip.move &&
+    trip.film !== null &&
+    trip.filmed?.film === trip.film &&
+    trip.filmed.machine === trip.machine;
+  for (let i = 0; i < 3000 && !there(); i++) {
     step();
     // Files are read in between.
     if (i % 4 === 0) await new Promise((done) => setTimeout(done));
   }
-  expect(rig.focusId).toBe(TRIP_PLACE);
-  expect(trip.move).toBeNull();
+  expect(there()).toBe(true);
 }
 
 interface Pose {
@@ -111,90 +120,126 @@ function play(until: number, seconds: number): Motion {
   return motion;
 }
 
+/** The film from its start to its end, in steps that are small where the camera moves. */
+async function watch(choice: Partial<TripChoice>): Promise<Motion['most']> {
+  visitTrip(simulation, choice);
+  await arrive();
+  const { trip } = simulation;
+  const { most } = play(trip.film!.seconds, 1 / 30);
+  expect(trip.seconds).toBeCloseTo(trip.film!.seconds, 1);
+  return most;
+}
+
 describe('the film of the trip', () => {
-  it('plays to its end without a jump', { timeout: 30_000 }, async () => {
-    visitTrip(simulation);
-    await arrive();
-    const { trip } = simulation;
-    const { most } = play(TRIP_SECONDS, 1 / 30);
-    expect(trip.seconds).toBeCloseTo(TRIP_SECONDS, 1);
-    expect(most.zoom).toBeLessThan(3);
-    expect(most.turn).toBeLessThan(45);
-    expect(most.zoomJump).toBeLessThan(0.15);
-    expect(most.turnJump).toBeLessThan(2.5);
-    expect(trip.playing).toBe(false);
+  it.each(GOAL_IDS)('leads to %s without a jump', { timeout: 30_000 }, async (goal) => {
+    for (const flight of ['coast', 'straight'] as const) {
+      const most = await watch({ goal, flight });
+      const far = { edge: 1, star: 2, galaxy: 4, all: 6 }[goal as string] ?? 0;
+      expect(most.zoom, flight).toBeLessThan(6 + far);
+      expect(most.turn, flight).toBeLessThan(75);
+      expect(most.zoomJump, flight).toBeLessThan(0.2);
+      expect(most.turnJump, flight).toBeLessThan(4);
+    }
   });
 
-  it.each(MACHINE_IDS.slice(1))('shows the way of %s without a jump', async (id) => {
-    tripWith(simulation, id);
-    await arrive();
-    const { trip } = simulation;
-    const { most } = play(BEATS.go + 1, 1 / 30);
-    expect(trip.stage.id).toBe('start');
-    expect(most.zoom).toBeLessThan(3.2);
-    expect(most.turn).toBeLessThan(40);
-    expect(most.zoomJump).toBeLessThan(0.15);
-    expect(most.turnJump).toBeLessThan(2.5);
-  });
-
-  it('keeps the vehicle in the middle of the ride, and each planet beside it', async () => {
-    visitTrip(simulation, 'moon');
-    await arrive();
-    const { trip, rig, views } = simulation;
-    for (const id of ['moon', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune'] as const) {
-      trip.playing = false;
-      trip.seek(passing(id) - 1);
-      trip.filmed = trip.seconds;
-      step();
-      const own = drawTrip(simulation).sights.find(({ chosen }) => chosen)!;
-      expect(length(own.local) / rig.distance).toBeGreaterThan(0.6);
-      expect(length(own.local) / rig.distance).toBeLessThan(1.4);
-      expect(trip.km).toBeCloseTo(kmAt(trip.seconds), 6);
-      // The planet is in the picture, and larger than the vehicle seems small.
-      const [{ body, position }, sun] = [views.get(id)!, views.get('sun')!];
-      const local = tripEyes(simulation)!.fromSun(sub([0, 0, 0], position, sun.position));
-      const ahead = -dot(local, rig.backward) / length(local);
-      expect(Math.acos(ahead) * DEGREES, id).toBeLessThan(35);
-      expect((2 * body.radius.mean) / length(local), id).toBeGreaterThan(0.2);
+  it('keeps the vehicle in view next to the Earth and next to the goal', async () => {
+    for (const goal of ['moon', 'mars', 'saturn', 'neptune'] as const) {
+      for (const flight of ['coast', 'straight'] as const) {
+        visitTrip(simulation, { goal, flight });
+        await arrive();
+        const { trip, rig, views } = simulation;
+        const { out, back, there, seconds } = trip.film!;
+        trip.playing = false;
+        for (const at of [0.5, GO, out.leave - 0.5, back!.arrive + 0.2, there, seconds]) {
+          trip.seek(at);
+          trip.filmed = { ...trip.filmed!, at: trip.seconds };
+          step();
+          const own = drawTrip(simulation).sights.find(({ chosen }) => chosen)!;
+          const name = `${goal} ${flight} at ${at.toFixed(1)}`;
+          expect(length(own.local) / rig.distance, name).toBeGreaterThan(0.6);
+          expect(length(own.local) / rig.distance, name).toBeLessThan(1.4);
+          if (at < there) continue;
+          // The goal is in the picture, and large.
+          const [{ body, position }, sun] = [views.get(goal)!, views.get('sun')!];
+          const local = tripEyes(simulation)!.fromSun(sub([0, 0, 0], position, sun.position));
+          const ahead = -dot(local, rig.backward) / length(local);
+          expect(Math.acos(ahead) * DEGREES, name).toBeLessThan(35);
+          expect((2 * body.radius.mean) / length(local), name).toBeGreaterThan(0.2);
+        }
+      }
     }
   });
 
   it('writes only what it knows', { timeout: 20_000 }, async () => {
     const ids = new Set(tripMarks.map(({ id }) => id));
-    for (const id of ['parker', 'new-horizons', 'apollo', 'x43', 'car'] as const) {
-      tripWith(simulation, id);
-      await arrive();
-      const { trip } = simulation;
-      trip.playing = false;
-      for (let seconds = 0; seconds <= TRIP_SECONDS; seconds += 1.7) {
-        trip.seek(seconds);
-        trip.filmed = seconds;
-        step();
-        const { lines, marks } = drawTrip(simulation);
-        expect(new Set(marks.map((mark) => mark.id)).size).toBe(marks.length);
-        for (const mark of marks) {
-          expect(ids.has(mark.id)).toBe(true);
-          expect(mark.text).not.toMatch(/NaN|undefined|Infinity|—/);
+    for (const machine of ['starship', 'new-horizons', 'car'] as const) {
+      for (const goal of ['moon', 'mars', 'sun', 'neptune', 'edge', 'all'] as const) {
+        visitTrip(simulation, { machine, goal });
+        await arrive();
+        const { trip } = simulation;
+        trip.playing = false;
+        for (let seconds = 0; seconds <= trip.film!.seconds; seconds += 1.3) {
+          trip.seek(seconds);
+          trip.filmed = { ...trip.filmed!, at: seconds };
+          step();
+          const { lines, marks } = drawTrip(simulation);
+          expect(new Set(marks.map((mark) => mark.id)).size).toBe(marks.length);
+          for (const mark of marks) {
+            expect(ids.has(mark.id)).toBe(true);
+            expect(mark.text).not.toMatch(/NaN|undefined|Infinity|—/);
+          }
+          const numbers = lines.flatMap(({ points, light }) => [...points.flat(), ...light]);
+          expect(numbers.every(Number.isFinite)).toBe(true);
+          expect(`${tripMoment(simulation)} ${tripPace(simulation)}`).not.toMatch(/NaN|undef|Inf/);
         }
-        const numbers = lines.flatMap(({ points, light }) => [...points.flat(), ...light]);
-        expect(numbers.every(Number.isFinite)).toBe(true);
       }
     }
+  });
+
+  it('marks round times along the way', () => {
+    for (const total of [0.3, 1.3, 45, 4e3, 4e5, 1.9e7, 5e8, 7e12, 6e24]) {
+      const marks = roundTimes(total);
+      expect(marks.length, `${total}`).toBeGreaterThan(0);
+      expect(marks.length, `${total}`).toBeLessThan(10);
+      for (const { seconds, text } of marks) {
+        expect(seconds).toBeLessThan(total);
+        expect(text).toMatch(/^[\d,.]+ [a-z]/);
+      }
+    }
+    expect(roundTimes(222 * 86_400).map(({ text }) => text)).toEqual([
+      '50 days',
+      '100 days',
+      '150 days',
+      '200 days',
+    ]);
   });
 });
 
 describe('choosing', () => {
-  it('goes on with another vehicle from the same place in the film', async () => {
-    visitTrip(simulation, 'jupiter');
+  it('opens with Starship to Mars', async () => {
+    visitTrip(simulation);
     await arrive();
     const { trip } = simulation;
+    expect(trip.choice).toEqual(FIRST);
+    expect(trip.choice).toMatchObject({ machine: 'starship', goal: 'mars' });
+    expect(trip.way!.coast).not.toBeNull();
+    expect(useSettings.getState().trip).toEqual(FIRST);
+  });
+
+  it('goes on with another vehicle from the same place in the film', async () => {
+    visitTrip(simulation, { goal: 'jupiter', flight: 'straight' });
+    await arrive();
+    const { trip } = simulation;
+    trip.seek(4);
+    step();
     const { seconds } = trip;
-    tripWith(simulation, 'concorde');
-    expect(trip.machine.id).toBe('concorde');
-    expect(useSettings.getState().trip).toBe('concorde');
+    visitTrip(simulation, { machine: 'voyager' });
+    expect(trip.choice).toEqual({ machine: 'voyager', goal: 'jupiter', flight: 'straight' });
+    expect(useSettings.getState().trip).toEqual(trip.choice);
+    expect(trip.seconds).toBeCloseTo(seconds, 1);
+    step();
     expect(trip.move).not.toBeNull();
     const motion = new Motion();
-    step();
     for (let i = 0; i < 1200 && trip.move; i++) {
       step();
       motion.watch(FRAME);
@@ -202,42 +247,86 @@ describe('choosing', () => {
     }
     expect(trip.move).toBeNull();
     expect(motion.most.zoomJump).toBeLessThan(0.2);
-    expect(trip.seconds).toBeCloseTo(seconds, 1);
   });
 
-  it('jumps to another part within some seconds, and smoothly', { timeout: 20_000 }, async () => {
+  it('shows another way from its start, and gets there smoothly', { timeout: 20_000 }, async () => {
     visitTrip(simulation);
     await arrive();
     const { trip } = simulation;
-    for (const stage of ['jupiter', 'pair', 'all', 'moon', 'galaxy', 'record'] as const) {
-      visitTrip(simulation, stage);
-      trip.playing = false;
+    for (const change of [
+      { goal: 'moon' },
+      { goal: 'neptune' },
+      { machine: 'concorde' },
+      { goal: 'galaxy' },
+      { machine: 'parker', goal: 'sun' },
+      { machine: 'starship', goal: 'venus', flight: 'straight' },
+    ] as Partial<TripChoice>[]) {
+      visitTrip(simulation, change);
+      expect(trip.seconds).toBe(0);
       const motion = new Motion();
       let took = 0;
-      while (trip.move && took < 12) {
+      do {
         step();
         motion.watch(FRAME);
         took += FRAME;
-      }
-      expect(took).toBeLessThan(9.5);
-      expect(trip.stage.id).toBe(stage);
+        // Files are read in between.
+        if (Math.round(took / FRAME) % 4 === 0) await new Promise((done) => setTimeout(done));
+      } while ((trip.move || trip.filmed?.film !== trip.film) && took < 14);
+      const name = JSON.stringify(change);
+      expect(took, name).toBeLessThan(9.6);
       // Out from one vehicle and down to another, the top of the way is short.
-      expect(motion.most.zoomJump).toBeLessThan(0.9);
-      expect(motion.most.turnJump).toBeLessThan(1);
+      expect(motion.most.zoomJump, name).toBeLessThan(0.9);
+      expect(motion.most.turnJump, name).toBeLessThan(1);
     }
   });
 
-  it('is found by the names of the vehicles and of the stages', () => {
+  it('flies straight ahead only where a vehicle or a goal needs it, or on request', async () => {
+    const { trip } = simulation;
+    for (const [machine, goal, flight, coasts] of [
+      ['starship', 'saturn', 'coast', true],
+      ['starship', 'saturn', 'straight', false],
+      ['starship', 'star', 'coast', false],
+      ['car', 'moon', 'coast', false],
+      ['parker', 'sun', 'coast', false],
+    ] as const) {
+      visitTrip(simulation, { machine, goal, flight });
+      await arrive();
+      expect(trip.way!.coast !== null, `${machine} ${goal}`).toBe(coasts);
+    }
+    // What was wanted comes back with a goal that allows it.
+    visitTrip(simulation, { machine: 'starship', goal: 'mars' });
+    await arrive();
+    expect(trip.way!.coast).not.toBeNull();
+  });
+
+  it('goes to the parts of the film', async () => {
+    visitTrip(simulation);
+    await arrive();
+    const { trip } = simulation;
+    for (const [i, { id }] of trip.film!.stages.entries()) {
+      visitTripStage(simulation, i);
+      expect(trip.stage!.id).toBe(id);
+      expect(trip.playing).toBe(true);
+    }
+  });
+
+  it('is found by the names of the vehicles and of the places', () => {
     const titles = (words: string) =>
       search(simulation, words, simulation.clock.tdb).map((hit) => JSON.stringify(hit));
-    const vehicles = ['concorde', 'blackbird', 'x15', 'x43', 'fastest car', 'fastest spacecraft'];
-    for (const words of vehicles) {
+    for (const [words, title] of [
+      ['starship', 'Trip with SpaceX Starship'],
+      ['concorde', 'Trip with Concorde'],
+      ['x15', 'Trip with X-15'],
+      ['fastest car', 'Trip with '],
+      ['how long to mars', 'How long to Mars'],
+      ['trip to neptune', 'How long to Neptune'],
+      ['how long would it take', 'How long would it take?'],
+    ]) {
       expect(
-        titles(words).some((hit) => hit.includes('Trip: ')),
+        titles(words).some((hit) => hit.includes(title)),
         words,
       ).toBe(true);
     }
-    expect(titles('how big space is').some((hit) => hit.includes('How big space is'))).toBe(true);
   });
 });
 
@@ -247,7 +336,7 @@ describe('the clock', () => {
     clock.setRate(3600);
     clock.playing = true;
     const { tdb } = clock;
-    visitTrip(simulation, 'saturn');
+    visitTrip(simulation, { goal: 'saturn' });
     await arrive();
     expect(clock.tdb).not.toBe(tdb);
     focusBody(simulation, 'mars');
@@ -256,8 +345,6 @@ describe('the clock', () => {
     expect(clock.tdb).toBe(tdb);
     expect(clock.rate).toBeLessThanOrEqual(3600);
     expect(clock.playing).toBe(true);
-    // The planets are back on their orbits.
-    expect(simulation.snapshot.arrangement).toBeNull();
   });
 
   it('lets the next view find the planets where they are', async () => {
@@ -269,11 +356,11 @@ describe('the clock', () => {
     };
     focusBody(simulation, 'earth');
     const usual = sunlit();
-    visitTrip(simulation, 'jupiter');
+    visitTrip(simulation, { goal: 'jupiter' });
     await arrive();
     focusBody(simulation, 'earth');
     expect(sunlit()).toBeCloseTo(usual, 2);
-    visitTrip(simulation, 'jupiter');
+    visitTrip(simulation, { goal: 'jupiter' });
     await arrive();
     visitReach(simulation, 'flash');
     step();
@@ -319,19 +406,50 @@ describe('opening the trip', () => {
     expect(useSettings.getState().galaxy).toBe(false);
   });
 
-  it('waits for the path of the spacecraft', async () => {
+  it('waits until the vehicle is built', async () => {
     const { trip, rig } = simulation;
-    const { store } = simulation.system;
-    const waiting = vi.spyOn(store, 'isWaitingFor').mockImplementation((id) => id === 'voyager-1');
-    tripWith(simulation, 'voyager');
+    trip.waits = true;
+    visitTrip(simulation);
     for (let i = 0; i < 60; i++) {
       step();
       await new Promise((done) => setTimeout(done));
     }
     expect(rig.focusId).not.toBe(TRIP_PLACE);
-    waiting.mockRestore();
+    trip.waits = false;
     await arrive();
-    expect(trip.machine.id).toBe('voyager');
+  });
+
+  it('leads the date over years without a spinning Earth or jumping sunlight', () => {
+    const [from, to] = [calendarToTdb(2026, 12, 23, 4), calendarToTdb(2028, 12, 9, 15)];
+    for (const [a, b] of [
+      [from, to],
+      [to, from],
+      [from, calendarToTdb(2027, 5, 22)],
+      [from, from + 0.4],
+    ]) {
+      const [turns, suns]: number[][] = [[], []];
+      const steps = 240;
+      for (let i = 0; i <= steps; i++) {
+        const tdb = dateBetween(a, b, i / steps);
+        turns.push(earthRotationAngle(ut1Days(tdb)));
+        suns.push((2 * Math.PI * tdb) / 365.2564);
+      }
+      expect(dateBetween(a, b, 0)).toBeCloseTo(a, 6);
+      expect(dateBetween(a, b, 1)).toBeCloseTo(b, 6);
+      for (const [list, most] of [
+        [turns, 2],
+        [suns, 2],
+      ] as const) {
+        const jumps = list.slice(1).map((value, i) => {
+          const by = value - list[i];
+          return Math.abs(Math.atan2(Math.sin(by), Math.cos(by))) * DEGREES;
+        });
+        const worst = Math.max(...jumps);
+        expect(worst, `${b - a} days, ${list === turns} at ${jumps.indexOf(worst)}`).toBeLessThan(
+          most,
+        );
+      }
+    }
   });
 
   it('plays forward, whatever it did before', async () => {
@@ -339,49 +457,49 @@ describe('opening the trip', () => {
     visitTrip(simulation);
     trip.setRate(-4);
     focusBody(simulation, 'mars');
-    tripWith(simulation, 'concorde');
+    visitTrip(simulation, { machine: 'concorde' });
     expect(trip.rate).toBe(1);
     await arrive();
     expect(trip.playing).toBe(true);
   });
 
   it('never shows two vehicles inside each other', async () => {
-    visitTrip(simulation, 'jupiter');
+    visitTrip(simulation, { goal: 'jupiter', flight: 'straight' });
     await arrive();
     const { trip } = simulation;
-    tripWith(simulation, 'station');
+    visitTrip(simulation, { machine: 'station' });
     const seen: string[] = [];
     step();
     for (let i = 0; i < 600 && trip.move; i++) {
-      const shown = drawTrip(simulation).sights.filter(({ strength }) => strength > 0);
+      const shown = drawTrip(simulation).sights;
       expect(shown.length).toBe(1);
       if (seen.at(-1) !== shown[0].machine.id) seen.push(shown[0].machine.id);
       step();
     }
-    expect(seen).toEqual(['parker', 'station']);
+    expect(seen).toEqual(['starship', 'station']);
   });
 
   it('goes straight to the last of several vehicles', async () => {
-    visitTrip(simulation, 'jupiter');
+    visitTrip(simulation, { goal: 'jupiter', flight: 'straight' });
     await arrive();
     const { trip } = simulation;
     const seen: string[] = [];
     const look = () => {
       step();
-      for (const { machine, strength } of drawTrip(simulation).sights) {
-        if (strength > 0 && seen.at(-1) !== machine.id) seen.push(machine.id);
+      for (const { machine } of drawTrip(simulation).sights) {
+        if (seen.at(-1) !== machine.id) seen.push(machine.id);
       }
     };
     for (const id of ['station', 'car'] as const) {
-      tripWith(simulation, id);
+      visitTrip(simulation, { machine: id });
       for (let i = 0; i < 12; i++) look();
     }
     while (trip.move) look();
-    expect(seen).toEqual(['parker', 'car']);
+    expect(seen).toEqual(['starship', 'car']);
   });
 
   it('shows how fast time passes at the speed that is set', async () => {
-    visitTrip(simulation, 'mars');
+    visitTrip(simulation, { goal: 'mars' });
     await arrive();
     const { trip } = simulation;
     const usual = tripPace(simulation);
@@ -393,43 +511,50 @@ describe('opening the trip', () => {
 });
 
 describe('a link to the trip', () => {
-  const linkTo = (trip: { machine: MachineId; seconds: number }) =>
+  const linkTo = (trip: { choice: TripChoice; seconds: number }) =>
     formatView({
       ...{ tdb: 0, focus: 'earth', site: null, motion: null, trueLength: false, galaxy: false },
       ...{ distance: 3e4, yaw: 0, pitch: 0, trip },
     });
 
-  it('keeps the vehicle and the place in the film', async () => {
-    for (const id of MACHINE_IDS) {
-      const shared = { machine: id, seconds: 104.5 };
-      expect(parseView(linkTo(shared)).trip).toEqual(shared);
+  it('keeps the vehicle, the goal and the place in the film', async () => {
+    const [flights, seconds] = [['coast', 'straight'] as const, 24.5];
+    for (const machine of MACHINE_IDS) {
+      for (const goal of GOAL_IDS) {
+        for (const flight of flights) {
+          const shared = { choice: { machine, goal, flight }, seconds };
+          expect(parseView(linkTo(shared)).trip).toEqual(shared);
+        }
+      }
     }
-    applyView(simulation, parseView(linkTo({ machine: 'x15', seconds: startOf('saturn') + 4 })));
+    const choice = { machine: 'voyager', goal: 'saturn', flight: 'coast' } as const;
+    applyView(simulation, parseView(linkTo({ choice, seconds })));
     const { trip } = simulation;
-    expect(trip.machine).toBe(machineById('x15'));
+    expect(trip.machine).toBe(machineById('voyager'));
     expect(trip.playing).toBe(false);
     await arrive();
-    expect(trip.stage.id).toBe('saturn');
-    expect(trip.seconds).toBeCloseTo(startOf('saturn') + 4, 1);
+    expect(trip.goal.id).toBe('saturn');
+    expect(trip.stage!.id).toBe('way');
+    expect(trip.seconds).toBeCloseTo(seconds, 1);
   });
 
-  it('changes the vehicle of a trip that is open', async () => {
-    visitTrip(simulation, 'mars');
+  it('changes a trip that is open', async () => {
+    visitTrip(simulation);
     await arrive();
     const { trip } = simulation;
-    applyView(simulation, parseView(linkTo({ machine: 'voyager', seconds: trip.seconds + 1 })));
-    expect(useSettings.getState().trip).toBe('voyager');
-    expect(trip.move?.leaving.id).toBe('parker');
+    const choice: TripChoice = { machine: 'voyager', goal: 'mars', flight: 'coast' };
+    applyView(simulation, parseView(linkTo({ choice, seconds: trip.seconds + 1 })));
+    expect(useSettings.getState().trip).toEqual(choice);
     step();
-    expect(trip.move?.leaving.id).toBe('parker');
+    expect(trip.move?.leaving?.machine.id).toBe('starship');
   });
 
   it('takes over the date of the link, and plays from the start', async () => {
     const { trip, clock } = simulation;
-    visitTrip(simulation, 'mars');
+    visitTrip(simulation, { goal: 'mars' });
     await arrive();
     trip.setRate(-1);
-    const link = '#t=2030-01-01T00:00:00Z&view=trip&machine=voyager&at=0.0';
+    const link = '#t=2030-01-01T00:00:00Z&view=trip&machine=voyager&goal=mars&at=0.0';
     applyView(simulation, parseView(link));
     await arrive();
     expect(trip.playing).toBe(true);
@@ -440,18 +565,16 @@ describe('a link to the trip', () => {
   it('knows the date from before the story', async () => {
     const { tdb } = simulation.clock;
     expect(simulation.trip.loan.date).toBeNull();
-    tripWith(simulation, 'apollo');
+    visitTrip(simulation, { machine: 'apollo' });
     await arrive();
     expect(simulation.clock.tdb).not.toBe(tdb);
     expect(simulation.trip.loan.date).toBe(tdb);
   });
 
-  it('starts with the fastest where the address makes no sense', () => {
-    const { trip } = parseView('#view=trip&machine=__proto__&at=never');
-    expect(trip).toEqual({ machine: null, seconds: 0 });
-    applyView(simulation, parseView('#view=trip&machine=bicycle&at=99999'));
-    expect(simulation.trip.machine.id).toBe('parker');
-    expect(simulation.trip.seconds).toBeLessThanOrEqual(TRIP_SECONDS);
-    expect(stages.map(({ id }) => id)).toContain(simulation.trip.stage.id);
+  it('opens as usual where the address makes no sense', () => {
+    const { trip } = parseView('#view=trip&machine=__proto__&goal=constructor&at=never');
+    expect(trip).toEqual({ choice: FIRST, seconds: 0 });
+    applyView(simulation, parseView('#view=trip&machine=bicycle&goal=pluto&at=99999'));
+    expect(simulation.trip.choice).toEqual({ ...FIRST, goal: 'pluto' });
   });
 });

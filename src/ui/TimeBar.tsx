@@ -9,7 +9,7 @@ import {
   visitMoonStory,
   visitReach,
   visitTide,
-  visitTrip,
+  visitTripStage,
 } from '@/app/actions.ts';
 import { speedIndex } from '@/app/speeds.ts';
 import type { StagedTime } from '@/app/TimeControl.ts';
@@ -21,7 +21,6 @@ import { moonStory } from '@/core/moon/story.ts';
 import type { PacedStage } from '@/core/stories/stages.ts';
 import { eventAt } from '@/core/stars/lifeEvents.ts';
 import { formatUtc } from '@/core/time/index.ts';
-import { stages, stageStarts, TRIP_SECONDS } from '@/core/trip/story.ts';
 import { earthEventAt } from '@/core/earth/events.ts';
 import { earthMoment } from '@/ui/earthFacts.tsx';
 import { apophisMoment, ApophisStepLine } from '@/ui/apophisFacts.tsx';
@@ -263,15 +262,15 @@ function Scrubber() {
       />
     );
   }
-  if (trip.active) {
+  if (trip.active && trip.film && trip.stage) {
     return (
       <StageScrubber
         label="Place in the trip"
         time={trip}
-        story={{ stages, stageStarts, seconds: TRIP_SECONDS }}
+        story={trip.film}
         stage={trip.stage}
         moment={tripMoment(simulation)}
-        go={(i) => visitTrip(simulation, stages[i].id)}
+        go={(i) => visitTripStage(simulation, i)}
       />
     );
   }

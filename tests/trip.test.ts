@@ -1,111 +1,300 @@
 import { type BufferGeometry, Vector3 } from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { EXTENT } from '@/app/tripView.ts';
-import { bodyById } from '@/core/bodies/index.ts';
-import { AU_KM, DEG, J2000_JD, SPEED_OF_LIGHT_KMS } from '@/core/constants.ts';
+import { bodyById, gmOf } from '@/core/bodies/index.ts';
+import { AU_KM, DEG, GM_SUN, SECONDS_PER_DAY, SPEED_OF_LIGHT_KMS } from '@/core/constants.ts';
 import type { EphemerisStore } from '@/core/ephemeris/EphemerisStore.ts';
-import { PROBE_ERROR_KM } from '@/core/ephemeris/provenance.ts';
 import { SolarSystem } from '@/core/ephemeris/SolarSystem.ts';
-import { cross, distance, dot, length, sub, type Vec3 } from '@/core/math/vec3.ts';
-import { craftAt, craftState, fromSun, groundOf, overGround, TRACKS } from '@/core/trip/craft.ts';
-import { IN_LINE, LINE, longitudeOf, placeInLine, realLongitudes } from '@/core/trip/lineUp.ts';
-import { MACHINE_IDS, type MachineId, machineById, machines } from '@/core/trip/machines.ts';
-import { marblePace, marbles, modelText } from '@/core/trip/marble.ts';
+import { turnBetween } from '@/core/math/turn.ts';
+import { distance, dot, length, normalize, sub, type Vec3 } from '@/core/math/vec3.ts';
+import { fallBetween } from '@/core/physics/lambert.ts';
+import { osculatingOrbit } from '@/core/physics/orbit.ts';
+import { LIGHT_YEAR_KM } from '@/core/stars/position.ts';
+import { calendarToTdb, formatUtc, utcMsToTdb } from '@/core/time/index.ts';
+import { aroundSun, coastTo, placeAfter } from '@/core/trip/coast.ts';
+import { FAMOUS, FLOWN_SOURCES, realFlights } from '@/core/trip/flown.ts';
+import { GOAL_IDS, type GoalId, goals, isFar, type NearId } from '@/core/trip/goals.ts';
+import { MACHINE_IDS, machineById, machines } from '@/core/trip/machines.ts';
+import { marblePace, marblesTo, modelText } from '@/core/trip/marble.ts';
 import { paceAlong } from '@/core/trip/pace.ts';
-import { buildRoad, PASSED, type Road } from '@/core/trip/road.ts';
 import {
-  BEATS,
-  COAST,
-  dateAt,
-  dateAtStop,
   ESCAPE,
-  FAR,
+  type Film,
+  filmOf,
+  GO,
   inOrder,
-  kmAt,
-  lookAngle,
-  openingDate,
-  pace,
-  passing,
-  ROAD_KM,
   secondsFor,
+  secondsTo,
   stageAt,
-  stages,
-  startOf,
-  TRIP_SECONDS,
-  TRIP_TDB,
 } from '@/core/trip/story.ts';
 import {
   earthsBetween,
-  FAR_KM,
   farText,
-  kmDone,
+  kmOf,
   kmText,
   remarkAt,
   tell,
+  timeCompared,
   timeText,
+  TRIP_SOURCES,
 } from '@/core/trip/telling.ts';
-import { calendarToTdb, formatUtc } from '@/core/time/index.ts';
+import { ABOVE_EARTH, fromSun, nextMeeting, type Way, wayTo } from '@/core/trip/way.ts';
 import { MODELS } from '@/scene/machines/index.ts';
-import horizons from './fixtures/horizons-trip.json';
+import published from './fixtures/trip-flights.json';
 import { loadStore } from './loadStore.ts';
 
-const TODAY = calendarToTdb(2026, 12, 23);
-const MONTHS = [
-  ...['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September'],
-  ...['October', 'November', 'December'],
-];
-const machine = (id: MachineId) => machineById(id)!;
+const TODAY = calendarToTdb(2026, 12, 23, 12);
+const coasting = goals.filter(({ coasts }) => coasts).map(({ id }) => id);
 
 let store: EphemerisStore;
 let system: SolarSystem;
-let road: Road;
+const known = new Map<string, Way>();
+const way = (id: GoalId, coasts: boolean): Way => known.get(`${id} ${coasts}`)!;
+const all = (): Way[] => [...known.values()];
 beforeAll(async () => {
   store = await loadStore();
+  // One date in each of the files, which hold 25 years.
+  for (let years = 0; years <= 40; years += 20) await store.loadPlanets(TODAY + years * 365.25);
   system = new SolarSystem(store);
-  await store.loadPaths();
-  const dates = machines.map((one) => openingDate(one, TODAY));
-  for (const { jd } of horizons.samples) dates.push(jd - J2000_JD);
-  for (const tdb of [...dates, TODAY, TRIP_TDB]) await store.loadPlanets(tdb);
-  road = buildRoad(system, dateAtStop)!;
+  for (const id of GOAL_IDS) known.set(`${id} false`, wayTo(system, id, false, TODAY)!);
+  for (const id of coasting) known.set(`${id} true`, wayTo(system, id, true, TODAY)!);
 });
 
-describe('the fastest spacecraft against JPL Horizons', () => {
-  it.each(horizons.samples)('$id from the $center on JD $jd', ({ id, jd, center, ...real }) => {
-    const tdb = jd - J2000_JD;
-    const state = craftState(system, id as MachineId, tdb)!;
-    if (center === 'earth') {
-      const home = fromSun(system, 'earth', tdb)!;
-      sub(state.position, state.position, home.position);
-    }
-    const error = distance(state.position, real.position as Vec3);
-    // The hours after the launch are not in the data of the app, but in a table of their own. The known errors of
-    // the others are from the middle of the solar system, and the place of the Sun adds up to 200 km.
-    const known = PROBE_ERROR_KM[TRACKS[id as MachineId]!] + 200;
-    expect(error).toBeLessThan(center === 'earth' ? 40 : known);
-    if (real.velocity) {
-      expect(distance(state.velocity, real.velocity as Vec3)).toBeLessThan(0.005);
+describe('falling from one place to another', () => {
+  const EARTH = 398600.4418;
+  // The worked examples of Curtis, “Orbital Mechanics for Engineering Students”, 5.2, and of Vallado,
+  // “Fundamentals of Astrodynamics and Applications”, 7-5.
+  it.each([
+    {
+      ...{ from: [5000, 10000, 2100], to: [-14600, 2500, 7000], seconds: 3600 },
+      ...{ start: [-5.9925, 1.9254, 3.2456], end: [-3.3125, -4.1966, -0.38529] },
+    },
+    {
+      ...{ from: [15945.34, 0, 0], to: [12214.83899, 10249.46731, 0], seconds: 76 * 60 },
+      ...{ start: [2.058913, 2.915965, 0], end: [-3.451565, 0.910315, 0] },
+    },
+  ])('takes the speeds of the textbooks', ({ from, to, seconds, start, end }) => {
+    const found = fallBetween(from as Vec3, to as Vec3, seconds, [0, 0, 1], EARTH)!;
+    expect(distance(found.start, start as Vec3)).toBeLessThan(2e-4);
+    expect(distance(found.end, end as Vec3)).toBeLessThan(2e-4);
+  });
+
+  it('leads there along its ellipse', () => {
+    const [from, to]: Vec3[] = [
+      [AU_KM, 0, 0],
+      [-1.4 * AU_KM, 0.5 * AU_KM, 0.03 * AU_KM],
+    ];
+    const seconds = 240 * SECONDS_PER_DAY;
+    const { start } = fallBetween(from, to, seconds, [0, 0, 1], GM_SUN)!;
+    const orbit = osculatingOrbit({ position: from, velocity: start }, GM_SUN)!;
+    expect(distance(placeAfter(orbit, 0), from)).toBeLessThan(1);
+    expect(distance(placeAfter(orbit, seconds), to)).toBeLessThan(100);
+  });
+});
+
+const utc = (text: string): number => utcMsToTdb(Date.parse(text));
+
+describe('the flights and dates that others have worked out', () => {
+  beforeAll(async () => {
+    for (const year of [1985, 1995]) await store.loadPlanets(calendarToTdb(year, 1, 1));
+  });
+
+  it.each(published.flights)('needs as much to $to on $leaves', (flight) => {
+    const [leaves, arrives] = [utc(flight.leaves), utc(flight.arrives)];
+    const [home, there] = [
+      aroundSun(system, 'earth', leaves)!,
+      aroundSun(system, flight.to, arrives)!,
+    ];
+    const [a, b] = [home.position, there.position];
+    expect(a[0] * b[1] > a[1] * b[0]).toBe(flight.less);
+    const way = fallBetween(a, b, (arrives - leaves) * SECONDS_PER_DAY, [0, 0, 1], GM_SUN)!;
+    const c3 = distance(way.start, home.velocity) ** 2;
+    // The handbooks only name the day.
+    expect(Math.abs(c3 / flight.c3 - 1)).toBeLessThan(0.012);
+    if (flight.arrival) {
+      expect(Math.abs(distance(way.end, there.velocity) - flight.arrival)).toBeLessThan(0.05);
     }
   });
 
-  it('reach the speeds that were published', () => {
-    const { tdb, speed } = machine('parker');
-    let fastest = 0;
-    for (let hours = -6; hours < 6; hours += 0.05) {
-      fastest = Math.max(
-        fastest,
-        length(craftState(system, 'parker', tdb! + hours / 24)!.velocity),
-      );
+  it('finds the same best days for Mars', () => {
+    for (const { to, less, leaves, arrives, c3 } of published.flights) {
+      if (to !== 'mars' || !less || leaves < '2028') continue;
+      const found = coastTo(system, 'mars', utc(leaves) - 400)!;
+      expect(Math.abs(found.leaves - utc(leaves)), leaves).toBeLessThan(2);
+      expect(Math.abs(found.arrives - utc(arrives)), arrives).toBeLessThan(3);
+      expect(dot(found.departure, found.departure)).toBeCloseTo(c3, 1);
     }
-    expect(Math.abs(fastest - speed)).toBeLessThan(0.1);
-    const now = length(craftState(system, 'voyager', TODAY)!.velocity);
-    expect(Math.abs(now - machine('voyager').speed)).toBeLessThan(0.02);
-    expect(speed).toBeGreaterThan(ESCAPE.sun);
+  });
+
+  it('meets the planets on the same days', () => {
+    const away = (id: string, tdb: number): number =>
+      distance(fromSun(system, id, tdb)!.position, fromSun(system, 'earth', tdb)!.position);
+    for (const { id, utc: day, km, within } of published.meetings) {
+      const met = nextMeeting(system, id as NearId, TODAY)!;
+      expect(Math.abs(met - utc(day)) * 24, id).toBeLessThan(1);
+      expect(Math.abs(away(id, met) - km), id).toBeLessThan(within);
+    }
+    for (const { id, utc: day, au } of published.oppositions) {
+      expect(away(id, utc(day)) / AU_KM, id).toBeCloseTo(au, 3);
+      expect(Math.abs(nextMeeting(system, id as NearId, TODAY)! - utc(day)), id).toBeLessThan(3);
+    }
+    const full = nextMeeting(system, 'moon', TODAY)!;
+    expect(Math.abs(full - utc(published.fullMoon.utc)) * 24).toBeLessThan(0.5);
+    expect(Math.abs(away('moon', full) - published.fullMoon.km)).toBeLessThan(30);
+  });
+});
+
+describe('the flight of a spacecraft to a planet', () => {
+  it.each(coasting.filter((id) => id !== 'moon'))('takes the least push to %s', (id) => {
+    const flight = coastTo(system, id as NearId, TODAY)!;
+    const needs = (leaves: number, arrives: number): number => {
+      const [home, there] = [aroundSun(system, 'earth', leaves)!, aroundSun(system, id, arrives)!];
+      const [a, b] = [home.position, there.position];
+      // Up to 175 degrees around the Sun, counted in the plane of the orbit of the Earth.
+      const turn = (a[0] * b[1] - a[1] * b[0]) / Math.hypot(a[0], a[1]) / Math.hypot(b[0], b[1]);
+      if (turn < Math.sin(5 * DEG)) return Infinity;
+      const path = fallBetween(a, b, (arrives - leaves) * SECONDS_PER_DAY, [0, 0, 1], GM_SUN);
+      return path ? distance(path.start, home.velocity) : Infinity;
+    };
+    const { leaves, arrives } = flight;
+    const best = length(flight.departure);
+    expect(needs(leaves, arrives)).toBeCloseTo(best, 6);
+    // On the days around both dates, and on all others, it takes more.
+    for (const step of [0.5, 3, 20]) {
+      for (const [a, b] of [...[-1, 0, 1].flatMap((i) => [-3, -1, 1, 3].map((k) => [i, k]))]) {
+        const [day, other] = [leaves + a * step, arrives + b * step];
+        if (day >= TODAY) expect(needs(day, other)).toBeGreaterThan(best - 1e-5);
+      }
+    }
+    for (let days = 0; days < 395; days += 5) {
+      expect(needs(TODAY + days, TODAY + days + arrives - leaves)).toBeGreaterThan(best - 1e-5);
+    }
+    const [from, to] = [aroundSun(system, 'earth', leaves)!, aroundSun(system, id, arrives)!];
+    expect(distance(from.position, placeAfter(flight.orbit, 0))).toBeLessThan(1);
+    const seconds = (arrives - leaves) * SECONDS_PER_DAY;
+    expect(distance(to.position, placeAfter(flight.orbit, seconds))).toBeLessThan(1000);
+  });
+
+  it('climbs to the Moon in as long as half an ellipse takes', () => {
+    const { coast, km } = way('moon', true);
+    const days = coast!.arrives - coast!.leaves;
+    // Kepler's third law, for an ellipse from the start to the place beside the Moon.
+    const top = length(sub([0, 0, 0], way('moon', true).fromEarth(km), [0, 0, 0]));
+    const half = Math.PI * Math.sqrt(((ABOVE_EARTH + top) / 2) ** 3 / gmOf('earth'));
+    expect(days).toBeCloseTo(half / SECONDS_PER_DAY, 6);
+    // Apollo sped up by 3.05 to 3.25 km/s from a low orbit.
+    expect(coast!.push).toBeGreaterThan(3);
+    expect(coast!.push).toBeLessThan(3.3);
+  });
+});
+
+describe('the closest meetings', () => {
+  it('of a planet and the Earth are the shortest of all days', () => {
+    for (const id of ['venus', 'mars', 'jupiter', 'neptune', 'pluto'] as const) {
+      const met = nextMeeting(system, id, TODAY)!;
+      const far = (tdb: number): number =>
+        distance(fromSun(system, id, tdb)!.position, fromSun(system, 'earth', tdb)!.position);
+      for (const days of [-30, -3, 3, 30]) expect(far(met + days)).toBeGreaterThan(far(met));
+    }
+  });
+});
+
+describe('each way', () => {
+  it('starts above the Earth and ends in front of the goal', () => {
+    for (const { goal, coast, leaves, km, fromEarth, fromSun: at, end } of all()) {
+      const name = `${goal.id} ${coast !== null}`;
+      expect(length(fromEarth(0)), name).toBeCloseTo(ABOVE_EARTH, 6);
+      const home = fromSun(system, 'earth', leaves)!.position;
+      expect(distance(sub([0, 0, 0], at(0), home), fromEarth(0)), name).toBeLessThan(
+        Math.max(1, 1e-9 * km),
+      );
+      expect(distance(at(km), end), name).toBeLessThan(Math.max(1, 1e-9 * km));
+      if (isFar(goal.id)) continue;
+      const there = fromSun(system, goal.id, coast?.arrives ?? leaves)!.position;
+      const near = distance(end, there) / bodyById(goal.id)!.radius.mean;
+      expect(near, name).toBeGreaterThan(3);
+      expect(near, name).toBeLessThan(6);
+    }
+  });
+
+  it('never leads through the Earth or the goal', () => {
+    for (const { goal, coast, leaves, km, daysAt, fromEarth, fromSun: at, last } of all()) {
+      const name = `${goal.id} ${coast !== null}`;
+      for (let i = 0; i <= 400; i++) {
+        const near = Math.min(km, 1e5) * (i / 400);
+        expect(length(fromEarth(near)), name).toBeGreaterThan(8500);
+      }
+      if (last === null) continue;
+      const wide = bodyById(goal.id)!.radius.mean;
+      for (let i = 0; i <= 200; i++) {
+        const near = km - Math.min(km / 2, 20 * last) * (1 - i / 200);
+        const body = fromSun(system, goal.id, leaves + daysAt(near))!.position;
+        expect(distance(at(near), body) / wide, name).toBeGreaterThan(2.5);
+      }
+    }
+  });
+
+  it('is smooth, and leads forward in place and time', () => {
+    for (const { goal, coast, km, daysAt, flownAt, fromSun: at, stance } of all()) {
+      const name = `${goal.id} ${coast !== null}`;
+      const steps = 1500;
+      let [days, flown] = [-1, -1];
+      let place = at(0);
+      let before: Vec3 | null = null;
+      for (let i = 1; i <= steps; i++) {
+        const now = at((km * i) / steps);
+        const step = sub([0, 0, 0], now, place);
+        // Next to the Earth it slows down a lot within one step.
+        if (before && i > 8) {
+          expect(distance(step, before) / length(before), name).toBeLessThan(0.05);
+        }
+        [before, place] = [step, now];
+        if (!coast) continue;
+        const [d, f] = [daysAt((km * i) / steps), flownAt((km * i) / steps)];
+        expect(d, name).toBeGreaterThan(days);
+        expect(f, name).toBeGreaterThan(flown);
+        [days, flown] = [d, f];
+      }
+      for (const share of [0, 0.2, 0.45, 0.5, 0.55, 0.8, 1]) {
+        const { ahead, up } = stance(share * km);
+        expect(length(ahead), name).toBeCloseTo(1, 9);
+        expect(length(up), name).toBeCloseTo(1, 9);
+        expect(dot(ahead, up), name).toBeCloseTo(0, 9);
+      }
+      if (coast) expect(daysAt(km), name).toBeCloseTo(coast.arrives - coast.leaves, 3);
+    }
+  });
+
+  it('is as long as the goal is far away', () => {
+    const straight = (id: GoalId): number => way(id, false).km;
+    for (const id of ['venus', 'mars', 'jupiter', 'neptune'] as const) {
+      const { leaves, km } = way(id, false);
+      const real = distance(
+        fromSun(system, id, leaves)!.position,
+        fromSun(system, 'earth', leaves)!.position,
+      );
+      expect(Math.abs(km / real - 1)).toBeLessThan(0.003);
+    }
+    expect(straight('edge') / AU_KM).toBeGreaterThan(110);
+    expect(straight('edge') / AU_KM).toBeLessThan(125);
+    expect(straight('star') / LIGHT_YEAR_KM).toBeCloseTo(4.246, 2);
+    expect(straight('galaxy') / LIGHT_YEAR_KM / 1000).toBeCloseTo(27, 0);
+    expect(straight('all') / LIGHT_YEAR_KM / 1e9).toBeCloseTo(45.3, 1);
+  });
+
+  it('turns from one stance to another at an even pace', () => {
+    const a = { ahead: [1, 0, 0] as Vec3, up: [0, 0, 1] as Vec3 };
+    const b = { ahead: [0, 1, 0] as Vec3, up: [0, 0, 1] as Vec3 };
+    const half = turnBetween(a, b, 0.5);
+    const middle = normalize([0, 0, 0], [1, 1, 0]);
+    expect(distance(half.ahead, middle)).toBeLessThan(1e-9);
+    expect(distance(half.up, [0, 0, 1])).toBeLessThan(1e-9);
   });
 });
 
 /** Share of the surface with a normal that looks to the other side than the winding does. */
 function insideOut({ attributes: { position, normal }, index }: BufferGeometry): number {
-  let [all, wrong] = [0, 0];
+  let [every, wrong] = [0, 0];
   const [a, b, c, n] = [new Vector3(), new Vector3(), new Vector3(), new Vector3()];
   for (let i = 0; i < (index?.count ?? position.count); i += 3) {
     const corners = [0, 1, 2].map((k) => index?.getX(i + k) ?? i + k);
@@ -113,21 +302,29 @@ function insideOut({ attributes: { position, normal }, index }: BufferGeometry):
     const face = b.sub(a).cross(c.sub(a));
     const sum = new Vector3();
     for (const corner of corners) sum.add(n.fromBufferAttribute(normal, corner));
-    all += face.length();
+    every += face.length();
     if (face.dot(sum) < 0) wrong += face.length();
   }
-  return wrong / all;
+  return wrong / every;
 }
 
 describe('the vehicles', () => {
-  it('are all there once, the fastest first', () => {
+  it('are all there once, and in order', () => {
     expect(machines.map(({ id }) => id)).toEqual([...MACHINE_IDS]);
-    expect(inOrder.map(({ id }) => id)).toEqual([...MACHINE_IDS]);
+    expect(inOrder.map(({ speed }) => speed)).toEqual(
+      machines.map(({ speed }) => speed).sort((a, b) => b - a),
+    );
     expect(new Set(machines.map(({ name }) => name)).size).toBe(machines.length);
     for (const { sources, facts, speed } of machines) {
       expect(sources.length).toBeGreaterThan(0);
       expect(facts.length).toBeGreaterThan(1);
       expect(speed).toBeLessThan(SPEED_OF_LIGHT_KMS / 1000);
+    }
+    // What has its engines in space can coast.
+    const spacecraft = machines.filter(({ coasts }) => coasts).map(({ id }) => id);
+    expect(spacecraft).toContain('starship');
+    for (const id of ['x43', 'x15', 'concorde', 'car'] as const) {
+      expect(spacecraft).not.toContain(id);
     }
   });
 
@@ -153,7 +350,7 @@ describe('the vehicles', () => {
     }
     expect(insideOut(hull), 'share of the hull that is inside out').toBeLessThan(0.01);
     // Voyager has antennas that its published length leaves out.
-    const size = id === 'voyager' ? 20.1 : machine(id).size;
+    const size = id === 'voyager' ? 20.1 : machineById(id).size;
     const longest = Math.max(...high.map((value, axis) => value - low[axis]));
     expect(Math.abs(longest / size - 1)).toBeLessThan(0.08);
     // New Horizons flies with its dish back.
@@ -166,221 +363,159 @@ describe('the vehicles', () => {
     expect(side).toBeCloseTo(wanted.side, 1);
     expect(down).toBeCloseTo(wanted.down, 1);
   });
-
-  it('start above the places of their records, upright and on the right day', () => {
-    for (const one of machines) {
-      const tdb = openingDate(one, TODAY);
-      if (one.tdb !== null) {
-        const day = new Date(`${formatUtc(tdb).slice(0, 10)}T00:00:00Z`);
-        const [date, month, year] = [
-          day.getUTCDate(),
-          MONTHS[day.getUTCMonth()],
-          day.getUTCFullYear(),
-        ];
-        if (/^\d+ [A-Z]/.test(one.when)) expect(one.when).toBe(`${date} ${month} ${year}`);
-      }
-      const { ahead, up, anchor, place, ground } = craftAt(system, one, tdb)!;
-      expect(dot(ahead, up)).toBeCloseTo(0, 9);
-      expect(length(up)).toBeCloseTo(1, 9);
-      if (one.site) {
-        expect(anchor).toBe('earth');
-        expect(dot(place, ground!) / length(place) / length(ground!)).toBeCloseTo(1, 9);
-      }
-    }
-  });
-
-  it('went as far over the ground as it says', () => {
-    const lengths = { x43: 1574, x15: 330, blackbird: 5571, concorde: 5571 };
-    for (const [id, km] of Object.entries(lengths)) {
-      const { from, to, text } = machine(id as MachineId).route!;
-      expect(text).toContain(km.toLocaleString('en-US'));
-      const ends = [from, to].map((site) => groundOf(site, TODAY));
-      let way = 0;
-      for (let i = 0; i < 100; i++) {
-        const [a, b] = [i, i + 1].map((step) => overGround(ends[0], ends[1], step / 100));
-        const turn = dot(a, b) / length(a) / length(b);
-        way += Math.acos(Math.min(1, turn)) * bodyById('earth')!.radius.mean;
-      }
-      expect(Math.abs(way / km - 1)).toBeLessThan(0.04);
-    }
-  });
-});
-
-describe('all planets in one line', () => {
-  it('keeps each on its real orbit', () => {
-    const real = realLongitudes(system, TRIP_TDB)!;
-    expect(real).toHaveLength(IN_LINE.length);
-    for (const id of PASSED) {
-      if (id === 'moon') continue;
-      const { semiMajorAxisKm, eccentricity } = orbitOf(id);
-      const place = placeInLine(system, id, TRIP_TDB)!;
-      const away = length(place);
-      expect(away).toBeGreaterThan(semiMajorAxisKm * (1 - eccentricity) * 0.99);
-      expect(away).toBeLessThan(semiMajorAxisKm * (1 + eccentricity) * 1.01);
-      // Seen from the Sun, all stand in one direction, apart from the tilt of their orbits.
-      const turn = Math.atan2(cross([0, 0, 0], LINE, place)[2], dot(LINE, place));
-      expect(Math.abs(turn)).toBeLessThan(0.02 * DEG);
-      expect(Math.abs(place[2]) / away).toBeLessThan(Math.sin(2.6 * DEG));
-    }
-  });
-
-  it('finds the real longitudes of the planets', () => {
-    const real = realLongitudes(system, TODAY)!;
-    const mars = fromSun(system, 'mars', TODAY)!.position;
-    const turn = real[3] - Math.atan2(mars[1], mars[0]);
-    expect(Math.abs(Math.sin(turn))).toBeLessThan(0.01 * DEG);
-    expect(longitudeOf([1, 0, 0])).toBeCloseTo(0, 12);
-  });
-});
-
-/** Widest and closest distance of the planets, NASA fact sheets. */
-function orbitOf(id: string): { semiMajorAxisKm: number; eccentricity: number } {
-  const orbits: Record<string, [number, number]> = {
-    mars: [227.956, 0.0935],
-    jupiter: [778.479, 0.0487],
-    saturn: [1432.041, 0.052],
-    uranus: [2867.043, 0.0469],
-    neptune: [4514.953, 0.0097],
-  };
-  const [million, eccentricity] = orbits[id];
-  return { semiMajorAxisKm: million * 1e6, eccentricity };
-}
-
-describe('the road', () => {
-  it('has the distances that the film counts with', () => {
-    for (const { id, km } of road.stops) {
-      if (id === 'earth') continue;
-      expect(Math.abs(km - ROAD_KM[id])).toBeLessThan(id === 'edge' ? 1e5 : 5);
-    }
-    expect(ROAD_KM.edge / AU_KM).toBeGreaterThan(110);
-    expect(ROAD_KM.edge / AU_KM).toBeLessThan(125);
-  });
-
-  it('is smooth, and as long as it says', () => {
-    let way = 0;
-    let before = road.at(0);
-    for (let i = 1; i <= 4000; i++) {
-      const place = road.at((road.length * i) / 4000);
-      way += distance(place, before);
-      before = place;
-    }
-    expect(Math.abs(way / road.length - 1)).toBeLessThan(1e-3);
-    for (const { km, place } of road.stops) {
-      expect(distance(road.at(km), place)).toBeLessThan(1);
-      const [a, b] = [km - 1, km + 1].map((at) => road.ahead(Math.max(0, at)));
-      expect(dot(a, b)).toBeGreaterThan(1 - 1e-9);
-      expect(dot(road.ahead(km), LINE)).toBeGreaterThan(0.99);
-    }
-  });
-
-  it('never runs into a planet', () => {
-    for (const { id, near } of road.stops) {
-      if (id === 'edge') continue;
-      expect(near).toBeGreaterThan(1.3 * bodyById(id)!.radius.mean);
-    }
-  });
 });
 
 describe('the pace of the film', () => {
   it('goes both ways, and only forward', () => {
+    const stops = [0, 1e6, 1e8].map((at) => ({ at, near: 5000, seconds: 1.5 }));
+    const pace = paceAlong(stops, 1e9, 9);
     let before = -1;
     for (let seconds = 0; seconds <= pace.seconds; seconds += 0.05) {
       const km = pace.kmAt(seconds);
       expect(km).toBeGreaterThan(before);
       before = km;
-      if (km > 0) expect(pace.secondsAt(km)).toBeCloseTo(seconds, 5);
+      if (km > 0) expect(pace.secondsAt(km)).toBeCloseTo(seconds, 4);
     }
   });
 
-  it('is slow at each stop and quick in between', () => {
-    const stops = [0, 1e6, 1e8].map((at) => ({ at, near: 5000, seconds: 1.5 }));
-    const { speedAt } = paceAlong(stops, 1e9, { first: 3, then: 3 });
-    expect(speedAt(1e6)).toBeLessThan(6000);
-    expect(speedAt(5e7)).toBeGreaterThan(1e6);
+  it('gets there without a jump, in all films', () => {
+    for (const one of all()) {
+      const { km, goal, coast } = one;
+      const name = `${goal.id} ${coast !== null}`;
+      const film = filmOf(one);
+      expect(film.kmAt(GO), name).toBeCloseTo(0, 6);
+      expect(film.kmAt(film.there), name).toBeCloseTo(km, -Math.floor(Math.log10(km) - 8));
+      expect(film.seconds, name).toBeLessThan(75);
+      let before = 0;
+      let date = film.dateAt(0);
+      for (let seconds = 0; seconds <= film.seconds; seconds += 0.05) {
+        const now = film.kmAt(seconds);
+        expect(now, name).toBeGreaterThanOrEqual(before);
+        before = now;
+        const tdb = film.dateAt(seconds);
+        expect(tdb, name).toBeGreaterThanOrEqual(date);
+        date = tdb;
+      }
+      const { stages, stageStarts, out, back } = film;
+      expect(stages.reduce((sum, { seconds }) => sum + seconds, 0)).toBeCloseTo(film.seconds, 6);
+      expect([...stageStarts]).toEqual([...stageStarts].sort((a, b) => a - b));
+      expect(stageAt(film, 0).id).toBe('ready');
+      expect(stageAt(film, film.there).id).toBe('there');
+      expect(out.arrive).toBeLessThan(back?.leave ?? film.there);
+    }
   });
 
-  it('tells about each planet while it is next to it', () => {
-    for (const id of PASSED) {
-      expect(stageAt(passing(id)).id).toBe(id);
-      expect(kmAt(passing(id))).toBeCloseTo(ROAD_KM[id], 0);
-      // To the left of the road, where the planet is.
-      expect(lookAngle(passing(id))).toBeGreaterThan(50);
-      expect(lookAngle(passing(id))).toBeLessThan(110);
-    }
-    expect(stages.reduce((sum, { seconds }) => sum + seconds, 0)).toBeCloseTo(TRIP_SECONDS, 6);
-    expect(startOf('record')).toBe(0);
+  it('shows the dates of a flight on the calendar', () => {
+    const film = filmOf(way('mars', true));
+    const { leaves, arrives } = way('mars', true).coast!;
+    expect(film.dateAt(GO)).toBeCloseTo(leaves, 6);
+    expect(film.dateAt(film.seconds)).toBeCloseTo(arrives, 3);
+    // Next to the Earth a straight way starts on the day of its card.
+    const straight = filmOf(way('mars', false));
+    expect(straight.dateAt(straight.seconds)).toBe(way('mars', false).leaves);
   });
 });
 
-describe('what the trip says', () => {
-  const texts = machines.flatMap((one) => [
-    ...stages.map(({ id }) => tell(one, id)),
-    ...[one.record, one.reach, one.truly, one.title, ...one.facts.flat()],
-  ]);
+/** Whether the camera is on its way to the map of all of the way, or back. */
+const flying = ({ out, back }: Film, seconds: number): boolean =>
+  [out, back].some((flight) => flight && seconds > flight.leave && seconds < flight.arrive);
 
-  it('is short, and has no number that is none', () => {
-    for (const text of texts) {
-      expect(text.length, text).toBeLessThanOrEqual(260);
-      expect(text).not.toMatch(/—|NaN|undefined|Infinity|Info panel/);
-    }
-    for (const one of machines) {
-      for (let seconds = 0; seconds <= TRIP_SECONDS; seconds += 0.5) {
-        const remark = remarkAt(one, seconds);
-        if (remark) expect(remark).not.toMatch(/—|NaN|undefined|Infinity/);
-        if (seconds > BEATS.go + 2 && seconds < COAST.from) expect(remark).not.toBeNull();
+describe('what the trip says', () => {
+  const each = function* (): Generator<[(typeof machines)[number], Film]> {
+    for (const machine of machines) {
+      for (const goal of goals) {
+        for (const coasts of [false, true]) {
+          if (coasts && !(machine.coasts && goal.coasts)) continue;
+          yield [machine, filmOf(way(goal.id, coasts))];
+        }
       }
     }
+  };
+
+  it('is short, and has no number that is none', () => {
+    const wrong = /—|NaN|undefined|Infinity|Info panel|TODO/;
+    const texts = [
+      ...machines.flatMap((one) => [one.record, one.reach, one.truly, one.title]),
+      ...machines.flatMap(({ facts }) => facts.flat()),
+      ...machines.flatMap(({ sources }) => sources),
+      ...Object.values(realFlights).flatMap((list) =>
+        list.flatMap(({ name, time, detail }) => [name, time, detail]),
+      ),
+      ...[...FLOWN_SOURCES, ...TRIP_SOURCES],
+    ];
+    for (const [machine, film] of each()) {
+      texts.push(...film.stages.map(({ id }) => tell(machine, film, id)));
+      const silent: number[] = [];
+      for (let seconds = 0; seconds <= film.seconds; seconds += 0.5) {
+        const remark = remarkAt(machine, film, seconds);
+        if (remark) {
+          expect(remark).not.toMatch(wrong);
+          expect(remark.length, remark).toBeLessThan(110);
+        } else if (seconds > GO + 2 && !flying(film, seconds)) silent.push(seconds);
+      }
+      expect(silent, `${machine.id} ${film.way.goal.id} ${film.way.coast !== null}`).toEqual([]);
+    }
+    for (const text of new Set(texts)) {
+      expect(text.length, text).toBeLessThanOrEqual(260);
+      expect(text, text).not.toMatch(wrong);
+    }
   });
 
-  it('puts the names into sentences, and explains only what is so', () => {
-    expect(tell(machine('station'), 'start')).toMatch(/^The International Space Station is 109 m/);
-    expect(tell(machine('maglev'), 'pair')).toContain('At its top speed, the L0 maglev train');
-    expect(tell(machine('voyager'), 'pair')).toContain('At its speed of today, Voyager 1');
-    expect(tell(machine('parker'), 'moon')).toContain('because the Earth held it back');
-    expect(tell(machine('car'), 'moon')).not.toContain('because');
+  it('counts the time from the way and the speed', () => {
+    const parker = machineById('parker');
+    const moon = way('moon', false);
+    expect(secondsTo(parker, moon)).toBeCloseTo(moon.km / parker.speed, 6);
+    expect(secondsFor(parker, moon, 1000)).toBeCloseTo(1000 / parker.speed, 9);
+    const mars = way('mars', true);
+    const days = mars.coast!.arrives - mars.coast!.leaves;
+    // On a coasting flight its top speed does not matter.
+    expect(secondsTo(machineById('starship'), mars) / SECONDS_PER_DAY).toBeCloseTo(days, 9);
+    expect(timeText(35 * 60 + 32)).toBe('35 min 32 s');
+    expect(kmText(0.146)).toBe('146 m');
+    expect(farText(way('star', false).km)).toBe('40.2 trillion km');
+    expect(earthsBetween(384_400)).toBe(29);
     expect(ESCAPE.earth).toBeCloseTo(11.19, 2);
     expect(ESCAPE.sun).toBeCloseTo(42.12, 2);
+    expect(timeCompared(3600)).toBeNull();
+    expect(timeCompared(400 * 365.25 * SECONDS_PER_DAY)).toEqual(['Lives of 80 years', '5']);
   });
 
-  it('counts the way and the time from the distances', () => {
-    expect(timeText(secondsFor(machine('parker'), ROAD_KM.moon))).toBe('35 min 33 s');
-    // At 27,600 km/h: 407,067 / 27,600 hours.
-    expect(secondsFor(machine('station'), ROAD_KM.moon) / 3600).toBeCloseTo(14.75, 1);
-    expect(kmText(0.146)).toBe('146 m');
-    expect(farText(FAR_KM.star)).toBe('40.2 trillion km');
-    expect(FAR_KM.star / 9.4607e12).toBeCloseTo(4.246, 2);
-    expect(earthsBetween(384_400)).toBe(29);
-    expect(tell(machine('concorde'), 'all')).toContain('45.3 billion light-years');
-  });
-
-  it('only ever gets further away', () => {
-    let before = 0;
-    for (let seconds = BEATS.go; seconds <= TRIP_SECONDS; seconds += 0.02) {
-      const km = kmDone(seconds);
-      expect(km).toBeGreaterThanOrEqual(before);
-      before = km;
-    }
-    expect(before).toBeGreaterThan(0.999 * FAR_KM.all);
-    expect(FAR.map((id) => stageAt(startOf(id) + 0.01).id)).toEqual([...FAR]);
+  it('names the days that the way was worked out for', () => {
+    const film = filmOf(way('mars', true));
+    const { leaves, arrives } = way('mars', true).coast!;
+    const year = (tdb: number): string => formatUtc(tdb).slice(0, 4);
+    const starship = machineById('starship');
+    expect(tell(starship, film, 'ready')).toContain(year(leaves));
+    expect(tell(starship, film, 'there')).toContain(year(arrives));
+    expect(tell(machineById('station'), filmOf(way('moon', false)), 'ready')).toMatch(
+      /^The International Space Station is 109 m/,
+    );
+    expect(tell(machineById('voyager'), filmOf(way('star', false)), 'ready')).toContain(
+      'at its speed of today',
+    );
   });
 
   it('shrinks the Earth to a marble', () => {
-    const { mean } = bodyById('earth')!.radius;
-    expect(modelText(2 * mean)).toBe('1 cm');
-    expect(marbles.find(([name]) => name === 'The Moon')![1]).toBe('2.7 mm wide, 32 cm away');
-    expect(marbles.find(([name]) => name === 'The Sun')![1]).toBe('1.09 m wide, 117 m away');
+    expect(modelText(2 * bodyById('earth')!.radius.mean)).toBe('1 cm');
+    const rows = marblesTo(way('sun', false));
+    expect(rows.map(([name]) => name)).toEqual(['The Earth', 'The Moon', 'The Sun']);
+    expect(rows[1][1]).toBe('2.7 mm wide, 30 cm away');
+    expect(rows[2][1]).toBe('1.09 m wide, 114 m away');
+    expect(marblesTo(way('mars', true))[2][1]).toContain(modelText(kmOf(way('mars', true))));
     // 687,000 km in an hour are 54 Earths next to each other.
-    expect(marblePace(machine('parker'))).toBe('54 cm an hour');
+    expect(marblePace(machineById('parker'))).toBe('54 cm an hour');
   });
 
-  it('keeps the calendar steady before the trip', () => {
-    for (const one of machines) {
-      let before = dateAt(one, 0, TODAY);
-      for (let seconds = 0.05; seconds < BEATS.line.from; seconds += 0.05) {
-        const tdb = dateAt(one, seconds, TODAY);
-        expect(tdb).toBeGreaterThanOrEqual(before);
-        before = tdb;
-      }
+  it('knows how long the real flights took', () => {
+    const times = (id: GoalId) => realFlights[id]!.map(({ name, time }) => `${name}: ${time}`);
+    expect(times('mars')).toEqual([
+      ...['Mariner 7: 130 days', 'Mariner 9: 167 days'],
+      'Perseverance: 203 days',
+    ]);
+    expect(times('neptune')).toEqual(['Voyager 2: 12 years']);
+    expect(times('moon')[0]).toBe('Luna 1: 1.4 days');
+    for (const [id, name] of Object.entries(FAMOUS)) {
+      expect(realFlights[id as GoalId]!.map((one) => one.name)).toContain(name);
     }
   });
 });

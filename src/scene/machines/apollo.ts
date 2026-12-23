@@ -1,5 +1,4 @@
-import { type BufferGeometry, Float32BufferAttribute, LatheGeometry, Vector2 } from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { BufferGeometry } from 'three';
 import { beam, both, box, build, crumpled, lathe, type Triple, tube } from '@/scene/parts/craft.ts';
 import {
   facingOut,
@@ -352,90 +351,5 @@ const details = (): BufferGeometry[] => [
   ).flat(),
 ];
 
-// The hot air
-
-/** From nothing over dark red and orange to almost white. */
-const HEAT: readonly Triple[] = [
-  [0, 0, 0],
-  [0.2, 0.02, 0.008],
-  [0.58, 0.11, 0.02],
-  [0.95, 0.34, 0.07],
-  [1, 0.6, 0.24],
-  [1, 0.84, 0.6],
-];
-
-function glowing(heat: number, strength: number): Triple {
-  const at = Math.min(0.999, Math.max(0, heat)) * (HEAT.length - 1);
-  const i = Math.floor(at);
-  const mix = (k: number) => strength * (HEAT[i][k] + (HEAT[i + 1][k] - HEAT[i][k]) * (at - i));
-  return [mix(0), mix(1), mix(2)];
-}
-
-interface Flow {
-  /** Distance to the hull at the shield, m. */
-  off: number;
-  /** How far it streams back, and how wide it is there. */
-  length: number;
-  end: number;
-  /** How hot it is in front, from 0 to 1, and how bright. */
-  heat: number;
-  strength: number;
-}
-
-/** Corners around the axis. */
-const AROUND = 42;
-
-/** One layer of hot air: a cap in front of the shield that streams back past the wall, and fades. */
-function flow({ off, length, end, heat, strength }: Flow): BufferGeometry {
-  const profile: Vector2[] = [];
-  const ball = SHIELD + off;
-  for (let i = 0; i <= 5; i++) {
-    const turn = (EDGE_TURN * i) / 5;
-    profile.push(new Vector2(ball * Math.sin(turn), FRONT - SHIELD + ball * Math.cos(turn)));
-  }
-  for (let i = 1; i <= 3; i++) {
-    const turn = EDGE_TURN + (Math.PI / 2 - EDGE_TURN) * (i / 3);
-    const bend = EDGE + off * (1 + 0.12 * i);
-    const out = EDGE_RADIUS + bend * Math.sin(turn);
-    profile.push(new Vector2(out, FRONT - EDGE_BACK + bend * Math.cos(turn)));
-  }
-  const { x: wide, y: from } = profile[profile.length - 1];
-  for (let i = 1; i <= 12; i++) {
-    const s = (i / 12) ** 1.5;
-    // Drawn in behind the capsule.
-    const waist = 1 - 0.17 * Math.sin(Math.PI * Math.min(1, s * 1.9)) ** 2;
-    profile.push(new Vector2((wide + (end - wide) * s) * waist, from - s * length));
-  }
-  const shell = new LatheGeometry(profile, AROUND).rotateZ(-Math.PI / 2);
-  const place = shell.getAttribute('position');
-  const colors: number[] = [];
-  for (let i = 0; i < place.count; i++) {
-    const back = Math.max(0, from - place.getX(i));
-    const s = back / length;
-    // Streaks along the flow, which end sooner and later.
-    const angle = Math.atan2(place.getZ(i), place.getY(i));
-    const wave = 0.56 * Math.sin(5 * angle + off * 40) + 0.44 * Math.sin(11 * angle + off * 90);
-    const streak = 0.5 + 0.5 * wave;
-    const heatHere = s < 0.99 ? heat * (1 - s) ** 1.2 - 0.5 * s * (1 - streak) : 0;
-    // Thin beside the wall, so that the capsule shows, and brighter where the streams meet behind it.
-    const beside = Math.min(1, back / 0.6) * Math.max(0, 1 - Math.max(0, back - 1.5) / 1.8);
-    const out = Math.hypot(place.getY(i), place.getZ(i)) / wide;
-    const light = back > 0 ? (1 - 0.78 * beside) * (0.6 + 0.4 * streak) : 0.55 + 0.45 * out ** 3;
-    colors.push(...glowing(heatHere, strength * light));
-  }
-  shell.setAttribute('color', new Float32BufferAttribute(colors, 3));
-  shell.deleteAttribute('uv');
-  return shell.toNonIndexed();
-}
-
-const hotAir = (): BufferGeometry =>
-  mergeGeometries([
-    flow({ off: 0.09, length: 10, end: 0.5, heat: 1, strength: 0.24 }),
-    flow({ off: 0.22, length: 16, end: 1.2, heat: 0.9, strength: 0.22 }),
-    flow({ off: 0.4, length: 23, end: 2.1, heat: 0.74, strength: 0.2 }),
-  ]);
-
-export const apolloCapsule = (): MachineGeometry => ({
-  ...build([shield(), wall(), ...tunnel(), ...details()]),
-  glow: hotAir(),
-});
+export const apolloCapsule = (): MachineGeometry =>
+  build([shield(), wall(), ...tunnel(), ...details()]);

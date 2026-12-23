@@ -158,7 +158,7 @@ export function Hud() {
       tide: tide && { id: tide, day: simulation.tides.moment },
       earth: earth ? simulation.earth.shared : null,
       birthday: birthday ? sharedBirthday(simulation) : null,
-      trip: trip && { machine: trip, seconds: simulation.trip.seconds },
+      trip: trip && { choice: trip, seconds: simulation.trip.seconds },
       apophis: apophis ? simulation.apophis.seconds : null,
       mergerSeconds: merger ? mergerTime.seconds : null,
       meeting: meeting ? meetingTime.outcome.id : null,

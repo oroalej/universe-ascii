@@ -39,7 +39,7 @@ browser, in real time, from public astronomical data.
 - The life of the Sun and of three other stars, from the falling cloud to the end, step by step and cut open
 - Your birthday in space: the sky on the day you were born, and how far you have travelled since
 - The asteroid Apophis, which passes closer than TV satellites on 13 April 2029: the scare of 2004, who can see it, and how the Earth bends its path
-- How big space is: past all planets and out to the oldest light with one of 12 record vehicles, from a car to a space probe
+- How long would it take? SpaceX Starship to Mars, or any of 13 vehicles to 14 places, from the Moon to the oldest light, with a film of the flight there
 - The biggest stars and black holes next to the Sun, at their true size
 - Two black holes that collide, in slow motion and with sound
 - How far a flash of light, our radio and our messages to the stars get, and what anybody out there sees of the Earth

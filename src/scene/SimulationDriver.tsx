@@ -14,7 +14,7 @@ import { guideMerger } from '@/app/merger.ts';
 import { advanceMoonStory, moonStoryView } from '@/app/moonStory.ts';
 import { describePaths } from '@/app/paths.ts';
 import { advanceTrip } from '@/app/trip.ts';
-import { shownInTrip, trackInTrip } from '@/app/tripView.ts';
+import { shownInTrip } from '@/app/tripView.ts';
 import { advanceReach, reachView } from '@/app/reach.ts';
 import { FIELD_OF_VIEW } from '@/app/CameraRig.ts';
 import { advanceEarth, earthView } from '@/app/earthPast.ts';
@@ -92,7 +92,7 @@ export function SimulationDriver() {
       satellites: toggles.satellites && showsCraft(simulation) && !trip,
       // The one spacecraft that the flash of light is followed to.
       focusId: reach === 'flash' ? 'voyager-1' : focusId,
-      guest: trackInTrip(simulation) ?? guestOf(useSettings.getState()),
+      guest: guestOf(useSettings.getState()),
       clockRate: birthday
         ? simulation.birthday.clockRate
         : apophis

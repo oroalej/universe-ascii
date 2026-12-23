@@ -201,11 +201,10 @@ export const STORIES: readonly Story[] = [
   },
   {
     id: 'trip',
-    title: 'How big space is',
-    detail:
-      'With the fastest vehicles past the planets, to the stars and to the edge of everything',
+    title: 'How long would it take?',
+    detail: 'Starship to Mars, or any of 13 vehicles to 14 places',
     words:
-      'scale of space size distance distances fastest machine vehicle spacecraft speed how long travel trip journey empty void true to scale how far',
+      'starship spacex travel time how long to get to reach mars moon planets trip journey flight distance speed fastest vehicle spacecraft space size scale how far launch window',
     go: (simulation) => visitTrip(simulation),
   },
   {

@@ -49,33 +49,41 @@ Milky Way, and against the oldest light. The birthday stays in the browser. Only
 A birthday between 1800 and today works. The story takes the clock with it, and gives it back at the end
 (`src/app/BirthdayTime.ts`). [tools/birthday](../tools/birthday/README.md) builds the constellations and the cities.
 
-## How big space is
+## How long would it take?
 
-"How big space is" under Stories goes out from the Earth with one of the fastest vehicles that people have built: past the
-Moon and all planets to the edge of the solar wind, and from there to the next star, the middle of the Milky Way and the
-oldest light. The numbers on top count how far it has got and how long that takes. There are 12 vehicles to choose from
-on the card, from Parker Solar Probe to a car (`src/core/trip/machines.ts`). A change of vehicle keeps the place in the
-film. It is not a race: each trip is about the way.
+"How long would it take?" under Stories answers one question: how long a vehicle needs to a place. It opens with SpaceX
+Starship and Mars. On the card there are 13 vehicles, from Starship and Parker Solar Probe to a car, and 14 places, from
+the Moon to the oldest light. The answer stands on top, and a film shows the flight: away from the Earth, along the whole
+way on a map, and the arrival. The chapters below list the time to all other places, the time of all other vehicles, and
+how long real spacecraft took.
 
-- **Published:** the top speed of each vehicle, and for Voyager 1 its speed of today, with its source on the card, and what it was measured against: the Sun,
-  the Earth, the ground or the air. The parts "The record" and "How far it got" show what each really did. Parker,
-  Voyager 1 and New Horizons fly on their paths from JPL, New Horizons from an hour after its launch.
-- **True to scale:** every size and distance. Between the Earth and the Moon, as many Earths are put next to each other
-  as really fit.
-- **An assumption:** that a vehicle holds this speed all the way. Nothing pulls at it or brakes it, and no fuel runs
-  out. The card says for each whether it could really go there.
-- **Rearranged:** the planets glide into one line for the trip. Each stays on its real orbit, at a distance from the Sun
-  that it really has, but they never stand like that. The line points to where the edge of the solar wind is closest. The
-  road passes each planet at 3 to 5 times its radius.
-- **Drawn for motion only:** the two edges of the road and the lights on them. The film runs slowly next to a planet and
-  leaps across the gaps (`src/core/trip/pace.ts`).
-- **The last three pictures:** real distances of today. In the time that such a way takes, the stars would move on, and
-  space would grow. Nothing that leaves now could get to where the oldest light comes from.
-- **Models:** the vehicles are built from published measures and drawn after pictures (`src/scene/machines`). What is
-  not known, such as the height of ThrustSSC, is an estimate. Vehicles from the ground and the air are shown 1,500 km
-  above the place of their record, and on the road an extra light shines on them.
-- **Simplified:** flights over the ground are drawn as the shortest way between their ends.
-- **Will age:** the records, and where Voyager 1 is, were read in December 2026.
+There are two kinds of flight:
+
+- **Realistic:** Starship to the Moon and to all planets. It gets one push at the Earth and then only falls around the
+  Sun until the planet is there. Of all days until the launch window after the next one, the app takes the one that needs
+  the least push (`src/core/trip/coast.ts`). The way follows from the places of JPL's DE440 and Lambert's problem
+  (`src/core/physics/lambert.ts`), and covers less than half a turn around the Sun. To the Moon it is half an ellipse that
+  ends at the next full Moon. NASA's handbook has the same flight to Mars one day later, on 10 December 2028.
+- **At top speed:** straight ahead, always at the published top speed, or for Voyager 1 at its speed of today. The planets
+  stand still, on the day when the way is shortest. No vehicle can do that. The card says so, and says for each vehicle
+  whether it could really go there.
+
+What is real, and what is not:
+
+- **Published:** the speed of each vehicle with its source, and what it was measured against. For Starship no top speed is
+  published. The 27,900 km/h are worked out from the height of its orbit, 260 km.
+- **Real flights:** from launch to arrival, from NASA, ESA and others (`src/core/trip/flown.ts`). Some flew past, others
+  stayed in orbit or landed, and the list says which.
+- **Left out:** corrections on the way, the pull of other planets, and braking at the end. It is not the plan of a mission.
+  Starship has never left the orbit of the Earth, and would first have to be filled up there.
+- **True to scale:** every size, distance and time. The film is slow next to the Earth and next to the goal, and leaps
+  across the gap (`src/core/trip/pace.ts`).
+- **The far places:** real distances of today. In the time that such a way takes, the stars would move on, and space would
+  grow. Nothing that leaves now could get to where the oldest light comes from.
+- **Drawn for motion only:** the lights that run past a vehicle.
+- **Models:** built from published measures and drawn after pictures (`src/scene/machines`). What is not known, such as the
+  height of ThrustSSC or the inside of Starship's skirt, is an estimate. An extra light from the camera shows them.
+- **Will age:** Starship's flights, the records, and where Voyager 1 is, were read in December 2026.
 
 ## Apophis in 2029
 

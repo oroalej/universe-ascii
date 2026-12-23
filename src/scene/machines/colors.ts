@@ -3,6 +3,7 @@ import type { MachineId } from '@/core/trip/machines.ts';
 
 /** Colours of their dots, lines and names. */
 export const MACHINE_COLORS: Record<MachineId, Readonly<Vec3>> = {
+  starship: [0.82, 0.9, 1],
   parker: [1, 0.78, 0.25],
   voyager: [0.95, 0.9, 0.8],
   'new-horizons': [1, 0.6, 0.3],

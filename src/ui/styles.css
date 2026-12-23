@@ -850,20 +850,23 @@ summary {
   padding: 4px 6px;
 }
 
-/* The vehicle of the trip through space. */
-.vehicle {
-  display: flex;
-  align-items: center;
-  gap: 1ch;
+/* What takes the trip, where to, and how long that is. */
+.trip-pickers {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 1ch;
 }
 
-.vehicle > span {
-  flex: none;
+.trip-pickers label {
+  display: contents;
+}
+
+.trip-pickers span {
+  align-self: center;
   color: var(--muted);
 }
 
-.vehicle select {
-  flex: 1;
+.trip-pickers select {
   min-width: 0;
   padding: 4px 9px;
   border: 1px solid var(--sun);
@@ -873,43 +876,23 @@ summary {
   cursor: pointer;
 }
 
-.vehicle optgroup {
+.trip-pickers optgroup {
   color: var(--muted);
 }
 
-.vehicle option {
+.trip-pickers option {
   color: var(--ink);
 }
 
-.trip-road {
-  margin: 8px 0 0;
+.trip-answer {
+  display: grid;
+  gap: 2px;
 }
 
-.trip-road svg {
-  display: block;
-  width: 100%;
-}
-
-.trip-road line {
-  stroke: var(--muted);
-}
-
-.trip-road .trip-done {
-  stroke: var(--sun);
-  stroke-width: 2;
-}
-
-.trip-road circle {
-  fill: var(--sun);
-}
-
-.trip-road text {
-  fill: var(--muted);
-  font-size: 10px;
-}
-
-.trip-road figcaption {
-  font-size: 12px;
+.trip-answer strong {
+  color: var(--sun);
+  font-size: 24px;
+  line-height: 1.25;
 }
 
 /* The line-up of sizes: every name stands below its mark. */

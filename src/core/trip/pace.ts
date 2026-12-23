@@ -1,16 +1,16 @@
 import { indexAt } from '@/core/stories/stages.ts';
 
 /**
- * How fast the film of the trip runs along its road. Next to each planet it is slow enough to look around, and
+ * How fast the film of the trip runs along its way. Next to the Earth and the goal it is slow enough to look around, and
  * far from everything it leaps across the empty space, all without a jolt.
  */
 
 export interface Stop {
-  /** Along the road, km. */
+  /** Along the way, km. */
   at: number;
-  /** How close the road comes, km: the scale on which something is to be seen there. */
+  /** How close it comes to something, km: the scale on which something is to be seen there. */
   near: number;
-  /** Seconds of the film for that much of the road, right at the stop. */
+  /** Seconds of the film for that much of the way, right at the stop. */
   seconds: number;
 }
 
@@ -20,7 +20,9 @@ export interface Stop {
  */
 const HASTE = 1.6;
 /** The start: how far the trip is when its first leap by a factor of e is over, km, and how long that takes. */
-const START = { km: 0.008, seconds: 0.4 };
+const START = { km: 0.008, seconds: 0.36 };
+/** From this far away on, km, the start no longer slows the film down. */
+const STARTED = 3e7;
 /** Nodes per factor of e of the distance to a stop. */
 const FINENESS = 12;
 /** Points and weights of Gauss and Legendre between 0 and 1. */
@@ -31,33 +33,22 @@ const GAUSS = [
 ] as const;
 
 export interface Pace {
-  /** Seconds of the film to the end of the road. */
+  /** Seconds of the film to the end of the way. */
   seconds: number;
   /** How far the trip has got after some seconds, km. */
   kmAt: (seconds: number) => number;
   /** The other way round. */
   secondsAt: (km: number) => number;
-  /** km of the road per second of the film. */
+  /** km of the way per second of the film. */
   speedAt: (km: number) => number;
 }
 
-/**
- * @param stops in their order along the road, the first of them at its start
- * @param leap seconds that the first way from one stop to the next takes at least, and each of the others
- */
-export function paceAlong(
-  stops: readonly Stop[],
-  end: number,
-  leap: { first: number; then: number },
-): Pace {
-  const first = stops[1].at;
-  const kms = [...stops.map(({ at }) => at), end];
+/** @param leap seconds of the film that the empty space takes, spread evenly over all of the way */
+export function paceAlong(stops: readonly Stop[], end: number, leap: number): Pace {
+  const first = Math.min(STARTED, end);
   /** Seconds of the film per km. */
   const slowness = (km: number): number => {
-    const leg = Math.min(stops.length - 1, indexAt(kms, km));
-    let sum = (START.seconds / (START.km + km)) * (1 + km / first) ** -1.5;
-    // It changes from leg to leg, but next to a stop it is nothing compared with the others.
-    sum += (leg === 0 ? leap.first : leap.then) / (kms[leg + 1] - kms[leg]);
+    let sum = (START.seconds / (START.km + km)) * (1 + km / first) ** -1.5 + leap / end;
     for (const { at, near, seconds } of stops) {
       sum += (seconds / near) * (1 + ((km - at) / near) ** 2) ** (-HASTE / 2);
     }
@@ -69,8 +60,7 @@ export function paceAlong(
     if (km > 0 && km < end) nodes.push(km);
   };
   const step = 1 / FINENESS;
-  for (let i = 1; START.km * Math.expm1(i * step) < first; i++)
-    add(START.km * Math.expm1(i * step));
+  for (let i = 1; START.km * Math.expm1(i * step) < end; i++) add(START.km * Math.expm1(i * step));
   for (const { at, near } of stops) {
     add(at);
     for (let i = 1; near * Math.sinh(i * step) < end; i++) {

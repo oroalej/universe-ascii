@@ -48,7 +48,7 @@ Each menu answers one question, so a new feature has one place to go:
   four facts, then chapters to open. Choosing a view opens the chapter about it.
 - **When?** "Events" stands next to the date.
 - **Stories** play from start to end: how the Moon came to be, the life of a star, your birthday, the asteroid Apophis
-  in 2029, how big space is, the biggest stars and black holes, two black holes that collide, two neutron stars that
+  in 2029, how long a vehicle takes to a place, the biggest stars and black holes, two black holes that collide, two neutron stars that
   collide, your own fall into a black hole, how far our light and our radio get, the Earth through time, a star and a moon
   that are torn apart, the Milky Way and Andromeda.
 

@@ -2,7 +2,7 @@ import { DoubleSide, Group, Mesh } from 'three';
 import { lightOn, type MachineSight } from '@/app/tripView.ts';
 import { length, scale } from '@/core/math/vec3.ts';
 import type { MachineId } from '@/core/trip/machines.ts';
-import { BEATS } from '@/core/trip/story.ts';
+import { type Film, GO } from '@/core/trip/story.ts';
 import { ramp } from '@/core/stories/stages.ts';
 import { flameFragment, flameVertex } from '@/render/shaders/trip.ts';
 import { CraftModel } from '@/scene/CraftModel.ts';
@@ -29,28 +29,30 @@ const createFlame = (waves: number) =>
     uniforms: { uStrength: 1, uTime: 0, uWaves: waves },
   });
 
+/** A spacecraft that coasts burns its engines this long, as it leaves, seconds of the film. */
+const PUSH = 2.6;
+/** How strongly the engines burn: for the push at the start, or all the way at top speed. */
+function fireAt({ way }: Film, seconds: number): number {
+  const on = ramp(seconds, GO - 1.2, GO - 0.2);
+  return way.coast ? on * (1 - ramp(seconds, GO + PUSH, GO + PUSH + 0.8)) : on;
+}
+
 /** One machine on the screen, with the fire that comes out of it. */
 class MachineModel {
   readonly craft: CraftModel;
   private readonly flame: ReturnType<typeof createFlame> | null = null;
   private readonly fire: Mesh | null = null;
 
-  constructor(
-    private readonly id: MachineId,
-    shape: MachineGeometry,
-  ) {
+  constructor(id: MachineId, shape: MachineGeometry) {
     this.craft = new CraftModel(shape, MACHINE_COLORS[id], FILL);
     if (!shape.glow) return;
-    this.flame = createFlame(id === 'apollo' ? 1.1 : 2.6);
+    this.flame = createFlame(2.6);
     this.fire = alwaysDrawn(new Mesh(shape.glow, this.flame), 2);
     this.craft.model.add(this.fire);
   }
 
-  show(
-    sight: MachineSight | null,
-    layer: { seconds: number; elapsed: number; light: Light; unit: number },
-  ): void {
-    const { craft, fire, flame, id } = this;
+  show(sight: MachineSight | null, layer: { elapsed: number; light: Light; unit: number }): void {
+    const { craft, fire, flame } = this;
     if (!sight) return craft.show(null);
     const { markAngle, lit } = layer.light;
     const { axes, up, machine, chosen } = sight;
@@ -60,18 +62,12 @@ class MachineModel {
     const smallest = (chosen ? SMALLEST.chosen : SMALLEST.left) * markAngle * away;
     const drawRadius = Math.max(radius, smallest);
     craft.show({
-      ...{ local, axes, up, drawRadius, strength: sight.strength },
+      ...{ local, axes, up, drawRadius, strength: 1 },
       ...{ enlargement: drawRadius / radius, pixels: drawRadius / (away * markAngle) },
       ...lit(sight),
     });
     if (!fire || !flame) return;
-    // A capsule only glows in the air. The engines of the others run whenever they move.
-    const { seconds } = layer;
-    const burns =
-      id === 'apollo' || seconds < BEATS.start.leave
-        ? 1 - ramp(seconds, BEATS.reach.arrive, BEATS.reach.arrive + 1)
-        : ramp(seconds, BEATS.go - 1.2, BEATS.go - 0.2);
-    const hot = id === 'apollo' && seconds > BEATS.line.to ? 0 : burns;
+    const hot = fireAt(sight.film, sight.at);
     fire.visible = hot > 0;
     flame.set({ uStrength: hot, uTime: layer.elapsed });
   }
@@ -115,16 +111,13 @@ export class TripMachine extends SceneLayer {
     };
     const unit = unitFor(simulation);
     const drawn = new Set<string>();
-    // As a dot it would hide the Earth in the picture that shows how small that is.
-    const { line, start } = BEATS;
-    const late = trip.seconds > line.leave + 2 && trip.seconds < start.leave + 1.5;
-    for (const sight of late ? sights.filter(({ chosen }) => !chosen) : sights) {
+    for (const sight of sights) {
       // While the camera leaves a machine, it may be in two places.
       const key = drawn.has(sight.machine.id) ? `${sight.machine.id}-again` : sight.machine.id;
       const machine = this.machine(key, sight.machine.id);
       if (!machine) continue;
       drawn.add(key);
-      machine.show(sight, { seconds: trip.seconds, elapsed, light, unit });
+      machine.show(sight, { elapsed, light, unit });
     }
     for (const [key, machine] of this.shown) {
       if (!drawn.has(key)) machine.craft.show(null);

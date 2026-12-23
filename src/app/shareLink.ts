@@ -6,7 +6,9 @@ import { bodyById } from '@/core/bodies/index.ts';
 import { outcomeById, type OutcomeId } from '@/core/galaxy/meeting.ts';
 import { landingById } from '@/core/landings/index.ts';
 import { motionFrames, type MotionFrameId } from '@/core/physics/solarMotion.ts';
-import { isMachine, type MachineId } from '@/core/trip/machines.ts';
+import { FIRST, type TripChoice } from '@/core/trip/choice.ts';
+import { isGoal } from '@/core/trip/goals.ts';
+import { isMachine } from '@/core/trip/machines.ts';
 import { isWatcher } from '@/core/reach/watchers.ts';
 import { sizeEntry } from '@/core/sizes/index.ts';
 import { starPlace } from '@/core/stars/catalogue.ts';
@@ -65,8 +67,8 @@ export interface SharedView {
     /** Into the story. */
     seconds: number;
   } | null;
-  /** The trip through space: with which vehicle, and seconds into the film. */
-  trip: { machine: MachineId | null; seconds: number } | null;
+  /** How long a vehicle takes to a place, and seconds into the film. */
+  trip: { choice: TripChoice; seconds: number } | null;
   /** The black holes of the first gravitational wave. */
   merger: boolean;
   /** Two neutron stars that collide. */
@@ -136,11 +138,23 @@ function parseBirthday(params: URLSearchParams): SharedView['birthday'] {
 
 function parseTrip(params: URLSearchParams): SharedView['trip'] {
   if (params.get('view') !== 'trip') return null;
-  const machine = params.get('machine') ?? '';
+  const [machine, goal, flight] = ['machine', 'goal', 'flight'].map((key) => params.get(key));
   return {
-    machine: isMachine(machine) ? machine : null,
+    choice: {
+      machine: isMachine(machine) ? machine : FIRST.machine,
+      goal: isGoal(goal) ? goal : FIRST.goal,
+      flight: flight === 'straight' ? 'straight' : 'coast',
+    },
     seconds: Math.max(0, finite(params.get('at')) ?? 0),
   };
+}
+
+function tripParams({ choice, seconds }: NonNullable<SharedView['trip']>): Record<string, string> {
+  const { machine, goal, flight } = choice;
+  const params: Record<string, string> = { view: 'trip', machine, goal };
+  if (flight === 'straight') params.flight = flight;
+  params.at = seconds.toFixed(1);
+  return params;
 }
 
 const MOON_STORY = 'moon-story';
@@ -228,7 +242,7 @@ export function formatView(view: {
   earth?: SharedView['earth'];
   apophis?: SharedView['apophis'];
   birthday?: SharedView['birthday'];
-  trip?: { machine: MachineId; seconds: number } | null;
+  trip?: SharedView['trip'];
   /** Seconds before or after two black holes collide, while that is in view. */
   mergerSeconds?: number | null;
   meeting?: OutcomeId | null;
@@ -265,10 +279,7 @@ export function formatView(view: {
                             : typeof view.apophis === 'number'
                               ? { view: 'apophis', at: view.apophis.toFixed(1) }
                               : view.trip
-                                ? {
-                                    ...{ view: 'trip', machine: view.trip.machine },
-                                    at: view.trip.seconds.toFixed(1),
-                                  }
+                                ? tripParams(view.trip)
                                 : view.site
                                   ? { site: view.site }
                                   : view.weather

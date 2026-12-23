@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import type { FallViewId } from '@/app/FallTime.ts';
 import type { PointView } from '@/app/lagrange.ts';
-import type { MachineId } from '@/core/trip/machines.ts';
+import type { TripChoice } from '@/core/trip/choice.ts';
 import type { MotionFrameId } from '@/core/physics/solarMotion.ts';
 import type { TideId } from '@/core/tides/index.ts';
 
@@ -66,8 +66,8 @@ export interface Place {
   life: boolean;
   /** Shows the day somebody was born, and how far they have come since. */
   birthday: boolean;
-  /** Travels past the planets and on, to show how large space is, with this vehicle. */
-  trip: MachineId | null;
+  /** Shows how long this vehicle takes to this place. */
+  trip: TripChoice | null;
   /** Tells how the asteroid Apophis passes the Earth in 2029. */
   apophis: boolean;
   /** Follows a flash of light, our radio waves, or what others see of us, from the Earth outwards. */

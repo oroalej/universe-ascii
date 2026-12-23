@@ -3,7 +3,7 @@ import type { EphemerisStore } from '@/core/ephemeris/EphemerisStore.ts';
 import { satelliteSources } from '@/core/ephemeris/satellites/index.ts';
 import { spacecraftSources } from '@/core/ephemeris/spacecraft/index.ts';
 import { createState, type StateVector } from '@/core/ephemeris/types.ts';
-import { add, addScaled, copy, type Vec3 } from '@/core/math/vec3.ts';
+import { addScaled, copy } from '@/core/math/vec3.ts';
 
 /**
  * Systems whose DE440 track follows the common centre of mass of planet and moons.
@@ -126,22 +126,9 @@ function addState(out: StateVector, other: StateVector, factor: number): void {
   addScaled(out.velocity, out.velocity, other.velocity, factor);
 }
 
-/** Puts planets elsewhere on their orbits, for a story that says so. */
-export interface Arrangement {
-  /** Changes whenever a planet has a new place. */
-  readonly version: number;
-  /** How far a planet is from where it really is, with its moons. Undefined for one that stays. */
-  shiftOf: (id: string, tdb: number, sun: Readonly<StateVector>) => Readonly<Vec3> | undefined;
-  /** Eccentric anomaly of its place, radians. */
-  anomalyOf: (id: string) => number | undefined;
-}
-
 /** States of every body at one instant, reused from frame to frame. */
 export class SystemSnapshot {
   tdb = Number.NaN;
-  /** Null shows all planets where they are. */
-  arrangement: Arrangement | null = null;
-  private arranged: number | null = null;
   private readonly states = new Map<string, StateVector>();
   private readonly available = new Set<string>();
   private revision = -1;
@@ -154,24 +141,10 @@ export class SystemSnapshot {
 
   update(tdb: number): void {
     const { revision } = this.system.store;
-    const arranged = this.arrangement?.version ?? null;
-    if (tdb === this.tdb && revision === this.revision && arranged === this.arranged) return;
+    if (tdb === this.tdb && revision === this.revision) return;
     this.tdb = tdb;
     this.revision = revision;
-    this.arranged = arranged;
     this.system.statesAt(tdb, this.states, this.available);
-    this.arrange();
-  }
-
-  /** Moves planets, together with everything that circles them. */
-  private arrange(): void {
-    const { arrangement, tdb } = this;
-    const sun = this.get('sun');
-    if (!arrangement || !sun) return;
-    for (const [id, { position }] of this.states) {
-      const shift = arrangement.shiftOf(circlesPlanet(id) ? bodyById(id)!.parent! : id, tdb, sun);
-      if (shift) add(position, position, shift);
-    }
   }
 
   /** Undefined when there is no trustworthy position for this date. */

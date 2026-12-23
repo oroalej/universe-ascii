@@ -1,218 +1,198 @@
-import { tripWith, visitTrip } from '@/app/actions.ts';
+import type { ReactNode } from 'react';
+import { visitTrip } from '@/app/actions.ts';
 import type { Simulation } from '@/app/Simulation.ts';
-import { bodyById } from '@/core/bodies/index.ts';
+import { earthPlace } from '@/app/trip.ts';
 import { AU_KM, SECONDS_PER_DAY, SPEED_OF_LIGHT_KMS } from '@/core/constants.ts';
+import { distance, length } from '@/core/math/vec3.ts';
 import { relativeSunlight } from '@/core/physics/properties.ts';
-import { LIFTED } from '@/core/trip/craft.ts';
+import { realFlights, FLOWN_SOURCES } from '@/core/trip/flown.ts';
+import { GOAL_KINDS, type Goal, goals, isFar, isGoal } from '@/core/trip/goals.ts';
+import { isMachine, type Machine, MACHINE_KINDS, machines } from '@/core/trip/machines.ts';
+import { marbleLight, marblePace, marblesTo } from '@/core/trip/marble.ts';
+import { ESCAPE, type Film, GO, inOrder, secondsFor, secondsTo } from '@/core/trip/story.ts';
 import {
-  isMachine,
-  type Machine,
-  MACHINE_KINDS,
-  type MachineKind,
-  machines,
-} from '@/core/trip/machines.ts';
-import { EARTHS_TO_STAR, marbleLight, marblePace, marbles } from '@/core/trip/marble.ts';
-import { ABOVE_EARTH, PASSED } from '@/core/trip/road.ts';
-import {
-  BEATS,
-  dateAt,
-  ESCAPE,
-  FAR,
-  type FarId,
-  inOrder,
-  ROAD_KM,
-  secondsFor,
-  type TripStageId,
-} from '@/core/trip/story.ts';
-import {
-  FAR_KM,
+  dayText,
   farText,
-  kmDone,
-  kmText,
+  kmOf,
   speedOf,
   tell,
   timeCompared,
   timeText,
   TRIP_SOURCES,
+  tripText,
 } from '@/core/trip/telling.ts';
+import type { Way } from '@/core/trip/way.ts';
 import { Card, Chapter } from '@/ui/Card.tsx';
 import { type Fact, FactList, Facts, Sources } from '@/ui/Facts.tsx';
 import * as format from '@/ui/format.ts';
 import { MomentList } from '@/ui/MomentList.tsx';
 import { useLive } from '@/ui/useLive.ts';
 
-const { mean: EARTH_KM, equatorial } = bodyById('earth')!.radius;
-const EQUATOR_KM = 2 * Math.PI * equatorial;
 const whole = (value: number): string => Math.round(value).toLocaleString('en-US');
-
-/** Places that the trip gets to, in their order. */
-const GOALS = [...PASSED, 'edge', ...FAR] as const;
-type GoalId = (typeof GOALS)[number];
-const GOAL_NAMES: Record<GoalId, string> = {
-  moon: 'the Moon',
-  mars: 'Mars',
-  jupiter: 'Jupiter',
-  saturn: 'Saturn',
-  uranus: 'Uranus',
-  neptune: 'Neptune',
-  edge: 'the edge of the solar wind',
-  star: 'the next star',
-  galaxy: 'the middle of the Milky Way',
-  all: 'the oldest light',
-};
-const isGoal = (id: TripStageId): id is GoalId => GOALS.some((goal) => goal === id);
-const isFar = (id: TripStageId): id is FarId => FAR.some((far) => far === id);
-const goalKm = (id: GoalId): number => (isFar(id) ? FAR_KM[id] : ROAD_KM[id]);
-const lightNeeds = (km: number): string => timeText(km / SPEED_OF_LIGHT_KMS);
 /** Space grows too fast for anything to get to the last place. The times for it leave that out. */
-const still = (goal: GoalId): string => (goal === 'all' ? ', if space stood still' : '');
+const still = ({ id }: Goal): string => (id === 'all' ? ', if space stood still' : '');
 
-/** What the time bar shows: a date at first, and then for how long the vehicle has been on its way. */
+/** What the time bar shows: the date, or for how long the vehicle has been on its way. */
 export function tripMoment(simulation: Simulation): string {
-  const { trip } = simulation;
-  const { machine, seconds, stage } = trip;
-  if (stage.id === 'record' || stage.id === 'reach') return format.date(trip.tdb);
-  if (seconds < BEATS.go) return 'Before the start';
-  return `After ${timeText(secondsFor(machine, kmDone(seconds)))}`;
+  const { film, machine, seconds, tdb } = simulation.trip;
+  if (!film) return 'Loading the planets…';
+  if (seconds < GO) return 'Before the start';
+  const { way } = film;
+  const time = timeText(secondsFor(machine, way, film.kmAt(seconds)));
+  return way.coast ? `${format.date(tdb)}, after ${time}` : `After ${time}`;
 }
 
 /** How much time passes in a second of the film. */
 export function tripPace(simulation: Simulation): string {
-  const { machine, seconds, today, stage, rate } = simulation.trip;
-  const [before, after] = [seconds - 0.05, seconds + 0.05];
-  const passes =
-    seconds < BEATS.go
-      ? (dateAt(machine, after, today) - dateAt(machine, before, today)) * 10 * SECONDS_PER_DAY
-      : (secondsFor(machine, kmDone(after)) - secondsFor(machine, kmDone(before))) * 10;
-  if (stage.id === 'line' || !(passes > 0)) return 'The clock waits';
+  const { film, machine, seconds, rate } = simulation.trip;
+  if (!film) return 'The clock waits';
+  const at = (time: number): number =>
+    time < GO
+      ? (film.dateAt(time) - film.dateAt(GO)) * SECONDS_PER_DAY
+      : secondsFor(machine, film.way, film.kmAt(time));
+  const passes = (at(seconds + 0.05) - at(seconds - 0.05)) * 10;
+  if (!(passes > 0)) return 'The clock waits';
   return `${rate < 0 ? 'Back ' : ''}${timeText(passes * Math.abs(rate))} / s`;
 }
 
-function liveFacts(simulation: Simulation): Fact[] {
-  const { machine, seconds, stage } = simulation.trip;
-  const { official, measured, when, who, size, speed } = machine;
-  switch (stage.id) {
-    case 'record':
-      return [
-        [machine.ofToday ? 'Speed today' : 'Top speed', official],
-        ['Measured from', measured],
-        ['When', when],
-        who !== undefined && ['Who', who],
-        ['Length', `${size.toLocaleString('en-US')} m`],
-      ];
-    case 'reach':
-      return [
-        ['In one second', kmText(speed)],
-        // That one goes around higher up, which takes longer.
-        machine.id !== 'station' && ['Once around the Earth', timeText(EQUATOR_KM / speed)],
-        ['Light is faster by', `${whole(SPEED_OF_LIGHT_KMS / speed)} times`],
-      ];
-    case 'line':
-      return [
-        ['To Neptune', kmText(ROAD_KM.neptune)],
-        ['To the edge', kmText(ROAD_KM.edge)],
-        ['Light needs', lightNeeds(ROAD_KM.edge)],
-        [`${machine.short} needs`, timeText(secondsFor(machine, ROAD_KM.edge))],
-      ];
-    case 'pair':
-      return [
-        ['The Earth', `${whole(2 * EARTH_KM)} km wide`],
-        ['The Moon', `${whole(2 * bodyById('moon')!.radius.mean)} km wide`],
-        ['Light needs', lightNeeds(ROAD_KM.moon)],
-        [`${machine.short} needs`, timeText(secondsFor(machine, ROAD_KM.moon))],
-      ];
+/** How fast a coasting spacecraft goes around the Sun or the Earth, km/s. */
+function coastingSpeed({ km: all, flownAt, daysAt }: Way, km: number): number {
+  const [from, to] = [Math.max(0, km - all / 500), Math.min(all, km + all / 500)];
+  return (flownAt(to) - flownAt(from)) / ((daysAt(to) - daysAt(from)) * SECONDS_PER_DAY);
+}
+
+function liveFacts(simulation: Simulation, film: Film): Fact[] {
+  const { machine, seconds } = simulation.trip;
+  const { way } = film;
+  const { coast, goal } = way;
+  if (seconds < GO) {
+    return [
+      coast ? ['Leaves', dayText(coast.leaves)] : ['Distance', farText(way.km)],
+      coast && ['Arrives', dayText(coast.arrives)],
+      coast ? ['Length of the way', farText(kmOf(way))] : ['Speed', machine.official],
+      ['Light needs', timeText(kmOf(way) / SPEED_OF_LIGHT_KMS)],
+    ];
   }
-  if (seconds < BEATS.go) return [[machine.ofToday ? 'Speed today' : 'Top speed', official]];
-  const km = kmDone(seconds);
-  const time = secondsFor(machine, km);
-  const out = ROAD_KM.moon < km && km <= ROAD_KM.edge;
-  // The road starts at the Earth, which is one distance out itself.
-  const sunlight = 100 * relativeSunlight(1 + km / AU_KM);
+  const km = film.kmAt(seconds);
+  const time = secondsFor(machine, way, km);
+  const place = way.fromSun(km);
+  // On a straight way the Earth stays where it was at the start.
+  const home = coast ? distance(place, earthPlace(simulation)) : length(way.fromEarth(km));
+  const sunlight = 100 * relativeSunlight(length(place) / AU_KM);
+  const around = goal.id === 'moon' ? 'Speed around the Earth' : 'Speed around the Sun';
   return [
-    ['So far', farText(km)],
-    ['Time', timeText(time)],
+    ['Time so far', timeText(time)],
     timeCompared(time),
-    stage.id !== 'all' && ['Radio call home', lightNeeds(km)],
-    out && ['Sunlight', `${sunlight < 1 ? sunlight.toPrecision(1) : whole(sunlight)}% of ours`],
+    [coast && goal.id !== 'moon' ? 'Way around the Sun' : 'Way so far', farText(way.flownAt(km))],
+    coast ? [around, format.speed(coastingSpeed(way, km))] : ['Speed', machine.official],
+    ['From the Earth', farText(home)],
+    ['Radio call home', timeText(home / SPEED_OF_LIGHT_KMS)],
+    goal.id !== 'moon' &&
+      length(place) < 200 * AU_KM && [
+        'Sunlight',
+        `${sunlight < 1 ? sunlight.toPrecision(1) : whole(sunlight)}% of ours`,
+      ],
   ];
 }
 
-/** A trip with one vehicle that shows how large and how empty space is. */
+/** How long a vehicle takes to a place, with a film of the flight. */
 export function TripInspector() {
   const simulation = useLive();
   const { trip } = simulation;
-  const { machine, stage, seconds } = trip;
-  const { id, title, facts, truly, sources } = machine;
+  const { machine, goal, film, stage } = trip;
+  const { inText: { name } = machine } = machine;
+  const title = 'How long would it take?';
+  const kind = `${format.capitalised(name)} to ${goal.inText}`;
+  const pickers = (
+    <div className="trip-pickers">
+      <Picker
+        label="Vehicle"
+        value={machine.id}
+        kinds={MACHINE_KINDS}
+        options={machines}
+        pick={(id) => isMachine(id) && visitTrip(simulation, { machine: id })}
+      />
+      <Picker
+        label="To"
+        value={goal.id}
+        kinds={GOAL_KINDS}
+        options={goals}
+        pick={(id) => isGoal(id) && visitTrip(simulation, { goal: id })}
+      />
+    </div>
+  );
+  if (!film || !stage) {
+    return (
+      <Card title={title} kind={kind}>
+        {pickers}
+        <p className="muted">Loading the planets…</p>
+      </Card>
+    );
+  }
+  const { way } = film;
+  const flights = realFlights[goal.id];
   return (
-    <Card title="How big space is" kind={title}>
-      <VehiclePicker machine={machine} go={(picked) => tripWith(simulation, picked)} />
+    <Card title={title} kind={kind}>
+      {pickers}
+      <Answer simulation={simulation} way={way} />
       <h3>{stage.name}</h3>
-      <p>{tell(machine, stage.id)}</p>
-      <FactList facts={liveFacts(simulation)} />
-      {seconds >= BEATS.line.to && !isFar(stage.id) && <Road km={trip.km} machine={machine} />}
-      <Chapter title="How long to…">
-        <MomentList
-          moments={GOALS.map((goal) => ({
-            id: goal,
-            title: format.capitalised(GOAL_NAMES[goal]),
-            detail: `${farText(goalKm(goal))}. Light: ${lightNeeds(goalKm(goal))}${still(goal)}`,
-            aside: timeText(secondsFor(machine, goalKm(goal))),
-            current: goal === stage.id,
-            go: () => visitTrip(simulation, goal),
-          }))}
-        />
+      <p>{tell(machine, film, stage.id)}</p>
+      <FactList facts={liveFacts(simulation, film)} />
+      <Chapter title="How long to other places">
+        <Goals simulation={simulation} />
       </Chapter>
-      <Chapter title="Compared with others">
-        <Others simulation={simulation} goal={isGoal(stage.id) ? stage.id : 'moon'} />
+      <Chapter title={`Other vehicles to ${goal.inText}`}>
+        <Others simulation={simulation} />
+      </Chapter>
+      {flights && (
+        <Chapter title="Who really went there">
+          <MomentList
+            moments={flights.map(({ name, year, time, detail }) => ({
+              ...{ id: name, title: `${name}, ${year}`, detail, aside: time },
+            }))}
+          />
+        </Chapter>
+      )}
+      <Chapter title="Could it really go there?">
+        <Really machine={machine} way={way} />
       </Chapter>
       <Chapter title="If the Earth were a marble">
-        <Marble machine={machine} />
+        <Marble machine={machine} way={way} />
       </Chapter>
       <Chapter id="about" title={`More about ${machine.short}`}>
-        <div className="text-facts">
-          <Facts key={id} facts={facts} />
-        </div>
-      </Chapter>
-      <Chapter title="Could it really go there?">
-        <p>{truly}</p>
-        <FactList
-          facts={[
-            [format.capitalised(speedOf(machine)), format.speed(machine.speed)],
-            ['To leave the Earth', format.speed(ESCAPE.earth)],
-            ['To leave the Sun', format.speed(ESCAPE.sun)],
-          ]}
-        />
-        <p className="muted">
-          The last two are for one push at the start and no air, from the ground and from the
-          distance of the Earth. Real craft fly long curves, and let planets throw them on.
-        </p>
+        <About machine={machine} />
       </Chapter>
       <Chapter title="What is real here">
-        <Real />
-        <Sources sources={[...sources, ...TRIP_SOURCES]} />
+        <Real way={way} />
+        <Sources
+          sources={[...machine.sources, ...TRIP_SOURCES, ...(flights ? FLOWN_SOURCES : [])]}
+        />
       </Chapter>
     </Card>
   );
 }
 
-function VehiclePicker({ machine, go }: { machine: Machine; go: (id: Machine['id']) => void }) {
-  const ofKind = (kind: MachineKind) => machines.filter((one) => one.kind === kind);
+interface PickerProps {
+  label: string;
+  value: string;
+  kinds: readonly { id: string; label: string }[];
+  options: readonly { id: string; kind: string; name: string }[];
+  pick: (id: string) => void;
+}
+function Picker({ label, value, kinds, options, pick }: PickerProps) {
   return (
-    <label className="vehicle">
-      <span>Vehicle</span>
-      <select
-        value={machine.id}
-        onChange={({ target }) => {
-          if (isMachine(target.value)) go(target.value);
-        }}
-      >
-        {MACHINE_KINDS.map(({ id, label }) => (
-          <optgroup key={id} label={label}>
-            {ofKind(id).map((one) => (
-              <option key={one.id} value={one.id}>
-                {one.name}
-              </option>
-            ))}
+    <label>
+      <span>{label}</span>
+      <select value={value} onChange={({ target }) => pick(target.value)}>
+        {kinds.map(({ id: kind, label: group }) => (
+          <optgroup key={kind} label={group}>
+            {options
+              .filter((option) => option.kind === kind)
+              .map(({ id, name }) => (
+                <option key={id} value={id}>
+                  {name}
+                </option>
+              ))}
           </optgroup>
         ))}
       </select>
@@ -220,26 +200,87 @@ function VehiclePicker({ machine, go }: { machine: Machine; go: (id: Machine['id
   );
 }
 
-function Others({ simulation, goal }: { simulation: Simulation; goal: GoalId }) {
-  const km = goalKm(goal);
+/** The time that it takes, in large letters. */
+function Answer({ simulation, way }: { simulation: Simulation; way: Way }) {
   const { trip } = simulation;
+  const { machine, goal } = trip;
+  const { coast } = way;
+  const both = machine.coasts && goal.coasts;
+  let how: ReactNode = `Straight ahead at ${speedOf(machine)}, ${machine.official}${still(goal)}`;
+  if (coast) how = `Leaves on ${dayText(coast.leaves)}, arrives on ${dayText(coast.arrives)}`;
+  return (
+    <>
+      <p className="trip-answer">
+        <strong>{tripText(machine, way)}</strong>
+        <span className="muted">{how}</span>
+      </p>
+      {both && (
+        <div className="button-row" role="group" aria-label="Kind of flight">
+          {(
+            [
+              ['coast', 'Realistic'],
+              ['straight', 'At top speed'],
+            ] as const
+          ).map(([flight, label]) => (
+            <button
+              key={flight}
+              type="button"
+              className="button"
+              aria-pressed={trip.flight === flight}
+              onClick={() => visitTrip(simulation, { flight })}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
+    </>
+  );
+}
+
+/** All places for this vehicle. */
+function Goals({ simulation }: { simulation: Simulation }) {
+  const { trip } = simulation;
+  const { machine } = trip;
+  return (
+    <MomentList
+      moments={goals.flatMap((goal) => {
+        const way = trip.wayFor(machine, goal.id);
+        if (!way) return [];
+        const how = way.coast ? 'Realistic' : 'Straight ahead';
+        return {
+          ...{ id: goal.id, title: goal.name, aside: tripText(machine, way) },
+          detail: `${how}, ${farText(kmOf(way))}${still(goal)}`,
+          current: goal.id === trip.goal.id,
+          go: () => visitTrip(simulation, { goal: goal.id }),
+        };
+      })}
+    />
+  );
+}
+
+/** All vehicles for this place, straight ahead. */
+function Others({ simulation }: { simulation: Simulation }) {
+  const { trip } = simulation;
+  const { goal } = trip;
+  const way = trip.wayFor(trip.machine, goal.id, false);
+  if (!way) return null;
   return (
     <>
       <p>
-        From the Earth to {GOAL_NAMES[goal]}, {farText(km)}, always at the speed given here
-        {still(goal)}:
+        Straight ahead over {farText(way.km)}, always at the speed given here{still(goal)}:
       </p>
       <MomentList
         moments={[
           {
             ...{ id: 'light', title: 'Light', detail: `${whole(SPEED_OF_LIGHT_KMS)} km/s` },
-            aside: lightNeeds(km),
+            aside: timeText(way.km / SPEED_OF_LIGHT_KMS),
           },
           ...inOrder.map((machine) => ({
             ...{ id: machine.id, title: machine.name, detail: machine.official },
-            aside: timeText(secondsFor(machine, km)),
+            aside: timeText(secondsTo(machine, way)),
             current: machine.id === trip.machine.id,
-            go: () => tripWith(simulation, machine.id),
+            go: () => visitTrip(simulation, { machine: machine.id }),
           })),
         ]}
       />
@@ -247,98 +288,95 @@ function Others({ simulation, goal }: { simulation: Simulation; goal: GoalId }) 
   );
 }
 
-function Marble({ machine }: { machine: Machine }) {
+function Really({ machine, way }: { machine: Machine; way: Way }) {
+  const { coast, goal } = way;
   return (
     <>
-      <p>On that scale, with everything as far apart as on this trip:</p>
-      <FactList facts={marbles} />
-      <Facts
-        title="How fast they would go"
+      <p>{machine.truly}</p>
+      <FactList
         facts={[
-          [machine.short, marblePace(machine)],
-          ['Light', marbleLight],
+          [format.capitalised(speedOf(machine)), format.speed(machine.speed)],
+          coast && [`Push to get to ${goal.inText}`, format.speed(coast.push)],
+          !coast && ['To leave the Earth', format.speed(ESCAPE.earth)],
+          !coast && ['To leave the Sun', format.speed(ESCAPE.sun)],
         ]}
       />
-      <p>
-        To the next star it would still be {EARTHS_TO_STAR.toFixed(1)} times as far as the real
-        Earth is wide.
+      <p className="muted">
+        {coast
+          ? 'The push is by how much it has to speed up from a circle 200 km above the Earth.'
+          : 'The last two are for one push at the start and no air, from the ground and from the distance of the Earth.'}
       </p>
     </>
   );
 }
 
-const STRIP = { width: 280, height: 44, line: 16 };
-/** On the strip, how wide Jupiter would be, in its pixels. */
-const JUPITER_WIDE = ((2 * bodyById('jupiter')!.radius.mean) / ROAD_KM.edge) * STRIP.width;
-const PLACES = [
-  { id: 'earth', name: 'Earth', anchor: 'start' },
-  { id: 'jupiter', name: null, anchor: 'middle' },
-  { id: 'saturn', name: null, anchor: 'middle' },
-  { id: 'uranus', name: null, anchor: 'middle' },
-  { id: 'neptune', name: 'Neptune', anchor: 'middle' },
-  { id: 'edge', name: 'Edge', anchor: 'end' },
-] as const;
-
-/** The whole road from the Earth to the edge of the solar wind, at one scale. */
-function Road({ km, machine }: { km: number; machine: Machine }) {
-  const x = (at: number): number => (at / ROAD_KM.edge) * STRIP.width;
-  const here = x(km);
+function Marble({ machine, way }: { machine: Machine; way: Way }) {
   return (
-    <figure className="trip-road">
-      <svg
-        viewBox={`-4 0 ${STRIP.width + 8} ${STRIP.height}`}
-        role="img"
-        aria-label={`The road from the Earth to the edge, at one scale. ${machine.name} has done ${((100 * km) / ROAD_KM.edge).toFixed(1)} percent of it.`}
-      >
-        <line x1="0" x2={STRIP.width} y1={STRIP.line} y2={STRIP.line} />
-        <line className="trip-done" x1="0" x2={here} y1={STRIP.line} y2={STRIP.line} />
-        {PLACES.map(({ id, name, anchor }) => (
-          <g key={id}>
-            <line x1={x(ROAD_KM[id])} x2={x(ROAD_KM[id])} y1={STRIP.line - 5} y2={STRIP.line + 5} />
-            {name && (
-              <text x={x(ROAD_KM[id])} y={STRIP.line + 20} textAnchor={anchor}>
-                {name}
-              </text>
-            )}
-          </g>
-        ))}
-        <circle cx={here} cy={STRIP.line} r="3.5" />
-      </svg>
-      <figcaption className="muted">
-        The road at one scale. The marks are the four large planets. Jupiter itself would be about{' '}
-        {JUPITER_WIDE.toFixed(3)} pixels wide.
-      </figcaption>
-    </figure>
+    <>
+      <p>The same trip, if the Earth were one centimetre wide:</p>
+      <FactList facts={marblesTo(way)} />
+      <Facts
+        title="How fast they would go"
+        facts={[!way.coast && [machine.short, marblePace(machine)], ['Light', marbleLight]]}
+      />
+    </>
   );
 }
 
-function Real() {
+function About({ machine }: { machine: Machine }) {
+  const { title, record, reach, facts, measured, when, who, size, official, ofToday } = machine;
   return (
     <>
+      <p>{record}</p>
+      <p>{reach}</p>
+      <FactList
+        facts={[
+          [ofToday ? 'Speed today' : 'Top speed', official],
+          ['Measured from', measured],
+          ['When', when],
+          who !== undefined && ['Who', who],
+          ['Length', `${size.toLocaleString('en-US')} m`],
+        ]}
+      />
+      <div className="text-facts">
+        <Facts title={title} facts={facts} />
+      </div>
+    </>
+  );
+}
+
+function Real({ way: { coast, goal } }: { way: Way }) {
+  return (
+    <>
+      {coast ? (
+        <>
+          <p>
+            {goal.id === 'moon'
+              ? 'Worked out for this app: one push near the Earth, and then half of an ellipse up to where the Moon is when it is full.'
+              : `Worked out for this app: of all days until the launch window after the next one, this flight takes the one on which a spacecraft needs the least push to get to ${goal.inText}, less than half way around the Sun.`}{' '}
+            All places are where they really will be then.
+          </p>
+          <p>
+            Left out: small corrections on the way, the pull of other planets, and braking at the
+            end. This is not the plan of a real mission.
+          </p>
+        </>
+      ) : (
+        <p>
+          An example: no vehicle can fly straight ahead like this. Most hold their top speed only
+          for a short time, and the Earth and the Sun would pull them back.
+          {isFar(goal.id)
+            ? ' The distance is that of today. In the time that this takes, the stars would move on.'
+            : ' The planets stand still here, on the day when the way is shortest.'}
+        </p>
+      )}
       <p>
-        Real: the speeds, each as it was published. All sizes and distances. Each planet stays on
-        its real orbit, at a distance from the Sun that it really has. The numbers at the top are
-        the way so far, divided by the speed.
+        True to scale: all sizes, distances and times. The film is slow next to the Earth and next
+        to {goal.inText}, and leaps across the gap, or it would run for years.
       </p>
       <p>
-        Not real: the planets never line up like this, and no road leads past them. Most vehicles
-        hold their top speed only for a short time, and on this trip nothing pulls or brakes. It
-        begins {whole(Math.round((ABOVE_EARTH - EARTH_KM) / 100) * 100)} km above the Arctic Circle.
-      </p>
-      <p>
-        The film is slow next to a planet and leaps across the gaps, or it would run for years. The
-        edges of the road and the lights on them are only there to show that it moves. The Sun is
-        behind the vehicle all the way, so an extra light from the camera shows it.
-      </p>
-      <p>
-        The vehicles are drawn for this app after photographs and published measures. Those that set
-        their record in the air or on the ground are shown {whole(LIFTED)} km above that place, to
-        have the Earth in the picture. For all of them the speed counts from what it was measured
-        from then: the Sun, the Earth, the ground or the air.
-      </p>
-      <p>
-        Beyond the edge, only the distances are real, as they are today. In the time that such a way
-        takes, the stars would move on, and the universe would grow.
+        The vehicles are drawn for this app after photographs and published measures. The lines and
+        lights beside them only show that they move, and an extra light from the camera shows them.
       </p>
     </>
   );

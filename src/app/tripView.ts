@@ -1,17 +1,14 @@
-import { earthPlace, TRIP_PLACE } from '@/app/trip.ts';
+import { earthPlace, shownNow, swaps, TRIP_PLACE } from '@/app/trip.ts';
 import type { Simulation } from '@/app/Simulation.ts';
-import type { TripTime } from '@/app/TripTime.ts';
 import type { BodyDefinition } from '@/core/bodies/index.ts';
 import type { Mat3 } from '@/core/math/mat3.ts';
 import { add, cross, dot, normalize, scale, sub, type Vec3 } from '@/core/math/vec3.ts';
 import { sunlitFraction } from '@/core/physics/sunlight.ts';
-import { craftAt, TRACKS } from '@/core/trip/craft.ts';
-import type { Machine, MachineId } from '@/core/trip/machines.ts';
-import { PASSED, rightOf } from '@/core/trip/road.ts';
-import { BEATS, COAST, dateAt, kmAt, passing, PAST, type TripStageId } from '@/core/trip/story.ts';
 import { ramp } from '@/core/stories/stages.ts';
+import type { Machine, MachineId } from '@/core/trip/machines.ts';
+import type { Film } from '@/core/trip/story.ts';
 
-/** What the scene needs to know about the trip: where the machine is on the screen, and how it is turned. */
+/** What the scene needs to know about a trip: where the machine is on the screen, and how it is turned. */
 
 /** Turns places into ones relative to the camera, km on ecliptic axes. */
 export interface TripEyes {
@@ -44,9 +41,10 @@ export function tripEyes(simulation: Simulation): TripEyes | null {
 
 /**
  * How far each model reaches from its middle, m: to the front, to either side and down, turned as it is on the
- * road. A test measures the models.
+ * way. A test measures the models.
  */
 export const EXTENT: Record<MachineId, { front: number; side: number; down: number }> = {
+  starship: { front: 26.05, side: 8.5, down: 4.53 },
   parker: { front: 3.28, side: 2.24, down: 2.01 },
   voyager: { front: 2.81, side: 10.07, down: 5.83 },
   'new-horizons': { front: 1.1, side: 1.35, down: 1.6 },
@@ -62,7 +60,7 @@ export const EXTENT: Record<MachineId, { front: number; side: number; down: numb
 };
 
 /** The axes of a model as columns. */
-function stance(id: MachineId, ahead: Vec3, up: Vec3): Mat3 {
+function axesOf(id: MachineId, ahead: Vec3, up: Vec3): Mat3 {
   const left = cross([0, 0, 0], up, ahead);
   // Its dish is on top, and looks back.
   const [x, y, z] =
@@ -70,146 +68,104 @@ function stance(id: MachineId, ahead: Vec3, up: Vec3): Mat3 {
   return [x[0], y[0], z[0], x[1], y[1], z[1], x[2], y[2], z[2]];
 }
 
+/** A machine at a place in its film. */
 export interface MachineSight {
   machine: Machine;
+  film: Film;
+  at: number;
   /** Relative to the camera, km. */
   local: Vec3;
   axes: Mat3;
-  /** Away from the ground, or from the floor of the road. */
+  ahead: Vec3;
   up: Vec3;
-  /** Whether it flies next to the Earth, which then shines on it. */
-  low: boolean;
-  /** Whether it is the one that the camera is with, on the way that it is going. */
+  /** Whether it is the one that the camera is with. */
   chosen: boolean;
-  /** 1 as long as it is fully there, 0 when it is gone. */
-  strength: number;
 }
 
-const onRoad = (seconds: number): boolean => seconds >= BEATS.line.to;
-
-/** Which way a machine points at a place in the film. */
-function directions(simulation: Simulation, machine: Machine, seconds: number) {
-  const { trip, system } = simulation;
-  if (onRoad(seconds)) {
-    const ahead = trip.road!.ahead(kmAt(seconds));
-    return { ahead, up: cross([0, 0, 0], rightOf(ahead), ahead), low: false };
-  }
-  const craft = craftAt(system, machine, dateAt(machine, seconds, trip.today));
-  return craft && { ahead: craft.ahead, up: craft.up, low: craft.anchor === 'earth' };
-}
-
-/** On the road both machines are at one place. There they change half way, or one would stand inside the other. */
-const swaps = ({ move, machine, seconds }: TripTime): boolean =>
-  move !== null &&
-  move.leaving !== machine &&
-  [move.at, seconds].every(onRoad) &&
-  kmAt(move.at) === kmAt(seconds);
-
-/** The machine that can be seen, which is still the last one for a while after another was chosen. */
-export const machineInView = (trip: TripTime): Machine =>
-  trip.move && trip.move.share < 0.5 && swaps(trip) ? trip.move.leaving : trip.machine;
-
-/** The machine, and on the way to another one also the one that is left behind. */
-export function machinesInView(simulation: Simulation, eyes: TripEyes): MachineSight[] {
-  const { trip } = simulation;
-  const { picture, move, seconds, machine: chosen } = trip;
-  if (!picture || !trip.road) return [];
+/** The machine, and on the way to another trip also the one that is left behind. */
+export function machinesInView({ trip }: Simulation, eyes: TripEyes): MachineSight[] {
+  const { picture, move, filmed } = trip;
+  if (!picture || !filmed) return [];
   const { craft, left } = picture.shot;
-  const { reach } = BEATS;
-  const sights: MachineSight[] = [];
-  const only = swaps(trip) ? machineInView(trip) : null;
-  const show = (machine: Machine, from: Vec3, at: number, own: boolean): void => {
-    const way = directions(simulation, machine, at);
-    if (!way) return;
-    const { ahead, up, low } = way;
-    const axes = stance(machine.id, ahead, up);
-    let strength = own || move ? 1 : 1 - ramp(at, reach.arrive - 2.5, reach.arrive - 0.5);
-    if (only && machine !== only) strength = 0;
-    sights.push({ machine, local: eyes.near(from), axes, up, low, chosen: own, strength });
+  const sight = ({ machine, film, at }: typeof filmed, from: Vec3, chosen: boolean) => {
+    const { ahead, up } = film.way.stance(film.kmAt(at));
+    const axes = axesOf(machine.id, ahead, up);
+    return { machine, film, at, local: eyes.near(from), axes, ahead, up, chosen };
   };
-  if (left) show(move?.leaving ?? chosen, left, move?.at ?? seconds, false);
-  show(chosen, craft, seconds, true);
-  return sights;
+  // Where both are at one place, only one of them may be there.
+  const own = sight(shownNow(trip)!, craft, true);
+  const last = move?.leaving;
+  return left && last && !swaps(trip) ? [sight(last, left, false), own] : [own];
 }
 
-/** 1 while the camera is next to the machine on the road, with soft ends. */
-const riding = (seconds: number): number =>
-  ramp(seconds, BEATS.start.leave + 1, BEATS.start.leave + 3) *
-  (1 - ramp(seconds, COAST.from + 2, COAST.from + 4.5));
-
-/** Light from the camera on the road, where the Sun is behind the machine. */
-const LAMP = 0.55;
+/** Nearer than this to the middle of the Earth, its bright side shines on a machine, km. */
+const EARTHLIGHT = 60_000;
+/** Light from the camera, where the Sun is behind the machine. */
+const LAMP = 0.5;
 
 /** The light on a machine, 0 to 1: from the Sun, from the sunlit Earth below, and from the camera. */
-export function lightOn({ local, up, low }: MachineSight, { views, trip }: Simulation) {
+export function lightOn({ local, up }: MachineSight, { views }: Simulation) {
   const [sun, earth] = [views.get('sun')!, views.get('earth')!];
   const toSun = normalize([0, 0, 0], sub([0, 0, 0], sun.local, local));
   const sunlight = sunlitFraction(
     ...([local, sun.local, sun.body.radius.mean, earth.local, earth.body.radius.mean] as const),
   );
-  const earthlight = low ? Math.max(0, dot(up, toSun)) : 0;
-  return { toSun, sunlight, earthlight, lamp: LAMP * riding(trip.seconds) };
+  const toEarth = sub([0, 0, 0], earth.local, local);
+  const low = 1 - ramp(Math.hypot(...toEarth), EARTHLIGHT / 3, EARTHLIGHT);
+  // The Sun may light the same side already.
+  const facing = (sunlight * Math.max(0, -dot(local, toSun))) / Math.hypot(...local);
+  const earthlight = low * Math.max(0, dot(up, toSun));
+  return { toSun, sunlight, earthlight, lamp: LAMP * (1 - facing) };
 }
 
-/** The craft of this app whose way through space is drawn in the first parts of the film. */
-export function trackInTrip({ trip }: Simulation): string | null {
-  if (!trip.active || trip.seconds > BEATS.start.leave) return null;
-  return TRACKS[trip.machine.id] ?? null;
+/** How much of the picture is the map of all of the way: 1 there, and 0 next to the machine. */
+export function mapShare({ out, back }: Film, seconds: number): number {
+  const there = ramp(seconds, out.leave + 1.5, out.arrive - 0.5);
+  return back ? there * (1 - ramp(seconds, back.leave + 0.5, back.arrive - 1.8)) : there;
 }
 
-/** How bright the orbit of a body is drawn. Next to the road, all of them would only be one line. */
+/** Everything that belongs to the trip in view: whether it is on its map, and which bodies it is about. */
+function subject({ trip }: Simulation) {
+  const { filmed } = trip;
+  if (!trip.active || !filmed) return null;
+  const { film, at } = filmed;
+  const [out, there] = [at < film.out.arrive, at >= film.there - 0.3];
+  return { ...film.way, map: mapShare(film, at), out, there };
+}
+
+/** How bright the orbit of a body is drawn. Next to a machine, they would only be lines across the picture. */
 export function orbitInTrip(simulation: Simulation, { id, kind }: BodyDefinition): number {
-  const { trip } = simulation;
-  if (!trip.active) return 1;
-  const { seconds, stage, machine } = trip;
-  // Next to the machine they would all be seen from the edge, as lines across the picture.
-  const { leave } = BEATS.reach;
-  const out = ramp(seconds, leave + 1.5, leave + 4);
-  if (id === trackInTrip(simulation)) {
-    return out * (1 - ramp(seconds, BEATS.line.leave, BEATS.line.from));
-  }
-  if (kind === 'planet') return out * (1 - riding(seconds));
-  if (id !== 'moon') return 0;
-  if (stage.id === 'pair') return 1.6;
-  return machine.id === 'apollo' && stage.id === 'reach' ? 2.4 : 0;
+  const about = subject(simulation);
+  if (!about) return simulation.trip.active ? 0 : 1;
+  const { goal, map } = about;
+  if (goal.id === 'moon') return id === 'moon' ? 1.6 * map : 0;
+  return kind === 'planet' || id === goal.id ? map : 0;
 }
 
-/**
- * How much of each body is there. On the road only the last and the next one are: the marks for the others would
- * make space look full.
- */
-export function shownInTrip({ trip }: Simulation): ((body: BodyDefinition) => number) | null {
-  if (!trip.active) return null;
-  const ride = riding(trip.seconds);
-  if (ride === 0) return null;
+/** How much of each body is there: next to a machine only the closest ones, or marks would fill the sky. */
+export function shownInTrip(simulation: Simulation): ((body: BodyDefinition) => number) | null {
+  const about = subject(simulation);
+  if (!about) return null;
+  const { goal, map, out } = about;
+  const next = out ? 'earth' : goal.id;
   return ({ id, kind, parent }) => {
-    if (kind === 'star') return 1;
-    const about = PASSED.find((passed) => passed === id || passed === parent);
-    let near = 0;
-    if (about) {
-      const before = PASSED[PASSED.indexOf(about) - 1];
-      const from = before ? passing(before) + PAST : 0;
-      near = ramp(trip.seconds, from, from + 1.5);
-      near *= 1 - ramp(trip.seconds, passing(about) + 4, passing(about) + 5.5);
-    } else if (id === 'earth') {
-      near = 1 - ramp(trip.seconds, passing('moon'), passing('moon') + 1.5);
-    }
-    return near * ride + (1 - ride);
+    if (kind === 'star' || id === next) return 1;
+    if (goal.id === 'moon') return id === 'earth' || id === 'moon' ? 1 : 0;
+    if (kind === 'moon' && parent === next) return 1 - map;
+    return kind === 'planet' || id === goal.id ? map : 0;
   };
 }
 
 /** Which bodies have a name. */
-export function namedInTrip({ trip }: Simulation): (body: BodyDefinition) => boolean {
-  if (!trip.active) return () => true;
-  const stage: TripStageId = trip.stage.id;
+export function namedInTrip(simulation: Simulation): (body: BodyDefinition) => boolean {
+  const about = subject(simulation);
+  if (!about) return () => false;
+  const { goal, map, out, there } = about;
   return ({ id, kind, parent }) => {
-    // They have names of their own next to the row of Earths.
-    if (stage === 'pair') return kind === 'star';
-    if (kind === 'star' || kind === 'planet') return true;
-    if (id === 'moon') {
-      return trip.seconds < BEATS.line.leave || ['start', 'moon'].includes(stage);
-    }
-    // Next to a planet, its large moons.
-    return kind === 'moon' && parent === stage;
+    // The headline has its name by then, and it fills the picture.
+    if (id === goal.id) return !there;
+    if (id === 'earth' || kind === 'star') return true;
+    if (map > 0.5) return kind === 'planet' && goal.id !== 'moon';
+    return kind === 'moon' && parent === (out ? 'earth' : goal.id);
   };
 }
