@@ -1,4 +1,5 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { DataUtils } from 'three';
 import { describe, expect, it } from 'vitest';
 import { CRATER, EARTH_KM, earthShot } from '@/app/earthPast.ts';
 import { carbonAt, dayAt, iceAgeAt, seaLevelAt, temperatureAt } from '@/core/earth/climate.ts';
@@ -14,7 +15,8 @@ import {
   inYears,
   placeAfterImpact,
   sinceImpactAt,
-  waveReach,
+  WAVE_MAP,
+  waveFrontAt,
 } from '@/core/earth/impact.ts';
 import { lavaAt, lookAt, START, strikes } from '@/core/earth/look.ts';
 import { earthMaps, ICE_SHEET, JOIN, mapsAt, OLDEST_MAP } from '@/core/earth/maps.ts';
@@ -128,10 +130,53 @@ describe('the impact', () => {
     }
   });
 
-  it('sends its wave and its dust around the Earth as was computed', () => {
-    expect(waveReach(range2022.minutes * 60)).toBeCloseTo(range2022.km, 6);
+  it('sends its wave around the land as in the published computation', () => {
+    const { wide, high } = WAVE_MAP;
+    const codes = new Uint16Array(readFileSync(`public/data/${WAVE_MAP.file}`).buffer.slice(0));
+    expect(codes).toHaveLength(wide * high);
+    const hours = Array.from(codes, (code) => DataUtils.fromHalfFloat(code));
+    const arrival = ([x, y, z]: Readonly<Vec3>) => {
+      const row = Math.floor((0.5 + Math.asin(z) / Math.PI) * high);
+      const column = Math.floor((0.5 + Math.atan2(y, x) / (2 * Math.PI)) * wide);
+      return hours[Math.min(high - 1, row) * wide + (column % wide)];
+    };
+    const crater = spotAt('chicxulub', IMPACT);
+    expect(arrival(crater)).toBeLessThan(0.05);
+    const near = hours.flatMap((at, i) => {
+      if (at > range2022.minutes / 60) return [];
+      const [row, column] = [Math.floor(i / wide), i % wide];
+      const place = directionTo(
+        ((column + 0.5) / wide) * 360 - 180,
+        ((row + 0.5) / high) * 180 - 90,
+      );
+      return [apart(place, crater) * (Math.PI / 180) * EARTH_KM];
+    });
+    expect(Math.abs(Math.max(...near) - range2022.km)).toBeLessThan(80);
+    // Out into the Atlantic, through the gap between the Americas, and across the oceans.
+    const { atlantic, pacific, mostOceans } = range2022.hours;
+    expect(arrival(directionTo(-58, 27))).toBeGreaterThan(atlantic);
+    expect(arrival(directionTo(-62, 24))).toBeLessThan(2 * atlantic);
+    const west = arrival(directionTo(-95, 6));
+    expect(west).toBeGreaterThan(pacific);
+    expect(west).toBeLessThan(pacific + 3);
+    const reached = (limit: number) => {
+      let [sum, all] = [0, 0];
+      hours.forEach((at, i) => {
+        const weight = Math.cos(((Math.floor(i / wide) + 0.5) / high - 0.5) * Math.PI);
+        all += weight;
+        if (at < limit) sum += weight;
+      });
+      return sum / all;
+    };
+    expect(reached(mostOceans)).toBeGreaterThan(0.7);
+    expect(reached(range2022.everywhere)).toBeGreaterThan(0.98);
+    for (const at of [0.5, 2, 8, 20]) {
+      expect(Math.abs(arrival(waveFrontAt(at * HOUR)) - at)).toBeLessThan(0.1 + 0.08 * at);
+    }
+  });
+
+  it('sends its dust around the Earth as was computed', () => {
     const around = Math.PI * EARTH_KM;
-    expect(waveReach(range2022.everywhere * HOUR) / around).toBeCloseTo(1, 2);
     expect(2 * dustReach(HOUR)).toBeGreaterThan(morgan2022.acrossAfterAnHour);
     const [from, to] = morgan2022.closes;
     expect(dustReach(from * HOUR) / around).toBeLessThan(0.99);
@@ -227,7 +272,8 @@ describe('the maps', () => {
   it('are all there, and no others', () => {
     const files = [...earthMaps.map(({ file }) => file), ICE_SHEET.file].map((n) => `${n}.webp`);
     for (const file of files) expect(existsSync(`public/data/earth/${file}`), file).toBe(true);
-    expect(readdirSync('public/data/earth').sort()).toEqual([...files].sort());
+    const wave = WAVE_MAP.file.replace('earth/', '');
+    expect(readdirSync('public/data/earth').sort()).toEqual([...files, wave].sort());
     for (const file of files) {
       const start = readFileSync(`public/data/earth/${file}`).subarray(0, 12).toString('latin1');
       expect(start.slice(8), file).toBe('WEBP');

@@ -1,9 +1,14 @@
 import {
   BackSide,
+  CustomBlending,
+  DataTexture,
   DoubleSide,
   Group,
+  HalfFloatType,
   LinearFilter,
   Mesh,
+  OneFactor,
+  OneMinusSrcAlphaFactor,
   Points,
   RedFormat,
   RepeatWrapping,
@@ -14,32 +19,45 @@ import {
   Vector4,
   type WebGLRenderer,
 } from 'three';
-import { dataUrl } from '@/app/data.ts';
+import { dataUrl, fetchBinary } from '@/app/data.ts';
+import { detailNow } from '@/app/detail.ts';
 import { EARTH_AXES, EARTH_KM, type EarthView, seenOnEarth } from '@/app/earthPast.ts';
 import type { Simulation } from '@/app/Simulation.ts';
 import { bodyById } from '@/core/bodies/index.ts';
-import { aftermathAt, DAY, dustReach, HOUR, IMPACTOR, waveReach } from '@/core/earth/impact.ts';
+import {
+  aftermathAt,
+  burstReach,
+  DAY,
+  dustReach,
+  HOUR,
+  IMPACTOR,
+  WAVE_MAP,
+} from '@/core/earth/impact.ts';
 import { lavaAt, STRIKE_SECONDS } from '@/core/earth/look.ts';
 import { earthMaps, ICE_SHEET, mapsAt } from '@/core/earth/maps.ts';
 import { spotAt } from '@/core/earth/places.ts';
-import { applyTranspose, identity, type Mat3 } from '@/core/math/mat3.ts';
+import { apply, applyTranspose, identity, type Mat3 } from '@/core/math/mat3.ts';
 import { addScaled, cross, length, normalize, scale, type Vec3 } from '@/core/math/vec3.ts';
 import { createRandom } from '@/core/math/noise.ts';
 import { ramp } from '@/core/stories/stages.ts';
+import { randomVolume } from '@/render/noiseVolume.ts';
 import {
   airFragment,
+  burstFragment,
+  burstVertex,
   dustFragment,
   earthFragment,
   earthVertex,
   ejectaVertex,
-  grainFragment,
+  lumpFragment,
   MAX_HOT_SPOTS,
   rockFragment,
   rockVertex,
+  streakFragment,
   swarmVertex,
 } from '@/render/shaders/earth.ts';
 import { geometryOf } from '@/scene/parts/geometry.ts';
-import { GlowMaterial, SceneMaterial } from '@/scene/parts/materials.ts';
+import { GlowMaterial, OverlayMaterial, SceneMaterial } from '@/scene/parts/materials.ts';
 import { handPlaced, place } from '@/scene/parts/placement.ts';
 import { type FrameState, SceneLayer } from '@/scene/parts/SceneLayer.ts';
 import { samplesDown } from '@/scene/screenSize.ts';
@@ -115,7 +133,8 @@ const createGlobe = () =>
       ...{ uFlood: new Vector4(), uFloodHeat: 0 },
       uHotSpots: Array.from({ length: MAX_HOT_SPOTS }, () => new Vector4()),
       uHotSince: new Array<number>(MAX_HOT_SPOTS).fill(-1),
-      ...{ uCrater: new Vector3(1, 0, 0), uDust: 0, uWave: 0, uWaveHeight: 0, uGlow: 0 },
+      ...{ uCrater: new Vector3(1, 0, 0), uDust: 0, uGlow: 0 },
+      ...{ uWaveMap: null as Texture | null, uHours: 0, uWaveHeight: 0 },
       ...{ uDark: 0, uFires: 0, uCraterHeat: 0, uFireball: 0 },
     },
   });
@@ -135,7 +154,7 @@ const ROCKS = 5200;
 const createSwarm = () =>
   new SceneMaterial({
     vertexShader: swarmVertex,
-    fragmentShader: grainFragment,
+    fragmentShader: lumpFragment,
     uniforms: { uHeight: 1, uSeconds: 0, uRadius: 1, uAmount: 1, uSunSide: new Vector3() },
   });
 
@@ -149,11 +168,18 @@ const createDust = () =>
     uniforms: { uSeconds: 0, uAmount: 1, uSunSide: new Vector3() },
   });
 
-const GRAINS = 7000;
+const GRAINS = 12_000;
+/** They leave in so many bundles. */
+const BUNDLES = 46;
 /** km^3/s^2, km/s */
 const EARTH_GM = 398_600.4;
+/** Steps along a line of sight through the fire, and where it ends, in units of how far it has got. */
+const BURST_STEPS = 44;
+const BURST_EDGE = 1.35;
+/** By then the cloud over the great impact has thinned out, seconds. */
+const BURST_ENDS = 1800;
 /** Slow rock falls back close by; what is faster than about 11 km/s would leave the Earth. */
-const THROWN = { least: 0.9, most: 10.6 };
+const THROWN = { least: 0.6, most: 10.6 };
 
 /** The ellipse of each grain that the impact throws up, from its speed and how steeply it leaves. */
 function ejectaOrbits(crater: Readonly<Vec3>) {
@@ -162,10 +188,19 @@ function ejectaOrbits(crater: Readonly<Vec3>) {
   const ways = new Float32Array(GRAINS * 3);
   const east = normalize([0, 0, 0], cross([0, 0, 0], [0, 0, 1], crater));
   const north = cross([0, 0, 0], crater, east);
+  const bundles = Array.from({ length: BUNDLES }, () => ({
+    angle: 2 * Math.PI * random(),
+    wide: 0.02 + 0.13 * random() ** 2,
+    fastest: 0.45 + 0.55 * random(),
+  }));
   for (let i = 0; i < GRAINS; i++) {
     const [a, b, c] = [random(), random(), random()];
+    const bundle = bundles[Math.floor(BUNDLES * random() ** 1.4)];
+    // Some of it flies between the bundles.
+    const loose = random() < 0.25;
     // Far more slow rock than fast.
-    const speed = THROWN.least + (THROWN.most - THROWN.least) * b ** 1.5;
+    const fastest = loose ? 0.6 : bundle.fastest;
+    const speed = THROWN.least + (THROWN.most - THROWN.least) * fastest * b ** 2.6;
     const steep = (38 + 16 * c) * (Math.PI / 180);
     const energy = speed ** 2 / 2 - EARTH_GM / EARTH_KM;
     const half = -EARTH_GM / (2 * energy) / EARTH_KM;
@@ -179,7 +214,7 @@ function ejectaOrbits(crater: Readonly<Vec3>) {
         Math.sqrt(1 - stretched) * Math.cos(start / 2),
       );
     orbits.set([half, stretched, start - stretched * Math.sin(start), began], 4 * i);
-    const angle = 2 * Math.PI * a;
+    const angle = loose ? 2 * Math.PI * a : bundle.angle + bundle.wide * 2 * (a + random() - 1);
     const way = scale([0, 0, 0], east, Math.cos(angle));
     ways.set(addScaled(way, way, north, Math.sin(angle)), 3 * i);
   }
@@ -193,8 +228,24 @@ function ejectaOrbits(crater: Readonly<Vec3>) {
 const createEjecta = () =>
   new SceneMaterial({
     vertexShader: ejectaVertex,
-    fragmentShader: grainFragment,
+    fragmentShader: streakFragment,
     uniforms: { uHeight: 1, uSince: 0, uCrater: new Vector3(), uStrength: 1 },
+  });
+
+const createBurst = () =>
+  new OverlayMaterial({
+    vertexShader: burstVertex,
+    fragmentShader: burstFragment,
+    side: BackSide,
+    // Smoke also hides what is behind it.
+    blending: CustomBlending,
+    blendSrc: OneFactor,
+    blendDst: OneMinusSrcAlphaFactor,
+    uniforms: {
+      ...{ uRandom: randomVolume(), uFrom: new Vector3(), uMiddle: new Vector3(), uGround: 1 },
+      ...{ uUp: new Vector3(), uSunward: new Vector3(), uHeat: 0, uStrength: 0, uAge: 0 },
+      ...{ uSeconds: 0, uSteps: BURST_STEPS, uEdge: BURST_EDGE },
+    },
   });
 
 const createRock = () =>
@@ -237,11 +288,21 @@ export class EarthPast extends SceneLayer {
     1,
   );
   private readonly ejecta = handPlaced(new Grains(ejectaOrbits(this.crater), createEjecta()));
+  private readonly burst = handPlaced(new Mesh(unitSphere, createBurst()), 3);
+  private wave: Texture | 'loading' | null = null;
   readonly object = new Group();
 
   constructor(simulation: Simulation) {
     super(simulation);
-    this.object.add(this.globe, this.rock, this.swarm, this.dust, this.ejecta, this.air);
+    this.object.add(
+      this.globe,
+      this.rock,
+      this.swarm,
+      this.dust,
+      this.ejecta,
+      this.air,
+      this.burst,
+    );
   }
 
   update({ elapsed }: FrameState): void {
@@ -252,6 +313,7 @@ export class EarthPast extends SceneLayer {
     this.updateGround(view, elapsed);
     this.updateStrikes(view);
     this.updateImpact(view);
+    this.updateBurst(view, elapsed);
     this.updateAir(view);
     this.updateSwarm(view, elapsed);
     this.updateRock(view, elapsed);
@@ -335,14 +397,15 @@ export class EarthPast extends SceneLayer {
   private updateImpact(view: EarthView): void {
     const { globe, ejecta, crater } = this;
     const { sinceImpact } = view;
+    const wave = this.waveMap(view);
     const { fireball, glow, dark, fires, crater: heat } = aftermathAt(sinceImpact);
     globe.material.set({
       uCrater: crater,
       uDust: sinceImpact > 0 ? (1.03 * dustReach(sinceImpact)) / EARTH_KM + 0.05 : 0,
-      uWave: waveReach(sinceImpact) / EARTH_KM,
+      ...{ uWaveMap: wave, uHours: sinceImpact / HOUR },
       // It is 4.5 km high near the crater and lower with every hour. Here it only fades.
       uWaveHeight:
-        ramp(sinceImpact, 120, 300) *
+        (wave ? ramp(sinceImpact, 600, 3000) : 0) *
         (1 - 0.35 * ramp(sinceImpact, HOUR, DAY)) *
         (1 - ramp(sinceImpact, 1.7 * DAY, 2.2 * DAY)),
       ...{
@@ -360,6 +423,64 @@ export class EarthPast extends SceneLayer {
       uSince: sinceImpact,
       uCrater: crater,
       uStrength: 1 - ramp(sinceImpact, 5 * HOUR, 9 * HOUR),
+    });
+  }
+
+  /** When the wave arrives where. Loaded shortly before the impact. */
+  private waveMap({ moment, sinceImpact }: EarthView): Texture | null {
+    if (this.wave === null && moment > -90e6 && sinceImpact < 3 * DAY) {
+      this.wave = 'loading';
+      fetchBinary(dataUrl(WAVE_MAP.file)).then(
+        (bytes) => {
+          const { wide, high } = WAVE_MAP;
+          const map = new DataTexture(new Uint16Array(bytes), wide, high, RedFormat, HalfFloatType);
+          map.wrapS = RepeatWrapping;
+          map.minFilter = map.magFilter = LinearFilter;
+          map.needsUpdate = true;
+          this.wave = map;
+        },
+        () => console.warn('Could not load the wave of the impact'),
+      );
+    }
+    return typeof this.wave === 'object' ? this.wave : null;
+  }
+
+  /** The cloud of fire and smoke over the great impact, or over the last of the earlier ones. */
+  private updateBurst(view: EarthView, elapsed: number): void {
+    const { burst, crater } = this;
+    const { sinceImpact, strikes, axes, middle, radius, sunward } = view;
+    const strike = strikes.findLast(({ since }) => since >= 0);
+    let look = { way: crater, reach: 0, heat: 0, strength: 0, age: 0 };
+    if (sinceImpact > 0 && sinceImpact < BURST_ENDS) {
+      look = {
+        way: crater,
+        reach: burstReach(sinceImpact),
+        heat: 1.45 * Math.exp(-sinceImpact / 420),
+        strength: 1 - ramp(sinceImpact, 500, BURST_ENDS),
+        age: ramp(sinceImpact, 40, 900),
+      };
+    } else if (strike) {
+      const { way, reach, since } = strike;
+      look = {
+        way,
+        reach: reach * EARTH_KM * (1.15 - Math.exp(-1.5 * since)),
+        heat: 1.2 * Math.exp(-0.7 * since),
+        strength: 1 - ramp(since, 1.1, STRIKE_SECONDS.glows),
+        age: ramp(since, 0.2, 2.4),
+      };
+    }
+    burst.visible = look.strength > 0;
+    if (!burst.visible) return;
+    const from = seenOnEarth(view, scale([0, 0, 0], look.way, radius));
+    const unit = 1 / look.reach;
+    place(burst, axes, 1.02 * BURST_EDGE * look.reach, from);
+    burst.material.set({
+      uFrom: scale([0, 0, 0], from, unit),
+      uMiddle: scale([0, 0, 0], middle, unit),
+      uGround: radius * unit,
+      uUp: apply([0, 0, 0], axes, look.way),
+      ...{ uSunward: sunward, uHeat: look.heat, uStrength: look.strength, uAge: look.age },
+      ...{ uSeconds: elapsed, uSteps: Math.round(BURST_STEPS * detailNow().steps) },
     });
   }
 

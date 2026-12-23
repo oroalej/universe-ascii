@@ -189,7 +189,7 @@ and `src/core/earth/events.ts` holds them.
   mountains and heights are made up before 690 million years ago, and rough up to 540.
 - **Made up:** everything older. No map can exist, because next to nothing is left of that ground.
 - **The impact, second by second:** an asteroid of 14 km at 12 km/s, and a wave that goes around the Earth in two days (Range et
-  al. 2022). The rock that it throws up flies on real ellipses. When the cloud of dust closes follows Morgan et al. 2022.
+  al. 2022). When the wave gets where is computed from the depth of the sea of that time. The rock that it throws up flies on real ellipses. When the cloud of dust closes follows Morgan et al. 2022.
 - **Estimated:** where it is green. Winds, latitude and temperature decide, not fossils.
 - **Sketched:** clouds, steam, haze, lava, fires, and the ice ages before 80,000 years ago, which look like the last one.
   Before 700,000 years ago only their mean is shown.

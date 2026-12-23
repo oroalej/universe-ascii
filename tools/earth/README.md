@@ -40,6 +40,11 @@ The app moves two maps along this motion and blends them, so that continents dri
 
 `ice-ages.webp` holds 33 maps of the thickness of the ice, from 80,000 years ago to today.
 
+`wave.bin` holds the hours until the wave of the great impact arrives, as half floats, for every half degree from the south
+pole on. It is the fastest way over water from the crater, at the speed of long waves, the root of g times the depth, on the
+map of 65 million years ago. The first 220 km take ten minutes, as in Range et al. 2022. Land holds the hour of the closest
+coast. `src/core/earth/wave.json` says where the crest is closest to the middle of the view, for its name.
+
 ## Choices
 
 - **540 million years ago to today:** 109 maps of PaleoDEM. The painted atlas has two more, for 600 and 690 million years.

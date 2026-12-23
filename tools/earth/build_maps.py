@@ -18,6 +18,8 @@ import numpy as np
 import pygplates as pg
 from PIL import Image
 from scipy.ndimage import binary_opening, gaussian_filter, median_filter
+from scipy.sparse import csr_matrix
+from scipy.sparse.csgraph import dijkstra
 from scipy.spatial import cKDTree
 
 IN = Path(sys.argv[1])
@@ -417,7 +419,7 @@ def run_task(job):
 
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
-    for old in OUT.glob("*.webp"):
+    for old in OUT.glob("*.*"):
         old.unlink()
 
     scotese = Plates([MODEL / "PALEOMAP_PlateModel.rot"], [MODEL / "PALEOMAP_PlatePolygons.gpml"], 0.5)
@@ -476,6 +478,7 @@ def main():
     tracks(scotese, cao, np.degrees(drift))
     mean_temperatures(warm)
     ice_ages()
+    tsunami(elevation(dems[65]))
 
 
 def offset(one, other):
@@ -565,6 +568,69 @@ def ice_ages():
         sheet[i // 6 * 180 : i // 6 * 180 + 180, i % 6 * 360 : i % 6 * 360 + 360] = np.sqrt(np.clip(slice_ / 4000, 0, 1))
     Image.fromarray(np.round(sheet * 255).astype(np.uint8)).save(OUT / "ice-ages.webp", quality=82, method=6)
     print("years", list(np.asarray(data["time"][:])[:3]), "ice sheet file", (OUT / "ice-ages.webp").stat().st_size)
+
+
+# --- The wave of the great impact ----------------------------------------------------------------------------------
+
+
+def tsunami(height_km):
+    """Hours until the wave of the impact reaches each place: the fastest way over water, at the speed of long waves,
+    the root of g times the depth. The first 220 km take ten minutes, as in Range et al. 2022, for close to the crater the
+    wave is far higher than the sea is deep."""
+    wide, high = 720, 360
+    height = shrink(height_km, wide, high)
+    places, _, lat = grid(wide, high)
+    rows = json.loads((CORE / "tracks.json").read_text())["spots"]["chicxulub"]
+    # 66 million years ago, between two rows ten million years apart.
+    lon, north = (np.radians(rows[6][k] * 0.4 + rows[7][k] * 0.6) for k in (0, 1))
+    crater = np.array([np.cos(north) * np.cos(lon), np.cos(north) * np.sin(lon), np.sin(north)])
+    away = np.arccos(np.clip(places @ crater, -1, 1)) * 6371
+    sea = (height < -0.01) | (away < 60)
+    speed = np.sqrt(9.81 * np.maximum(-height, 0.03) * 1000) * 3.6
+    speed = np.where(away < 220, np.maximum(speed, 1320), speed).ravel()
+    wet, flat, cells = sea.ravel(), places.reshape(-1, 3), np.arange(wide * high).reshape(high, wide)
+    starts, ends, hours = [], [], []
+    # To all neighbours up to four cells away, or the wave would have corners.
+    for down in range(0, 5):
+        for right in range(-4, 5):
+            if np.gcd(down, right) != 1 or (down, right) <= (0, 0):
+                continue
+            one = cells[: high - down].ravel()
+            two = np.roll(cells, -right, 1)[down:].ravel()
+            half = np.roll(cells, -(right // 2), 1)[down // 2 : high - down + down // 2].ravel()
+            open_ = wet[one] & wet[two] & wet[half]
+            one, two, half = one[open_], two[open_], half[open_]
+            km = np.linalg.norm(flat[one] - flat[two], axis=1) * 6371
+            starts.append(one)
+            ends.append(two)
+            hours.append(km * (1 / speed[one] + 1 / speed[two] + 1 / speed[half]) / 3)
+    size = wide * high
+    ways = csr_matrix((np.concatenate(hours), (np.concatenate(starts), np.concatenate(ends))), (size, size))
+    source = int(np.argmin(np.where(wet, away.ravel(), np.inf)))
+    arrival = dijkstra(ways, directed=False, indices=source)
+    share = lambda limit: (np.cos(lat).ravel() * (arrival < limit)).sum() / (np.cos(lat).ravel() * wet).sum()
+    print("share of the sea after 1, 4, 24, 48 hours", [round(float(share(h)), 3) for h in (1, 4, 24, 48)])
+
+    # Land takes the hour of the closest coast, so that the map can be blended up to the shore.
+    known = np.isfinite(arrival)
+    filled = arrival.copy()
+    filled[~known] = arrival[known][cKDTree(flat[known]).query(flat[~known])[1]]
+    picture = filled.reshape(high, wide)
+    picture = np.where(sea, gaussian_filter(picture, 0.7, mode=("nearest", "wrap")), picture)
+    # South first, as a graphics card counts rows.
+    (OUT / "wave.bin").write_bytes(picture[::-1].astype("<f2").tobytes())
+
+    # Where the front is for the name on it: as close as it gets to the way that the camera takes.
+    camera = [(0, -62, 23), (0.4, -62, 18), (1.6, -66, 8), (5, -100, 0), (16, -172, -6), (48, -232, -4)]
+    way = []
+    for hour in np.geomspace(1 / 6, 46, 48):
+        view = [np.radians(np.interp(np.log(hour + 0.1), [np.log(c[0] + 0.1) for c in camera], [c[k] for c in camera])) for k in (1, 2)]
+        middle = np.array([np.cos(view[1]) * np.cos(view[0]), np.cos(view[1]) * np.sin(view[0]), np.sin(view[1])])
+        front = known & (np.abs(arrival - hour) < 0.05 + 0.02 * hour)
+        best = np.flatnonzero(front)[np.argmax(flat[front] @ middle)]
+        x, y, z = flat[best]
+        way.append([round(float(hour), 2), round(float(np.degrees(np.arctan2(y, x))), 1), round(float(np.degrees(np.arcsin(z))), 1)])
+    (CORE / "wave.json").write_text(json.dumps(way, separators=(",", ":")))
 
 
 if __name__ == "__main__":

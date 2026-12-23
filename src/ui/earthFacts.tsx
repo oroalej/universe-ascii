@@ -221,10 +221,12 @@ export function EarthInspector() {
           shown.
         </p>
         <p>
-          <strong>The impact:</strong> the asteroid, the way the rock flies that it throws up, and
-          when the wave gets where follow published numbers. The wave is drawn as a ring wherever
-          there is sea, and on top of the dust, or it would be hidden. In reality it bent around the
-          continents. Dust, fires and glow are sketches of what the studies describe.
+          <strong>The impact:</strong> the asteroid and the way the rock flies that it throws up
+          follow published numbers. When the wave gets where is computed here from the depth of the
+          sea of that time, and fits the published computation in the first hour, after four and
+          after 24. How high it was at each place is not shown: many coasts lay sheltered from it.
+          It is drawn on top of the dust, or it would be hidden. Fire, smoke, dust and the glow of
+          the sky are sketches of what the studies describe.
         </p>
         <p>
           <strong>Sketches:</strong> clouds, steam, haze, lava and the colours of the first seas.

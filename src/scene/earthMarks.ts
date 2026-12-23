@@ -1,7 +1,7 @@
 import { type EarthView, eyeOver, seenOnEarth } from '@/app/earthPast.ts';
-import { DAY, HOUR, waveReach } from '@/core/earth/impact.ts';
+import { DAY, waveFrontAt } from '@/core/earth/impact.ts';
 import { earthNames, nameAt, spotAt } from '@/core/earth/places.ts';
-import { addScaled, cross, dot, length, normalize, scale, type Vec3 } from '@/core/math/vec3.ts';
+import { dot, length, scale, type Vec3 } from '@/core/math/vec3.ts';
 
 /** Names in the story of the Earth. */
 export const earthMarks = [
@@ -53,15 +53,7 @@ export function locateEarthMarks(view: EarthView): EarthMark[] {
     marks.push({ id: 'earth-ejecta', at: seenOnEarth(view, aloft), aside: 60 });
   }
   if (sinceImpact > 10 * 60 && sinceImpact < 1.8 * DAY) {
-    // Where the first crest meets the way towards the camera, or the open Pacific.
-    const reach = waveReach(sinceImpact) / radius;
-    const towards = normalize([0, 0, 0], eye);
-    const aside = cross([0, 0, 0], cross([0, 0, 0], crater, towards), crater);
-    if (sinceImpact < 5 * HOUR) addScaled(aside, aside, crater, 0.4);
-    normalize(aside, aside);
-    const way = scale([0, 0, 0], crater, Math.cos(reach));
-    addScaled(way, way, aside, Math.sin(reach));
-    mark('earth-wave', normalize(way, way), 10);
+    mark('earth-wave', waveFrontAt(sinceImpact), 10);
   }
   // Names of today would hide the first hours after the impact.
   if (sinceImpact > -400 && sinceImpact < 3 * DAY) return marks;

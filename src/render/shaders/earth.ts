@@ -1,4 +1,4 @@
-import { noiseGlsl } from '@/render/shaders/common.ts';
+import { noiseGlsl, quickNoiseGlsl } from '@/render/shaders/common.ts';
 import { ICE_SHEET } from '@/core/earth/maps.ts';
 
 /** Size of a map in public/data/earth: the heights on top, and five small fields side by side below them. */
@@ -146,10 +146,12 @@ uniform float uFloodHeat;
 uniform vec4 uHotSpots[${MAX_HOT_SPOTS}];
 uniform float uHotSince[${MAX_HOT_SPOTS}];
 
-/** The great impact: the way there, and how far dust and wave have come, radians. */
+/** The great impact: the way there, and how far the dust has come, radians. */
 uniform vec3 uCrater;
 uniform float uDust;
-uniform float uWave;
+/** Hours until the wave arrives at each place, as computed, and hours since the impact. */
+uniform sampler2D uWaveMap;
+uniform float uHours;
 uniform float uWaveHeight;
 uniform float uGlow;
 uniform float uDark;
@@ -176,6 +178,13 @@ float mediterranean(vec2 at) {
   float inside = step(-5.4, lon) * step(lon, 36.4) * step(30.0, lat) * step(lat, 45.9);
   inside *= 1.0 - step(26.7, lon) * step(40.2, lat);
   return inside * (1.0 - step(lon, 0.0) * step(41.5, lat));
+}
+
+/** Noise in rays that leave a place on the ground, and that move outwards. */
+float raysFrom(vec3 middle, vec3 p, float away, float fine, float drawnOut, float moved) {
+  vec3 side = normalize(cross(middle, vec3(0.31, 0.2, 0.93)));
+  vec2 way = normalize(vec2(dot(p, side), dot(p, cross(middle, side))) + 1e-6);
+  return valueNoise(vec3(way * fine, away * drawnOut - moved));
 }
 
 void main() {
@@ -321,10 +330,17 @@ void main() {
   liquid *= 1.0 - bare;
   if (uMolten > 0.0) {
     float web = cracks(p, uSeconds);
-    // Open lava glows evenly, with darker skins drifting on it. Later only the cracks do.
+    // An open sea of magma: dark skins drift on it and tear, and between them it wells up bright.
     float open = smoothstep(0.5, 1.0, uMolten);
-    float skin = smoothstep(0.35, 0.62, fractalNoise(p * 4.0 + vec3(0.0, uSeconds * 0.03, 2.0)) + 0.25 * (rough - 0.47));
-    float level = mix(smoothstep(0.12, 0.95, web + 0.3 * (rough - 0.47)), 0.3 + 0.42 * skin + 0.55 * web, open);
+    vec3 flow = vec3(valueNoise(p * 2.3 + vec3(0.0, uSeconds * 0.05, 0.0)), valueNoise(p * 2.3 + vec3(8.0, 0.0, uSeconds * 0.04)), valueNoise(p * 2.3 + 17.0));
+    vec3 stirred = p * 4.2 + 2.6 * flow;
+    float broad = fractalNoise(stirred + vec3(0.0, uSeconds * 0.04, 2.0));
+    float skin = smoothstep(0.4, 0.56, broad + 0.22 * (rough - 0.47));
+    float seams = pow(1.0 - abs(2.0 * valueNoise(stirred * 3.1 + 2.0 * flow.zxy) - 1.0), 5.0);
+    float wrinkles = 0.6 + 0.8 * valueNoise(vec3(stirred.xy * 7.0, stirred.z * 2.5));
+    float liquidHeat = 0.7 + 0.5 * smoothstep(0.6, 0.35, broad) + 0.2 * wrinkles;
+    float magma = mix(liquidHeat, 0.1 + 0.16 * wrinkles + 0.85 * seams, skin);
+    float level = mix(smoothstep(0.12, 0.95, web + 0.3 * (rough - 0.47)), magma, open);
     float solid = smoothstep(0.0, 0.25, uMolten);
     surface = mix(surface, vec3(0.13, 0.09, 0.08) * (0.7 + 0.8 * rough), solid);
     shine += glowOf(level * (0.75 + 0.2 * uMolten)) * solid;
@@ -385,57 +401,71 @@ void main() {
     liquid *= 1.0 - layer;
   }
 
-  // Bodies that hit: ground that glows, and a ring of hot rock vapour that runs outwards.
+  // Bodies that hit: ground that glows in its cracks, and hot rock that splashes outwards.
   for (int i = 0; i < ${MAX_HOT_SPOTS}; i++) {
     float since = uHotSince[i];
     if (uHotSpots[i].w <= 0.0 || since < 0.0) continue;
     float away = acos(clamp(dot(p, uHotSpots[i].xyz), -1.0, 1.0)) / uHotSpots[i].w;
-    float ragged = away + 0.7 * (rough - 0.47);
+    float thrown = raysFrom(uHotSpots[i].xyz, p, away, 6.0, 1.2, since * 1.4);
+    float ragged = away * (0.72 + 0.56 * thrown) + 0.7 * (rough - 0.47);
     float cooled = exp(-since * 0.9);
     float pit = (1.0 - smoothstep(0.15, 0.62, ragged)) * cooled;
-    float ring = exp(-pow((ragged - 0.25 - 1.15 * since) / 0.2, 2.0)) * exp(-since * 1.5);
+    float front = 0.25 + 1.15 * since;
+    float splash = exp(-pow((ragged - front) / 0.24, 2.0)) * exp(-since * 1.2);
+    splash *= smoothstep(0.35, 0.7, raysFrom(uHotSpots[i].xyz, p, away, 13.0, 2.0, since * 2.5));
     float flash = exp(-since * 7.0) * exp(-away * away * 1.6);
     float ash = (1.0 - smoothstep(0.5, 1.6 + since, ragged)) * smoothstep(0.0, 0.7, since) * smoothstep(3.2, 1.6, since);
     surface = mix(surface, vec3(0.32, 0.24, 0.19), 0.7 * ash);
-    shine += glowOf(1.5 * pit * (0.6 + 0.8 * rough) + 0.9 * ring) + vec3(1.0, 0.93, 0.8) * 1.6 * flash;
+    shine += glowOf(1.3 * pit * (0.35 + 1.2 * cracks(p * 1.6, uSeconds)) + 1.2 * splash);
+    shine += vec3(1.0, 0.8, 0.5) * 0.9 * flash;
   }
 
   // The first days after the great impact.
   if (uDust > 0.0 || uCraterHeat > 0.0 || uDark > 0.0) {
     float away = acos(clamp(dot(p, uCrater), -1.0, 1.0));
-    vec3 aside = normalize(cross(uCrater, p) + 1e-6);
-    float around = atan(dot(aside, vec3(0.0, 0.0, 1.0)), dot(aside, normalize(vec3(-uCrater.y, uCrater.x, 0.0))));
     // Rock flies out in rays.
-    float rays = valueNoise(vec3(cos(around) * 5.0, sin(around) * 5.0, 2.0 + away * 0.8));
+    float rays = raysFrom(uCrater, p, away, 5.0, 0.8, 0.0);
     // Once it has closed, no gap is left on the far side.
-    float front = uDust * mix(0.86 + 0.24 * rays, 1.2, smoothstep(2.3, 3.1, uDust));
+    float broken = fractalNoise(p * 4.0 + 70.0);
+    float front = uDust * mix(0.62 + 0.22 * rays + 0.75 * broken, 1.2, smoothstep(2.3, 3.1, uDust));
     float inside = 1.0 - smoothstep(front - 0.3 * min(1.0, front), front + 0.02, away);
     float smoke = fractalNoise(p * 6.0 + vec3(uSeconds * 0.05, 0.0, 0.0));
-    float veil = inside * max(uDark, 0.9 * uGlow) * (0.72 + 0.55 * smoke);
+    // While the sky glows, land and sea still show through it.
+    float veil = inside * max(uDark * (1.0 - 0.45 * uGlow), 0.4 * uGlow) * (0.6 + 0.75 * smoke);
     float burning = 0.0;
     if (!sea) burning = uFires * inside * smoothstep(0.62, 0.85, valueNoise(p * 75.0 + vec3(0.0, 0.0, uSeconds * 0.4)) * (0.55 + valueNoise(p * 9.0))) * smoothstep(0.2, 0.5, wet + 0.1);
     surface = mix(surface, vec3(0.25, 0.19, 0.145) * (0.62 + 0.9 * smoke), clamp(veil, 0.0, 0.97));
     liquid *= 1.0 - inside;
     shine *= 1.0 - 0.8 * inside;
-    // Beads of rock that glow as they fall back into the air.
-    float beads = 0.22 + 0.75 * smoothstep(0.34, 0.78, valueNoise(p * 26.0 + vec3(uSeconds * 0.9)) * 0.5 + 0.55 * rays);
-    beads *= 0.45 + 1.15 * smoothstep(0.25, 0.65, smoke);
-    shine += vec3(1.0, 0.27, 0.07) * inside * uGlow * beads * 0.85;
+    // Beads of rock that glow as they fall back into the air: countless streaks that lead away from the crater.
+    float streaks = 0.55 * raysFrom(uCrater, p, away, 70.0, 26.0, uSeconds * 1.6) + 0.45 * raysFrom(uCrater, p, away, 31.0, 13.0, uSeconds * 1.1);
+    float showers = smoothstep(0.34, 0.64, fractalNoise(p * 5.0 + vec3(0.0, uSeconds * 0.06, 30.0)) + 0.24 * (rays - 0.5));
+    float beads = 0.06 + 0.16 * showers + smoothstep(0.45, 0.85, streaks + 0.3 * (showers - 0.45)) * (0.2 + 1.0 * showers);
+    // The first to come down glow the most.
+    beads *= 0.75 + 0.9 * exp(-pow((away - front + 0.12) / 0.16, 2.0));
+    shine += glowOf(inside * uGlow * beads * 0.85);
     shine += vec3(1.0, 0.42, 0.08) * burning * 1.1;
     if (sea && uWaveHeight > 0.0) {
-      // The first crest and those that follow it, drawn on top of the dust.
-      // It ran around the land and over uneven sea floor, so it is not a perfect ring.
-      float held = fractalNoise(p * 3.1 + 11.0) - 0.47;
-      float behind = (uWave * (1.0 + 0.55 * held) - away) * 6371.0 + 260.0 * (rough - 0.47);
-      float crest = exp(-pow(behind / 150.0, 2.0)) + 0.55 * exp(-pow((behind - 620.0) / 130.0, 2.0)) + 0.3 * exp(-pow((behind - 1250.0) / 130.0, 2.0));
-      crest *= 0.45 + 0.9 * valueNoise(p * 8.0 + 3.0);
-      surface = mix(surface, vec3(0.75, 0.95, 1.0), min(1.0, crest * uWaveHeight));
-      shine += vec3(0.1, 0.2, 0.24) * crest * uWaveHeight;
+      // Drawn on top of the dust. How far it is past here follows from how much later it gets to the places around.
+      const float NEAR = 0.03;
+      float arrives = textureLod(uWaveMap, here, 0.0).r;
+      vec2 later = vec2(
+        textureLod(uWaveMap, placeOn(normalize(p + east * NEAR)), 0.0).r - textureLod(uWaveMap, placeOn(normalize(p - east * NEAR)), 0.0).r,
+        textureLod(uWaveMap, placeOn(normalize(p + north * NEAR)), 0.0).r - textureLod(uWaveMap, placeOn(normalize(p - north * NEAR)), 0.0).r
+      ) / (2.0 * NEAR * 6371.0);
+      float past = (uHours - arrives) / clamp(length(later), 1.0 / 900.0, 1.0 / 60.0) + 110.0 * (rough - 0.47);
+      float crest = exp(-pow(past / 62.0, 2.0)) * (0.25 + 1.1 * smoothstep(0.25, 0.7, valueNoise(p * 13.0 + 3.0)));
+      // Smaller ones follow the first.
+      float trail = step(0.0, past) * exp(-past / 850.0) * smoothstep(0.35, 0.75, valueNoise(p * 24.0 + 9.0));
+      crest += 0.6 * trail * pow(0.5 + 0.5 * cos(past / 46.0 + 2.5 * rough), 5.0);
+      crest *= uWaveHeight;
+      surface = mix(surface, vec3(0.5, 0.82, 0.95), min(0.9, crest));
+      shine += vec3(0.05, 0.16, 0.2) * crest;
     }
-    float pit = 1.0 - smoothstep(0.008, 0.02, away + 0.006 * (rough - 0.47));
-    shine += glowOf(1.5) * pit * uCraterHeat;
-    float ball = exp(-pow(away / 0.075, 2.0)) * uFireball;
-    shine += vec3(1.0, 0.8, 0.5) * 1.5 * ball;
+    // The crater: rock that still glows in its cracks, and light of the fire above it on the land around.
+    float bowl = 1.0 - smoothstep(0.009, 0.026, away * (0.6 + 0.8 * rays) + 0.02 * (fine - 0.5));
+    shine += glowOf((0.35 + 1.3 * cracks(p * 9.0, uSeconds)) * bowl * uCraterHeat);
+    shine += surface * vec3(1.0, 0.5, 0.2) * uFireball * 1.6 * exp(-away / 0.1);
   }
 
   float grey = dot(surface, vec3(0.299, 0.587, 0.114));
@@ -495,6 +525,10 @@ uniform float uRadius;
 uniform float uAmount;
 uniform vec3 uSunSide;
 varying vec3 vColor;
+varying vec3 vHot;
+varying vec3 vSunView;
+varying vec4 vLuck;
+varying float vSize;
 void main() {
   float falls = step(aLuck.w, 0.13);
   vec3 at;
@@ -526,10 +560,53 @@ void main() {
   float size = scale * (0.02 + 0.075 * pow(fract(aLuck.w * 7.77), 6.0)) * uHeight * projectionMatrix[1][1] / length(world.xyz);
   float shown = step(fract(aLuck.w * 31.7), uAmount);
   vec3 rock = mix(vec3(0.62, 0.53, 0.44), vec3(0.5, 0.52, 0.58), fract(aLuck.w * 13.3));
-  vColor = rock * clamp(size / 1.6, 0.28, 1.0) * (0.55 + 0.6 * aLuck.z) * shown + vec3(1.0, 0.45, 0.12) * heat * shown;
-  gl_PointSize = shown * clamp(size, 1.7, 14.0);
+  vColor = rock * clamp(size / 1.6, 0.28, 1.0) * (0.55 + 0.6 * aLuck.z) * shown;
+  vHot = vec3(1.0, 0.4, 0.1) * heat * shown;
+  vSunView = normalize(mat3(viewMatrix) * mat3(modelMatrix) * uSunSide);
+  vLuck = aLuck;
+  // The outline of a lump lies within its square.
+  vSize = clamp(1.35 * size, 1.7, 60.0);
+  gl_PointSize = shown * vSize;
   gl_Position = projectionMatrix * viewMatrix * world;
   #include <logdepthbuf_vertex>
+}
+`;
+
+/** Each of them as a rough lump that tumbles, with a lit and a dark side. */
+export const lumpFragment = /* glsl */ `
+precision highp float;
+#include <logdepthbuf_pars_fragment>
+varying vec3 vColor;
+varying vec3 vHot;
+varying vec3 vSunView;
+varying vec4 vLuck;
+varying float vSize;
+uniform float uSeconds;
+${noiseGlsl}
+void main() {
+  vec2 off = vec2(gl_PointCoord.x, 1.0 - gl_PointCoord.y) * 2.0 - 1.0;
+  float light = 0.7;
+  float hot = 1.0;
+  if (vSize > 3.0) {
+    float turn = 6.28 * vLuck.x + (vLuck.y - 0.5) * 1.6 * uSeconds;
+    mat2 spin = mat2(cos(turn), sin(turn), -sin(turn), cos(turn));
+    vec2 own = spin * off;
+    // Longer than wide, and with corners.
+    vec2 shaped = own * vec2(1.0, 1.15 + 0.8 * vLuck.z);
+    vec3 seed = vLuck.xyz * 40.0;
+    float edge = 0.6 + 0.75 * (valueNoise(vec3(normalize(shaped + 1e-5) * 1.7, 0.0) + seed) - 0.35);
+    float far = length(shaped) / min(edge, 1.0);
+    if (far > 1.0) discard;
+    vec3 normal = vec3(shaped * 0.9, sqrt(max(1.0 - far * far, 0.0)) + 0.15);
+    vec3 at = vec3(own * 2.4, normal.z) + seed;
+    normal.xy += 1.1 * vec2(valueNoise(at * 1.3) - 0.5, valueNoise(at * 1.3 + 9.0) - 0.5);
+    normal.xy = normal.xy * spin;
+    float grain = valueNoise(at * 2.6);
+    light = (max(dot(normalize(normal), vSunView), 0.0) * 1.5 + 0.06) * (0.55 + 0.8 * grain);
+    hot = 0.35 + 1.1 * grain;
+  }
+  gl_FragColor = vec4(vColor * light + vHot * hot, 1.0);
+  #include <logdepthbuf_fragment>
 }
 `;
 
@@ -571,37 +648,160 @@ uniform float uSince;
 uniform vec3 uCrater;
 uniform float uStrength;
 varying vec3 vColor;
-void main() {
+/** Its way on the screen, and half its width in parts of the square. */
+varying vec3 vStreak;
+/** Where it is after some seconds, in radii, and whether it still flies. */
+vec4 flown(float since) {
   float a = aOrbit.x;
   float e = aOrbit.y;
   // Seconds for one radian of a lap at the surface of the Earth: the square root of radius^3 / GM.
-  float mean = aOrbit.z + uSince / (${Math.sqrt(6371 ** 3 / 398_600.4).toFixed(2)} * pow(a, 1.5));
+  float mean = aOrbit.z + since / (${Math.sqrt(6371 ** 3 / 398_600.4).toFixed(2)} * pow(a, 1.5));
   float turn = mean + e * sin(mean);
   for (int i = 0; i < 7; i++) turn -= (turn - e * sin(turn) - mean) / (1.0 - e * cos(turn));
   float away = a * (1.0 - e * cos(turn));
   float angle = 2.0 * atan(sqrt(1.0 + e) * sin(0.5 * turn), sqrt(1.0 - e) * cos(0.5 * turn)) - aOrbit.w;
-  bool landed = mean > 6.28318530718 || (away < 1.0 && uSince > 20.0);
-  vec3 at = (uCrater * cos(angle) + aWay * sin(angle)) * max(away, 1.0);
-  vec4 world = modelMatrix * vec4(at, 1.0);
-  float heat = exp(-uSince / 700.0) + 1.6 * (1.0 - smoothstep(1.0, 1.045, away)) * step(300.0, uSince);
+  bool landed = mean > 6.28318530718 || (away < 1.0 && since > 20.0);
+  return vec4((uCrater * cos(angle) + aWay * sin(angle)) * max(away, 1.0), landed ? 0.0 : 1.0);
+}
+void main() {
+  vec4 now = flown(uSince);
+  vec4 earlier = flown(max(0.0, uSince - 4.0 - 0.07 * min(uSince, 1500.0)));
+  mat4 seen = projectionMatrix * viewMatrix * modelMatrix;
+  vec4 front = seen * vec4(now.xyz, 1.0);
+  vec4 back = seen * vec4(earlier.xyz, 1.0);
+  // In samples of the picture.
+  vec2 middle = 0.5 * uHeight * vec2(projectionMatrix[1][1] / projectionMatrix[0][0], 1.0);
+  vec2 way = (front.xy / front.w - back.xy / back.w) * middle;
   float luck = fract(float(gl_VertexID) * 0.7548776662);
-  vColor = (vec3(0.42, 0.33, 0.27) + vec3(1.0, 0.42, 0.1) * heat) * (0.25 + 0.9 * luck * luck) * uStrength;
-  gl_PointSize = landed ? 0.0 : clamp(0.0022 * length(modelMatrix[0].xyz) * uHeight * projectionMatrix[1][1] / length(world.xyz), 1.3, 5.0);
-  gl_Position = projectionMatrix * viewMatrix * world;
-  if (landed) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+  float drawn = min(length(way), 5.0 + 24.0 * luck * luck);
+  way = drawn > 0.01 ? normalize(way) : vec2(1.0, 0.0);
+  float wide = 1.1 + 1.3 * luck * luck * luck;
+  vStreak = vec3(way, wide / (drawn + wide));
+  float away = length(now.xyz);
+  float heat = exp(-uSince / (260.0 + 700.0 * luck)) + 1.6 * (1.0 - smoothstep(1.0, 1.045, away)) * step(300.0, uSince);
+  vec3 glow = vec3(1.0, 0.36, 0.08) * heat + vec3(0.1, 0.4, 0.25) * heat * heat * luck;
+  vColor = (vec3(0.4, 0.32, 0.27) + glow) * (0.2 + 0.9 * luck * luck) * uStrength;
+  gl_PointSize = drawn + wide;
+  gl_Position = front;
+  gl_Position.xy -= 0.5 * way * drawn / middle * front.w;
+  if (now.w < 1.0) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
   #include <logdepthbuf_vertex>
 }
 `;
 
-export const grainFragment = /* glsl */ `
+/** A streak that fades towards its tail. */
+export const streakFragment = /* glsl */ `
 precision highp float;
 #include <logdepthbuf_pars_fragment>
 varying vec3 vColor;
+varying vec3 vStreak;
 void main() {
-  vec2 off = gl_PointCoord * 2.0 - 1.0;
-  if (dot(off, off) > 1.0) discard;
-  gl_FragColor = vec4(vColor, 1.0);
+  vec2 off = vec2(gl_PointCoord.x, 1.0 - gl_PointCoord.y) * 2.0 - 1.0;
+  float along = dot(off, vStreak.xy);
+  if (abs(dot(off, vec2(-vStreak.y, vStreak.x))) > vStreak.z || abs(along) > 1.0) discard;
+  gl_FragColor = vec4(vColor * (0.55 + 0.45 * along), 1.0);
   #include <logdepthbuf_fragment>
+}
+`;
+
+/**
+ * Fire, smoke and rock that burst out of the ground, seen along each line of sight. Lengths are in units of how far
+ * the cloud has got, so that its billows grow with it.
+ */
+export const burstVertex = /* glsl */ `
+varying vec3 vRay;
+void main() {
+  vec4 world = modelMatrix * vec4(position, 1.0);
+  vRay = world.xyz;
+  gl_Position = projectionMatrix * viewMatrix * world;
+}
+`;
+
+export const burstFragment = /* glsl */ `
+precision highp float;
+varying vec3 vRay;
+/** From the camera to where it comes out of the ground, and to the middle of the Earth. */
+uniform vec3 uFrom;
+uniform vec3 uMiddle;
+/** Radius of the Earth. */
+uniform float uGround;
+uniform vec3 uUp;
+uniform vec3 uSunward;
+uniform float uHeat;
+uniform float uStrength;
+/** 0 = a fresh ball of fire, 1 = an old cloud. */
+uniform float uAge;
+uniform float uSeconds;
+uniform int uSteps;
+/** Beyond this there is nothing of it. */
+uniform float uEdge;
+${noiseGlsl}
+${quickNoiseGlsl}
+
+vec3 fire(float heat) {
+  vec3 dim = vec3(0.62, 0.1, 0.015) * smoothstep(0.08, 0.5, heat);
+  vec3 bright = vec3(0.6, 0.42, 0.05) * smoothstep(0.4, 0.95, heat);
+  return dim + bright + vec3(0.2, 0.45, 0.6) * smoothstep(1.0, 1.7, heat);
+}
+/** How dense it is at a place, and how hot. */
+vec2 billows(vec3 p, float high) {
+  vec3 level = p - uUp * dot(p, uUp);
+  float away = length(level);
+  vec3 way = level / max(away, 1e-4);
+  vec3 q = p * 3.0 + vec3(5.0, 9.0, 2.0) - uUp * uSeconds * 0.12;
+  vec3 bend = vec3(quickNoise(q * 0.7), quickNoise(q * 0.7 + 11.0), quickNoise(q * 0.7 + 23.0));
+  float knots = quickFractalNoise(q + 1.7 * bend);
+  // Some sides get further than others, in jets of different length.
+  float jets = quickNoise(way * 2.6 + 3.0) * 0.65 + quickNoise(way * 7.0 + p * 2.0 + 8.0) * 0.35;
+  float far = length(vec2(away, high * mix(0.95, 1.5, uAge)));
+  float deep = 0.5 + 0.34 * jets + 1.5 * (knots - 0.47) - far;
+  float hollow = mix(1.0, smoothstep(0.0, 0.55, far + 0.6 * (knots - 0.3)), uAge);
+  float dense = smoothstep(0.0, 0.14, deep) * hollow;
+  // The curtain of rock leans outwards around it, in rays.
+  float lean = away - 0.5 - 0.75 * high;
+  float rays = smoothstep(0.42, 0.72, 0.6 * quickNoise(way * 11.0 + high * 0.7) + 0.4 * quickNoise(way * 29.0 + 5.0));
+  float curtain = exp(-lean * lean * 60.0) * rays * smoothstep(0.75, 0.1, high) * (0.35 + 0.9 * knots);
+  // Hot gas wells up between cooler billows.
+  float veins = 1.0 - abs(2.0 * quickNoise(q * 1.9 + 3.0 * bend + 31.0) - 1.0);
+  float soot = quickFractalNoise(q * 2.3 + 2.0 * bend + 47.0);
+  float hot = 0.8 * max(deep, 0.0) + 5.0 * (soot - 0.44) + 1.1 * veins * veins * veins - 0.1;
+  return vec2(max(dense, 0.55 * curtain), hot);
+}
+
+void main() {
+  vec3 ray = normalize(vRay);
+  float along = dot(uFrom, ray);
+  float reach = uEdge * uEdge - max(dot(uFrom, uFrom) - along * along, 0.0);
+  if (reach <= 0.0) discard;
+  float from = max(0.0, along - sqrt(reach));
+  float to = along + sqrt(reach);
+  // The Earth hides what is behind it.
+  float nearest = dot(uMiddle, ray);
+  float under = uGround * uGround - max(dot(uMiddle, uMiddle) - nearest * nearest, 0.0);
+  if (under > 0.0 && nearest > 0.0) to = min(to, nearest - sqrt(under));
+  if (to <= from) discard;
+
+  vec3 light = vec3(0.0);
+  float open = 1.0;
+  float stride = (to - from) / float(uSteps);
+  float t = from + stride * hash3(vec3(gl_FragCoord.xy, 1.0));
+  for (int i = 0; i < uSteps; i++) {
+    vec3 p = ray * t - uFrom;
+    float high = max(length(ray * t - uMiddle) - uGround, 0.0);
+    vec2 here = billows(p, high);
+    if (here.x > 0.004) {
+      const float ASIDE = 0.13;
+      float sunward = billows(p + ASIDE * uSunward, max(high + ASIDE * dot(uUp, uSunward), 0.0)).x;
+      float lit = clamp((here.x - sunward) * 1.6 + 0.3, 0.05, 1.3);
+      vec3 smoke = mix(vec3(0.3, 0.22, 0.16), vec3(0.4, 0.34, 0.29), uAge) * lit;
+      float lets = exp(-here.x * uStrength * 9.0 * stride);
+      light += open * (1.0 - lets) * (smoke + 1.3 * fire(uHeat * here.y));
+      open *= lets;
+      if (open < 0.02) break;
+    }
+    t += stride;
+  }
+  gl_FragColor = vec4(light, 1.0 - open);
 }
 `;
 

@@ -1,3 +1,6 @@
+import { directionTo } from '@/core/earth/places.ts';
+import front from '@/core/earth/wave.json';
+import { addScaled, normalize, scale, type Vec3 } from '@/core/math/vec3.ts';
 import { ramp } from '@/core/stories/stages.ts';
 
 /**
@@ -69,25 +72,26 @@ export function dustReach(seconds: number): number {
   return Math.min(FARTHEST, Math.max(reach, Math.min(300, 5 * seconds)));
 }
 
-/** Places and hours from the computed wave, in the order in which it arrives. */
-const WAVE: readonly (readonly [hours: number, km: number])[] = [
-  [0, 0],
-  [10 / 60, 220],
-  // Out of the Gulf and into the Atlantic after one hour, to the Pacific after four, the Indian Ocean after a day.
-  [1, 1100],
-  [4, 3600],
-  [24, 15_000],
-  [48, 20_015],
-];
+/**
+ * Hours until the wave of the impact arrives, for every half degree, from the south pole on. Computed from the depth of
+ * the sea of that time in tools/earth.
+ */
+export const WAVE_MAP = { file: 'earth/wave.bin', wide: 720, high: 360 };
 
-/** How far the first crest of the wave has come, km along the ground, where there is sea. */
-export function waveReach(seconds: number): number {
-  const hours = Math.max(0, seconds / HOUR);
-  const next = WAVE.findIndex(([at]) => at > hours);
-  if (next < 0) return WAVE[WAVE.length - 1][1];
-  const [[from, start], [to, end]] = [WAVE[next - 1], WAVE[next]];
-  return start + ((hours - from) / (to - from)) * (end - start);
+/** Where the first crest is, as close as it gets to the middle of the view. Unit vector on the axes of the Earth. */
+export function waveFrontAt(seconds: number): Vec3 {
+  const hours = seconds / HOUR;
+  const later = front.findIndex(([at]) => at > hours);
+  const next = later < 0 ? front.length - 1 : Math.max(1, later);
+  const [[from, ...start], [to, ...end]] = [front[next - 1], front[next]];
+  const share = ramp(hours, from, to);
+  const way = scale([0, 0, 0], directionTo(start[0], start[1]), 1 - share);
+  return normalize(way, addScaled(way, way, directionTo(end[0], end[1]), share));
 }
+
+/** How far the cloud of fire and smoke over the crater has grown, km: at about 5 km/s, then slower. A sketch. */
+export const burstReach = (seconds: number): number =>
+  seconds <= 0 ? 0 : 40 + 1500 * (1 - Math.exp((-4.8 * seconds) / 1500));
 
 /** What the sky and the ground look like at a moment, each from 0 to 1. */
 export interface Aftermath {
@@ -119,7 +123,7 @@ export function aftermathAt(seconds: number): Aftermath {
   const hours = seconds / HOUR;
   const years = inYears(seconds);
   return {
-    fireball: ramp(seconds, 0, 2) * (1 - ramp(seconds, 60, 1500)),
+    fireball: ramp(seconds, 0, 2) * (1 - ramp(seconds, 300, 1500)),
     curtain: ramp(seconds, 5, 40) * (1 - ramp(seconds, 900, 3600)),
     glow: ramp(hours, 0.1, 0.8) * (1 - ramp(hours, 7, 16)),
     dark: Math.max(0, 0.6 * ramp(hours, 0.5, 5) + 0.4 * ramp(hours, 5, 60) - later(years, 1.2, 9)),
