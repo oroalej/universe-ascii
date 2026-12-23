@@ -46,10 +46,22 @@ const SLIM: ReadonlySet<CraftLook> = new Set<CraftLook>([
   ...(['apollo-stack', 'apollo-docked', 'apollo-reunited', 'columbia'] as const),
 ]);
 
-/** Names of the craft in the replay of a mission, and of the places on their way. */
+/** Names of the places on the way of a mission. */
+export class MissionPlaceNames extends NameGroup {
+  place({ settings }: View): void {
+    const { mission, missionMarks } = this.simulation;
+    if (!mission.active || !settings.toggles.labels) return;
+    for (const [label, place] of missionMarks ?? []) {
+      const at = this.board.project(...place);
+      if (at) this.board.place(placeMark(mission.story.id, label), at.x + 8, at.y);
+    }
+  }
+}
+
+/** Names of the craft in the replay of a mission, and of what is around them. */
 export class MissionNames extends NameGroup {
   place({ settings }: View): void {
-    const { mission, flight, missionMarks } = this.simulation;
+    const { mission, flight } = this.simulation;
     if (!mission.active || !settings.toggles.labels) return;
     const main = flight.whole(mission.stage.craft)?.craft.id;
     const ordered = [...flight.list].sort(
@@ -65,10 +77,6 @@ export class MissionNames extends NameGroup {
       if (view.available && view.look === 'orion-afloat') this.placePickedUp(view);
       if (view.available && view.look === 'tranquility') this.placeCraters(view);
       if (view.available && view.craft.passes) this.placeOnAsteroid(view);
-    }
-    for (const [label, place] of missionMarks ?? []) {
-      const at = this.board.project(...place);
-      if (at) this.board.place(placeMark(mission.story.id, label), at.x + 8, at.y);
     }
   }
 

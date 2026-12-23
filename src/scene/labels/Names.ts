@@ -7,7 +7,7 @@ import { pickCosmic } from '@/scene/cosmicMarks.ts';
 import { ApexName } from '@/scene/labels/ApexName.ts';
 import { BeltNames } from '@/scene/labels/BeltNames.ts';
 import { BirthdayNames } from '@/scene/labels/BirthdayNames.ts';
-import { BodyNames, locateOnScreen, SunFromOutside } from '@/scene/labels/BodyNames.ts';
+import { BodyNames, locateOnScreen, MiddleName, SunFromOutside } from '@/scene/labels/BodyNames.ts';
 import { CosmosNames } from '@/scene/labels/CosmosNames.ts';
 import { EclipseName, FlareName, WeatherName } from '@/scene/labels/EventNames.ts';
 import { EarthNames } from '@/scene/labels/EarthNames.ts';
@@ -19,7 +19,7 @@ import { LandingNames } from '@/scene/labels/LandingNames.ts';
 import { LifeNames } from '@/scene/labels/LifeNames.ts';
 import { MeetingNames } from '@/scene/labels/MeetingNames.ts';
 import { MergerNames } from '@/scene/labels/MergerNames.ts';
-import { MissionNames } from '@/scene/labels/MissionNames.ts';
+import { MissionNames, MissionPlaceNames } from '@/scene/labels/MissionNames.ts';
 import type { NameGroup, View } from '@/scene/labels/NameGroup.ts';
 import { CometNames, StreamNames, WindNames } from '@/scene/labels/PartNames.ts';
 import { PlumeNames } from '@/scene/labels/PlumeNames.ts';
@@ -33,7 +33,8 @@ import { TideNames } from '@/scene/labels/TideNames.ts';
 /** Those that come first get the room when two names would overlap. */
 const IN_ORDER = [
   // Before the names of satellites, which would take their place.
-  ...[MissionNames, EclipseName, FlareName, WeatherName],
+  ...[MissionNames, MiddleName, MissionPlaceNames],
+  ...[EclipseName, FlareName, WeatherName],
   ...[ReachNames, SunFromOutside, FallNames, SizeNames, LifeNames],
   ...[MoonStoryNames, KilonovaNames, TideNames, BirthdayNames, EarthNames],
   ...[StarNames, GalaxyNames, CosmosNames],

@@ -50,15 +50,21 @@ export class BodyNames extends NameGroup {
     const named = namedBodies(this.simulation);
     const { views, rig } = this.simulation;
     const { board } = this;
-    const ordered = [...views.list].sort((a, b) => priority(a, focusId) - priority(b, focusId));
-    for (const view of ordered) {
+    // In a mission, its craft comes first.
+    const required = !this.simulation.mission.active;
+    for (const view of this.choose(views.list, focusId)) {
       const { screen, body } = view;
       if (!named(body) || !screen || view.presence * view.steady <= 0.5) continue;
       if (!isRelevant(view, focusId, rig.distance) || isAside(settings, body)) continue;
       if (this.isCovered(view)) continue;
       const offset = Math.min(view.pixels * board.markPx, board.width / 3) + 8;
-      board.place(body.id, screen.x + offset, screen.y, body.id === focusId);
+      board.place(body.id, screen.x + offset, screen.y, required && body.id === focusId);
     }
+  }
+
+  /** Those that may get a name, the most important ones first. */
+  protected choose(all: readonly BodyView[], focusId: string): readonly BodyView[] {
+    return [...all].sort((a, b) => priority(a, focusId) - priority(b, focusId));
   }
 
   /** True when another body or the craft of a mission lies across the line of sight. */
@@ -79,6 +85,13 @@ export class BodyNames extends NameGroup {
       if (along <= 0 || along >= 1) return false;
       return distance(other.local, scale([0, 0, 0], local, along)) < other.drawRadius;
     });
+  }
+}
+
+/** In a mission, the name of the body in the middle goes before those of the places on the way. */
+export class MiddleName extends BodyNames {
+  protected override choose(all: readonly BodyView[], focusId: string): readonly BodyView[] {
+    return this.simulation.mission.active ? all.filter(({ body }) => body.id === focusId) : [];
   }
 }
 

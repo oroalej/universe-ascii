@@ -34,6 +34,8 @@ tools        Offline scripts that build public/data.
   slices where a page may not have one. The jobs are in `src/core/background`.
 - **New shaders** take the graphics card up to a second. What needs one is left out of the picture until it is ready
   (`src/render/ShaderGate.ts`), so the camera never stops. After the first picture the rest are prepared ahead of time.
+- **Satellites on old dates** would take SGP4 thousands of steps per frame, so those are kept
+  (`src/core/ephemeris/spacecraft/ResonanceSteps.ts`).
 - **Detail adapts.** Below 45 pictures a second, `src/app/Quality.ts` takes fewer steps through gas and dust, then renders
   fewer pixels, then draws larger characters. It only does so if the graphics card is what is slow, and goes back
   when it can. "Less detail when slow" under Display switches this off, and says "(now)" while it is in use.
