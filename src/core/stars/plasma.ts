@@ -86,7 +86,7 @@ function coreWind(kelvin: number): number {
 const embers = (life: StarLife): number =>
   life.id === 'sun' || life.id === 'red-dwarf'
     ? life.whole.reduce((best, state) => (state.temperature > best.temperature ? state : best)).age
-    : (life.collapse ?? Infinity);
+    : Infinity;
 const embersOf = new Map<LifeId, number>();
 
 /** A bare core that has lost its hydrogen, from this warmth on, K, and the wind of such stars: Gräfener et al. 2017, A&A 608, A34. */

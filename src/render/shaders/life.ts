@@ -115,7 +115,8 @@ vec3 planetary(vec3 p, float r, vec3 way) {
   // Dense knots with tails that point away from the star, as in the Helix and the Ring Nebula.
   float knot = smoothstep(0.7, 0.86, quickNoise(way * 34.0 + 40.0)) * smoothstep(0.4, 0.6, quickNoise(way * 5.0 + 20.0));
   float tail = smoothstep(0.6, 0.66, edge) * exp(-max(edge - 0.66, 0.0) * 5.5);
-  float knots = knot * tail * uGlow;
+  // Seen from inside they would only be smudges.
+  float knots = knot * tail * uGlow * smoothstep(1.0, 2.2, length(uCenter));
   // Light that gets through between the knots draws rays.
   float rays = smoothstep(0.42, 0.75, quickNoise(way * 11.0 + 71.0));
   float halo = smoothstep(0.85, 1.0, edge) * exp(-(edge - 0.9) * 3.4) * (0.1 + 0.55 * rays * uGlow + 0.35 * lumps);
@@ -214,6 +215,8 @@ void main() {
     }
     sum += seen * size;
   }
+  // From inside, a thin shell is only a faint haze. The other kinds are filled, and there is much to fly past.
+  sum *= mix(uKind == 1 || uKind == 2 ? 0.6 : 0.22, 1.0, smoothstep(0.5, 1.7, length(uCenter)));
   if (uPulsar > 0.0) sum += pulsarWind(ray, along, gap, shift) * uPulsar;
   gl_FragColor = vec4(sum * uStrength, 1.0);
 }

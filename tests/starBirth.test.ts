@@ -33,7 +33,7 @@ describe('birth', () => {
   });
 
   it('clears the disc when the gas around the Sun was gone', () => {
-    expect(sunNursery(0.9 * birth.gasGoneYears)!.disc.strength).toBeGreaterThan(0.9);
+    expect(sunNursery(0.78 * birth.gasGoneYears)!.disc.strength).toBeGreaterThan(0.9);
     expect(sunNursery(1.01 * birth.gasGoneYears)).toBeNull();
     expect(sunLife.nursery(TODAY)).toBeNull();
   });

@@ -1,4 +1,5 @@
 import {
+  AdditiveBlending,
   BackSide,
   BufferGeometry,
   ConeGeometry,
@@ -12,7 +13,7 @@ import { detailNow } from '@/app/detail.ts';
 import { type LifeView, shellView } from '@/app/life.ts';
 import type { Simulation } from '@/app/Simulation.ts';
 import { bodyById } from '@/core/bodies/index.ts';
-import { add, cross, length, scale, type Vec3 } from '@/core/math/vec3.ts';
+import { add, cross, length, normalize, scale, type Vec3 } from '@/core/math/vec3.ts';
 import { type GasShell, ramp, SOLAR_TEMPERATURE, type StarKind } from '@/core/stars/starLife.ts';
 import { randomVolume } from '@/render/noiseVolume.ts';
 import {
@@ -111,6 +112,19 @@ const BEAM_PACE = 0.22;
 /** In radii of the star. */
 const BEAM = { length: 26, width: 3.4 };
 
+/** How much brighter a pulsar gets while a beam sweeps over the camera, as seen from too far away to see the beam. */
+const FLASH = { most: 2.5, width: 0.5 };
+
+/** @param star relative to the camera */
+function flashOf(star: Readonly<Vec3>, seconds: number): number {
+  const [x, y, z] = normalize([0, 0, 0], star);
+  const turn = 2 * Math.PI * BEAM_PACE * seconds;
+  const side = Math.sin(BEAM_TILT);
+  // The beams are tilted from the axis of the ecliptic towards y, before the star turns.
+  const facing = x * -Math.sin(turn) * side + y * Math.cos(turn) * side + z * Math.cos(BEAM_TILT);
+  return FLASH.most * Math.exp(-((Math.acos(Math.min(1, Math.abs(facing))) / FLASH.width) ** 2));
+}
+
 /** The two beams of a pulsar. */
 class Beams extends Group {
   private readonly material = new GlowMaterial({
@@ -204,6 +218,10 @@ export class StarLife extends SceneLayer {
     super(simulation);
     const { star, today, worlds, plasma, beams, nursery, inside, hole, shell } = this;
     today.corona.visible = false;
+    // Its light is added to the picture, so that it can fade without leaving a dark ball.
+    today.disc.material.setValues({
+      ...{ blending: AdditiveBlending, transparent: true, depthWrite: false },
+    });
     today.look(SOLAR_TEMPERATURE, 1, 'star', 1);
     this.object.add(
       star,
@@ -241,7 +259,8 @@ export class StarLife extends SceneLayer {
     const size = view.drawRadius * zoom;
     const dark = kind === 'black-hole';
     star.visible = !dark && strength > 0;
-    star.look(state.temperature, state.radius, kind, strength, view.plasma.spots);
+    const flash = kind === 'neutron-star' ? flashOf(local, seconds) * ramp(8 - pixels, 0, 5) : 0;
+    star.look(state.temperature, state.radius, kind, strength * (1 + flash), view.plasma.spots);
     star.place(at, size, flatness(pixels), seconds);
     const { uGrain, uSmooth, uSpots, uCells } = star.disc.material.uniforms;
     inside.show(
@@ -281,8 +300,14 @@ export class StarLife extends SceneLayer {
     const at = scale([0, 0, 0], companion.local, zoom);
     const size = companion.radius * zoom;
     const marks = (companion.radius / drawRadius) * pixels;
-    if (companion.id === 'sun') today.place(at, size, flatness(marks), seconds);
-    else worlds[companion.id].show(at, size, simulation, marks, seconds);
+    if (companion.id === 'sun') {
+      today.look(SOLAR_TEMPERATURE, 1, 'star', companion.strength);
+      today.place(at, size, flatness(marks), seconds);
+    } else {
+      const world = worlds[companion.id];
+      world.show(at, size, simulation, marks, seconds);
+      world.material.set({ uPresence: companion.strength });
+    }
   }
 
   private showOrbits({ orbits, borrowed, local, drawRadius }: LifeView, zoom: number): void {

@@ -3,6 +3,7 @@ import { OVERVIEW } from '@/app/poses.ts';
 import type { Simulation } from '@/app/Simulation.ts';
 import { bodies } from '@/core/bodies/index.ts';
 import { AU_KM } from '@/core/constants.ts';
+import { glide } from '@/core/math/glide.ts';
 import { ICRF_TO_ECLIPTIC } from '@/core/math/frames.ts';
 import { apply } from '@/core/math/mat3.ts';
 import { add, addScaled, cross, normalize, scale, type Vec3 } from '@/core/math/vec3.ts';
@@ -13,6 +14,7 @@ import {
   type GasShell,
   type LifeId,
   type Nursery,
+  ramp,
   type StarKind,
   type StarLife,
   type StarState,
@@ -35,6 +37,9 @@ const startIn =
   (id: string): number =>
     stageStarts[stages.findIndex((stage) => stage.id === id)];
 
+const radiusAt = ({ stateAt, ageAt }: StarLife, seconds: number): number =>
+  stateAt(ageAt(seconds)).radius * SUN_RADIUS_KM;
+
 /** Where the story opens when it comes from elsewhere, and the usual view of a star like today's. */
 export const CLOSE = 10 * SUN_RADIUS_KM;
 /** How far one can zoom out: enough for a whole cloud of wreckage before it fades. */
@@ -55,22 +60,19 @@ const heaviest = startIn(heaviestLife);
 const SHOTS: Readonly<Record<LifeId, readonly Shot[]>> = {
   sun: [
     // The whole cloud, then its middle.
-    [0, 27_000 * AU_KM],
-    [sun('cloud') + 5, 19_000 * AU_KM],
-    [sun('protostar'), 7000 * AU_KM],
-    [sun('protostar') + 3, 6000 * AU_KM],
-    [sun('protostar') + 7, 420 * AU_KM],
-    [sun('planets'), 290 * AU_KM],
-    [sun('planets') + 6, 250 * AU_KM],
+    [0, 15_500 * AU_KM],
+    [sun('cloud') + 5, 11_000 * AU_KM],
+    [sun('protostar') + 2, 5000 * AU_KM],
+    [sun('protostar') + 8, 420 * AU_KM],
+    [sun('planets') + 5, 250 * AU_KM],
     // Down to where the gas falls onto the star.
-    [sun('planets') + 10, 2.6 * CLOSE],
+    [sun('planets') + 10.5, 2.6 * CLOSE],
     [sun('young') + 1, 2.1 * CLOSE],
-    [sun('young') + 4, 0.75 * CLOSE],
     [sun('steady'), 0.62 * CLOSE],
     // Out to the planets, while the zone of liquid water leaves the Earth.
     [sun('steady') + 11.5, 0.62 * CLOSE],
-    [sun('steady') + 14, 3.6 * AU_KM],
-    [sun('steady') + 20.5, 3.6 * AU_KM],
+    [sun('steady') + 15, 3.6 * AU_KM],
+    [sun('steady') + 20, 3.6 * AU_KM],
     [sun('swelling') - 0.5, 0.75 * CLOSE],
     [sun('giant'), 2 * CLOSE],
     // By then the orbit of Mercury comes into view.
@@ -85,63 +87,59 @@ const SHOTS: Readonly<Record<LifeId, readonly Shot[]>> = {
     // The gas needs a few thousand years to get anywhere.
     [sun('shell') + 7, BEYOND_SHELL],
     [sun('dwarf') + 0.8, BEYOND_SHELL],
-    [sun('dwarf') + 5, DWARF_VIEW],
+    [sun('dwarf') + 7, DWARF_VIEW],
     // The disc of dust is a hundred times as wide as what is left of the Sun.
     [sun('dwarf') + 12.5, DWARF_VIEW],
-    [sun('dwarf') + 14.5, 3.6e6],
+    [sun('dwarf') + 15, 3.6e6],
     [sun('dwarf') + 18, 3.6e6],
-    [sun('dwarf') + 20.5, DWARF_VIEW],
+    [sun('dwarf') + 21, DWARF_VIEW],
   ],
   'red-dwarf': [
     [0, 110 * AU_KM],
     [2.5, 90 * AU_KM],
-    [6, 0.75 * CLOSE],
-    [small('dim') - 1, 0.6 * CLOSE],
-    [small('dim') + 1, 0.11 * CLOSE],
+    // Closer and closer, while the star shrinks.
+    ...[6, 8, 10, 12, 14].map((at): Shot => [at, 9.2 * radiusAt(redDwarfLife, at)]),
     [small('helium-dwarf') + 1, 0.11 * CLOSE],
     [small('helium-dwarf') + 5, 0.028 * CLOSE],
   ],
   heavy: [
-    [0, 9000 * AU_KM],
-    [heavy('bubble') - 3, 2600 * AU_KM],
-    [heavy('bubble'), 5000 * AU_KM],
-    [heavy('bubble') + 1.5, 9 * LIGHT_YEAR_KM],
+    [0, 5200 * AU_KM],
+    [heavy('bubble') - 1, 2000 * AU_KM],
+    [heavy('bubble') + 3.5, 12 * LIGHT_YEAR_KM],
     [heavy('blue-star') - 1, 38 * LIGHT_YEAR_KM],
-    [heavy('blue-star') + 3.5, 5 * CLOSE],
+    [heavy('blue-star') + 4, 5 * CLOSE],
     [heavy('supergiant') + 0.5, 9 * CLOSE],
     [heavy('supergiant') + 3.3, 16 * AU_KM],
     [heavy('last-fuels') + 6, 22 * AU_KM],
     // The blast breaks through 3.8 seconds in.
     [heavy('supernova') + 3.5, 22 * AU_KM],
-    [heavy('supernova') + 5.5, 60 * AU_KM],
     [heavy('supernova') + 7.5, 190 * AU_KM],
     [heavy('supernova') + 11, 330 * AU_KM],
     [heavy('supernova') + 14.5, 440 * AU_KM],
-    ...[0, 0.5, 1, 1.5, 2, 3, 4, 6, 9, 12].map((after): Shot => {
+    ...[0, 0.5, 1, 1.5, 2, 3, 4, 6, 9, 12, 14.7].map((after): Shot => {
       const seconds = heavy('wreckage') + after;
       return [seconds, 3.1 * heavyLife.gas(heavyLife.ageAt(seconds))!.radius];
     }),
-    [heavy('neutron-star') + 0.6, 220 * LIGHT_YEAR_KM],
-    [heavy('neutron-star') + 5, 130],
+    // Through the wreckage, to what is left in its middle.
+    [heavy('neutron-star') + 6.3, 130],
   ],
   heaviest: [
-    [0, 9000 * AU_KM],
-    [heaviest('heaviest-bubble') - 3, 2600 * AU_KM],
-    [heaviest('heaviest-bubble'), 5000 * AU_KM],
-    [heaviest('heaviest-bubble') + 1.5, 9 * LIGHT_YEAR_KM],
+    [0, 5200 * AU_KM],
+    [heaviest('heaviest-bubble') - 1, 2000 * AU_KM],
+    [heaviest('heaviest-bubble') + 3.5, 12 * LIGHT_YEAR_KM],
     [heaviest('blue-giant') - 1, 38 * LIGHT_YEAR_KM],
-    [heaviest('blue-giant') + 3.5, 9 * CLOSE],
+    [heaviest('blue-giant') + 4, 9 * CLOSE],
     [heaviest('losing-layers') - 1, 20 * CLOSE],
     [heaviest('losing-layers') + 2, 44 * AU_KM],
-    [heaviest('losing-layers') + 13.8, 44 * AU_KM],
-    [heaviest('bare-core') + 2.5, 0.8 * CLOSE],
-    [heaviest('bare-core') + 5, 0.8 * CLOSE],
+    [heaviest('bare-core') + 0.8, 44 * AU_KM],
+    [heaviest('bare-core') + 4.5, 0.8 * CLOSE],
+    [heaviest('bare-core') + 7.5, 0.8 * CLOSE],
     // Out to the gas that the star had lost before, and back.
-    [heaviest('bare-core') + 7, 55 * LIGHT_YEAR_KM],
-    [heaviest('bare-core') + 10, 75 * LIGHT_YEAR_KM],
-    [heaviest('bare-core') + 13, 0.8 * CLOSE],
-    [heaviest('black-hole') + 6, 0.8 * CLOSE],
-    [heaviest('black-hole') + 11, 850],
+    [heaviest('bare-core') + 12, 38 * LIGHT_YEAR_KM],
+    [heaviest('bare-core') + 14.5, 66 * LIGHT_YEAR_KM],
+    [heaviest('bare-core') + 19.5, 0.8 * CLOSE],
+    [heaviest('black-hole') + 2.5, 0.8 * CLOSE],
+    [heaviest('black-hole') + 7.5, 850],
   ],
 };
 
@@ -153,16 +151,17 @@ export const LIFE_POSES: Readonly<Record<LifeId, { yaw: number; pitch: number }>
   heaviest: { yaw: 1.52, pitch: 0.13 },
 };
 
+/** The same as smooth courses. Zooming is even when the logarithm of the distance is. */
+const COURSES = Object.fromEntries(
+  Object.entries(SHOTS).map(([id, shots]) => [
+    id,
+    glide(shots.map(([at, distance]) => [at, Math.log(distance)])),
+  ]),
+) as Readonly<Record<LifeId, (seconds: number) => number>>;
+
 /** Distance of the camera for a place in the story, before the user zooms. */
-export function shotDistance({ id }: StarLife, seconds: number): number {
-  const shots = SHOTS[id];
-  const next = shots.findIndex(([at]) => at > seconds);
-  if (next === -1) return shots[shots.length - 1][1];
-  if (next === 0) return shots[0][1];
-  const [[from, near], [to, far]] = [shots[next - 1], shots[next]];
-  const t = (seconds - from) / (to - from);
-  return near * (far / near) ** (t * t * (3 - 2 * t));
-}
+export const shotDistance = ({ id }: StarLife, seconds: number): number =>
+  Math.exp(COURSES[id](seconds));
 
 /** Seconds in which the camera makes up most of a jump to another part of the story. */
 const CATCH_UP = 0.45;
@@ -174,7 +173,7 @@ const ROOM = 2.6;
 const LEAST_MARKS = { sun: 1.8, companion: 1 };
 /** Radii, compared with the Sun today, below which Jupiter, the Earth and a small moon are the better measure. */
 const JUPITER_SCALE = 0.3;
-const EARTH_SCALE = 0.05;
+const EARTH_SCALE = 0.075;
 const MOON_SCALE = 0.001;
 /** Room between the star and what stands next to it, in radii of the smaller and the larger one. */
 const GAP = { smaller: 0.45, larger: 0.13 };
@@ -210,6 +209,8 @@ export interface Companion {
   /** Towards the right of the picture. */
   right: Vec3;
   radius: number;
+  /** 0 to 1: it fades out before another one takes its place. */
+  strength: number;
 }
 
 /** Everything that the scene shows of the star at one age. */
@@ -377,6 +378,9 @@ export function lifeView(simulation: Simulation, markAngle: number): LifeView | 
   };
 }
 
+/** How far two sizes are from each other, as a step in the logarithm. */
+const apart = (a: number, b: number): number => Math.abs(Math.log(a / b));
+
 function companionOf(
   radius: number,
   own: number,
@@ -384,8 +388,12 @@ function companionOf(
   mark: number,
   { up, backward }: Simulation['rig'],
 ): Companion | null {
-  // Next to its own twin there is nothing to compare.
-  if (Math.abs(Math.log(radius)) < 0.05) return null;
+  const strength = Math.min(
+    ...[JUPITER_SCALE, EARTH_SCALE, MOON_SCALE].map((at) => ramp(apart(radius, at), 0, 0.08)),
+    // Next to its own twin there is nothing to compare.
+    ramp(apart(radius, 1), 0.04, 0.075),
+  );
+  if (strength === 0) return null;
   const id =
     radius < MOON_SCALE
       ? 'phobos'
@@ -398,7 +406,7 @@ function companionOf(
   const right = cross([0, 0, 0], up, backward);
   normalize(right, right);
   const away = own + size + GAP.smaller * Math.min(own, size) + GAP.larger * Math.max(own, size);
-  return { id, radius: size, right, local: addScaled([0, 0, 0], star, right, away) };
+  return { id, radius: size, right, strength, local: addScaled([0, 0, 0], star, right, away) };
 }
 
 function orbitView(

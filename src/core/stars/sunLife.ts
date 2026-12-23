@@ -236,7 +236,7 @@ export const sunLife = tellLife({
         'The wind stops as the star cools below about 100,000 degrees. No white dwarf on its own has ever been seen with a hot corona. Inside it is still plasma, packed so tightly that a teaspoon of it weighs more than a ton.',
       end: record.track[record.track.length - 1][0],
       seconds: 22,
-      dense: { at: 'start', floor: 30_000 },
+      dense: { at: 'start', floor: 5000 },
     },
   ],
 });

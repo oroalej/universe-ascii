@@ -51,7 +51,7 @@ export function locateLifeMarks(simulation: Simulation, shown: boolean): Map<str
     });
     return found;
   }
-  if (companion) {
+  if (companion && companion.strength > 0.5) {
     const text = !borrowed && companion.id === 'sun' ? 'Sun today' : FOR_SIZE[companion.id];
     // Below the ball, where it hides nothing, and from its left edge on.
     const at = companion.local.map(

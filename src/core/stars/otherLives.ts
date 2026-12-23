@@ -99,6 +99,8 @@ const PARSEC_KM = 3.0857e13;
 const CLEARS = [105, 150];
 /** Years over which the wreckage fades from view: 20,000 to 80,000 in Sarbadhicary et al. 2017. */
 const WRECK_FADES = [20_000, 80_000];
+/** Years after the explosion at which the story turns to the neutron star, while the wreckage fades. */
+const WRECK_SHOWN = 30_000;
 
 /**
  * The wreckage flies freely until it has swept up as much gas as it weighs. From then on it grows by the law of
@@ -128,6 +130,9 @@ const FLASH = 0.25;
 export const breakoutFlash = (age: number): number =>
   age < heavy.breakout ? 0 : Math.exp(-(age - heavy.breakout) / DAY / FLASH);
 
+/** The first age at which the record holds the neutron star, and no longer the ball of gas. */
+const LEFT_OVER = heavy.track.find(([age]) => age > heavy.clear)![0];
+
 export const heavyLife = tellLife({
   id: 'heavy',
   name: '15 Suns',
@@ -138,7 +143,7 @@ export const heavyLife = tellLife({
   sinceBirth: (age) => age + HEAVY_GROWS,
   nursery: (age) => heavyNursery(age + HEAVY_GROWS),
   kindAt: (age): StarKind =>
-    age < heavy.breakout ? 'star' : age < heavy.clear ? 'fireball' : 'neutron-star',
+    age < heavy.breakout ? 'star' : age < LEFT_OVER ? 'fireball' : 'neutron-star',
   gas: (age) => (age < heavy.giant ? bubble(age) : wreck(age)),
   stages: [
     {
@@ -170,6 +175,8 @@ export const heavyLife = tellLife({
         'The surface is too hot to boil like the Sun’s, so arcs like there are not expected. The light itself pushes plasma off, at some 2,000 kilometres per second. Clumps in this wind crash into each other and heat up to millions of degrees.',
       end: heavy.giant,
       seconds: 13,
+      // The bubble fades first.
+      dense: { at: 'start', floor: 0.5e6 },
     },
     {
       id: 'supergiant',
@@ -211,7 +218,7 @@ export const heavyLife = tellLife({
       text: 'The gas flies outwards at thousands of kilometres per second and glows for tens of thousands of years. It carries oxygen, iron and other elements into space, from which new stars and planets form. The Crab Nebula is such a cloud, a thousand years old.',
       plasma:
         'The neutron star in the middle blows out electrons and their antiparticles at nearly the speed of light. In the Crab Nebula they make a ring and two jets that glow in X-rays, drawn in blue here. Around them the wreckage glows as threads of plasma.',
-      end: heavy.collapse + 80_000,
+      end: heavy.collapse + WRECK_SHOWN,
       seconds: 15,
       dense: { at: 'start', floor: 3 },
     },
@@ -224,6 +231,7 @@ export const heavyLife = tellLife({
         'Electrons and their antiparticles stream out along the magnetic poles. That thin plasma sends out the beams.',
       end: heavy.track[heavy.track.length - 1][0],
       seconds: 16,
+      dense: { at: 'start', floor: 40_000 },
     },
   ],
 });
@@ -231,6 +239,8 @@ export const heavyLife = tellLife({
 /** Speed of the Crescent Nebula, km/s, and years after which such a shell breaks up: Moore et al. 2000, AJ 119, 2991. */
 const SWEPT_SPEED = 70;
 const SWEPT_FADES = [60_000, 130_000];
+/** Years in which the star shrinks from a giant to its bare core, in the record. */
+const SHEDDING = 5500;
 
 /** What the star lost as a giant, swept up by the fast wind of its bare core. */
 function swept(age: number): GasShell | null {
@@ -286,6 +296,7 @@ export const heaviestLife = tellLife({
         'The surface is too hot to boil like the Sun’s, so arcs like there are not expected. The light itself pushes plasma off, at up to 3,000 kilometres per second, in clumps that crash into each other and glow in X-rays.',
       end: heaviest.giant,
       seconds: 13,
+      dense: { at: 'start', floor: 0.3e6 },
     },
     {
       id: 'losing-layers',
@@ -293,7 +304,7 @@ export const heaviestLife = tellLife({
       text: 'In this model the star swells to 1,800 times the width of the Sun, well past where Jupiter would be, and blows away 20 Suns of gas in 260,000 years. Real stars this heavy may lose their gas before they swell: hardly any red supergiant this bright is known.',
       plasma:
         'The outer layers stream away as a slow, cool wind, and the surface throws out huge clouds. Around the star VY Canis Majoris such clouds can be seen.',
-      end: heaviest.bare,
+      end: heaviest.bare - SHEDDING,
       seconds: 14,
       dense: { at: 'start', floor: 15_000 },
     },
@@ -305,8 +316,8 @@ export const heaviestLife = tellLife({
       plasma:
         'The light drives a wind so thick that it hides the surface of the star. It blows at about 1,800 kilometres per second.',
       end: heaviest.fuels,
-      seconds: 16,
-      dense: { at: 'start', floor: 12_000 },
+      seconds: 22,
+      dense: { at: 'start', floor: 6000 },
     },
     {
       id: 'heavy-last-fuels',

@@ -45,7 +45,7 @@ export function sunNursery(born: number): Nursery | null {
     },
     disc: {
       radius: DISC * (0.1 + 0.9 * ramp(born, 0, HALF_GROWN)),
-      strength: ramp(born, 0, 0.03 * MYR) * (1 - ramp(born, 0.93 * DISC_GONE, DISC_GONE)),
+      strength: ramp(born, 0, 0.03 * MYR) * (1 - ramp(born, 0.8 * DISC_GONE, DISC_GONE)) ** 2,
       // The rings of HL Tauri were there before it was a million years old.
       gaps: ramp(born, HALF_GROWN, OUT_OF_CLOUD),
     },
@@ -88,7 +88,7 @@ export function heavyNursery(born: number): Nursery | null {
     },
     disc: {
       radius: 5 * DISC,
-      strength: ramp(share, 0.05, 0.3) * (1 - ramp(share, 0.9, 1.1)),
+      strength: ramp(share, 0.05, 0.3) * (1 - ramp(share, 0.92, 1.15)),
       gaps: 0,
     },
     jets: { length: jetLength(born), strength: ramp(share, 0.02, 0.1) * (1 - ramp(share, 0.8, 1)) },
