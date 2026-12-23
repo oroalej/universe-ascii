@@ -173,9 +173,14 @@ vec2 matterAt(vec3 place, out vec2 turned, out float ring) {
   return vec2(film.r > 0.004 ? mix(DENSE.x, DENSE.y, film.r) : 0.0, film.g);
 }
 
-/** Lumps that go around with the matter, and never wind up into threads. */
+/**
+ * Lumps that go around with the matter, and never wind up into threads. They grow with the distance, are longer along
+ * the way around than outwards, and trail behind, as gas does that goes slower further out.
+ */
 float lumpsAt(vec3 place, vec2 turned, float round) {
-  float grain = 0.62 / (1.0 + 0.045 * round);
+  float size = sqrt(196.0 + round * round);
+  float far = log(size / 14.0);
+  float level = 7.0 * place.z / size;
   float angle = atan(place.y, place.x);
   float sum = 0.0;
   for (int i = 0; i < 2; i++) {
@@ -191,7 +196,9 @@ float lumpsAt(vec3 place, vec2 turned, float round) {
       seed = 19.0 * float(i) + 7.0 * floor(uLaps / 9.0 + 0.5 * float(i));
     }
     if (share < 0.01) continue;
-    sum += share * quickFractalNoise(vec3(vec2(cos(back), sin(back)) * round, place.z * 1.3) * grain + seed);
+    back += 0.8 * far;
+    vec2 around = 6.0 * round / size * vec2(cos(back), sin(back));
+    sum += share * quickFractalNoise(vec3(around + level * vec2(0.8, 0.6), 11.0 * far + 0.5 * level) + seed);
   }
   return sum / 0.94;
 }
@@ -447,15 +454,18 @@ vec4 cloudAt(vec3 speed, vec3 ray) {
   // Lumps and rays keep their place in a cloud where everything flies straight on.
   float lump = quickFractalNoise(speed * 19.0 + 3.0) / 0.94;
   if (uCut.z < 0.41 && dot(speed.xy, uCut.xy) > uCut.z - 0.02 * fast - 0.036 / uFiner) return cutFace(fast, out_, up, lump);
+  // Large bulges: neither the front nor the border between both kinds of matter is even.
+  float bulge = quickNoise(speed * 7.5 + 41.0) - 0.5;
+  up = clamp(up + 0.34 * bulge + 0.3 * (lump - 0.5), 0.0, 1.0);
   vec3 bend = speed + 0.022 * (lump - 0.5);
   float web = threads(bend * 27.0 + 7.0);
   float fine = threads(bend * 66.0 + 17.0);
   float rays = threads(out_ * 8.0 + 31.0);
   float ring = 1.0 - smoothstep(0.12, 0.42, up);
   float pole = smoothstep(0.5, 0.88, up);
-  float bumpy = fast + 0.09 * (lump - 0.5) - 0.022 * web - 0.009 * fine - 0.018 * rays;
+  float bumpy = fast + 0.1 * bulge + 0.09 * (lump - 0.5) - 0.022 * web - 0.009 * fine - 0.018 * rays;
   // The hole through which the jet came out.
-  float mouth = exp(-(1.0 - up * up) / 0.03);
+  float mouth = exp(-(1.0 - out_.z * out_.z) / 0.03);
   bumpy += 0.17 * mouth;
   float inside = 1.0 - smoothstep(0.92 * uSurface, 1.03 * uSurface + 0.004, bumpy);
   float reach = mix(0.29, 0.35, max(ring, pole));
@@ -501,8 +511,12 @@ vec3 beamAt(vec3 ray, float side, float reach, out float at) {
     // The bubble of hot gas around it.
     float bubble = 0.42 * reach * sqrt(max(0.0, share * (1.0 - share))) * 1.1;
     float skin = (away - bubble) / (0.1 * bubble + 0.004);
-    float grain = quickFractalNoise(vec3(near.xy, near.z) / reach * 14.0 + 9.0) / 0.94;
-    light += vec3(0.75, 0.42, 1.0) * uJetLight.z * (exp(-skin * skin) + 0.3 * step(away, bubble)) * grain;
+    float grain = quickFractalNoise(near / reach * 14.0 + 9.0) / 0.94;
+    // Swirls that keep their size on the screen, or the skin would be a bare wall from close by.
+    float swirl = quickFractalNoise(near * vec3(9.0, 9.0, 5.0) / min(reach, 1.0) + vec3(3.0, 0.0, -0.25 * uTime * side)) / 0.94;
+    skin += 5.0 * (swirl - 0.5);
+    float shine = 0.75 * exp(-0.5 * skin * skin) + 0.3 * (1.0 - smoothstep(-2.0, 2.0, skin));
+    light += vec3(0.75, 0.42, 1.0) * uJetLight.z * shine * grain * (0.25 + 1.5 * swirl * swirl);
   }
   // Its end, where it piles up the gas in its way.
   if (toTip > 0.0) {
