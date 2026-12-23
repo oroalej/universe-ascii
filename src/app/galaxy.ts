@@ -1,3 +1,4 @@
+import { meetingStrength } from '@/app/MeetingTime.ts';
 import type { Simulation } from '@/app/Simulation.ts';
 import { fromLine, LINE_REACH_KM } from '@/app/sizes.ts';
 import { ramp } from '@/app/winds.ts';
@@ -64,7 +65,8 @@ const ONLY_SKY: GalaxyParts = {
   ...{ disc: 0, crowd: 0, stars: 0, hole: 0 },
 };
 
-export function galaxyParts({ rig, cosmos, life }: Simulation): GalaxyParts {
+export function galaxyParts(simulation: Simulation): GalaxyParts {
+  const { rig, cosmos, life } = simulation;
   // The dying Sun throws its gas out over light-years, where a map of today's stars would only confuse.
   if (life.active) return ONLY_SKY;
   const fromSun = length(rig.position);
@@ -81,7 +83,8 @@ export function galaxyParts({ rig, cosmos, life }: Simulation): GalaxyParts {
   const away = distance(rig.position, GALAXY_POSITION);
   return {
     ...{ home, sky, neighbours },
-    disc: ramp(away, DISC_FADES) * outside,
+    // The story of how it meets Andromeda has a Milky Way of its own.
+    disc: ramp(away, DISC_FADES) * outside * (1 - meetingStrength(simulation)),
     crowd: between(away, CROWD_FADES),
     stars: between(away, STARS),
     hole: 1 - ramp(away, HOLE_FADES),

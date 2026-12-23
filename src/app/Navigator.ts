@@ -1,6 +1,7 @@
 import { type CameraPose, type CameraRig, farSeconds, MAX_DISTANCE_KM } from '@/app/CameraRig.ts';
 import { stepAround } from '@/app/clearance.ts';
 import { GALACTIC_TO_ECLIPTIC, GALAXY_CENTER } from '@/app/galaxy.ts';
+import { MEETING_PLACE, MEETING_ZOOM } from '@/app/meeting.ts';
 import { MERGER_AXES, MERGER_PLACE, MERGER_ZOOM } from '@/app/merger.ts';
 import { orbitalAxes } from '@/app/orbits.ts';
 import { bodyPose, cosmicPose, OVERVIEW, starPose } from '@/app/poses.ts';
@@ -232,6 +233,19 @@ export class Navigator {
       zoom: MERGER_ZOOM,
       pose,
       pace: this.pace(MERGER_PLACE, pose.distance),
+      instant,
+    });
+    this.rig.guided = guided && !prefersReducedMotion();
+  }
+
+  /** Flies to the story of the Milky Way and Andromeda. The camera then follows it by itself. */
+  flyToMeeting(pose: CameraPose, guided: boolean, instant = prefersReducedMotion()): void {
+    this.leave({
+      id: MEETING_PLACE,
+      axes: GALACTIC_TO_ECLIPTIC,
+      zoom: MEETING_ZOOM,
+      pose,
+      pace: this.pace(MEETING_PLACE, pose.distance),
       instant,
     });
     this.rig.guided = guided && !prefersReducedMotion();

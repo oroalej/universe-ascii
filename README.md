@@ -36,6 +36,7 @@ browser, in real time, from public astronomical data.
 - The life of the Sun and of three other stars, from birth to end
 - The biggest stars and black holes next to the Sun, at their true size
 - Two black holes that collide, in slow motion and with sound
+- The Milky Way and Andromeda over the next 10 billion years: a merger, or a miss
 
 ## Find your way
 
@@ -103,7 +104,7 @@ works. Vercel publishes `main` on every push. For GitHub Pages instead, open Set
   [ephemeris](tools/ephemeris/README.md), [spacecraft](tools/spacecraft/README.md), [pictures of bodies](tools/assets/README.md),
   [solar wind](tools/solarwind/README.md), [magnetism](tools/magnetism/README.md), [auroras](tools/aurora/README.md),
   [stars](tools/stars/README.md), [lives of stars](tools/life/README.md), [Milky Way](tools/galaxy/README.md),
-  [nebulae and galaxies](tools/cosmos/README.md), [gravitational wave](tools/gravity/README.md)
+  [nebulae and galaxies](tools/cosmos/README.md), [gravitational wave](tools/gravity/README.md), [Milky Way and Andromeda](tools/meeting/README.md)
 
 ## Data and credits
 

@@ -11,6 +11,7 @@ import { cosmicLabels, MILKY_WAY_LABEL, VISITED_LABEL } from '@/scene/cosmicMark
 import { galaxyMarks } from '@/scene/galaxyMarks.ts';
 import { APEX_LABEL } from '@/scene/labels/ApexName.ts';
 import { ECLIPSE_LABEL, FLARE_LABEL, WEATHER_LABEL } from '@/scene/labels/EventNames.ts';
+import { meetingMarks } from '@/scene/meetingMarks.ts';
 import { mergerMarks } from '@/scene/mergerMarks.ts';
 import { lifeMarks } from '@/scene/lifeMarks.ts';
 import { plumeMarks } from '@/scene/plumeMarks.ts';
@@ -121,6 +122,7 @@ export const Labels = memo(function Labels() {
         ...streamMarks,
         ...plumeMarks,
         ...lifeMarks,
+        ...meetingMarks,
       ].map(({ id, label }) => (
         <span key={id} ref={register(id)} hidden className="label label-apex">
           {label}

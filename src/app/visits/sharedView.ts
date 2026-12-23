@@ -1,5 +1,6 @@
 import type { CameraPose } from '@/app/CameraRig.ts';
 import { LIFE_POSES, shotDistance } from '@/app/life.ts';
+import { loadMeetingStars, meetingPose } from '@/app/meeting.ts';
 import { MERGER_VIEWS } from '@/app/merger.ts';
 import type { SharedView } from '@/app/shareLink.ts';
 import type { Simulation } from '@/app/Simulation.ts';
@@ -9,6 +10,7 @@ import { visitSize } from '@/app/visits/sizes.ts';
 import { visitStar } from '@/app/visits/stars.ts';
 import { visit } from '@/app/visits/visit.ts';
 import { weatherById } from '@/app/weather.ts';
+import { type OutcomeId, outcomes } from '@/core/galaxy/meeting.ts';
 import { landingById } from '@/core/landings/index.ts';
 import { sizeEntry } from '@/core/sizes/index.ts';
 import { starPlace } from '@/core/stars/catalogue.ts';
@@ -23,6 +25,7 @@ export function applyView(simulation: Simulation, view: SharedView): void {
   if (view.place) showPlace(simulation, view.place, poseOf(view));
   else if (view.galaxy) showGalaxy(simulation, view);
   else if (view.merger) showMerger(simulation, view);
+  else if (view.meeting) showMeeting(simulation, view, view.meeting);
   else if (view.life) showLife(simulation, view, view.life);
   else if (view.focus) showFocus(simulation, view, view.focus);
   else followPaths(simulation, 'planets', true);
@@ -69,6 +72,20 @@ function showMerger(simulation: Simulation, view: SharedView): void {
     fly: (navigator) => navigator.flyToMerger(pose, view.distance === null, true),
   });
   if (view.seconds !== null) simulation.mergerTime.set(view.seconds);
+}
+
+function showMeeting(simulation: Simulation, view: SharedView, outcome: OutcomeId): void {
+  const { meetingTime } = simulation;
+  void loadMeetingStars();
+  meetingTime.outcome = outcomes[outcome];
+  meetingTime.setMyr((view.years ?? 0) / 1e6);
+  meetingTime.active = true;
+  meetingTime.shown = 1;
+  const pose = { ...meetingPose(simulation), ...poseOf(view) };
+  visit(simulation, {
+    place: { meeting: true, motion: view.motion },
+    fly: (navigator) => navigator.flyToMeeting(pose, view.distance === null, true),
+  });
 }
 
 function showLife(

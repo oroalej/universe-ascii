@@ -118,6 +118,7 @@ describe('links and dates', () => {
       years: null,
       galaxy: false,
       merger: false,
+      meeting: null,
       seconds: null,
       look: null,
     });

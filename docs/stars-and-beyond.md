@@ -115,6 +115,29 @@ can follow. The camera pulls back with the waves, and it all starts over at the 
 
 [tools/gravity](../tools/gravity/README.md) builds the table.
 
+## The Milky Way meets Andromeda
+
+"Milky Way meets Andromeda" under Stories, also on the card of the Andromeda Galaxy, plays the next 8 to 10 billion years.
+Buttons on the card choose between two futures: they merge, or they miss. The camera follows until you turn or zoom it.
+
+- **How likely:** the odds hang on how fast Andromeda moves to the side, which is hard to measure. Sawala et al. 2025 found
+  about 50% within 10 billion years, Wu et al. 2026 found 90%, and Wu, Zhang & Huang 94% in December 2026 with the newest
+  data of Gaia, in a paper that is not reviewed yet. The Gaia Collaboration itself measured a much faster motion from the
+  same data. With that, the model used here gives no merger at all. This last result is our own.
+- **Measured:** places, distances and speeds of the Milky Way, Andromeda, the Triangulum Galaxy and the Large Magellanic
+  Cloud today, and how the two large discs are tilted.
+- **Worked out:** the paths, with the model of Sawala et al. Our copy gives their odds to within 3 percentage points.
+  "They merge" follows from the middle values of December 2026. "They miss" is one of the futures of the 2025 study, close to
+  the average of those without a merger.
+- **Simulated:** 202,000 stars and 360,000 particles of dark matter that pull on each other, from 3 billion years ahead on.
+  Some 12,000 of the stars are shown. Before 4.4 billion years, and in the whole miss, the discs only turn.
+- **Stars like the Sun** are those that circle the Milky Way as far out and as evenly as the Sun does. The card says where
+  they end up, next to what van der Marel et al. 2012 found.
+- **Left out:** gas, new stars, the growth of the universe, and the two giant black holes.
+- **Examples:** the arms, the stars of the two small galaxies, which keep their shape until they are swallowed, and the colours.
+
+[tools/meeting](../tools/meeting/README.md) builds the paths and the stars.
+
 ## Milky Way
 
 "Milky Way" at the top shows the Galaxy from above and from the side, the stars around its black hole, and the

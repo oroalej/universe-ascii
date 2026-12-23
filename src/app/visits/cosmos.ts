@@ -1,11 +1,14 @@
 import type { CameraPose } from '@/app/CameraRig.ts';
 import { cosmosParts } from '@/app/cosmosParts.ts';
 import { FARTHEST } from '@/app/life.ts';
+import { loadMeetingStars, meetingPose } from '@/app/meeting.ts';
 import { MERGER_VIEWS, type MergerViewId } from '@/app/merger.ts';
 import { EVERYTHING_KM } from '@/app/Navigator.ts';
+import { prefersReducedMotion } from '@/app/reducedMotion.ts';
 import type { Simulation } from '@/app/Simulation.ts';
 import { visit } from '@/app/visits/visit.ts';
 import { AU_KM } from '@/core/constants.ts';
+import { type Outcome, outcomes } from '@/core/galaxy/meeting.ts';
 import { MPC_KM } from '@/core/cosmos/cosmology.ts';
 import type { CosmicPlace } from '@/core/cosmos/places.ts';
 import { GRAVITATIONAL_RADIUS_KM } from '@/core/galaxy/sagittariusA.ts';
@@ -94,6 +97,31 @@ export function visitMerger(simulation: Simulation, id: MergerViewId): void {
   visit(simulation, {
     place: { merger: true, look: id },
     fly: (navigator) => navigator.flyToMerger(pose, id === 'holes'),
+  });
+}
+
+/** The story of the Milky Way and Andromeda, from a time in millions of years from today on. */
+export function visitMeeting(
+  simulation: Simulation,
+  outcome: Outcome = outcomes.merge,
+  myr = 0,
+): void {
+  const { meetingTime, rig } = simulation;
+  void loadMeetingStars();
+  meetingTime.outcome = outcome;
+  meetingTime.setMyr(myr);
+  meetingTime.playing = true;
+  meetingTime.setRate(1);
+  // Within the story the camera only moves on, and takes the lead again.
+  if (useSettings.getState().meeting) {
+    rig.guided = !prefersReducedMotion();
+    return simulation.notify();
+  }
+  meetingTime.active = true;
+  const pose = meetingPose(simulation);
+  visit(simulation, {
+    place: { meeting: true },
+    fly: (navigator) => navigator.flyToMeeting(pose, true),
   });
 }
 

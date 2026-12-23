@@ -31,10 +31,12 @@ Horizons has no stars or galaxies. The tests compare them with other published m
 | Transits of the seven TRAPPIST-1 planets          | Agol et al. 2021                       | 2.1 hours                    |
 | Directions of 12 galaxies and 6 nebulae           | Published galactic coordinates         | under 0.6 degrees            |
 | Age of the universe, distance of the oldest light | Planck 2020                            | 0.1%                         |
+| Odds that the Milky Way and Andromeda merge       | Sawala et al. 2025, Wu et al. 2026     | 3 percentage points          |
 
 ## Known limits
 
 - Galaxies, nebulae and star clusters stand still: they are shown where they are today, on every date.
+- The story of the Milky Way and Andromeda shows two possible futures. Nobody knows which one is right, and gas, new stars and the growth of the universe are left out.
 - Stars move in straight lines across the sky, without their motion towards or away from us. Close companions of a star are counted on its card, but only the three pairs above are drawn as two stars.
 - The map of nearby stars and the view of the whole Milky Way are the exception to the two points above. They have a time scale of their own, on which everything moves.
 - Planets of other stars drift from their computed places over the years, as far as the measured period is uncertain. Some have no measured date at all, and the card says so.

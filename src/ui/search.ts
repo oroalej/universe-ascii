@@ -3,6 +3,7 @@ import {
   visitCosmos,
   visitLanding,
   visitLife,
+  visitMeeting,
   visitSize,
   visitWeather,
 } from '@/app/actions.ts';
@@ -23,6 +24,7 @@ import { CLOSE_UP } from '@/app/whereabouts.ts';
 import { bodies, bodyById } from '@/core/bodies/index.ts';
 import { bodyNotes } from '@/core/bodies/stories/index.ts';
 import type { CosmicPlace } from '@/core/cosmos/places.ts';
+import { outcomes } from '@/core/galaxy/meeting.ts';
 import { landingSites } from '@/core/landings/index.ts';
 import { plumes } from '@/core/plumes/io.ts';
 import { darkPlumes } from '@/core/plumes/triton.ts';
@@ -118,6 +120,15 @@ const FIXED: readonly Entry[] = [
         },
         stage.also,
       ),
+    ),
+  ),
+  ...Object.values(outcomes).flatMap((outcome) =>
+    outcome.stages.map((stage) =>
+      entry(`meeting ${outcome.id} ${stage.id}`, {
+        title: stage.name,
+        what: `Milky Way and Andromeda: ${outcome.name.toLowerCase()}`,
+        go: (simulation) => visitMeeting(simulation, outcome, stage.start),
+      }),
     ),
   ),
   ...landingSites.map((site) =>

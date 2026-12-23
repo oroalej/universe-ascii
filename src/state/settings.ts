@@ -45,6 +45,8 @@ export interface Place {
   galaxy: boolean;
   /** Shows two black holes that collide, far outside the Milky Way. */
   merger: boolean;
+  /** Shows how the Milky Way and Andromeda may meet, billions of years from now. */
+  meeting: boolean;
   /** Shows the Sun at any age, from its birth to its end, instead of the solar system today. */
   life: boolean;
   /** Shows how the Sun's field winds up between the planets. It hides the streams of meteors. */
@@ -103,6 +105,7 @@ const START: Place = {
   look: null,
   galaxy: false,
   merger: false,
+  meeting: false,
   life: false,
   spiral: false,
   eruptions: false,

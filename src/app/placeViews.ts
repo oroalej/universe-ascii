@@ -11,6 +11,7 @@ import {
   visitGalaxy,
   visitLanding,
   visitLife,
+  visitMeeting,
   visitMerger,
   visitPlumes,
   visitShield,
@@ -25,6 +26,7 @@ import { weatherOf } from '@/app/weather.ts';
 import { CLOSE_UP, type StepId } from '@/app/whereabouts.ts';
 import { isShielded } from '@/app/winds.ts';
 import type { BodyDefinition } from '@/core/bodies/types.ts';
+import { outcomes } from '@/core/galaxy/meeting.ts';
 import { landingsOn } from '@/core/landings/index.ts';
 import { isComet } from '@/core/physics/cometTails.ts';
 import { isBare } from '@/core/physics/planetFields.ts';
@@ -87,8 +89,15 @@ export const MERGER_VIEWS: readonly PlaceView[] = [
   { id: 'waves', label: 'Their waves', go: (simulation) => visitMerger(simulation, 'waves') },
 ];
 
+/** The two ways in which the Milky Way and Andromeda may meet. */
+export const MEETING_VIEWS: readonly PlaceView[] = Object.values(outcomes).map((outcome) => ({
+  id: outcome.id,
+  label: outcome.name,
+  go: (simulation) => visitMeeting(simulation, outcome),
+}));
+
 export interface Story {
-  id: 'life' | 'sizes' | 'merger';
+  id: 'life' | 'sizes' | 'merger' | 'meeting';
   title: string;
   detail: string;
   /** Other words to find it by, in small letters. */
@@ -117,6 +126,13 @@ export const STORIES: readonly Story[] = [
     detail: 'The first gravitational wave, 14 September 2015',
     words: 'first gravitational wave gw150914 merger ligo',
     go: (simulation) => visitMerger(simulation, 'holes'),
+  },
+  {
+    id: 'meeting',
+    title: 'Milky Way meets Andromeda',
+    detail: 'The next 10 billion years: a merger, or a miss',
+    words: 'andromeda collision galaxies collide merge milkomeda future',
+    go: (simulation) => visitMeeting(simulation),
   },
 ];
 

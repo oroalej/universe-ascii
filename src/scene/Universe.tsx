@@ -17,6 +17,7 @@ import { Galaxies } from '@/scene/Galaxies.ts';
 import { GalaxyView } from '@/scene/GalaxyView.ts';
 import { LabelProjector } from '@/scene/labels/LabelProjector.tsx';
 import { LandingMarks } from '@/scene/LandingMarks.ts';
+import { Meeting } from '@/scene/Meeting.ts';
 import { Merger } from '@/scene/Merger.ts';
 import { MeteorStreams } from '@/scene/MeteorStreams.ts';
 import { Meteors } from '@/scene/Meteors.ts';
@@ -117,6 +118,7 @@ export function Universe({ onReady, onError }: UniverseProps) {
         <Layer of={Nebulae} />
         <Layer of={SagittariusA} />
         <Layer of={Merger} />
+        <Layer of={Meeting} />
       </OneByOne>
       <LabelProjector />
       <AsciiRenderer onReady={onReady} onError={onError} />

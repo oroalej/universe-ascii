@@ -1,4 +1,5 @@
 import { GALAXY_CENTER, GALAXY_POSITION } from '@/app/galaxy.ts';
+import { meetingStrength } from '@/app/MeetingTime.ts';
 import { mergerView } from '@/app/merger.ts';
 import type { Simulation } from '@/app/Simulation.ts';
 import { ramp } from '@/app/winds.ts';
@@ -42,12 +43,13 @@ export function cosmosParts(simulation: Simulation): CosmosParts {
   const away = distance(rig.position, GALAXY_POSITION);
   // Around the centre the Galaxy turns, while these are only known where they are today.
   const map = rig.focusId === GALAXY_CENTER ? 0 : 1;
-  // The colliding black holes have a sky of their own.
-  const open = 1 - (mergerView(simulation)?.strength ?? 0);
+  // The colliding black holes have a sky of their own, and the galaxies that meet are drawn by themselves.
+  const story = 1 - meetingStrength(simulation);
+  const open = story * (1 - (mergerView(simulation)?.strength ?? 0));
   return {
     nebulae: map * ramp(fromSun, NEBULAE.near) * (1 - ramp(fromSun, NEBULAE.far)),
-    milkyWay: 1 - ramp(away, MILKY_WAY),
-    stars: 1 - ramp(away, STARS),
+    milkyWay: story * (1 - ramp(away, MILKY_WAY)),
+    stars: story * (1 - ramp(away, STARS)),
     galaxies: open * ramp(away, GALAXIES),
     web: open * ramp(away, WEB),
     edge: open * ramp(away, EDGE),

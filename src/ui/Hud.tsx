@@ -118,9 +118,9 @@ export function Hud() {
   };
 
   const copyLink = () => {
-    const { rig, clock, drift, galaxyTime, mergerTime } = simulation;
+    const { rig, clock, drift, galaxyTime, mergerTime, meetingTime } = simulation;
     const { focusId, siteId, weatherId, star, size, cosmos } = useSettings.getState();
-    const { motion, trueLength, galaxy, merger, life, look } = useSettings.getState();
+    const { motion, trueLength, galaxy, merger, meeting, life, look } = useSettings.getState();
     const hash = formatView({
       tdb: clock.tdb,
       focus: size ?? star ?? focusId,
@@ -136,7 +136,10 @@ export function Hud() {
       galaxy: galaxy && rig.focusId !== 'sun',
       life: life ? { star: simulation.life.story.id, age: simulation.life.age } : null,
       mergerSeconds: merger ? mergerTime.seconds : null,
-      years: [drift, galaxyTime].find(({ active }) => active)?.years ?? 0,
+      meeting: meeting ? meetingTime.outcome.id : null,
+      years: meeting
+        ? meetingTime.myr * 1e6
+        : ([drift, galaxyTime].find(({ active }) => active)?.years ?? 0),
     });
     window.history.replaceState(null, '', hash);
     void copy(window.location.href, 'Copied a link to this view.');

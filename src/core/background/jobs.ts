@@ -6,6 +6,7 @@ import {
 } from '@/core/cosmos/galaxyMaps.ts';
 import { drawNebula, FULLEST, type NebulaId } from '@/core/cosmos/nebulaShapes.ts';
 import { columnsOf, discToPicture } from '@/core/cosmos/pictures.ts';
+import { unpackStars } from '@/core/galaxy/meeting.ts';
 import { type BarMap, drawBarMap, drawGalaxyMap, type GalaxyMap } from '@/core/galaxy/structure.ts';
 import { halfFloats } from '@/core/math/halfFloat.ts';
 import { drawGrain, drawNoise } from '@/core/math/noiseVolumes.ts';
@@ -74,6 +75,7 @@ export const jobs = {
   milkyWay,
   galaxy,
   galaxyPicture,
+  meetingStars: unpackStars,
   noise: drawNoise as (order: null) => ReturnType<typeof drawNoise>,
   grain: drawGrain as (order: null) => ReturnType<typeof drawGrain>,
 };

@@ -6,6 +6,7 @@ import { cosmosParts } from '@/app/cosmosParts.ts';
 import { characterPx, detailNow } from '@/app/detail.ts';
 import { GALAXY_CENTER, galaxyParts } from '@/app/galaxy.ts';
 import { advanceLife, lifeView } from '@/app/life.ts';
+import { guideMeeting } from '@/app/meeting.ts';
 import { guideMerger } from '@/app/merger.ts';
 import { describePaths } from '@/app/paths.ts';
 import { FIELD_OF_VIEW } from '@/app/CameraRig.ts';
@@ -37,7 +38,8 @@ export function SimulationDriver() {
     advanceLife(simulation, Math.min(delta, MAX_STEP_SECONDS));
     simulation.tick(Math.min(delta, MAX_STEP_SECONDS));
     followZoom(simulation);
-    const { toggles, motion, trueLength, galaxy, merger, focusId, star } = useSettings.getState();
+    const { toggles, motion, trueLength, galaxy, merger, meeting, focusId, star } =
+      useSettings.getState();
 
     // The camera never moves: the world is placed around it, which keeps 32-bit floats accurate.
     const [x, y, z] = simulation.rig.backward;
@@ -57,12 +59,18 @@ export function SimulationDriver() {
       clockRate: simulation.clock.playing ? simulation.clock.rate : 0,
     });
     simulation.lifeView = lifeView(simulation, markAngle);
-    const { drift, galaxyTime, mergerTime, rig, clock } = simulation;
+    const { drift, galaxyTime, mergerTime, meetingTime, rig, clock } = simulation;
+    const step = Math.min(delta, MAX_STEP_SECONDS);
+    meetingTime.active = meeting;
+    meetingTime.fade(step);
+    if (!rig.flying) meetingTime.advance(step);
+    if (meeting) guideMeeting(simulation, step);
     mergerTime.active = merger;
     // The collision waits for the camera.
     if (!rig.flying) mergerTime.advance(Math.min(delta, MAX_STEP_SECONDS));
     if (merger) guideMerger(simulation, Math.min(delta, MAX_STEP_SECONDS));
-    drift.active = !galaxy && !merger && star === null && galaxyParts(simulation).neighbours > 0.5;
+    drift.active =
+      !galaxy && !merger && !meeting && star === null && galaxyParts(simulation).neighbours > 0.5;
     drift.advance(Math.min(delta, MAX_STEP_SECONDS));
     galaxyTime.active =
       rig.focusId === GALAXY_CENTER &&
@@ -75,7 +83,7 @@ export function SimulationDriver() {
     simulation.sizeViews.update(rig.position, markAngle, life);
     advanceTour(simulation, Math.min(delta, MAX_STEP_SECONDS));
     simulation.starViews.update(rig.position, markAngle, clock.tdb, drift);
-    const outside = galaxy || merger || !galaxyParts(simulation).home;
+    const outside = galaxy || merger || meeting || !galaxyParts(simulation).home;
     simulation.paths = outside ? null : describePaths(simulation, motion, trueLength);
   }, FRAME.simulate);
 

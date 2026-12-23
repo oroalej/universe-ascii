@@ -5,6 +5,8 @@ import { GALAXY_CENTER, GALAXY_POSITION } from '@/app/galaxy.ts';
 import { BodyViews } from '@/app/BodyViews.ts';
 import { CameraRig } from '@/app/CameraRig.ts';
 import { FarTime } from '@/app/FarTime.ts';
+import { MEETING_PLACE, MEETING_POSITION } from '@/app/meeting.ts';
+import { MeetingTime } from '@/app/MeetingTime.ts';
 import { MERGER_PLACE } from '@/app/merger.ts';
 import { Navigator } from '@/app/Navigator.ts';
 import { OVERVIEW } from '@/app/poses.ts';
@@ -61,6 +63,8 @@ export class Simulation {
   readonly galaxyTime = FarTime.galaxy(!prefersReducedMotion());
   /** Time while the two black holes of the first gravitational wave collide. */
   readonly mergerTime = new MergerTime(!prefersReducedMotion());
+  /** Where the story of the Milky Way and Andromeda has got to. */
+  readonly meetingTime = new MeetingTime(!prefersReducedMotion());
   /** Where the story of the Sun's life has got to. */
   readonly life = new LifeTime(!prefersReducedMotion());
   /** What that looks like from the camera. Kept current by the scene, and null outside the story. */
@@ -104,11 +108,12 @@ export class Simulation {
 
   /**
    * What the time bar controls: the clock, the thousands of years on the map of stars, the millions of
-   * years in which the Galaxy turns, the billions that the Sun lives, or the last second before two
-   * black holes collide.
+   * years in which the Galaxy turns, the billions that the Sun lives or that Andromeda takes to get here,
+   * or the last second before two black holes collide.
    */
   get time(): { control: TimeControl; speeds: readonly Speed[] } {
     if (this.life.active) return { control: this.life, speeds: LIFE_SPEEDS };
+    if (this.meetingTime.active) return { control: this.meetingTime, speeds: LIFE_SPEEDS };
     if (this.drift.active) return { control: this.drift, speeds: DRIFT_SPEEDS };
     if (this.mergerTime.active) return { control: this.mergerTime, speeds: MERGER_SPEEDS };
     if (this.galaxyTime.active) return { control: this.galaxyTime, speeds: GALAXY_SPEEDS };
@@ -122,6 +127,10 @@ export class Simulation {
     }
     if (id === MERGER_PLACE) {
       copy(out, FIRST_WAVE_POSITION);
+      return true;
+    }
+    if (id === MEETING_PLACE) {
+      copy(out, MEETING_POSITION);
       return true;
     }
     const place = starPlace(id);

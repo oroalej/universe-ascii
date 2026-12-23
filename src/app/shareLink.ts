@@ -1,6 +1,7 @@
 import { weatherById } from '@/app/weather.ts';
 import { type LookId, LOOKS } from '@/state/settings.ts';
 import { bodyById } from '@/core/bodies/index.ts';
+import { outcomeById, type OutcomeId } from '@/core/galaxy/meeting.ts';
 import { landingById } from '@/core/landings/index.ts';
 import { motionFrames, type MotionFrameId } from '@/core/physics/solarMotion.ts';
 import { sizeEntry } from '@/core/sizes/index.ts';
@@ -35,6 +36,8 @@ export interface SharedView {
   merger: boolean;
   /** Seconds before or after their crash. */
   seconds: number | null;
+  /** How the Milky Way and Andromeda meet. `years` says when. */
+  meeting: OutcomeId | null;
   /** Time on the map of nearby stars, in years from the date. */
   years: number | null;
 }
@@ -79,6 +82,7 @@ export function parseView(hash: string): SharedView {
     life: params.get('view') === 'life' ? parseLife(params) : null,
     merger: params.get('view') === 'black-holes',
     seconds: finite(params.get('seconds')),
+    meeting: params.get('view') === 'andromeda' ? outcomeById(params.get('outcome')).id : null,
     years: finite(params.get('years')),
   };
 }
@@ -99,6 +103,7 @@ export function formatView(view: {
   life?: SharedView['life'];
   /** Seconds before or after two black holes collide, while that is in view. */
   mergerSeconds?: number | null;
+  meeting?: OutcomeId | null;
   years?: number;
 }): string {
   const params = new URLSearchParams({
@@ -109,13 +114,15 @@ export function formatView(view: {
         ? { place: view.place }
         : typeof view.mergerSeconds === 'number'
           ? { view: 'black-holes', seconds: view.mergerSeconds.toFixed(4) }
-          : view.life
-            ? { view: 'life', star: view.life.star, age: lifeAge(view.life.age) }
-            : view.site
-              ? { site: view.site }
-              : view.weather
-                ? { storm: view.weather }
-                : { focus: view.focus }),
+          : view.meeting
+            ? { view: 'andromeda', outcome: view.meeting }
+            : view.life
+              ? { view: 'life', star: view.life.star, age: lifeAge(view.life.age) }
+              : view.site
+                ? { site: view.site }
+                : view.weather
+                  ? { storm: view.weather }
+                  : { focus: view.focus }),
     d: view.distance.toPrecision(5),
     yaw: view.yaw.toFixed(3),
     pitch: view.pitch.toFixed(3),
