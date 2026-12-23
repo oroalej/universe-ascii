@@ -25,6 +25,7 @@ import { REACH_PLACE } from '@/app/reach.ts';
 import type { Simulation } from '@/app/Simulation.ts';
 import { closestTo, LINE_ZOOM_KM, locateSize, sizePose, stepSeconds } from '@/app/sizes.ts';
 import { radiusOf, starAxes } from '@/app/StarViews.ts';
+import { VISITOR_ZOOM } from '@/app/visitors.ts';
 import { bodyById, isSatellite } from '@/core/bodies/index.ts';
 import { longestRadius } from '@/core/bodies/shape.ts';
 import { DEG } from '@/core/constants.ts';
@@ -356,6 +357,14 @@ export class Navigator {
       pose,
       pace: this.pace(REACH_PLACE, pose.distance),
       instant,
+    });
+  }
+
+  /** Flies to a visitor from another star, or to the place near it that the story shows. */
+  flyToVisitors(id: string, pose: CameraPose, instant = prefersReducedMotion()): void {
+    this.leave({
+      ...{ id, axes: identity(), zoom: VISITOR_ZOOM, pose, instant },
+      pace: { ...this.pace(id, pose.distance), even: true },
     });
   }
 

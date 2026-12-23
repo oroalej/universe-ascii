@@ -19,6 +19,10 @@ export function distance(km: number): string {
   return `${number(km)} km`;
 }
 
+/** "504 km", or "39.3 m" for the smallest bodies. */
+export const width = (km: number): string =>
+  km < 1 ? `${number(km * 1000)} m` : `${number(km)} km`;
+
 export function lightTime(km: number): string {
   const seconds = km / SPEED_OF_LIGHT_KMS;
   if (seconds < 100) return `${number(seconds)} s`;

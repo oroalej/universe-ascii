@@ -564,11 +564,11 @@ describe('a link to the trip', () => {
 
   it('knows the date from before the story', async () => {
     const { tdb } = simulation.clock;
-    expect(simulation.trip.loan.date).toBeNull();
+    expect(simulation.trip.dateBefore).toBeNull();
     visitTrip(simulation, { machine: 'apollo' });
     await arrive();
     expect(simulation.clock.tdb).not.toBe(tdb);
-    expect(simulation.trip.loan.date).toBe(tdb);
+    expect(simulation.trip.dateBefore).toBe(tdb);
   });
 
   it('opens as usual where the address makes no sense', () => {

@@ -1,6 +1,5 @@
-import { ClockLoan } from '@/app/ClockLoan.ts';
+import { ClockStory } from '@/app/ClockStory.ts';
 import type { SimulationClock } from '@/app/SimulationClock.ts';
-import { StagedTime } from '@/app/TimeControl.ts';
 import type { SolarSystem } from '@/core/ephemeris/SolarSystem.ts';
 import type { Vec3 } from '@/core/math/vec3.ts';
 import { utcMsToTdb } from '@/core/time/index.ts';
@@ -49,7 +48,7 @@ export interface TripMove {
 }
 
 /** Which trip it is, and the place in its film. It sets the clock. */
-export class TripTime extends StagedTime {
+export class TripTime extends ClockStory {
   machine: Machine = machineById(FIRST.machine);
   goal: Goal = goalById(FIRST.goal);
   /** What the user wants to see where both are possible. */
@@ -65,7 +64,6 @@ export class TripTime extends StagedTime {
   waits = false;
   /** This very moment when the story was opened, TDB days since J2000. */
   today = utcMsToTdb(Date.now());
-  readonly loan = new ClockLoan();
   private readonly ways = new Map<string, Way>();
 
   constructor(
@@ -98,9 +96,14 @@ export class TripTime extends StagedTime {
     return this.film?.kmAt(this.seconds) ?? 0;
   }
 
-  /** What the clock shows. */
   get tdb(): number {
     return this.picture?.tdb ?? this.today;
+  }
+
+  get pace(): number {
+    const { film, seconds, move } = this;
+    if (!film || move) return 0;
+    return (film.dateAt(seconds + 0.05) - film.dateAt(seconds - 0.05)) * 10 * this.rate;
   }
 
   /** Whether a machine would coast to a goal like a real spacecraft. */
@@ -156,13 +159,8 @@ export class TripTime extends StagedTime {
     return true;
   }
 
-  borrowClock(clock: SimulationClock): void {
-    this.loan.take(clock);
-  }
-
-  giveClockBack(clock: SimulationClock): void {
-    this.active = false;
-    this.loan.giveBack(clock, this.tdb);
+  override giveClockBack(clock: SimulationClock): void {
+    super.giveClockBack(clock);
     // The picture stays, because the camera flies off from there.
     this.move = null;
   }

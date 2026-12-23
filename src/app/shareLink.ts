@@ -19,6 +19,7 @@ import { earthStory } from '@/core/earth/story.ts';
 import { moonStory } from '@/core/moon/story.ts';
 import { type TideId, tideStories } from '@/core/tides/index.ts';
 import { formatUtc, utcMsToTdb } from '@/core/time/index.ts';
+import { visitById, type VisitId } from '@/core/visitors/index.ts';
 
 /** A view that can be written into the page address and read back. */
 export interface SharedView {
@@ -72,6 +73,8 @@ export interface SharedView {
   } | null;
   /** How long a vehicle takes to a place, and seconds into the film. */
   trip: { choice: TripChoice; seconds: number } | null;
+  /** Which of the visitors from other stars, and seconds into that part. Null outside their story. */
+  visitor: { id: VisitId; seconds: number } | null;
   /** The black holes of the first gravitational wave. */
   merger: boolean;
   /** Two neutron stars that collide. */
@@ -161,6 +164,12 @@ function tripParams({ choice, seconds }: NonNullable<SharedView['trip']>): Recor
 }
 
 const MOON_STORY = 'moon-story';
+const VISITOR_VIEW = 'from-other-stars';
+function parseVisitor(params: URLSearchParams): SharedView['visitor'] {
+  if (params.get('view') !== VISITOR_VIEW) return null;
+  const { id, seconds } = visitById(params.get('part'));
+  return { id, seconds: Math.min(seconds, Math.max(0, finite(params.get('at')) ?? 0)) };
+}
 
 /** How the ids of places far outside are written. The list of galaxies may not be loaded yet. */
 const PLACE = /^[a-z0-9-]+$/;
@@ -203,6 +212,7 @@ export function parseView(hash: string): SharedView {
     apophis: params.get('view') === 'apophis' ? Math.max(0, finite(params.get('at')) ?? 0) : null,
     birthday: parseBirthday(params),
     trip: parseTrip(params),
+    visitor: parseVisitor(params),
     merger: params.get('view') === 'black-holes',
     kilonova: params.get('view') === 'neutron-stars',
     seconds: finite(params.get('seconds')),
@@ -251,6 +261,7 @@ export function formatView(view: {
   apophis?: SharedView['apophis'];
   birthday?: SharedView['birthday'];
   trip?: SharedView['trip'];
+  visitor?: SharedView['visitor'];
   /** Seconds before or after two black holes collide, while that is in view. */
   mergerSeconds?: number | null;
   meeting?: OutcomeId | null;
@@ -294,11 +305,17 @@ export function formatView(view: {
                                 ? { view: 'apophis', at: view.apophis.toFixed(1) }
                                 : view.trip
                                   ? tripParams(view.trip)
-                                  : view.site
-                                    ? { site: view.site }
-                                    : view.weather
-                                      ? { storm: view.weather }
-                                      : { focus: view.focus }),
+                                  : view.visitor
+                                    ? {
+                                        view: VISITOR_VIEW,
+                                        part: view.visitor.id,
+                                        at: view.visitor.seconds.toFixed(1),
+                                      }
+                                    : view.site
+                                      ? { site: view.site }
+                                      : view.weather
+                                        ? { storm: view.weather }
+                                        : { focus: view.focus }),
     d: view.distance.toPrecision(5),
     yaw: view.yaw.toFixed(3),
     pitch: view.pitch.toFixed(3),

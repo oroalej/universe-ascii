@@ -34,7 +34,7 @@ export function visitPoints(
   const axes = (tdb: number) => pairFrame(simulation, id, tdb)?.axes ?? identity();
   const nearEarth = id === 'earth' && ['near', 'L1', 'L2'].includes(view);
   // A link says on which date.
-  const date = nearEarth && !instant ? loopStart(simulation) : undefined;
+  const date = nearEarth && !instant ? () => loopStart(simulation) : undefined;
   visit(simulation, {
     clock: { date, rate, playing: true },
     needs: nearEarth ? 'satellites' : 'asteroids',

@@ -1,4 +1,4 @@
-import { currentOrbit, orbitalPeriodDays } from '@/app/orbits.ts';
+import { currentOrbit, currentPassage, orbitalPeriodDays } from '@/app/orbits.ts';
 import { galaxyParts } from '@/app/galaxy.ts';
 import { MANY_LANDINGS, SOLAR_SYSTEM_VIEWS, viewsOf } from '@/app/placeViews.ts';
 import type { Simulation } from '@/app/Simulation.ts';
@@ -25,6 +25,8 @@ import { watcherAt } from '@/core/reach/watchers.ts';
 import { sizeEntry } from '@/core/sizes/index.ts';
 import { starPlace } from '@/core/stars/catalogue.ts';
 import { formatUtc } from '@/core/time/index.ts';
+import { isVisitor } from '@/core/visitors/index.ts';
+import { PASSES } from '@/core/visitors/passes.ts';
 import { useSettings } from '@/state/settings.ts';
 import { kindText } from '@/ui/bodyKinds.ts';
 import { BeltSection } from '@/ui/beltFacts.tsx';
@@ -67,6 +69,7 @@ import { AuroraSection, MeteorSection } from '@/ui/skyFacts.tsx';
 import { ShieldSection, SolarWindSection } from '@/ui/windFacts.tsx';
 import * as format from '@/ui/format.ts';
 import { useLive } from '@/ui/useLive.ts';
+import { VisitorInspector } from '@/ui/visitorFacts.tsx';
 import { WeatherSection } from '@/ui/weatherFacts.tsx';
 
 /** The card about what is in view. */
@@ -74,7 +77,7 @@ export function Inspector() {
   const simulation = useLive();
   const { galaxy, merger, kilonova, meeting, fall, life, moonStory, tide, earth, birthday, reach } =
     useSettings();
-  const { star, size: sizeId, cosmos, seenFrom, mission, trip, apophis } = useSettings();
+  const { star, size: sizeId, cosmos, seenFrom, mission, trip, apophis, visitor } = useSettings();
   if (mission) return <MissionInspector />;
   if (merger) return <MergerInspector />;
   if (meeting) return <MeetingInspector />;
@@ -95,6 +98,7 @@ export function Inspector() {
   if (birthday) return <BirthdayInspector />;
   if (trip) return <TripInspector />;
   if (apophis) return <ApophisInspector />;
+  if (visitor) return <VisitorInspector />;
   const place = star && starPlace(star);
   if (place) return <StarInspector place={place} />;
   // Zoomed out from the Sun as far as this, its neighbours are what is in view.
@@ -288,7 +292,7 @@ function liveFacts(
       ],
     center !== undefined &&
       parent !== undefined && [
-        'Orbital speed',
+        isVisitor(body.id) ? 'Speed' : 'Orbital speed',
         format.speed(distance(own.velocity, center.velocity)),
       ],
     body.id !== 'sun' && [
@@ -299,8 +303,9 @@ function liveFacts(
 }
 
 function orbitFacts(simulation: Simulation, body: BodyDefinition): Fact[] {
-  const orbit = simulation.snapshot.get(body.id) && currentOrbit(simulation, body);
-  if (!orbit) return [];
+  if (!simulation.snapshot.get(body.id)) return [];
+  const orbit = currentOrbit(simulation, body);
+  if (!orbit) return passageFacts(simulation, body);
   const normal = apply([0, 0, 0], ICRF_TO_ECLIPTIC, orbit.normal);
   const { rotation } = body;
   // The axis of a body that tumbles never points one way.
@@ -319,10 +324,25 @@ function orbitFacts(simulation: Simulation, body: BodyDefinition): Fact[] {
   ];
 }
 
+/** For something that passes the Sun once, on a hyperbola. */
+function passageFacts(simulation: Simulation, body: BodyDefinition): Fact[] {
+  const passage = currentPassage(simulation, body);
+  if (!passage || !isVisitor(body.id)) return [];
+  const { closest, far } = PASSES[body.id];
+  const normal = apply([0, 0, 0], ICRF_TO_ECLIPTIC, passage.normal);
+  return [
+    ['Path', 'Open: it passes the Sun once'],
+    ['Closest to the Sun', `${closest} au`],
+    ['Speed far away', `${far} km/s`],
+    ['Eccentricity', passage.eccentricity.toFixed(2)],
+    ['Tilt to ecliptic', format.degrees(Math.acos(normal[2]) / DEG)],
+  ];
+}
+
 function physicalFacts(body: BodyDefinition): Fact[] {
   const { gm, radius, rotation, temperatureK, albedo } = body;
   return [
-    ['Mean radius', `${format.number(radius.mean)} km`],
+    ['Mean radius', format.width(radius.mean)],
     ...shapeFacts(body),
     gm !== null && ['Mass', `${format.scientific(massKg(gm))} kg`],
     gm !== null && ['Density', `${format.number(meanDensity(gm, radius))} g/cm³`],
@@ -341,7 +361,9 @@ function physicalFacts(body: BodyDefinition): Fact[] {
 function shapeFacts({ radius }: BodyDefinition): Fact[] {
   const [a, b, c] = semiAxes(radius).map((axis) => axis * 2);
   if (radius.axes && Math.max(a, b, c) / Math.min(a, b, c) > 1.02) {
-    return [['Shape', `${[a, b, c].map(format.number).join(' × ')} km`]];
+    const [size, unit] = Math.max(a, b, c) < 1 ? [1000, 'm'] : [1, 'km'];
+    const widths = [a, b, c].map((width) => format.number(width * size));
+    return [['Shape', `${widths.join(' × ')} ${unit}`]];
   }
   if (a === c) return [];
   const share = format.number(flattening(radius) * 100);

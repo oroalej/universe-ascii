@@ -66,6 +66,7 @@ const uniformsFor = (appearance: BodyAppearance, umbra: Readonly<Vec3>) => ({
   uShadowScale: 1,
   uRingRadii: new Vector2(1, 2),
   uRadii: new Vector3(1, 1, 1),
+  uGrain: 1,
   uAtmosphere: new Vector3(...(appearance.atmosphere?.color ?? [0, 0, 0])),
   uAtmosphereStrength: appearance.atmosphere ? 0.7 : 0,
   uPresence: 1,

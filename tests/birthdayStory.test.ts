@@ -240,6 +240,7 @@ describe('what happened in space', () => {
   it('has the comets at the Sun on their dates', async () => {
     const { store, system } = simulation;
     const all = eventsBetween(-1e6, 1e6);
+    await store.loadPaths();
     for (const [id, comet] of [
       ['halley-1986', 'halley'],
       ['hale-bopp-1997', 'hale-bopp'],

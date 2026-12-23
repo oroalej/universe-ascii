@@ -1,4 +1,5 @@
 import type { BodyNotes } from '@/core/bodies/stories/types.ts';
+import { visitorSources } from '@/core/visitors/sources.ts';
 
 export const smallBodyNotes: Readonly<Record<string, BodyNotes>> = {
   vesta: {
@@ -345,5 +346,94 @@ export const smallBodyNotes: Readonly<Record<string, BodyNotes>> = {
       ],
     ],
     pages: ['(614689) 2020 XL5'],
+  },
+  oumuamua: {
+    found: 'By Robert Weryk with Pan-STARRS 1 in Hawaii on 19 October 2017',
+    named:
+      'Hawaiian for a messenger from afar who arrives first. The 1I stands for the first interstellar object',
+    stories: [
+      [
+        'What is it?',
+        'Nobody knows. Ideas are a comet without dust that gives off hydrogen, a piece of nitrogen ice from a world like Pluto, or a very light clump of dust. Each of them has been disputed.',
+      ],
+      [
+        'Not a spaceship, as far as anyone can tell',
+        'A radio telescope at Green Bank searched for the narrow signals of a transmitter in December 2017 and found none. In 2019 a team of 14 researchers found no compelling evidence for an alien explanation.',
+      ],
+      [
+        'Where from?',
+        'From the direction of Vega. But stars move too, and Vega was somewhere else when it came through there. Which star it left is not known.',
+      ],
+      [
+        'First a comet, then an asteroid',
+        'It was C/2017 U1, then A/2017 U1 when no tail showed up. Then a new letter was made for it: I, for interstellar.',
+      ],
+      [
+        'One look by a warm eye',
+        'The Spitzer telescope searched for its heat for 30 hours in November 2017 and saw nothing. So it cannot be large: at most 100 to 440 metres on average, depending on how its surface gives off heat.',
+      ],
+      [
+        'Could we catch it?',
+        'On paper, yes. In one study a probe starts in 2033, swings by Jupiter, fires its engine very close to the Sun and flies past ’Oumuamua in 2048.',
+      ],
+    ],
+    pages: ['1I/ʻOumuamua'],
+    others: visitorSources.oumuamua,
+  },
+  borisov: {
+    found: 'By Gennadiy Borisov in Nauchnyi, Crimea, on 30 August 2019',
+    named: 'After the man who found it. The 2I stands for the second interstellar object',
+    stories: [
+      [
+        'Bathtubs of water',
+        'At its peak it lost about 30 litres of water every second, enough to fill a bathtub in about ten seconds. By the count of the Swift telescope it lost nearly 230 million litres while it was watched.',
+      ],
+      [
+        'Perhaps never warmed before',
+        'The light of its dust is polarised unlike that of other comets, except for Hale-Bopp. It may never have been close to any star before the Sun.',
+      ],
+      [
+        'Metal in the cold',
+        'Vapour of nickel was found around it, more than twice as far from the Sun as the Earth. At about −93 °C it is far too cold there for metal to turn into vapour.',
+      ],
+      [
+        'Where from?',
+        'Its star is not known. A study of 2020 found that it probably came within a quarter of a light-year of the red dwarf Ross 573, 910,000 years ago. But that is unlikely to be its home.',
+      ],
+    ],
+    pages: ['2I/Borisov'],
+    others: visitorSources.borisov,
+  },
+  'atlas-3i': {
+    found: 'By a telescope of ATLAS at Río Hurtado in Chile on 1 July 2025',
+    named: 'After the telescopes that found it. The 3I stands for the third interstellar object',
+    stories: [
+      [
+        'Seen from Mars and by Juice',
+        'Orbiters of NASA, ESA and China at Mars looked up at it in October 2025, from about 30 million km. In November Juice watched it on its way to Jupiter, from about 60 million km.',
+      ],
+      [
+        'Older than the Sun?',
+        'Its speed and its gas both hint at that. Estimates go from 3 to 12 billion years. The Sun is 4.6 billion years old.',
+      ],
+      [
+        'Heavy water',
+        'Its water has about 30 times more heavy hydrogen than that of comets of the Sun. That points to a very cold birthplace.',
+      ],
+      [
+        'Not a spaceship',
+        'It was in the news as one. Radio telescopes found no signal, and NASA saw no signs of technology. It behaves like a comet.',
+      ],
+      [
+        'Dust that goes the wrong way',
+        'Tails of comets point away from the Sun. In July 2025 its dust was on the other side: ice turned to gas on the warm side and took grains along that are too large for sunlight to push back quickly.',
+      ],
+      [
+        'It smells of alcohol',
+        'The telescopes of ALMA found 70 times as much methanol as hydrogen cyanide around it on one day, and 120 times as much on another. Few comets have more.',
+      ],
+    ],
+    pages: ['3I/ATLAS'],
+    others: visitorSources['atlas-3i'],
   },
 };

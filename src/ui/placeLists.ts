@@ -10,6 +10,7 @@ import type { Nebula } from '@/core/cosmos/nebulae.ts';
 import { type CosmicPlace, fixedPlaces } from '@/core/cosmos/places.ts';
 import { length } from '@/core/math/vec3.ts';
 import { type NearbyStar, placesOf, type StarPlace, stars } from '@/core/stars/catalogue.ts';
+import { isVisitor } from '@/core/visitors/index.ts';
 import { LIGHT_YEAR_KM, starDistanceKm } from '@/core/stars/position.ts';
 import { namedClusters } from '@/scene/cosmicMarks.ts';
 import { drawnStarColor } from '@/scene/starMaterials.ts';
@@ -55,7 +56,9 @@ function bodyRow(body: BodyDefinition): PlaceRow {
 
 const ofKind = (title: string, ...kinds: BodyDefinition['kind'][]): PlaceGroup => ({
   title,
-  rows: kinds.flatMap((kind) => bodies.filter((body) => body.kind === kind).map(bodyRow)),
+  rows: kinds.flatMap((kind) =>
+    bodies.filter((body) => body.kind === kind && !isVisitor(body.id)).map(bodyRow),
+  ),
 });
 const craft = (title: string, wanted: (role: SpacecraftRole) => boolean): PlaceGroup => ({
   title,
@@ -66,6 +69,7 @@ const SOLAR: readonly PlaceGroup[] = [
   ofKind('Dwarf planets', 'dwarf-planet'),
   ofKind('Asteroids', 'asteroid'),
   ofKind('Comets', 'comet'),
+  { title: 'From other stars', rows: bodies.filter(({ id }) => isVisitor(id)).map(bodyRow) },
   craft('Space stations', (role) => role === 'station'),
   craft('Space telescopes', (role) => role === 'telescope'),
   craft('Probes', (role) => role === 'probe'),

@@ -154,7 +154,7 @@ describe('the story of Apophis', () => {
     visitApophis(simulation, 'closest');
     step();
     expect(formatUtc(clock.tdb)).toContain('2029-04-13');
-    expect(apophis.loan.date).toBe(tdb);
+    expect(apophis.dateBefore).toBe(tdb);
     visitMerger(simulation, 'holes');
     expect(apophis.active).toBe(false);
     expect(clock.tdb).toBe(tdb);

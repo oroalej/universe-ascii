@@ -28,6 +28,7 @@ import { pointMarks } from '@/scene/pointMarks.ts';
 import { COUNTER as TRIP_COUNTER, tripMarks } from '@/scene/tripMarks.ts';
 import { streamMarks } from '@/scene/streamMarks.ts';
 import { tideMarks } from '@/scene/tideMarks.ts';
+import { visitorMarks } from '@/scene/visitorMarks.ts';
 import { windMarks } from '@/scene/windMarks.ts';
 import { StarLabels } from '@/ui/StarLabels.tsx';
 
@@ -171,6 +172,7 @@ export const Labels = memo(function Labels() {
         ...kilonovaMarks,
         ...tideMarks,
         ...earthMarks,
+        ...visitorMarks,
       ].map(({ id, label }) => (
         <span key={id} ref={register(id)} hidden className="label label-apex">
           {label}

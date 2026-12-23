@@ -1,6 +1,7 @@
 import { type RefObject, useEffect } from 'react';
 import { focusBody } from '@/app/actions.ts';
 import type { Simulation } from '@/app/Simulation.ts';
+import { visitorInView } from '@/app/visitors.ts';
 import { useSimulation } from '@/app/SimulationContext.ts';
 
 const RADIANS_PER_PIXEL = 0.005;
@@ -100,9 +101,10 @@ function pick(simulation: Simulation, x: number, y: number): string | null {
     ...sizeViews.list.map(({ entry, screen }) => ({ id: entry.id, screen })),
     ...starViews.map.map(({ star, screen }) => ({ id: star.id, screen })),
   ];
+  const inFocus = visitorInView(simulation) ?? rig.focusId;
   let best: { id: string; gap: number } | null = null;
   for (const { id, screen } of drawn) {
-    if (!screen || id === rig.focusId) continue;
+    if (!screen || id === inFocus) continue;
     const gap = Math.hypot(screen.x - x, screen.y - y);
     if (gap < PICK_RADIUS_PX && (!best || gap < best.gap)) best = { id, gap };
   }

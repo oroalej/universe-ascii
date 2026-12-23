@@ -170,10 +170,13 @@ export function visitSpiral(simulation: Simulation): void {
 
 /** Goes to the next cloud of plasma that leaves the Sun, and looks at it from the side. */
 export function visitEruptions(simulation: Simulation): void {
-  const next = nextCloud(simulation.clock.tdb + ERUPTION_LEAD_DAYS);
-  const date = next ? next.leaves - ERUPTION_LEAD_DAYS : undefined;
+  let next: ReturnType<typeof nextCloud> = null;
+  const launch = () => {
+    next = nextCloud(simulation.clock.tdb + ERUPTION_LEAD_DAYS);
+    return next ? next.leaves - ERUPTION_LEAD_DAYS : undefined;
+  };
   visit(simulation, {
-    clock: { date, rate: ERUPTION_RATE, playing: true },
+    clock: { date: launch, rate: ERUPTION_RATE, playing: true },
     needs: 'solarWind',
     place: { eruptions: true, look: 'eruptions' },
     fly: (navigator) =>

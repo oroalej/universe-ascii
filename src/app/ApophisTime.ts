@@ -1,9 +1,7 @@
 import type { Anchored, Shot } from '@/app/apophis.ts';
-import { ClockLoan } from '@/app/ClockLoan.ts';
+import { ClockStory } from '@/app/ClockStory.ts';
 import type { SimulationClock } from '@/app/SimulationClock.ts';
-import { StagedTime } from '@/app/TimeControl.ts';
 import { apophisStory } from '@/core/apophis/story.ts';
-import { SECONDS_PER_DAY } from '@/core/constants.ts';
 import type { Vec3 } from '@/core/math/vec3.ts';
 
 /** A name in the story. */
@@ -21,7 +19,7 @@ export interface ApophisMark {
 }
 
 /** The place in the story of Apophis. It sets the clock of the solar system. */
-export class ApophisTime extends StagedTime {
+export class ApophisTime extends ClockStory {
   /** How the camera looks at it, or did when the story was left. Null before the first frame. */
   view: (Shot & Anchored) | null = null;
   /** The second of the story that this shows. */
@@ -30,7 +28,6 @@ export class ApophisTime extends StagedTime {
   leap: { from: Shot & Anchored; elapsed: number } | null = null;
   /** Names around it. Kept current by the scene. */
   readonly marks: ApophisMark[] = [];
-  readonly loan = new ClockLoan();
 
   protected get length(): number {
     return apophisStory.seconds;
@@ -51,19 +48,13 @@ export class ApophisTime extends StagedTime {
     return apophisStory.at(this.seconds);
   }
 
-  /** Simulated seconds per second at the moment. */
-  get clockRate(): number {
-    return this.playing ? apophisStory.perSecond(this.seconds) * this.rate * SECONDS_PER_DAY : 0;
+  get pace(): number {
+    return apophisStory.perSecond(this.seconds) * this.rate;
   }
 
-  borrowClock(clock: SimulationClock): void {
-    this.loan.take(clock);
-  }
-
-  giveClockBack(clock: SimulationClock): void {
-    this.active = false;
+  override giveClockBack(clock: SimulationClock): void {
     this.leap = null;
-    this.loan.giveBack(clock, this.tdb);
+    super.giveClockBack(clock);
   }
 
   now(): void {

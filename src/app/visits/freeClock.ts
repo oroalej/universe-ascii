@@ -4,10 +4,11 @@ import { leaveTrip } from '@/app/trip.ts';
 
 /** Before a story takes the clock over, whichever story still has it gives it back. */
 export function freeClock(simulation: Simulation): void {
-  const { birthday, apophis, mission, clock } = simulation;
+  const { birthday, apophis, visitors, mission, clock } = simulation;
   mission.release(clock);
   birthday.giveClockBack(clock);
   leaveTrip(simulation);
   apophis.giveClockBack(clock);
+  visitors.giveClockBack(clock);
   releaseClock(simulation);
 }

@@ -31,6 +31,7 @@ import { SizeNames } from '@/scene/labels/SizeNames.ts';
 import { StarNames } from '@/scene/labels/StarNames.ts';
 import { MoonStoryNames } from '@/scene/labels/MoonStoryNames.ts';
 import { TideNames } from '@/scene/labels/TideNames.ts';
+import { VisitorDates, VisitorNames } from '@/scene/labels/VisitorNames.ts';
 
 /** Those that come first get the room when two names would overlap. */
 const IN_ORDER = [
@@ -41,7 +42,7 @@ const IN_ORDER = [
   ...[MoonStoryNames, KilonovaNames, TideNames, BirthdayNames, ApophisNames, EarthNames],
   TripNames,
   ...[StarNames, GalaxyNames, CosmosNames],
-  ...[LandingNames, PlumeNames, PointNames, BeltNames, BodyNames],
+  ...[LandingNames, PlumeNames, PointNames, BeltNames, VisitorNames, BodyNames, VisitorDates],
   ...[CometNames, WindNames, StreamNames, MergerNames, MeetingNames, ApexName],
 ];
 
