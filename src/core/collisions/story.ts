@@ -16,7 +16,6 @@ export interface CollisionStageText extends StageText {
 }
 
 export type CollisionStory = ReturnType<typeof tellCollision>;
-export type CollisionStage = CollisionStory['stages'][number];
 
 /** @param event the moment that a story counts from, TDB days since J2000 */
 export function tellCollision<Id extends CollisionId>(

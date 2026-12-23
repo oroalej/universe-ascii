@@ -3,8 +3,9 @@ import type { Simulation } from '@/app/Simulation.ts';
 
 /** Before a story takes the clock over, whichever story still has it gives it back. */
 export function freeClock(simulation: Simulation): void {
-  const { birthday, apophis, clock } = simulation;
+  const { birthday, apophis, collision, clock } = simulation;
   birthday.giveClockBack(clock);
   apophis.giveClockBack(clock);
+  collision.giveClockBack(clock);
   releaseClock(simulation);
 }

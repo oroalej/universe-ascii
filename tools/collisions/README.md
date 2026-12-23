@@ -19,15 +19,16 @@ The first three take seconds to a minute, the break-up about a quarter of an hou
 
 ## Ways of the comet and of the spacecraft
 
-`horizons.json` and `dart_horizons.json` hold places and speeds from JPL Horizons, with the address of each query. The
-queries are short, because long addresses are refused: a list of dates in `TLIST` instead of a start, an end and a step.
+`horizons.json` and `dart_horizons.json` hold places and speeds from JPL Horizons, and say what they are relative to. The
+queries were `EPHEM_TYPE=VECTORS&REF_PLANE=FRAME&CSV_FORMAT=YES` with a list of dates in `TLIST` instead of a start, an end
+and a step, because long addresses are refused.
 Between those dates everything falls around Jupiter or the Sun, with the pull of the planets from JPL DE440. The scripts
 print how far off they arrive at the next date.
 
 - **Shoemaker-Levy 9:** Horizons and the accepted times of the impacts (Chodas & Yeomans 1996) differ by about a minute. From
-  the last date on, the speed of each piece is corrected by up to a few m/s so that it arrives at the published time and place.
-- **DART:** what its engines changed is spread between two dates.
-- **Hera:** after 3 November 2026 Horizons holds the planned way.
+  the last date on, the speed of each piece is corrected by up to 19 m/s so that it arrives at the published time and place.
+- **DART and Hera:** what their engines changed is spread between two dates.
+- **Hera:** after 1 November 2026 Horizons holds the planned way.
 
 ## The break-up
 
@@ -39,7 +40,7 @@ Grains that push and rub where they touch (Cundall & Strack 1979), pull on each 
 | Density          | 0.55 g/cm³ | They found about 0.5 to 0.6. Movshovitz et al. 2012 found 0.3 to 0.4 for odd shapes |
 | Closest distance | 93,655 km  | Horizons gives 94,140 km for piece G                                                |
 | Spin             | none       | Assumed there, too                                                                  |
-| Grains           | 7,407      | What is left of 7,600 in the shape of a comet. They are 39 to 118 m in radius       |
+| Grains           | 7,407      | What is left of 7,600 in the shape of a comet. They are 39 to 118 m wide            |
 
 It breaks into about 20 clumps, as in Asphaug & Benz 1996. The outer shape is made up.
 

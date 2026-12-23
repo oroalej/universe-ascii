@@ -1,7 +1,7 @@
 """The ways of the pieces of comet Shoemaker-Levy 9 around Jupiter, from the break-up in July 1992 to July 1994.
 
 JPL Horizons knows where the pieces were on some dates (horizons.json). In between, each one falls around Jupiter, with
-the pull of the Sun and of the flattening of Jupiter. From the last date on, its speed is corrected by up to a few m/s so
+the pull of the Sun and of the flattening of Jupiter. From the last date on, its speed is corrected by up to 19 m/s so
 that it arrives at the place and time of its impact as published. Writes public/data/collisions/comet.bin and
 src/core/collisions/comet.json.
 
@@ -108,6 +108,8 @@ def joined(states):
     legs = [
         (fall(a, u, b), fall(b, v, a)) for (a, u), (b, v) in zip(states, states[1:])
     ]
+    print("   off at the next date by %s km" % ", ".join("%.0f" % np.linalg.norm((ahead(b) - v)[:3])
+        for (ahead, _), (b, v) in zip(legs, states[1:])))
 
     def at(jd):
         i = min(len(legs) - 1, max(0, int(np.searchsorted(dates, jd, "right")) - 1))

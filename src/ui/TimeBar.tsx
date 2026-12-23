@@ -11,6 +11,7 @@ import {
   visitReach,
   visitTide,
 } from '@/app/actions.ts';
+import { isWaiting } from '@/app/collisions/index.ts';
 import { speedIndex } from '@/app/speeds.ts';
 import type { StagedTime } from '@/app/TimeControl.ts';
 import { apophisStory } from '@/core/apophis/story.ts';
@@ -95,15 +96,17 @@ export function TimeBar() {
     ? reachPace(simulation)
     : birthday.active && yearsPerSecond === 0
       ? 'The clock waits'
-      : staged
-        ? `${backwards ? 'Back ' : ''}${pace}`
-        : far
-          ? speed
-          : clock.atLimit
-            ? 'Data ends here (1800 to 2200)'
-            : simulation.store.hasPlanets(clock.tdb)
-              ? speed
-              : 'Loading this date…';
+      : collision.active && isWaiting(simulation)
+        ? 'Loading the story…'
+        : staged
+          ? `${backwards ? 'Back ' : ''}${pace}`
+          : far
+            ? speed
+            : clock.atLimit
+              ? 'Data ends here (1800 to 2200)'
+              : simulation.store.hasPlanets(clock.tdb)
+                ? speed
+                : 'Loading this date…';
 
   return (
     <section

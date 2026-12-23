@@ -7,15 +7,15 @@ import {
   moonAxes,
   toCube,
   toDart,
+  heraPlace,
   toHera,
   toMoon,
 } from '@/app/collisions/dart.ts';
 import { CONE, frontSpeed } from '@/app/collisions/dartLook.ts';
 import type { CollisionView } from '@/app/collisions/index.ts';
 import type { MarkSpot, ScaleSpot } from '@/app/collisions/marks.ts';
-import { CUBE_LEAVES, CUBE_PASSES, HERA, UNROLLS } from '@/core/collisions/dart.ts';
+import { CUBE_LEAVES, CUBE_PASSES, UNROLLS } from '@/core/collisions/dart.ts';
 import { ATABAQUE, BODHRAN, directionTo, orbitLine } from '@/core/collisions/didymos.ts';
-import { placeOn } from '@/core/collisions/tracks.ts';
 import { SECONDS_PER_DAY } from '@/core/constants.ts';
 import { ICRF_TO_ECLIPTIC } from '@/core/math/frames.ts';
 import { apply } from '@/core/math/mat3.ts';
@@ -199,16 +199,12 @@ export function dartSpots(view: CollisionView): { marks: MarkSpot[]; scales: Sca
         mark('dart-after', line(true, 0.88)[72], 0, true);
       }
       break;
-    case 'hera-way':
-      if (moment > HERA.leaves) {
-        const trip = placeOn(tracks.hera, moment, [0, 0, 0]);
-        apply(trip, ICRF_TO_ECLIPTIC, trip);
-        // Close by, the way next to the asteroids is the better known one.
-        const near = into > 9;
-        mark('dart-hera', near ? world(toHera(tracks, moment)) : add(trip, trip, body('sun')));
-      }
+    case 'hera-way': {
+      const hera = heraPlace(tracks, view);
+      if (hera) mark('dart-hera', hera);
       mark('dart-target', pair);
       break;
+    }
     case 'hera': {
       if (into < 4.8) mark('dart-hera', world(toHera(tracks, moment)), 0.0022);
       if (away.pair > 12) {

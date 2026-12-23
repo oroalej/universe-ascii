@@ -24,7 +24,7 @@ export const COLLISION_NOTES: Readonly<Record<CollisionId, Notes>> = {
             facts={[
               ['Found', '24 March 1993, Palomar'],
               ['Closest pass', '7 July 1992, about 25,000 km above the clouds'],
-              ['Speed then', `${format.rough(CLOSEST.speed)} km/s`],
+              ['Speed then', `${format.rough(CLOSEST.speed)} km/s, calculated`],
               ['Pieces that arrived', `${arrivals.length}, from 16 to 22 July 1994`],
               ['Speed at the impacts', 'about 60 km/s'],
               ['Place', 'about 44° south'],
@@ -76,17 +76,20 @@ export const COLLISION_NOTES: Readonly<Record<CollisionId, Notes>> = {
     real: (
       <>
         <p>
-          Measured: the ways of all 21 pieces, from JPL Horizons, and when and where they hit. The
-          orbit before the break-up follows from them. Also the heat and size of the first fireball,
-          the height of the plumes, the size and shape of the largest marks, and the pace of the
-          dark ring.
+          Measured: the ways of the pieces, from JPL Horizons. Five of them follow it from October
+          1992, all of them from May 1994. Earlier places of the others are worked out from those
+          five. The orbit before the break-up follows from them, too. Also measured: when most of
+          the pieces hit, the heat and size of the first fireball, the height of the plumes, the
+          size and shape of the largest marks, and the pace of the dark ring. The places of the
+          impacts were calculated from the orbits (Chodas &amp; Yeomans 1996).
         </p>
         <p>
           Computed for this app: the break-up, as 7407 pieces of rubble that pull on each other and
           collide, on their way past Jupiter. The comet starts 1.5 km wide, with 0.55 times the
           density of water, and nothing glues it together. It breaks into a row of clumps, as it did
           in published computations. Which clump became which piece is not known. After two days the
-          view changes to the measured ways.
+          view changes to the pieces. Q sheds P late in 1992 and splits in April 1993, as worked out
+          by Sekanina 1996.
         </p>
         <p>
           A sketch: the shape of the comet before it broke, its first tail, the lumps in the plumes,
@@ -175,10 +178,11 @@ export const COLLISION_NOTES: Readonly<Record<CollisionId, Notes>> = {
         </Chapter>
         <Chapter title="What Hera has seen so far">
           <p>
-            As of 23 December 2026. Hera arrived in early November and flies 13 to 25 km from the
-            pair. Pictures of 25 November showed that the side hit by DART has become a flat crater,
-            “the size of a sports stadium”. One text of ESA says that it spans the whole width of
-            the asteroid, one of its scientists about 80 percent.
+            As of 23 December 2026. Hera arrived in early November. At first it flew 25 to 30 km
+            from the pair, and since the middle of December 13 to 25 km. Pictures published on 25
+            November showed that the side hit by DART has become a flat crater, “the size of a
+            sports stadium”. One text of ESA says that it spans the whole width of the asteroid, one
+            of its scientists about 80 percent.
           </p>
           <p>
             In the middle lies a long lump, which may be a boulder. The rest of the ground looks as
@@ -196,15 +200,16 @@ export const COLLISION_NOTES: Readonly<Record<CollisionId, Notes>> = {
       <>
         <p>
           Measured: the ways of DART, LICIACube, Hera and both asteroids, from JPL Horizons, and the
-          speed, time and place of the impact. After 3 November 2026 the way of Hera is the planned
-          one. The orbit of Dimorphos before and after it, the sizes of both asteroids, how many
-          boulders of each size they have, and the direction and width of the cone.
+          speed, time and place of the impact. Also the orbit of Dimorphos before and after it, the
+          sizes of both asteroids, how many boulders of each size they have, and the direction and
+          width of the cone. After 1 November 2026 the way of Hera is the one that was planned.
         </p>
         <p>
           Drawn for this app: the shapes of both asteroids. They have the measured length, width and
-          height, the ridge of Didymos and its largest boulders, but not every hill is in its real
-          place. Boulders have the measured numbers and sizes at random places, except Atabaque and
-          Bodhran next to the impact. NASA’s own shape models are not used.
+          height, the ridge of Didymos, and boulders of the measured numbers and sizes. The hills
+          and small craters are made up, and so are the places of most boulders. Atabaque and
+          Bodhran next to the impact, and a few others with a name, are where they really are.
+          NASA’s own shape models are not used.
         </p>
         <p>
           A sketch: the first seconds after the impact. No camera was close enough. How bright the
@@ -221,8 +226,8 @@ export const COLLISION_NOTES: Readonly<Record<CollisionId, Notes>> = {
         <p>
           Chosen: the colours of the spacecraft where no picture shows them, and where LICIACube sat
           on DART. The last pictures of DART are imitated by the camera. The impact is shown up to
-          thousands of times slower than it was, the card says how much. Points of light mark the
-          craft when they are too small to see.
+          1300 times slower than it was. The card says how much. Points of light mark the craft when
+          they are too small to see.
         </p>
       </>
     ),
@@ -235,11 +240,11 @@ export const COLLISION_NOTES: Readonly<Record<CollisionId, Notes>> = {
       'LICIACube: Dotto et al. 2021, Planet. Space Sci. 199, 105185; Dotto et al. 2024, Nature 627, 505',
       'Cone of debris: Hirabayashi et al. 2025, Nature Communications; Deshapriya et al. 2026, PSJ 7, 4',
       'Thrown boulders: Farnham et al. 2025, PSJ; Jewitt et al. 2023, ApJL 952, L12',
-      'Hubble and the tail: Li et al. 2023, Nature 616, 452; Moreno et al. 2023, PSJ 4, 138',
+      'Hubble and the tail: Li et al. 2023, Nature 616, 452; Moreno et al. 2023, PSJ 4, 138; NOIRLab release 2223',
       'Brightening: Graykowski et al. 2023, Nature 616, 461; Weaver et al. 2024, PSJ 5, 43',
       'Sizes and shapes: Daly et al. 2024, PSJ 5, 24; Richardson et al. 2024, PSJ 5, 182; Barnouin et al. 2024, Nature Communications 15, 6202',
       'Boulders on the ground: Pajola et al. 2024, Nature Communications 15, 6205',
-      'Hera: ESA, 25 November, 3, 17 and 21 December 2026; DLR, 25 November 2026; Hera media kit, November 2026',
+      'Hera: ESA, “The Hera spacecraft”, 25 November, 3, 17 and 21 December 2026; DLR, 25 November 2026; Hera media kit, November 2026',
       'Ways of all of them: JPL Horizons, targets -135, -210, -91, 920065803 and 120065803',
     ],
   },

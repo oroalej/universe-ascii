@@ -3,9 +3,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   applyView,
   focusBody,
+  visitApophis,
+  visitBirthday,
   visitCollision,
   visitMerger,
   visitMoment,
+  visitReach,
   visitTide,
 } from '@/app/actions.ts';
 import {
@@ -15,13 +18,15 @@ import {
   collisionView,
   riddenOn,
 } from '@/app/collisions/index.ts';
+import { jupiterAxes } from '@/app/collisions/comet.ts';
 import { collisionMarks, collisionSpots } from '@/app/collisions/marks.ts';
 import { moments } from '@/app/moments.ts';
 import { formatView, parseView } from '@/app/shareLink.ts';
 import { Simulation } from '@/app/Simulation.ts';
 import { skyLeft } from '@/app/weather.ts';
 import { collisionStories } from '@/core/collisions/index.ts';
-import { distance, dot, type Vec3 } from '@/core/math/vec3.ts';
+import { applyTranspose } from '@/core/math/mat3.ts';
+import { distance, dot, normalize, type Vec3 } from '@/core/math/vec3.ts';
 import { calendarToTdb } from '@/core/time/index.ts';
 import { useSettings } from '@/state/settings.ts';
 import { search } from '@/ui/search.ts';
@@ -54,6 +59,7 @@ const settled = () =>
       step();
       expect(cameraOf(simulation.collision.story).ready()).toBe(true);
       expect(simulation.store.hasPlanets(simulation.collision.tdb)).toBe(true);
+      expect(simulation.collision.arrival).toBeNull();
       expect(simulation.rig.flying).toBe(false);
     },
     { interval: 0, timeout: 20_000 },
@@ -109,6 +115,28 @@ describe('the stories of collisions', () => {
     },
   );
 
+  it('keeps the scars on Jupiter in view while days fly by', { timeout: 60_000 }, async () => {
+    visitCollision(simulation, 'comet');
+    await settled();
+    const { collision, rig } = simulation;
+    const under = () =>
+      applyTranspose([0, 0, 0], jupiterAxes(collision.tdb), normalize([0, 0, 0], rig.backward));
+    for (const [stage, from] of [
+      ['six-days', 4],
+      ['fading', 0],
+    ] as const) {
+      collision.seek(collision.story.startOf(stage) + from);
+      for (let i = 0; i < 180; i++) step();
+      let last = under();
+      while (collision.story.stageAt(collision.seconds).id === stage && collision.playing) {
+        step();
+        const now = under();
+        expect(dot(now, last), `second ${collision.seconds}`).toBeGreaterThan(Math.cos(0.01));
+        last = now;
+      }
+    }
+  });
+
   it('names what is there', { timeout: 60_000 }, async () => {
     const known = new Set(collisionMarks.map((mark) => mark.id));
     const seen = new Set<string>();
@@ -121,7 +149,7 @@ describe('the stories of collisions', () => {
       for (let at = 0.5; at < seconds; at += 0.5) {
         collision.seek(at);
         // Until the camera has caught up.
-        for (let i = 0; i < 4; i++) step();
+        for (let i = 0; i < 12; i++) step();
         for (const mark of marksNow()) {
           expect(known.has(mark), mark).toBe(true);
           seen.add(mark);
@@ -151,6 +179,43 @@ describe('the stories of collisions', () => {
     visitCollision(simulation, 'comet');
     visitMerger(simulation, 'holes');
     expect(clock.tdb).toBeCloseTo(tdb, 6);
+  });
+
+  it.each([
+    ['Apophis', () => visitApophis(simulation)],
+    ['a birthday', () => visitBirthday(simulation)],
+    ['a flash of light', () => visitReach(simulation, 'flash')],
+  ])('shares the clock with %s', async (_, visitOther) => {
+    const { clock } = simulation;
+    const { tdb } = clock;
+    clock.playing = true;
+    const handedBack = () => {
+      focusBody(simulation, 'mars');
+      expect(clock.tdb).toBeCloseTo(tdb, 6);
+      expect(clock.playing).toBe(true);
+    };
+    visitOther();
+    visitCollision(simulation, 'comet');
+    await settled();
+    expect(clock.tdb).toBeCloseTo(simulation.collision.tdb, 6);
+    handedBack();
+    visitCollision(simulation, 'dart');
+    await settled();
+    visitOther();
+    handedBack();
+  });
+
+  it('stays where it is until the story is loaded', async () => {
+    const { rig, store } = simulation;
+    const { focusId } = rig;
+    visitCollision(simulation, 'comet');
+    expect(store.hasPlanets(collisionStories.comet.dateAt(0))).toBe(false);
+    step();
+    expect(rig).toMatchObject({ focusId, flying: false });
+    expect(collisionView(simulation, 0.002)).toBeNull();
+    expect(simulation.collision.seconds).toBeLessThan(0.01);
+    await settled();
+    expect(rig.focusId).toBe(COLLISION_PLACE);
   });
 
   it('is kept by a link', async () => {

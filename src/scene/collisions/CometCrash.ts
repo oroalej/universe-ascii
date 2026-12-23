@@ -305,9 +305,10 @@ export class CometCrash extends SceneLayer {
 
   update({ camera, elapsed }: FrameState): void {
     const view = this.simulation.collisionView;
-    const tracks = cometTracks();
-    this.object.visible = view?.story.id === 'comet' && tracks !== null;
-    if (!view || !tracks || !this.object.visible) return;
+    this.object.visible = view?.story.id === 'comet';
+    // Asks for the data only once the story is open.
+    const tracks = this.object.visible && cometTracks();
+    if (!view || !tracks) return;
     const jupiter = view.body('jupiter');
     const middle = view.seen(jupiter);
     const toSun = sub([0, 0, 0], view.body('sun'), jupiter);

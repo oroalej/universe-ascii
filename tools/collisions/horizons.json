@@ -1,28 +1,167 @@
 {
+  "about": "impacts: Chodas & Yeomans 1996, table 1: seen from the Earth, UTC, with the error in seconds, and the place on Jupiter in degrees. fragments: state vectors of JPL Horizons, fetched 23 December 2026: JD TDB, x, y, z in km and their speeds in km/s from the middle of Jupiter (500@599), on ICRF axes, without light time. The targets are the records 90002229 (A) to 90002249 (Q2), for example 90002235 for piece G and 90002237 for K. J and M have none.",
   "impacts": [
-    { "id": "A", "seen": "1994-07-16T20:10:40", "error": 60, "lat": -43.35, "west": 184 },
-    { "id": "B", "seen": "1994-07-17T02:50:00", "error": 180, "lat": -43.22, "west": 67 },
-    { "id": "C", "seen": "1994-07-17T07:10:50", "error": 60, "lat": -43.47, "west": 222 },
-    { "id": "D", "seen": "1994-07-17T11:52:30", "error": 60, "lat": -43.53, "west": 33 },
-    { "id": "E", "seen": "1994-07-17T15:11:40", "error": 120, "lat": -43.54, "west": 153 },
-    { "id": "F", "seen": "1994-07-18T00:35:45", "error": 300, "lat": -43.68, "west": 135 },
-    { "id": "G", "seen": "1994-07-18T07:33:33", "error": 3, "lat": -43.66, "west": 26 },
-    { "id": "H", "seen": "1994-07-18T19:31:59", "error": 1, "lat": -43.79, "west": 99 },
-    { "id": "J", "seen": "1994-07-19T01:35:00", "error": 3600, "lat": -43.75, "west": 316 },
-    { "id": "K", "seen": "1994-07-19T10:24:17", "error": 2, "lat": -43.86, "west": 278 },
-    { "id": "L", "seen": "1994-07-19T22:16:49", "error": 1, "lat": -43.96, "west": 348 },
-    { "id": "M", "seen": "1994-07-20T06:00:00", "error": 600, "lat": -43.93, "west": 264 },
-    { "id": "N", "seen": "1994-07-20T10:29:20", "error": 2, "lat": -44.31, "west": 71 },
-    { "id": "P2", "seen": "1994-07-20T15:21:11", "error": 300, "lat": -44.69, "west": 249 },
-    { "id": "P1", "seen": "1994-07-20T16:32:35", "error": 800, "lat": -45.02, "west": 293 },
-    { "id": "Q2", "seen": "1994-07-20T19:44:00", "error": 60, "lat": -44.32, "west": 46 },
-    { "id": "Q1", "seen": "1994-07-20T20:13:53", "error": 1, "lat": -44.0, "west": 63 },
-    { "id": "R", "seen": "1994-07-21T05:34:57", "error": 10, "lat": -44.1, "west": 42 },
-    { "id": "S", "seen": "1994-07-21T15:16:30", "error": 60, "lat": -44.22, "west": 33 },
-    { "id": "T", "seen": "1994-07-21T18:09:56", "error": 300, "lat": -45.01, "west": 141 },
-    { "id": "U", "seen": "1994-07-21T22:00:02", "error": 300, "lat": -44.48, "west": 278 },
-    { "id": "V", "seen": "1994-07-22T04:23:20", "error": 60, "lat": -44.47, "west": 149 },
-    { "id": "W", "seen": "1994-07-22T08:06:16", "error": 1, "lat": -44.13, "west": 283 }
+    {
+      "id": "A",
+      "seen": "1994-07-16T20:10:40",
+      "error": 60,
+      "lat": -43.35,
+      "west": 184
+    },
+    {
+      "id": "B",
+      "seen": "1994-07-17T02:50:00",
+      "error": 180,
+      "lat": -43.22,
+      "west": 67
+    },
+    {
+      "id": "C",
+      "seen": "1994-07-17T07:10:50",
+      "error": 60,
+      "lat": -43.47,
+      "west": 222
+    },
+    {
+      "id": "D",
+      "seen": "1994-07-17T11:52:30",
+      "error": 60,
+      "lat": -43.53,
+      "west": 33
+    },
+    {
+      "id": "E",
+      "seen": "1994-07-17T15:11:40",
+      "error": 120,
+      "lat": -43.54,
+      "west": 153
+    },
+    {
+      "id": "F",
+      "seen": "1994-07-18T00:35:45",
+      "error": 300,
+      "lat": -43.68,
+      "west": 135
+    },
+    {
+      "id": "G",
+      "seen": "1994-07-18T07:33:33",
+      "error": 3,
+      "lat": -43.66,
+      "west": 26
+    },
+    {
+      "id": "H",
+      "seen": "1994-07-18T19:31:59",
+      "error": 1,
+      "lat": -43.79,
+      "west": 99
+    },
+    {
+      "id": "J",
+      "seen": "1994-07-19T01:35:00",
+      "error": 3600,
+      "lat": -43.75,
+      "west": 316
+    },
+    {
+      "id": "K",
+      "seen": "1994-07-19T10:24:17",
+      "error": 2,
+      "lat": -43.86,
+      "west": 278
+    },
+    {
+      "id": "L",
+      "seen": "1994-07-19T22:16:49",
+      "error": 1,
+      "lat": -43.96,
+      "west": 348
+    },
+    {
+      "id": "M",
+      "seen": "1994-07-20T06:00:00",
+      "error": 600,
+      "lat": -43.93,
+      "west": 264
+    },
+    {
+      "id": "N",
+      "seen": "1994-07-20T10:29:20",
+      "error": 2,
+      "lat": -44.31,
+      "west": 71
+    },
+    {
+      "id": "P2",
+      "seen": "1994-07-20T15:21:11",
+      "error": 300,
+      "lat": -44.69,
+      "west": 249
+    },
+    {
+      "id": "P1",
+      "seen": "1994-07-20T16:32:35",
+      "error": 800,
+      "lat": -45.02,
+      "west": 293
+    },
+    {
+      "id": "Q2",
+      "seen": "1994-07-20T19:44:00",
+      "error": 60,
+      "lat": -44.32,
+      "west": 46
+    },
+    {
+      "id": "Q1",
+      "seen": "1994-07-20T20:13:53",
+      "error": 1,
+      "lat": -44.0,
+      "west": 63
+    },
+    {
+      "id": "R",
+      "seen": "1994-07-21T05:34:57",
+      "error": 10,
+      "lat": -44.1,
+      "west": 42
+    },
+    {
+      "id": "S",
+      "seen": "1994-07-21T15:16:30",
+      "error": 60,
+      "lat": -44.22,
+      "west": 33
+    },
+    {
+      "id": "T",
+      "seen": "1994-07-21T18:09:56",
+      "error": 300,
+      "lat": -45.01,
+      "west": 141
+    },
+    {
+      "id": "U",
+      "seen": "1994-07-21T22:00:02",
+      "error": 300,
+      "lat": -44.48,
+      "west": 278
+    },
+    {
+      "id": "V",
+      "seen": "1994-07-22T04:23:20",
+      "error": 60,
+      "lat": -44.47,
+      "west": 149
+    },
+    {
+      "id": "W",
+      "seen": "1994-07-22T08:06:16",
+      "error": 1,
+      "lat": -44.13,
+      "west": 283
+    }
   ],
   "fragments": {
     "A": [

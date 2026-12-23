@@ -98,7 +98,6 @@ export function orbitLine(points: number, moment: number, hit: boolean): Vec3[] 
 
 /** Didymos turns once in 2.26 hours: 3823.0088 degrees a day (kernel didymos_system_15.tpc of the DART project). */
 const DIDYMOS_TURNS = 3823.0088 * DEG;
-export const DIDYMOS_DAY = TURN / DIDYMOS_TURNS;
 /** @param tdb days since J2000 */
 export const didymosAxes = (tdb: number): Mat3 =>
   multiply(ORBIT_AXES, rotationZ((DIDYMOS_TURNS * tdb) % TURN));

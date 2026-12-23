@@ -21,6 +21,9 @@ Differences from JPL's own values, measured when the data was built. The tests k
 | Craft at L1 (ACE, Wind, DSCOVR, IMAP), Lucy | Horizons states, integrated  | 20 km (Lucy) to 330 km (IMAP)                      |
 | Space stations, satellites                  | SGP4, fitted to Horizons     | 1.2 km (Chandra 33 km) on 21 and 22 Dec 2026       |
 | Dimorphos, which DART hit                   | Published orbits, integrated | under a metre before the impact, 16 metres after   |
+| Pieces G and K of Shoemaker-Levy 9          | Horizons states, integrated  | 9,400 km in 1993, 31 km three days before Jupiter  |
+| DART, LICIACube                             | Horizons states, integrated  | 3,500 km on the way, under a metre at the asteroid |
+| Hera                                        | Horizons states, integrated  | 3,300 km, and about 5,000 km when it passed Mars   |
 
 Apophis passes the Earth in 2029 within 1 km of where Horizons has it (`tests/fixtures/horizons-apophis-flyby.json`), and its
 brightness is within 0.05 magnitudes. The planned path of OSIRIS-APEX is within 40 km
@@ -51,7 +54,6 @@ Horizons has no stars or galaxies. The tests compare them with other published m
 | Light of the torn star AT2019qiz, all of it       | Nicholl et al. 2020                    | 7%                           |
 | Share of its gas that the star loses              | Fit by Nicholl et al. 2020             | 89% instead of 75%           |
 | Distance at which Phobos breaks up                | Agrusa & Michel 2026                   | 2.14 radii instead of 2.09   |
-| Impacts of 21 pieces of Shoemaker-Levy 9          | Chodas & Yeomans 1996                  | a second, 0.1 degrees        |
 | Latitude of West Antarctica 90 million years ago  | Klages et al. 2020                     | 2.6 degrees                  |
 | Distance of the Moon 2.46 billion years ago       | Lantink et al. 2022                    | 0.2%                         |
 | When total solar eclipses begin to fail           | Meeus, 620 million years from now      | under 5%                     |

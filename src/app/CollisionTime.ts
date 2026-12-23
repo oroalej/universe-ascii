@@ -1,3 +1,4 @@
+import type { CameraPose } from '@/app/CameraRig.ts';
 import { DatedTime } from '@/app/DatedTime.ts';
 import { collisionStories } from '@/core/collisions/index.ts';
 import type { CollisionStory } from '@/core/collisions/story.ts';
@@ -9,6 +10,8 @@ export class CollisionTime extends DatedTime {
   story: CollisionStory = collisionStories.comet;
   /** Towards the camera, to the right and up, as columns: how the story looks at it at the moment. */
   axes: Mat3 = identity();
+  /** How the camera is to get there, while it is still elsewhere because something is loading. */
+  arrival: { pose: Partial<CameraPose>; instant?: boolean } | null = null;
 
   protected get length(): number {
     return this.story.seconds;

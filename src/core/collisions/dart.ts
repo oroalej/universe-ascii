@@ -35,7 +35,7 @@ const STAGES: readonly CollisionStageText[] = [
     id: 'launch',
     name: 'Leaving the Earth',
     also: 'launch falcon 9 rosa solar arrays',
-    text: 'On 24 November 2021 a Falcon 9 sends DART off from California. Its task is to find out whether a spacecraft can push an asteroid off its course. Two hours later its solar arrays unroll like carpets, 8.5 metres long on each side of a box only 1.3 metres wide.',
+    text: 'On 24 November 2021 a Falcon 9 sends DART off from California. Its task is to find out whether a spacecraft can push an asteroid off its course. Almost two hours after it leaves the rocket, its solar arrays unroll like carpets, 8.5 metres long on each side of a box only 1.3 metres wide.',
     seconds: 15,
     clock: [
       [0, SEPARATION + 0.45 * HOUR],
@@ -144,7 +144,7 @@ const STAGES: readonly CollisionStageText[] = [
     id: 'tail',
     name: 'An asteroid with a tail',
     also: 'hubble dust tail',
-    text: 'Hubble watches how sunlight pushes the finest dust away. After three hours a tail begins to form, and after two days it is more than 10,000 km long. The asteroid looks like a comet now. The tail can be seen for more than nine months.',
+    text: 'Hubble and telescopes on the Earth watch how sunlight pushes the finest dust away. After three hours a tail begins to form, and after two days it is more than 10,000 km long. The asteroid looks like a comet now. The tail can be seen for more than nine months.',
     seconds: 18,
     clock: [
       [0, 25 * MINUTE],
@@ -158,7 +158,7 @@ const STAGES: readonly CollisionStageText[] = [
     id: 'orbit',
     name: 'A shorter orbit',
     also: '33 minutes period change',
-    text: 'Then telescopes time the orbit again. It takes 11 hours and 22 minutes now, 33 minutes less than before. A change of 73 seconds would have been a success. For the first time people have changed the way of an asteroid.',
+    text: 'Then telescopes time the orbit again. It takes 11 hours and 22 minutes now, 33 minutes less than before. A change of 73 seconds would have been a success. For the first time people have changed the orbit of an asteroid on purpose.',
     seconds: 17,
     clock: [
       [0, 16],

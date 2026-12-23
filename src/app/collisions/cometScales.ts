@@ -5,7 +5,15 @@ import {
   middleOfComet,
   siteOf,
 } from '@/app/collisions/comet.ts';
-import { onGround, pearlsAt, PULL, strikeAt, thrownBack } from '@/app/collisions/cometLook.ts';
+import {
+  onGround,
+  pearlsAt,
+  PULL,
+  Q_SPLITS,
+  strikeAt,
+  thrownBack,
+  TWO_GONE,
+} from '@/app/collisions/cometLook.ts';
 import type { CollisionView } from '@/app/collisions/index.ts';
 import type { MarkSpot, ScaleSpot } from '@/app/collisions/marks.ts';
 import {
@@ -29,6 +37,7 @@ const G = fragmentById('G');
 export const cometMarks = [
   { id: 'crash-comet', label: 'The comet' },
   { id: 'crash-stream', label: 'Stream of rubble' },
+  { id: 'crash-chain', label: 'Pieces of the comet' },
   { id: 'crash-pieces', label: '21 pieces' },
   { id: 'crash-plume', label: 'Plume' },
   { id: 'crash-lands', label: 'The gas falls back here' },
@@ -40,6 +49,7 @@ export const cometMarks = [
   { id: 'crash-1000', label: '1000 km' },
   { id: 'crash-2000', label: '2000 km' },
   { id: 'crash-3000', label: '3000 km' },
+  { id: 'crash-piece-Q', label: 'Q' },
   ...fragments.map(({ id }) => ({ id: `crash-piece-${id}`, label: id })),
 ];
 
@@ -64,7 +74,8 @@ export function cometSpots(view: CollisionView): { marks: MarkSpot[]; scales: Sc
   const { moment, seconds, seen, markAngle, tdb } = view;
   const jupiter = view.body('jupiter');
   const world = (place: Readonly<Vec3>) => add([0, 0, 0], jupiter, place);
-  const since = (moment - CLOSEST.moment) / HOUR;
+  const days = moment - CLOSEST.moment;
+  const since = days / HOUR;
   const axes = jupiterAxes(tdb);
   const onJupiter = (place: Readonly<Vec3>) => world(apply([0, 0, 0], axes, place));
 
@@ -84,17 +95,18 @@ export function cometSpots(view: CollisionView): { marks: MarkSpot[]; scales: Sc
     // Letters when there is room for them.
     const room = apart / markAngle / Math.max(1, pearls.length);
     const told = moment > G.hit - 45 * MINUTE;
-    if (room > 5) {
+    if (room > 4) {
       pearls.forEach(({ piece, cloud }, i) =>
         marks.push({
-          id: `crash-piece-${piece.id}`,
+          id: `crash-piece-${piece.id === 'Q1' && days < Q_SPLITS ? 'Q' : piece.id}`,
           at: places[i],
           radius: 0.4 * cloud,
           above: true,
         }),
       );
     } else if (!told && moment < fragments[0].hit - 0.3) {
-      marks.push({ id: 'crash-pieces', at: places[places.length >> 1], radius: 0 });
+      const id = days < TWO_GONE ? 'crash-chain' : 'crash-pieces';
+      marks.push({ id, at: places[places.length >> 1], radius: 0 });
     } else {
       // Only the next one that comes.
       const next = arrivals.find(({ hit }) => hit > moment);

@@ -18,7 +18,7 @@ import {
   Vector4,
   type WebGLRenderer,
 } from 'three';
-import { fetchPacked, dataUrl } from '@/app/data.ts';
+import { fetchPacked, dataUrl, onDemand } from '@/app/data.ts';
 import { inBackground } from '@/app/background.ts';
 import { DEG, TAU } from '@/core/constants.ts';
 import { halfFloats } from '@/core/math/halfFloat.ts';
@@ -56,20 +56,11 @@ import { unitSphere } from '@/scene/spheres.ts';
 /** What the story draws. Lengths of the collision are in thousands of km, as in its record. */
 
 /** The computed collision, once it has been loaded. Loads on the first call. */
-export function loadBirth(): () => BirthRecord | null {
-  let record: BirthRecord | null = null;
-  let asked = false;
-  return () => {
-    if (!asked) {
-      asked = true;
-      fetchPacked(dataUrl('moon/birth.bin'))
-        .then((data) => inBackground('moonBirth', { data }))
-        .then((parsed) => (record = parsed))
-        .catch((error: unknown) => console.warn('Could not load the birth of the Moon', error));
-    }
-    return record;
-  };
-}
+export const loadBirth = (): (() => BirthRecord | null) =>
+  onDemand('the birth of the Moon', async () => {
+    const data = await fetchPacked(dataUrl('moon/birth.bin'));
+    return inBackground('moonBirth', { data });
+  });
 
 /** How far the ground is from the middle of the Earth and how warm, for each direction, at any time. */
 export class GroundMap extends DataTexture {

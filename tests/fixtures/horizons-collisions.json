@@ -1,6 +1,79 @@
 {
- "source": "JPL Horizons API, geometric positions, ICRF, km, JD TDB. dimorphos: 120065803 around 920065803 (Didymos), limits in metres.",
- "comet": [],
+ "source": "JPL Horizons API, geometric positions, ICRF, km, JD TDB, fetched 23 December 2026. comet: pieces 90002235 (G) and 90002237 (K) around Jupiter (599). dimorphos: 120065803 around 920065803 (Didymos), limits in metres. around: 20065803 (Didymos), -135 (DART) and -91 (Hera) around the Sun (10), limits in km. cube: -210 (LICIACube) around 920065803. None of these dates is among those that tools/collisions starts from, apart from some of Dimorphos. mars: 499 around the Sun when Hera flies past, 12 March 2025, 12:51 UT.",
+ "comet": [
+  {
+   "id": "G",
+   "jd": 2449261.5,
+   "position": [
+    -8772464.097,
+    43841232.718,
+    -17086806.684
+   ]
+  },
+  {
+   "id": "G",
+   "jd": 2449443.5,
+   "position": [
+    -6103495.036,
+    28239787.519,
+    -12241974.962
+   ]
+  },
+  {
+   "id": "G",
+   "jd": 2449530.5,
+   "position": [
+    -2153930.54,
+    10416940.249,
+    -5195990.389
+   ]
+  },
+  {
+   "id": "G",
+   "jd": 2449548.5,
+   "position": [
+    -531491.463,
+    2945280.073,
+    -1832395.108
+   ]
+  },
+  {
+   "id": "K",
+   "jd": 2449261.5,
+   "position": [
+    -8782850.868,
+    43918584.67,
+    -17108937.73
+   ]
+  },
+  {
+   "id": "K",
+   "jd": 2449443.5,
+   "position": [
+    -6130522.971,
+    28410970.631,
+    -12300843.989
+   ]
+  },
+  {
+   "id": "K",
+   "jd": 2449530.5,
+   "position": [
+    -2220328.182,
+    10775558.948,
+    -5341992.939
+   ]
+  },
+  {
+   "id": "K",
+   "jd": 2449548.5,
+   "position": [
+    -662168.936,
+    3614594.86,
+    -2151931.88
+   ]
+  }
+ ],
  "dimorphos": [
   {
    "position": [
@@ -84,5 +157,102 @@
    "jd": 2461376.0
   }
  ],
- "around": []
+ "around": [
+  {
+   "id": "dart",
+   "jd": 2459640.5,
+   "position": [
+    -138089202.996,
+    22539595.833,
+    19560253.134
+   ],
+   "within": 20000.0
+  },
+  {
+   "id": "dart",
+   "jd": 2459790.5,
+   "position": [
+    109100152.098,
+    -102352357.404,
+    -55398545.621
+   ],
+   "within": 20000.0
+  },
+  {
+   "id": "didymos",
+   "jd": 2459640.5,
+   "position": [
+    -106396966.523,
+    -260407554.597,
+    -111605805.75
+   ],
+   "within": 20
+  },
+  {
+   "id": "didymos",
+   "jd": 2459790.5,
+   "position": [
+    133991560.191,
+    -126407976.73,
+    -65797453.772
+   ],
+   "within": 20
+  },
+  {
+   "id": "hera",
+   "jd": 2460650.5,
+   "position": [
+    29626781.787,
+    148769043.094,
+    71150446.437
+   ],
+   "within": 20000.0
+  },
+  {
+   "id": "hera",
+   "jd": 2461100.5,
+   "position": [
+    -217661247.472,
+    -242536316.137,
+    -97000605.053
+   ],
+   "within": 20000.0
+  },
+  {
+   "id": "hera",
+   "jd": 2461320.5,
+   "position": [
+    124482546.511,
+    -142070032.672,
+    -72386088.123
+   ],
+   "within": 20000.0
+  }
+ ],
+ "cube": [
+  {
+   "jd": 2459849.471286852,
+   "position": [
+    38.7682109773159,
+    -121.299009187147,
+    2.943224121816456
+   ]
+  },
+  {
+   "jd": 2459849.471981296,
+   "position": [
+    253.1728766560555,
+    -399.7201163433492,
+    -108.3676405414008
+   ]
+  }
+ ],
+ "mars": {
+  "jd": 2460747.036217408,
+  "position": [
+   -191985916.26,
+   141112292.843,
+   69903402.986
+  ]
+ }
 }

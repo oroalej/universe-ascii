@@ -27,7 +27,7 @@ import {
   moonAxes,
   toCube,
   toDart,
-  toHera,
+  heraPlace,
   toMoon,
 } from '@/app/collisions/dart.ts';
 import {
@@ -147,7 +147,7 @@ const createBoulders = () =>
     vertexShader: boulderVertex,
     fragmentShader: boulderFragment,
     uniforms: {
-      ...{ uSample: 1e-3, uSince: 0, uSunView: new Vector3(), uSunFree: 1, uPresence: 1 },
+      ...{ uSample: 1e-3, uSince: 0, uSunView: new Vector3(), uPresence: 1 },
       ...{ uCraterWay: new Vector3(), uLumpWay: new Vector3(), uCrater: 0 },
       ...{ uFlash: new Vector3(), uFlashView: new Vector3() },
     },
@@ -265,8 +265,7 @@ export class DartCrash extends SceneLayer {
   private readonly jets = this.buildJets();
   private grounds: { didymos: Ground; moon: Ground; without: Ground } | null = null;
   private boulders: ReturnType<DartCrash['buildBoulders']> | null = null;
-  private readonly cone = handPlaced(new Mesh(coneGeometry(), createCone(3)), 3);
-  private readonly vapour = handPlaced(new Mesh(this.cone.geometry, createCone(47)), 4);
+  private debris: ReturnType<DartCrash['buildDebris']> | null = null;
   private readonly flash = handPlaced(
     new Mesh(
       new PlaneGeometry(2, 2),
@@ -279,7 +278,6 @@ export class DartCrash extends SceneLayer {
     ),
     6,
   );
-  private readonly dust = this.buildDust();
   private readonly glints = alwaysDrawn(
     new Points(
       LiveGeometry.ofSize(GLINTS, { position: 3, aGlint: 4 }),
@@ -297,8 +295,8 @@ export class DartCrash extends SceneLayer {
   constructor(simulation: Simulation) {
     super(simulation);
     this.object.add(
-      ...[this.dart.group, this.cube.group, this.hera.group, this.jets, this.cone, this.vapour],
-      ...[this.flash, this.dust, this.glints, this.orbits.before, this.orbits.after],
+      ...[this.dart.group, this.cube.group, this.hera.group, this.jets],
+      ...[this.flash, this.glints, this.orbits.before, this.orbits.after],
     );
   }
 
@@ -374,6 +372,14 @@ export class DartCrash extends SceneLayer {
     return handPlaced(new Line(geometry, createWay(color)), 1) as Way;
   }
 
+  private buildDebris() {
+    const cone = handPlaced(new Mesh(coneGeometry(), createCone(3)), 3);
+    const vapour = handPlaced(new Mesh(cone.geometry, createCone(47)), 4);
+    const debris = { cone, vapour, dust: this.buildDust() };
+    this.object.add(...Object.values(debris));
+    return debris;
+  }
+
   private buildDust() {
     const count = 60_000;
     const { flights, grains } = dustFlights(count, createRandom(1994));
@@ -387,10 +393,12 @@ export class DartCrash extends SceneLayer {
 
   update({ camera, elapsed }: FrameState): void {
     const view = this.simulation.collisionView;
-    const tracks = dartTracks();
-    const known = asteroids();
-    this.object.visible = view?.story.id === 'dart' && tracks !== null && known !== null;
-    if (!view || !tracks || !known || !this.object.visible) return;
+    this.object.visible = view?.story.id === 'dart';
+    if (this.object.visible) this.debris ??= this.buildDebris();
+    // Asks for the data only once the story is open.
+    const tracks = this.object.visible && dartTracks();
+    const known = this.object.visible && asteroids();
+    if (!view || !tracks || !known) return;
     const pair = didymosPlace(tracks, view);
     const at = (from: Readonly<Vec3>): Vec3 => view.seen(add([0, 0, 0], pair, from));
     const now: Now = {
@@ -467,14 +475,10 @@ export class DartCrash extends SceneLayer {
     cube.group.visible = cubeAt !== null && shownFrom(cubeAt, 0.3) > 1.5;
     if (cubeAt && since > -400 && !cube.group.visible) glints.push({ at: cubeAt, light: 0.7 });
 
-    const heraAt = moment > HERA.there - 3 ? at(toHera(tracks, moment)) : null;
+    const trip = heraPlace(tracks, view);
+    const heraAt = trip && view.seen(trip);
     hera.group.visible = heraAt !== null && shownFrom(heraAt, 5) > 1.5;
-    if (heraAt && !hera.group.visible) glints.push({ at: heraAt, light: 0.8 });
-    if (moment > HERA.leaves && moment < HERA.there - 1) {
-      const sun = view.body('sun');
-      const trip = ecliptic(placeOn(tracks.hera, moment, [0, 0, 0]));
-      glints.push({ at: view.seen(add(trip, trip, sun)), light: 1 });
-    }
+    if (heraAt && !hera.group.visible) glints.push({ at: heraAt, light: 0.9 });
     glints.push({
       at: at([0, 0, 0]),
       light: 0.9 * (1 - ramp(shownFrom(at([0, 0, 0]), 730), 1, 4)),
@@ -543,7 +547,7 @@ export class DartCrash extends SceneLayer {
         heraAt,
       );
       hera.wings.rotation.y = Math.atan2(dot(now.sunward, x), dot(now.sunward, z));
-      craft.set({ uSun: now.sunward, uBackLight: [0, 0, 0] });
+      craft.set({ uSun: now.sunward, uBackLight: [0, 0, 0], uOpen: 1 });
     }
   }
 
@@ -567,8 +571,8 @@ export class DartCrash extends SceneLayer {
     const { view, at, since, sample, sunward, toView } = now;
     const { moment, tdb } = view;
     this.grounds ??= this.buildGrounds(known);
-    this.boulders ??= this.buildBoulders(known);
     const { didymos, moon, without } = this.grounds;
+    this.boulders ??= this.buildBoulders(known, moon.material);
     const axes = { didymos: multiply(ICRF_TO_ECLIPTIC, didymosAxes(tdb)), moon: moonAxes(moment) };
     const moonFrom = toMoon(moment);
     const places = { didymos: at([0, 0, 0]), moon: at(moonFrom) };
@@ -674,7 +678,10 @@ export class DartCrash extends SceneLayer {
     return { uCraterWay, uLumpWay };
   }
 
-  private buildBoulders({ dimorphos, site }: NonNullable<ReturnType<typeof asteroids>>) {
+  private buildBoulders(
+    { dimorphos, site }: NonNullable<ReturnType<typeof asteroids>>,
+    ground: Ground['material'],
+  ) {
     const random = createRandom(2022);
     const { anywhere, near, thrown } = ROCKS;
     const rocks: { at: Vec3; wide: number; speed: Vec3 }[] = [];
@@ -744,7 +751,8 @@ export class DartCrash extends SceneLayer {
         put(from, size(0.2, 1.6), scale(way, way, 5 * 10 ** (1.5 * random())));
       }
     }
-    const material = createBoulders();
+    // Sun and shadow are those of the ground.
+    const material = createBoulders().borrow(ground);
     material.set(this.craterOf(site));
     const group = handPlaced(new Group());
     // Large ones get more corners.
@@ -783,8 +791,10 @@ export class DartCrash extends SceneLayer {
   }
 
   private updateDebris(now: Now, { site }: NonNullable<ReturnType<typeof asteroids>>): void {
+    if (!this.debris) return;
     const { view, at, since, sunward, elapsed } = now;
-    const { cone, vapour, flash, dust } = this;
+    const { flash } = this;
+    const { cone, vapour, dust } = this.debris;
     const hours = since / 3600;
     const axes = moonAxes(Math.min(view.moment, 0));
     const ground = add(

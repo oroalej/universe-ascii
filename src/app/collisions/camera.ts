@@ -1,6 +1,7 @@
+import { smootherstep } from '@/app/CameraRig.ts';
 import { DEG } from '@/core/constants.ts';
 import { type Mat3, multiply, rotationY, rotationZ, turnBetween } from '@/core/math/mat3.ts';
-import { lerp, type Vec3 } from '@/core/math/vec3.ts';
+import { addScaled, cross, dot, lerp, normalize, type Vec3 } from '@/core/math/vec3.ts';
 import { smoothWay } from '@/core/stories/smoothWay.ts';
 import { ramp } from '@/core/stories/stages.ts';
 
@@ -11,7 +12,6 @@ export type Change<Id extends string> = readonly [at: number, seconds: number, t
 
 /** How a story moves the camera. */
 export interface Direction<Place extends string, Axes extends string> {
-  shots: readonly ShotRow[];
   /** What the camera circles. */
   places: readonly Change<Place>[];
   /** What yaw and pitch refer to. */
@@ -44,8 +44,6 @@ export function cameraWay(shots: readonly ShotRow[]): (seconds: number) => Shot 
   });
 }
 
-const smootherstep = (t: number): number => t * t * t * (t * (t * 6 - 15) + 10);
-
 /** Goes through the changes up to a second, and mixes what two of them stand for while one is under way. */
 function mixed<Id extends string, T>(
   changes: readonly Change<Id>[],
@@ -77,6 +75,14 @@ export const axesIn = <Id extends string>(
   seconds: number,
   axesOf: (id: Id) => Mat3,
 ): Mat3 => mixed(changes, seconds, axesOf, turnBetween);
+
+/** Axes for a camera that looks from somewhere, with another direction as close to upwards as possible. */
+export function lookingFrom(towards: Readonly<Vec3>, upwards: Readonly<Vec3>): Mat3 {
+  const x = normalize([0, 0, 0], towards);
+  const z = normalize([0, 0, 0], addScaled([0, 0, 0], upwards, x, -dot(upwards, x)));
+  const y = cross([0, 0, 0], z, x);
+  return [x[0], y[0], z[0], x[1], y[1], z[1], x[2], y[2], z[2]];
+}
 
 /** Towards the camera, to the right and up, as columns. */
 export const facing = (axes: Mat3, { yaw, pitch }: Shot): Mat3 =>

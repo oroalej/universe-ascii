@@ -19,3 +19,24 @@ export async function fetchPacked(url: string): Promise<ArrayBuffer> {
 
 export const fetchBinary = async (url: string): Promise<ArrayBuffer> =>
   (await request(url)).arrayBuffer();
+
+/** Milliseconds until another try, so that a failing network does not turn into a storm of requests. */
+const RETRY_DELAY_MS = 10_000;
+
+/** Loads something on the first call, and once more some time after that failed. Null until it is there. */
+export function onDemand<T>(what: string, load: () => Promise<T>): () => T | null {
+  let found: T | null = null;
+  let nextTry = 0;
+  return () => {
+    if (found === null && Date.now() >= nextTry) {
+      nextTry = Infinity;
+      load()
+        .then((value) => (found = value))
+        .catch((error: unknown) => {
+          nextTry = Date.now() + RETRY_DELAY_MS;
+          console.warn(`Could not load ${what}, will retry`, error);
+        });
+    }
+    return found;
+  };
+}

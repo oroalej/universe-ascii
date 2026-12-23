@@ -28,11 +28,14 @@ import * as format from '@/ui/format.ts';
 import { MomentList } from '@/ui/MomentList.tsx';
 import { useLive } from '@/ui/useLive.ts';
 
+const IMPACT = 'the impact';
+
 const anyTime = (days: number): string => format.anyTime(days / DAYS_PER_JULIAN_YEAR);
 
 /** "40 seconds after piece G hits" */
 function near(days: number, what: string): string {
-  if (Math.abs(days) < 2e-5 * SECOND) return `at the moment that ${what}`;
+  if (Math.abs(days) < 2e-5 * SECOND)
+    return what === IMPACT ? 'the moment of the impact' : `at the moment that ${what}`;
   return `${anyTime(days)} ${days < 0 ? 'before' : 'after'} ${what}`;
 }
 
@@ -49,7 +52,7 @@ const TOLD_FROM: Readonly<
   dart: [
     [SEPARATION, 0.5, 'it leaves the rocket'],
     [CUBE_LEAVES, 2 * MINUTE, 'LICIACube leaves'],
-    [0, 3, 'the impact'],
+    [0, 3, IMPACT],
   ],
 };
 
@@ -121,12 +124,12 @@ function cometFacts({ moment, seconds, tdb }: CollisionTime): Fact[] {
     const { piece, since } = strike;
     const { kelvin } = fireballAt(since);
     const rising = 12.6 * since - (PULL / 2) * since ** 2;
-    const falls = since > 6 * 60;
+    const falls = since > 12.6 / PULL;
     return [
       ['Piece', piece.id],
       since < 75 && ['Fireball', `${format.magnitude(kelvin)} K`],
       since < 990 && ['Plume', `${falls ? 'falling back, ' : ''}up to ${km(rising)} high`],
-      ['Seen on the Earth', seenAt(piece)],
+      ['Light reached the Earth', seenAt(piece)],
     ];
   }
   if (fallen.length > 0) {
@@ -142,7 +145,7 @@ function cometFacts({ moment, seconds, tdb }: CollisionTime): Fact[] {
     return [
       ['Pieces that hit', `${fallen.length} of ${arrivals.length}`],
       ['The last one', `${last.id}, ${anyTime(moment - last.hit)} ago`],
-      ['Seen on the Earth', seenAt(last)],
+      ['Light reached the Earth', seenAt(last)],
       next && ['The next one', `${next.id}, in ${anyTime(next.hit - moment)}`],
     ];
   }
@@ -157,7 +160,10 @@ function cometFacts({ moment, seconds, tdb }: CollisionTime): Fact[] {
     ...(moment > arrivals[0].hit - FIRST_LEADS
       ? flightOf(arrivals[0])
       : ([['Above the clouds', height(place)], speed(place)] as const)),
-    pulled > 0.05 && ['Stretched by Jupiter', `${format.rough(pulled)} times its own gravity`],
+    pulled > 0.05 && [
+      'Stretched by Jupiter',
+      `${format.rough(pulled)} times its own gravity, if half as dense as water`,
+    ],
     ends && ['First to last piece', km(between(ends[0], ends[1]))],
     ends && ['Until the first strike', anyTime(fragments[0].hit - moment)],
   ];
@@ -224,7 +230,7 @@ function dartFacts(time: CollisionTime, simulation: Simulation): Fact[] {
       const cube = between(toCube(tracks, moment), moon);
       const passes = moment - CUBE_PASSES;
       return [
-        ['Fastest dust', 'up to about 500 metres per second'],
+        ['Dust seen by LICIACube', 'up to about 500 metres per second'],
         ['LICIACube', `${km(cube)} away`],
         ['Its closest pass', passes < 0 ? `in ${anyTime(passes)}` : `${anyTime(passes)} ago`],
         ['Seen on the Earth', '38 seconds later'],
@@ -233,7 +239,7 @@ function dartFacts(time: CollisionTime, simulation: Simulation): Fact[] {
     }
     case 'tail':
       return [
-        ['Thrown out', 'about 10 to 20 million kg'],
+        ['Thrown out', '6 to 64 million kg, by different studies'],
         ['Brighter than before', '8 to 10 times at the start'],
         ['Tail', moment < 3 * HOUR ? 'not yet' : moment < 2 ? 'growing' : 'over 10,000 km long'],
       ];
@@ -250,12 +256,12 @@ function dartFacts(time: CollisionTime, simulation: Simulation): Fact[] {
       return moment < HERA.leaves
         ? [['Hera', 'not launched yet']]
         : [
-            ['Weight at launch', '1214 kg, fuel included'],
-            ['Way so far', anyTime(moment - HERA.leaves)],
+            ['Weight with full tanks', '1214 kg'],
+            ['On its way for', anyTime(moment - HERA.leaves)],
           ];
     default:
       return [
-        ['From Hera to Didymos', km(length(toHera(tracks, moment)))],
+        ['Planned distance of Hera', km(length(toHera(tracks, moment)))],
         ['First pictures of the crater', 'November 2026'],
         ['Depth of the crater', 'not published yet'],
         ['One turn of Dimorphos', 'not published yet'],
@@ -274,7 +280,10 @@ const MARK_NAMES: readonly (readonly [size: number, name: string])[] = [
   [0, 'no mark found'],
 ];
 
-/** The pieces of the comet: when each was seen to hit, and what it left. */
+/** The times of these impacts come from the orbits alone. */
+const CALCULATED = ['F', 'P1', 'P2', 'T', 'U'];
+
+/** The pieces of the comet: when the light of each impact got here, and what it left. */
 function Pieces({ time, simulation }: { time: CollisionTime; simulation: Simulation }) {
   const { moment } = time;
   const last = arrivals.filter(({ hit }) => hit <= moment).at(-1);
@@ -283,7 +292,9 @@ function Pieces({ time, simulation }: { time: CollisionTime; simulation: Simulat
       moments={arrivals.map((piece) => ({
         id: piece.id,
         title: `Piece ${piece.id}`,
-        detail: `${seenAt(piece)}: ${MARK_NAMES.find(([size]) => piece.mark >= size)![1]}`,
+        detail: `${seenAt(piece)}${CALCULATED.includes(piece.id) ? ', calculated' : ''}: ${
+          MARK_NAMES.find(([size]) => piece.mark >= size)![1]
+        }`,
         current: piece === last,
         go: () =>
           visitCollision(
@@ -315,9 +326,10 @@ export function CollisionInspector() {
         <Chapter title="All 21 pieces">
           <Pieces time={collision} simulation={simulation} />
           <p className="muted">
-            The times are those at which the flash was seen on the Earth. The letters I and O were
-            not used. Two more pieces, J and M, were seen in spring 1993 and were gone in Hubble’s
-            pictures of July.
+            The times are those at which light from the impacts reached the Earth. Sixteen follow
+            from what was observed, and five were calculated from the orbits. Nobody reported an
+            impact of F, P1, P2 or T. The letters I and O were not used. Two more pieces, J and M,
+            were seen in spring 1993 and were gone in Hubble’s pictures of July.
           </p>
         </Chapter>
       )}

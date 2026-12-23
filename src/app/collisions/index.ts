@@ -1,4 +1,5 @@
 import { axesIn, type Direction, facing, placeIn, type Shot } from '@/app/collisions/camera.ts';
+import type { CollisionTime } from '@/app/CollisionTime.ts';
 import { cometCamera } from '@/app/collisions/comet.ts';
 import { dartCamera } from '@/app/collisions/dart.ts';
 import type { Simulation } from '@/app/Simulation.ts';
@@ -6,7 +7,7 @@ import type { BodyDefinition } from '@/core/bodies/types.ts';
 import type { CollisionId, CollisionStory } from '@/core/collisions/story.ts';
 import { createState } from '@/core/ephemeris/types.ts';
 import { ICRF_TO_ECLIPTIC } from '@/core/math/frames.ts';
-import { apply, type Mat3, turnBetween } from '@/core/math/mat3.ts';
+import { apply, identity, type Mat3, multiply, transpose, turnBetween } from '@/core/math/mat3.ts';
 import { copy, sub, type Vec3 } from '@/core/math/vec3.ts';
 import { ramp } from '@/core/stories/stages.ts';
 
@@ -62,7 +63,9 @@ export function momentOf(simulation: Simulation): CollisionMoment {
 
 /** What the camera circles, km from the barycentre of the solar system. False while that is not known yet. */
 export function locateCollision(simulation: Simulation, out: Vec3): boolean {
-  const { story, seconds } = simulation.collision;
+  const { story, seconds, arrival } = simulation.collision;
+  // Until the camera leaves for this story it stays where the one before has ended.
+  if (arrival) return false;
   const { direction, locate } = cameraOf(story);
   const now = momentOf(simulation);
   let known = true;
@@ -91,7 +94,14 @@ export function collisionAxes(simulation: Simulation): Mat3 | null {
 
 /** The body whose ground the camera turns with, if there is one. */
 export const riddenOn = ({ collision }: Simulation): string | null =>
-  (collision.active && cameraOf(collision.story).ridesOn?.(collision.seconds)) || null;
+  (collision.active &&
+    !collision.arrival &&
+    cameraOf(collision.story).ridesOn?.(collision.seconds)) ||
+  null;
+
+/** Whether the story cannot start yet. */
+export const isWaiting = ({ collision, store }: Simulation): boolean =>
+  !cameraOf(collision.story).ready() || !store.hasPlanets(collision.tdb);
 
 /** How close the camera may come, km, and how far away it can go. */
 export function collisionZoom({ collision }: Simulation): { min: number; max: number } {
@@ -105,18 +115,33 @@ export function collisionZoom({ collision }: Simulation): { min: number; max: nu
 /** Seconds in which the camera makes up most of a jump to another part of the story. */
 const CATCH_UP = 0.35;
 
+/** Sends the camera off to where the story has got. */
+function arrive(
+  simulation: Simulation,
+  { pose, instant }: NonNullable<CollisionTime['arrival']>,
+): void {
+  const { collision, navigator } = simulation;
+  collision.arrival = null;
+  collision.shot = cameraOf(collision.story).shotAt(collision.seconds).distance;
+  collision.axes = collisionAxes(simulation) ?? collision.axes;
+  const distance = pose.distance ?? simulation.fitDistance(collision.shot);
+  navigator.flyToCollision({ yaw: 0, pitch: 0, ...pose, distance }, instant);
+}
+
 /** Moves the story, the clock and the camera on by one frame. */
 export function advanceCollision(simulation: Simulation, seconds: number): void {
-  const { collision, rig, clock, store } = simulation;
+  const { collision, rig, clock } = simulation;
   if (!collision.active) return;
-  // The story waits for the camera, and for what it needs.
-  const { ready, shotAt } = cameraOf(collision.story);
-  const loaded = ready();
-  const before = shotAt(collision.seconds).distance;
-  if (loaded && !rig.flying && store.hasPlanets(collision.tdb)) collision.advance(seconds);
   clock.set(collision.tdb);
-  if (!loaded) return;
-  // The distance follows the story at once. Only what is left of a jump fades by and by.
+  // The story waits for what it needs, and for the camera.
+  if (isWaiting(simulation)) return;
+  const { shotAt } = cameraOf(collision.story);
+  if (collision.arrival) return arrive(simulation, collision.arrival);
+  const before = shotAt(collision.seconds).distance;
+  const looked = collisionAxes(simulation);
+  if (!rig.flying) collision.advance(seconds);
+  clock.set(collision.tdb);
+  // The camera follows the story at once, or the ground would run away below it. Only what is left of a jump fades.
   const share = 1 - Math.exp(-seconds / CATCH_UP);
   const { distance } = shotAt(collision.seconds);
   const next = distance * (collision.shot / before) ** (1 - share);
@@ -124,8 +149,9 @@ export function advanceCollision(simulation: Simulation, seconds: number): void 
   collision.shot = next;
   rig.carry(factor, collisionZoom(simulation).min);
   const wanted = collisionAxes(simulation);
-  if (!wanted || rig.focusId !== COLLISION_PLACE) return;
-  collision.axes = turnBetween(collision.axes, wanted, share);
+  if (!looked || !wanted || rig.focusId !== COLLISION_PLACE) return;
+  const left = multiply(transpose(looked), collision.axes);
+  collision.axes = multiply(wanted, turnBetween(left, identity(), share));
   rig.followAxes(collision.axes);
 }
 
@@ -140,7 +166,7 @@ export interface CollisionView extends CollisionMoment {
 
 export function collisionView(simulation: Simulation, markAngle: number): CollisionView | null {
   const { collision, rig } = simulation;
-  if (!collision.active || !cameraOf(collision.story).ready()) return null;
+  if (!collision.active || collision.arrival || !cameraOf(collision.story).ready()) return null;
   return {
     ...momentOf(simulation),
     ...{ story: collision.story, markAngle },

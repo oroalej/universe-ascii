@@ -35,7 +35,7 @@ export interface Fragment {
   id: string;
   /** Days from the impact of G. */
   hit: number;
-  /** When its impact was seen on the Earth, UTC. */
+  /** When light from its impact reached the Earth, UTC. */
   seen: string;
   /** The place of its impact: planetocentric latitude and longitude east in System III, degrees. */
   lat: number;
@@ -80,7 +80,7 @@ const STAGES: readonly CollisionStageText[] = [
     id: 'captured',
     name: 'Caught by Jupiter',
     also: 'captured comet orbit',
-    text: 'This comet does not circle the Sun. Jupiter caught it, probably around 1929, and one loop takes two years. In July 1992 it falls back towards the planet, far closer than on its last loop. Nobody on the Earth knows that it exists.',
+    text: 'This comet does not circle the Sun. Jupiter caught it, probably around 1929, and one loop takes two to three years. In July 1992 it falls back towards the planet, far closer than on its last loop. Nobody on the Earth knows that it exists.',
     seconds: 12,
     clock: [
       [0, P - 58],
@@ -93,7 +93,7 @@ const STAGES: readonly CollisionStageText[] = [
     id: 'torn-apart',
     name: 'Torn apart',
     also: 'roche limit tide break up rubble pile',
-    text: 'On 7 July 1992 it passes about 25,000 km above the clouds. Jupiter pulls its near side harder than its far side, and a loose pile of rubble has nothing to hold it together. It is drawn out into a long stream, which gathers into clumps under its own weight.',
+    text: 'On 7 July 1992 it passes about 25,000 km above the clouds. Jupiter pulls its near side harder than its far side. It is probably a loose pile of rubble, with nothing to hold it together. So it is drawn out into a long stream, which gathers into clumps under its own weight.',
     seconds: 22,
     clock: [
       [0, P - 3.4 * HOUR],
@@ -122,7 +122,7 @@ const STAGES: readonly CollisionStageText[] = [
     id: 'falling-back',
     name: 'On the way down',
     also: 'train orbit',
-    text: 'Its next loop ends inside Jupiter. The first pieces fall ahead of the last, so the chain stretches to five million km. Never before have people watched two bodies of the solar system collide. This time they know the date in advance, and telescopes all over the world are pointed at Jupiter.',
+    text: 'Its next loop ends inside Jupiter. The first pieces fall ahead of the last, so the chain stretches to five million km. For the first time astronomers will see a comet hit a planet. They know the date more than a year in advance, and telescopes all over the world are pointed at Jupiter.',
     seconds: 13,
     clock: [
       [0, P + 310],
@@ -143,7 +143,6 @@ const STAGES: readonly CollisionStageText[] = [
       [6, A + 40 * SECOND],
       [9.5, A + 6.5 * MINUTE],
       [13, A + 19 * MINUTE],
-      [16, A + 1.25 * HOUR],
     ],
   },
   {
@@ -153,7 +152,7 @@ const STAGES: readonly CollisionStageText[] = [
     text: 'Piece G strikes on 18 July. The flash is hotter than the surface of the Sun, about 7500 °C. The fireball shoots back up the tunnel that the piece has drilled, cools within a minute, and rises 3000 km. Then the gas falls back, and the air under it heats up and glows in infrared light.',
     seconds: 34,
     clock: [
-      [0, A + 3.2 * HOUR],
+      [0, A + 1.7 * HOUR],
       [4.5, G - 40 * MINUTE],
       [7, G - 60 * SECOND],
       [9, G - 6 * SECOND],
@@ -181,7 +180,7 @@ const STAGES: readonly CollisionStageText[] = [
     id: 'six-days',
     name: 'Six days of strikes',
     also: 'fragments h k l q r s w',
-    text: 'All pieces arrive on the same way while Jupiter turns under them once in ten hours. So they hit at the same latitude, all around the planet. K and L leave scars as large as that of G. Some small pieces leave none. The last one, W, strikes on 22 July.',
+    text: 'All pieces come in along almost the same path, while Jupiter turns under them once in ten hours. So they hit at the same latitude, all around the planet. K and L leave scars as large as that of G. Some small pieces leave none. The last one, W, strikes on 22 July.',
     seconds: 17,
     clock: [
       [0, G + 3.4 * HOUR],

@@ -1,7 +1,7 @@
 """The ways of DART, LICIACube, Hera and the asteroid Didymos.
 
 JPL Horizons knows where they were on some dates (dart_horizons.json). In between they fall around the Sun, with the pull
-of the planets; what the engines of DART changed is spread between two dates. Writes public/data/collisions/dart.bin: first
+of the planets; what the engines of DART and Hera changed is spread between two dates. Writes public/data/collisions/dart.bin: first
 Didymos around the Sun, then DART and LICIACube as seen from Didymos, then Hera around the Sun and as seen from Didymos.
 
     pip install numpy scipy jplephem naif_de440
@@ -87,6 +87,8 @@ def joined(states, first=None):
     """A way through all dates: forward from one, backward from the next, and from the first to the second by and by."""
     dates = [at for at, _ in states]
     legs = [(fall(a, u, b), fall(b, v, a)) for (a, u), (b, v) in zip(states, states[1:])]
+    print("   off at the next date by %s km" % ", ".join("%.0f" % np.linalg.norm((ahead(b) - v)[:3])
+        for (ahead, _), (b, v) in zip(legs, states[1:])))
     before = fall(*states[0], first) if first is not None else None
 
     def way(at):
@@ -167,7 +169,7 @@ def main():
     cube = rows("liciacube_utc")
     later = rows("hera")
     hera = joined(later)
-    trip = packed(hera, later[0][0], later[-1][0], lambda at: 3e4)
+    trip = packed(hera, later[0][0], later[-1][0], lambda at: 5e3)
     print("Hera: %d dates" % len(trip[0]))
     seen = rows("hera_near")
     for at, state in seen:

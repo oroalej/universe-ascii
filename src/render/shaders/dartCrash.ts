@@ -139,6 +139,25 @@ vec4 stones(vec3 p, float share) {
 }
 `;
 
+/** How much of the Sun reaches a place on an asteroid, or next to it: the other one can hide it. */
+const sunFreeGlsl = /* glsl */ `
+/** Towards the Sun on the axes of the asteroid. */
+uniform vec3 uSunHere;
+/** The other asteroid: where it is, and its axes as rows, each over half its length. */
+uniform vec3 uOtherAt;
+uniform mat3 uOther;
+float sunFree(vec3 place) {
+  vec3 from = uOther * (place - uOtherAt);
+  vec3 way = uOther * uSunHere;
+  float along = -dot(from, way) / dot(way, way);
+  if (along <= 0.0) return 1.0;
+  vec3 nearest = from + along * way;
+  // The Sun is half a degree wide, so the edge of the shadow is soft.
+  float soft = 0.004 * along * length(way) + 0.02;
+  return smoothstep(1.0 - soft, 1.0 + soft, length(nearest));
+}
+`;
+
 export const asteroidVertex = /* glsl */ `
 #include <common>
 #include <logdepthbuf_pars_vertex>
@@ -177,13 +196,8 @@ varying vec3 vGround;
 varying vec3 vBefore;
 varying vec3 vUp;
 varying vec3 vToCamera;
-/** Towards the Sun on the axes of the asteroid. */
-uniform vec3 uSunHere;
 /** Towards the camera on the same axes, km. */
 uniform mat3 uToHere;
-/** The other asteroid: where it is, and its axes as rows, each over half its length. */
-uniform vec3 uOtherAt;
-uniform mat3 uOther;
 uniform float uSample;
 /** How much ground stones cover away from the equator and at it. */
 uniform vec2 uStony;
@@ -198,17 +212,7 @@ uniform vec3 uFlashAt;
 uniform float uPresence;
 ${noiseGlsl}
 ${stonesGlsl}
-/** How much of the Sun is not hidden by the other asteroid. */
-float sunFree() {
-  vec3 from = uOther * (vGround - uOtherAt);
-  vec3 way = uOther * uSunHere;
-  float along = -dot(from, way) / dot(way, way);
-  if (along <= 0.0) return 1.0;
-  vec3 nearest = from + along * way;
-  // The Sun is half a degree wide, so the edge of the shadow is soft.
-  float soft = 0.004 * along * length(way) + 0.02;
-  return smoothstep(1.0 - soft, 1.0 + soft, length(nearest));
-}
+${sunFreeGlsl}
 void main() {
   vec3 up = normalize(vUp);
   vec3 toCamera = normalize(uToHere * vToCamera);
@@ -238,7 +242,7 @@ void main() {
   float light = max(dot(normal, uSunHere), 0.0);
   float seen = max(dot(normal, toCamera), 0.12);
   // Dusty dark ground: almost as bright at the edge of the disc as in its middle.
-  float sun = (0.86 * light + 0.34 * light / (light + seen)) * smoothstep(-0.12, 0.1, dot(up, uSunHere)) * sunFree();
+  float sun = (0.86 * light + 0.34 * light / (light + seen)) * smoothstep(-0.12, 0.1, dot(up, uSunHere)) * sunFree(vGround);
   // Dark grey with a touch of red.
   vec3 stone = vec3(0.5, 0.46, 0.425) * (0.8 + 0.24 * grit + 0.32 * raised + 0.14 * fine);
   float changed = length(vGround - vBefore);
@@ -266,6 +270,9 @@ varying vec3 vPlace;
 varying vec3 vView;
 varying vec3 vLuck;
 varying float vShown;
+/** How much of the Sun reaches the place where it lies. */
+varying float vSunFree;
+${sunFreeGlsl}
 ${chanceGlsl}
 ${turnedGlsl}
 ${noiseGlsl}
@@ -275,6 +282,8 @@ void main() {
   vec3 luck = chance(vec2(float(own % 512), float(own / 512) + 17.5));
   bool flies = dot(aLeaves, aLeaves) > 0.0 && uSince > 0.0;
   vec3 middle = flies ? aRock.xyz + aLeaves * uSince : dug(aRock.xyz);
+  vSunFree = sunFree(middle);
+  if (!flies) vSunFree *= smoothstep(-0.12, 0.1, dot(normalize(aRock.xyz), uSunHere));
   float long_ = 0.5 * aRock.w;
   // What lay inside the crater has gone.
   if (!flies && distance(middle, aRock.xyz) > 3.0) long_ *= luck.y < 0.3 ? 0.6 : 0.0;
@@ -308,7 +317,7 @@ varying vec3 vView;
 varying vec3 vLuck;
 varying float vShown;
 uniform vec3 uSunView;
-uniform float uSunFree;
+varying float vSunFree;
 uniform vec3 uFlash;
 uniform vec3 uFlashView;
 uniform float uPresence;
@@ -317,7 +326,7 @@ void main() {
   vec3 normal = normalize(cross(dFdx(vView), dFdy(vView)));
   float grit = valueNoise(vPlace * 3.1) - 0.5 + 0.6 * (valueNoise(vPlace * 7.3) - 0.5);
   normal = normalize(normal + 0.3 * vec3(grit, valueNoise(vPlace * 4.7 + 9.0) - 0.5, 0.0));
-  float sun = pow(max(dot(normal, uSunView), 0.0), 0.8) * uSunFree;
+  float sun = pow(max(dot(normal, uSunView), 0.0), 0.8) * vSunFree;
   vec3 stone = mix(vec3(0.44, 0.4, 0.37), vec3(0.66, 0.61, 0.56), vLuck.y) * (0.85 + 0.5 * grit);
   vec3 toFlash = uFlashView - vView;
   vec3 flashed = uFlash * max(0.0, 0.2 + dot(normal, normalize(toFlash))) / (1.0 + 0.1e6 * dot(toFlash, toFlash));

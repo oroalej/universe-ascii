@@ -344,8 +344,10 @@ it apart, the Roche limit.
 
 "A comet hits Jupiter" under Stories follows Shoemaker-Levy 9 from May 1992 to summer 1995, in nine stages and 160 seconds.
 
-- **Measured:** the ways of all 21 pieces (JPL Horizons), when and where they hit (Chodas & Yeomans 1996), the heat and size
-  of the fireball of piece G (Chapman 1996), the height of the plumes, the size of the marks and the pace of the dark ring.
+- **Measured:** the ways of the pieces (JPL Horizons: five from October 1992, all from May 1994), when most of them hit
+  (Chodas & Yeomans 1996), the heat and size of the fireball of piece G (Chapman 1996), the height of the plumes, the size
+  of the marks and the pace of the dark ring.
+- **Worked out from the orbits:** earlier places of the other pieces, where all of them hit, and when five of them hit.
 - **Computed:** the break-up, as 7,407 pieces of rubble that pull on each other and collide. Size and density follow
   Asphaug & Benz 1996. Which clump became which piece is not known.
 - **A sketch:** the shape of the comet before that, the lumps in the plumes, and how winds draw the marks out into a belt.
@@ -360,11 +362,11 @@ stages and 199 seconds.
 - **Measured:** the ways of DART, LICIACube, Hera and the asteroids (JPL Horizons), the speed, time and place of the impact
   (Daly et al. 2023), the orbit of Dimorphos before and after (Naidu et al. 2024), and the direction and width of the cone.
 - **Drawn:** both asteroids, with the measured length, width and height and the measured numbers of boulders, but at
-  random places. The shape models of the DART team are not used.
+  random places, and made-up hills. The shape models of the DART team are not used.
 - **A sketch:** the first seconds after the impact, of which no close picture exists, and how the crater grows.
 - **Computed:** the tail, from the push of sunlight on grains of different sizes (Li et al. 2023).
 - **Not known yet:** how deep the crater is and how Dimorphos tumbles. The story shows an example and says so.
-- **Shown slower:** the impact, up to thousands of times. The card says how much.
+- **Shown slower:** the impact, up to 1,300 times. The card says how much.
 
 [tools/collisions](../tools/collisions/README.md) computes the ways, the break-up and the shapes.
 

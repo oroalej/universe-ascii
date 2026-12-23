@@ -27,6 +27,14 @@ const FADES: Readonly<Record<string, readonly [from: number, to: number]>> = {
   P1: [540, 660],
 };
 
+/**
+ * Pieces that came off piece Q only later, in days from the closest pass: P late in December 1992, and Q2 around 12 April
+ * 1993, by Sekanina 1996. When P became two is not known, only that it was before January 1994.
+ */
+const SPLITS: Readonly<Record<string, number>> = { P1: 175, P2: 175, Q2: 279 };
+/** From when on Q has the name Q1, and from when on the 21 pieces are left that arrived. Days from the closest pass. */
+export const [Q_SPLITS, TWO_GONE] = [SPLITS.Q2, FADES.J[1]];
+
 export interface Pearl {
   piece: Fragment;
   /** From the middle of Jupiter, km on ecliptic axes. */
@@ -53,7 +61,9 @@ export function pearlsAt({ pieces }: CometTracks, { moment, body }: CollisionMom
     if (moment >= piece.hit) return [];
     const at = places[i];
     const fades = FADES[piece.id];
-    const left = fades ? 1 - ramp(since, ...fades) : 1;
+    const apart = SPLITS[piece.id];
+    const shown = apart === undefined ? 1 : ramp(since, apart, apart + 25);
+    const left = shown * (fades ? 1 - ramp(since, ...fades) : 1);
     if (left === 0) return [];
     // Shortly before the end, the pull of Jupiter draws the cloud out along the way, and it gets thin.
     const near = length(at);

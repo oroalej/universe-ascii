@@ -1,4 +1,11 @@
-import { type Change, cameraWay, type ShotRow } from '@/app/collisions/camera.ts';
+import { smootherstep } from '@/app/CameraRig.ts';
+import {
+  type Change,
+  cameraWay,
+  facing,
+  lookingFrom,
+  type ShotRow,
+} from '@/app/collisions/camera.ts';
 import type { CollisionCamera, CollisionMoment } from '@/app/collisions/index.ts';
 import { loadedOnce } from '@/app/collisions/tracks.ts';
 import { parseBreakUp } from '@/core/collisions/breakup.ts';
@@ -12,18 +19,8 @@ import {
 } from '@/core/collisions/comet.ts';
 import { parseTracks, placeOn, type Track } from '@/core/collisions/tracks.ts';
 import { ICRF_TO_ECLIPTIC } from '@/core/math/frames.ts';
-import { apply, type Mat3, multiply, transpose } from '@/core/math/mat3.ts';
-import {
-  add,
-  addScaled,
-  cross,
-  dot,
-  lerp,
-  normalize,
-  scale,
-  sub,
-  type Vec3,
-} from '@/core/math/vec3.ts';
+import { apply, identity, type Mat3, multiply, transpose, turnBetween } from '@/core/math/mat3.ts';
+import { add, cross, lerp, normalize, scale, sub, type Vec3 } from '@/core/math/vec3.ts';
 import { bodyAxes, groundNormal, groundPoint } from '@/core/orientation/index.ts';
 import { ramp } from '@/core/stories/stages.ts';
 
@@ -70,14 +67,6 @@ export function groundAxes(piece: Fragment): Mat3 {
   return [east[0], north[0], up[0], east[1], north[1], up[1], east[2], north[2], up[2]];
 }
 
-/** Axes for a camera that looks from somewhere, with another direction as close to upwards as possible. */
-function lookingFrom(towards: Readonly<Vec3>, upwards: Readonly<Vec3>): Mat3 {
-  const x = normalize([0, 0, 0], towards);
-  const z = normalize([0, 0, 0], addScaled([0, 0, 0], upwards, x, -dot(upwards, x)));
-  const y = cross([0, 0, 0], z, x);
-  return [x[0], y[0], z[0], x[1], y[1], z[1], x[2], y[2], z[2]];
-}
-
 const column = (axes: Readonly<Mat3>, i: 0 | 1 | 2): Vec3 => [axes[i], axes[i + 3], axes[i + 6]];
 const NORTH: Readonly<Vec3> = [0, 0, 1];
 const NORMAL = column(CLOSEST.axes, 2);
@@ -88,7 +77,15 @@ const SUNNY_SIDE = scale([0, 0, 0], NORMAL, -1);
 const SITE_VIEW = 82;
 
 type Place = 'jupiter' | 'comet' | 'first' | 'falling' | 'largest';
-type View = 'orbit' | 'pass' | 'train' | 'earth' | 'ground' | 'site';
+type View =
+  | 'orbit'
+  | 'pass'
+  | 'train'
+  | 'earth'
+  | 'ground'
+  | 'site'
+  /** From the place where piece G has hit to the whole planet, the short way. */
+  | 'over';
 
 /** Seconds of the story, told from the start of a stage. */
 const at = (stage: string, seconds: number): number => cometStory.startOf(stage) + seconds;
@@ -101,6 +98,9 @@ const largest = fragmentById('G');
 const first = fragmentById('A');
 /** Longitude from which the camera looks at the southern half of Jupiter. */
 const SOUTH = largest.lon + 15;
+
+/** Seconds in which the camera goes from the site of piece G to the whole planet. */
+const OVER = 3.5;
 
 const SHOTS: readonly ShotRow[] = [
   row('captured', 0, 6.5e7, 12, 4),
@@ -116,8 +116,8 @@ const SHOTS: readonly ShotRow[] = [
   row('torn-apart', 19.5, 130, -8, 10),
   row('pearls', 0, 420, -6, 12),
   row('pearls', 3.5, 4.2e3, 0, 20),
-  row('pearls', 8, 1.3e5, 14, 34),
-  row('pearls', 11.5, 2.3e5, 24, 40),
+  row('pearls', 8, 9.8e4, 14, 34),
+  row('pearls', 11.5, 2.1e5, 24, 40),
   row('pearls', 15, 2.1e5, 34, 42),
   row('falling-back', 2.5, 4e7, 20, 20),
   row('falling-back', 6, 3.2e7, 8, 8),
@@ -139,8 +139,10 @@ const SHOTS: readonly ShotRow[] = [
   row('largest', 27, 1.25e4, 6, 8),
   row('largest', 32, 1.7e4, 0, 16),
   row('bullseye', 4, 4e4, -10, 62),
-  row('bullseye', 12, 4.6e4, -14, 66),
-  row('six-days', 3.5, 2.2e5, SOUTH, -56),
+  row('bullseye', 11, 4.6e4, -14, 66),
+  row('six-days', 0, 4.8e4, -14, 66),
+  row('six-days', OVER - 0.5, 2.2e5, SOUTH, -56),
+  row('six-days', OVER, 2.2e5, SOUTH, -56),
   row('six-days', 15, 2.1e5, SOUTH + 40, -56),
   row('fading', 3, 1.7e5, SOUTH + 60, -36),
   row('fading', 16, 2.2e5, SOUTH + 90, -30),
@@ -161,11 +163,13 @@ const VIEWS: readonly Change<View>[] = [
   [at('torn-apart', 8), 7, 'train'],
   [at('falling-back', 1), 5, 'orbit'],
   [at('falling-back', 8), 5, 'earth'],
-  [at('first-strike', 14), 3, 'ground'],
+  [at('first-strike', 13.2), 3.4, 'ground'],
   [at('largest', 1.2), 4, 'site'],
-  [at('six-days', 0), 3.5, 'ground'],
+  [at('six-days', 0), 0, 'over'],
+  [at('six-days', OVER), 0, 'ground'],
 ];
 
+const shotAt = cameraWay(SHOTS);
 const siteAxes = groundAxes(largest);
 
 /** From the middle of Jupiter, km on ecliptic axes. */
@@ -183,7 +187,7 @@ function placeOf(place: Place, { tdb, moment }: CollisionMoment): Vec3 | null {
 }
 
 function axesOf(view: View, now: CollisionMoment): Mat3 | null {
-  const { tdb, moment, body } = now;
+  const { tdb, moment, seconds, body } = now;
   const jupiter = body('jupiter');
   const pole = column(jupiterAxes(tdb), 2);
   switch (view) {
@@ -203,6 +207,16 @@ function axesOf(view: View, now: CollisionMoment): Mat3 | null {
       const local = lookingFrom([Math.sin(angle), Math.cos(angle), 0], [0, 0, 1]);
       return multiply(multiply(jupiterAxes(tdb), siteAxes), local);
     }
+    case 'over': {
+      const start = at('six-days', 0);
+      const [from, to] = [
+        facing(axesOf('site', now)!, shotAt(start)),
+        facing(jupiterAxes(tdb), shotAt(start + OVER)),
+      ];
+      const share = smootherstep(ramp(seconds, start, start + OVER));
+      // The angles of the moment are in here already.
+      return multiply(turnBetween(from, to, share), transpose(facing(identity(), shotAt(seconds))));
+    }
     case 'train': {
       const tracks = cometTracks();
       if (!tracks) return null;
@@ -218,20 +232,17 @@ function axesOf(view: View, now: CollisionMoment): Mat3 | null {
 }
 
 export const cometCamera: CollisionCamera = {
-  shotAt: cameraWay(SHOTS),
-  direction: { shots: SHOTS, places: PLACES, axes: VIEWS },
+  shotAt,
+  direction: { places: PLACES, axes: VIEWS },
   locate: (place, now) => {
     const from = placeOf(place as Place, now);
     return from && add(from, from, now.body('jupiter'));
   },
   axes: (view, now) => axesOf(view as View, now),
   closest: (seconds) => (seconds < at('pearls', 0) ? 2.2 : 400),
-  farthest: 1.2e8,
-  ready: () => cometTracks() !== null && breakUp() !== null,
-  ridesOn: (seconds) => {
-    const between = seconds > at('first-strike', 15.5) && seconds < at('largest', 5);
-    return between || seconds > at('six-days', -0.3) ? 'jupiter' : null;
-  },
+  farthest: 3e8,
+  ready: () => [cometTracks(), breakUp()].every(Boolean),
+  ridesOn: (seconds) => (seconds > at('first-strike', 13.2) ? 'jupiter' : null),
 };
 
 /** Turns something from the axes of the world to those of Jupiter. */

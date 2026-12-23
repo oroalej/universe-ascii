@@ -1,10 +1,11 @@
-import { type Change, cameraWay, type ShotRow } from '@/app/collisions/camera.ts';
+import { smootherstep } from '@/app/CameraRig.ts';
+import { type Change, cameraWay, lookingFrom, type ShotRow } from '@/app/collisions/camera.ts';
 import type { CollisionCamera, CollisionMoment } from '@/app/collisions/index.ts';
 import { loadedOnce } from '@/app/collisions/tracks.ts';
 import { type AsteroidShape, groundOf, parseAsteroids } from '@/core/collisions/asteroidShapes.ts';
 import { CUBE_LEAVES, CUBE_PASSES, dartStory, DART_SPEED, HERA } from '@/core/collisions/dart.ts';
 import { dimorphosAt, dimorphosAxes, directionTo, HIT_SITE } from '@/core/collisions/didymos.ts';
-import { parseTracks, placeOn, type Track } from '@/core/collisions/tracks.ts';
+import { parseTracks, placeOn, startOf, type Track } from '@/core/collisions/tracks.ts';
 import { SECONDS_PER_DAY } from '@/core/constants.ts';
 import { ICRF_TO_ECLIPTIC } from '@/core/math/frames.ts';
 import { apply, type Mat3, multiply } from '@/core/math/mat3.ts';
@@ -75,14 +76,6 @@ const FLIGHT = ecliptic(DART_SPEED);
 export const AHEAD = normalize([0, 0, 0], FLIGHT);
 const NORTH: Readonly<Vec3> = [0, 0, 1];
 
-/** Axes that look from somewhere, with another direction as close to upwards as possible. */
-function lookingFrom(towards: Readonly<Vec3>, upwards: Readonly<Vec3>): Mat3 {
-  const x = normalize([0, 0, 0], towards);
-  const z = normalize([0, 0, 0], addScaled([0, 0, 0], upwards, x, -dot(upwards, x)));
-  const y = cross([0, 0, 0], z, x);
-  return [x[0], y[0], z[0], x[1], y[1], z[1], x[2], y[2], z[2]];
-}
-
 /** The axes of Dimorphos on ecliptic axes. */
 export const moonAxes = (moment: number): Mat3 => multiply(ICRF_TO_ECLIPTIC, dimorphosAxes(moment));
 
@@ -136,6 +129,15 @@ export function cubeAxes(tracks: DartTracks, moment: number): Mat3 {
 /** From Didymos to Hera in December 2026, km. */
 export const toHera = ({ heraNear }: DartTracks, moment: number): Vec3 =>
   ecliptic(placeOn(heraNear, moment, [0, 0, 0]));
+/** Hera, first on its way around the Sun and then next to the asteroids. Null before its launch. */
+export function heraPlace(tracks: DartTracks, now: CollisionMoment): Vec3 | null {
+  const { moment, body } = now;
+  if (moment < HERA.leaves) return null;
+  if (moment > startOf(tracks.heraNear)) {
+    return add([0, 0, 0], didymosPlace(tracks, now), toHera(tracks, moment));
+  }
+  return add([0, 0, 0], body('sun'), ecliptic(placeOn(tracks.hera, moment, [0, 0, 0])));
+}
 
 /**
  * The axes of DART: its telescope at -z looks ahead, and the solar arrays along y stand across the sunlight, with the
@@ -164,8 +166,7 @@ type Place =
   | 'ahead'
   /** On the way from Hera to Dimorphos. */
   | 'nearing';
-type View =
-  'sky' | 'sunny' | 'leaving' | 'behind' | 'craft' | 'site' | 'cube' | 'earth' | 'hera' | 'crater';
+type View = 'sky' | 'sunny' | 'leaving' | 'behind' | 'site' | 'cube' | 'earth' | 'hera' | 'crater';
 
 const at = (stage: string, seconds: number): number => dartStory.startOf(stage) + seconds;
 const row = (stage: string, seconds: number, km: number, yaw: number, pitch: number): ShotRow => [
@@ -214,7 +215,8 @@ const SHOTS: readonly ShotRow[] = [
   row('orbit', 3.5, 3.5, 18, 50),
   row('orbit', 15, 3.1, 34, 42),
   row('hera-way', 3, 5.4e8, 60, 60),
-  row('hera-way', 8.4, 5.2e8, 78, 64),
+  row('hera-way', 7.2, 5.2e8, 74, 63),
+  row('hera-way', 9, 2.6e8, 77, 64),
   row('hera', 2, 0.0105, 34, 16),
   row('hera', 4, 0.012, 10, 9),
   row('hera', 8.5, 0.42, 0, 0),
@@ -235,7 +237,7 @@ const PLACES: readonly Change<Place>[] = [
   [at('cone', 4.4), 3.2, 'cube'],
   [at('cone', 14.6), 4.2, 'pair'],
   [at('hera-way', 2.2), 3, 'sun'],
-  [at('hera-way', 8.4), 2.4, 'hera'],
+  [at('hera-way', 6.8), 2.6, 'hera'],
   [at('hera', 4.4), 0, 'nearing'],
   [at('hera', 9), 0, 'moon'],
   [at('hera', 14.4), 4.4, 'pair'],
@@ -268,7 +270,7 @@ const NEARING: Leap = { from: at('hera', 4.4), to: at('hera', 9), tens: [3.5, 1.
 /** How much of the way the camera has gone, 0 to 1. It leaves and arrives by powers of ten. */
 function gone(seconds: number, { from, to, tens: [start, end] }: Leap): number {
   const t = ramp(seconds, from, to);
-  const eased = t * t * t * (t * (t * 6 - 15) + 10);
+  const eased = smootherstep(t);
   const share = (power: number) => 1 / (1 + 10 ** -power);
   const [first, last] = [share(-start), share(end)];
   return (share(-start + (start + end) * eased) - first) / (last - first);
@@ -314,7 +316,6 @@ function axesOf(view: View, tracks: DartTracks, now: CollisionMoment): Mat3 {
       return lookingFrom(sub([0, 0, 0], dart, body('earth')), NORTH);
     }
     case 'behind':
-    case 'craft':
       return lookingFrom(scale([0, 0, 0], AHEAD, -1), NORTH);
     case 'site': {
       // Across the solar arrays, from the side where the Sun is.
@@ -342,7 +343,7 @@ function axesOf(view: View, tracks: DartTracks, now: CollisionMoment): Mat3 {
 
 export const dartCamera: CollisionCamera = {
   shotAt: cameraWay(SHOTS),
-  direction: { shots: SHOTS, places: PLACES, axes: VIEWS },
+  direction: { places: PLACES, axes: VIEWS },
   locate: (place, now) => {
     if (place === 'sun') return now.body('sun');
     const tracks = dartTracks();
@@ -359,5 +360,5 @@ export const dartCamera: CollisionCamera = {
     return distance < 0.005 ? 6e-4 : distance < 0.06 ? 0.006 : 0.4 * distance;
   },
   farthest: 1.5e9,
-  ready: () => dartTracks() !== null && asteroids() !== null,
+  ready: () => [dartTracks(), asteroids()].every(Boolean),
 };

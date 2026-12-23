@@ -130,11 +130,17 @@ describe('comet Shoemaker-Levy 9', () => {
     expect(CLOSEST.away / equatorial).toBeLessThan(2.5);
   });
 
+  it('is compared with every kind of reference value', () => {
+    for (const rows of [horizons.comet, horizons.around, horizons.cube, horizons.dimorphos]) {
+      expect(rows.length).toBeGreaterThan(1);
+    }
+  });
+
   it.each(horizons.comet)('piece $id follows JPL Horizons on JD $jd', ({ id, jd, position }) => {
     const track = pieces[fragments.findIndex((one) => one.id === id)];
     const place = placeOn(track, tdbOf(jd) - cometStory.event, [0, 0, 0]);
     const off = distance(place, position as Vec3);
-    expect(off / length(place)).toBeLessThan(2e-3);
+    expect(off / length(place)).toBeLessThan(5e-4);
   });
 
   it('turns from a round pile into a long stream', () => {
@@ -216,6 +222,11 @@ describe('DART', () => {
     expect(distance(at as Vec3, position as Vec3)).toBeLessThan(within);
   });
 
+  it.each(horizons.cube)('LICIACube follows JPL Horizons on JD $jd', ({ jd, position }) => {
+    const place = placeOn(cube, tdbOf(jd) - dartStory.event, [0, 0, 0]);
+    expect(distance(place, position as Vec3)).toBeLessThan(1);
+  });
+
   it('is watched by LICIACube from the published distance', () => {
     const from = (seconds: number) =>
       distance(
@@ -231,6 +242,14 @@ describe('DART', () => {
   it('is visited by Hera, which passes Mars on the way', () => {
     expect(startOf(hera)).toBeLessThanOrEqual(HERA.leaves);
     expect(endOf(hera)).toBeGreaterThanOrEqual(HERA.there);
+    expect(HERA.mars).toBeCloseTo(tdbOf(horizons.mars.jd) - dartStory.event, 4);
+    // The way is kept to within 5,000 km. An hour earlier or later, Hera was 30,000 km from Mars.
+    const fromMars = sub(
+      [0, 0, 0],
+      placeOn(hera, HERA.mars, [0, 0, 0]),
+      horizons.mars.position as Vec3,
+    );
+    expect(length(fromMars)).toBeLessThan(2e4);
     const away = length(placeOn(heraNear, HERA.there, [0, 0, 0]));
     expect(away).toBeGreaterThan(5);
     expect(away).toBeLessThan(60);
