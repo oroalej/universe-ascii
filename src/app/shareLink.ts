@@ -1,3 +1,4 @@
+import type { FallViewId } from '@/app/FallTime.ts';
 import { weatherById } from '@/app/weather.ts';
 import { type LookId, LOOKS } from '@/state/settings.ts';
 import { bodyById } from '@/core/bodies/index.ts';
@@ -33,6 +34,8 @@ export interface SharedView {
   galaxy: boolean;
   /** The star whose life is told, and its age in years. Null outside such a story. */
   life: { star: LifeId; age: number } | null;
+  /** Your fall into a black hole: from where it is seen, and the second of that story. */
+  fall: { view: FallViewId; seconds: number } | null;
   /** Days since the collision, in the story of the Moon. Null outside it. */
   moonStory: number | null;
   /** What is torn apart, and the day in that story. Null outside such a story. */
@@ -56,6 +59,13 @@ function finite(value: string | null): number | null {
 function parseLife(params: URLSearchParams): SharedView['life'] {
   const { id, opening } = lifeById(params.get('star'));
   return { star: id, age: finite(params.get('age')) ?? opening };
+}
+
+const FALL_VIEW = 'fall-';
+const FALL_IDS: readonly FallViewId[] = ['eyes', 'tides', 'far'];
+function parseFall(params: URLSearchParams): SharedView['fall'] {
+  const view = FALL_IDS.find((id) => params.get('view') === FALL_VIEW + id);
+  return view ? { view, seconds: finite(params.get('seconds')) ?? 0 } : null;
 }
 
 /** An explosion is a matter of days, and a star is torn apart in hours: six digits after the point. */
@@ -94,6 +104,7 @@ export function parseView(hash: string): SharedView {
     trueLength: params.get('length') === 'true',
     galaxy: params.get('view') === 'galaxy',
     life: params.get('view') === 'life' ? parseLife(params) : null,
+    fall: parseFall(params),
     moonStory:
       params.get('view') === MOON_STORY
         ? (finite(params.get('day')) ?? moonStory.momentAt(0))
@@ -120,6 +131,7 @@ export function formatView(view: {
   trueLength: boolean;
   galaxy: boolean;
   life?: SharedView['life'];
+  fall?: SharedView['fall'];
   moonStory?: SharedView['moonStory'];
   tide?: SharedView['tide'];
   /** Seconds before or after two black holes collide, while that is in view. */
@@ -140,15 +152,17 @@ export function formatView(view: {
             ? { view: 'neutron-stars', seconds: String(Number(view.kilonovaSeconds.toFixed(5))) }
             : view.life
               ? { view: 'life', star: view.life.star, age: fine(view.life.age) }
-              : typeof view.moonStory === 'number'
-                ? { view: MOON_STORY, day: fine(view.moonStory) }
-                : view.tide
-                  ? { view: TIDE_VIEW + view.tide.id, day: fine(view.tide.day) }
-                  : view.site
-                    ? { site: view.site }
-                    : view.weather
-                      ? { storm: view.weather }
-                      : { focus: view.focus }),
+              : view.fall
+                ? { view: FALL_VIEW + view.fall.view, seconds: view.fall.seconds.toFixed(2) }
+                : typeof view.moonStory === 'number'
+                  ? { view: MOON_STORY, day: fine(view.moonStory) }
+                  : view.tide
+                    ? { view: TIDE_VIEW + view.tide.id, day: fine(view.tide.day) }
+                    : view.site
+                      ? { site: view.site }
+                      : view.weather
+                        ? { storm: view.weather }
+                        : { focus: view.focus }),
     d: view.distance.toPrecision(5),
     yaw: view.yaw.toFixed(3),
     pitch: view.pitch.toFixed(3),

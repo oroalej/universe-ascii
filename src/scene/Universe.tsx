@@ -12,6 +12,7 @@ import { CosmicWeb } from '@/scene/CosmicWeb.ts';
 import { DrapedFields } from '@/scene/DrapedFields.ts';
 import { EclipseShadow } from '@/scene/EclipseShadow.ts';
 import { Eruptions } from '@/scene/Eruptions.ts';
+import { Fall } from '@/scene/Fall.ts';
 import { FieldLines } from '@/scene/FieldLines.ts';
 import { Galaxies } from '@/scene/Galaxies.ts';
 import { GalaxyView } from '@/scene/GalaxyView.ts';
@@ -125,6 +126,7 @@ export function Universe({ onReady, onError }: UniverseProps) {
         <Layer of={Nebulae} />
         <Layer of={SagittariusA} />
         <Layer of={Merger} />
+        <Layer of={Fall} />
       </OneByOne>
       <LabelProjector />
       <AsciiRenderer onReady={onReady} onError={onError} />
