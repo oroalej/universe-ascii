@@ -13,6 +13,8 @@ import { prefersReducedMotion } from '@/app/reducedMotion.ts';
 import { MergerTime } from '@/app/MergerTime.ts';
 import type { LifeView } from '@/app/life.ts';
 import { LifeTime } from '@/app/LifeTime.ts';
+import { locateTide, TIDE_PLACE, type TideView } from '@/app/tides.ts';
+import { TideTime } from '@/app/TideTime.ts';
 import type { PathView } from '@/app/paths.ts';
 import { SimulationClock } from '@/app/SimulationClock.ts';
 import type { TimeControl } from '@/app/TimeControl.ts';
@@ -66,6 +68,10 @@ export class Simulation {
   readonly life = new LifeTime(!prefersReducedMotion());
   /** What that looks like from the camera. Kept current by the scene, and null outside the story. */
   lifeView: LifeView | null = null;
+  /** The story of a star or a moon that is torn apart. */
+  readonly tides = new TideTime(!prefersReducedMotion());
+  /** What that looks like from the camera, kept current by the scene. Null from elsewhere. */
+  tideView: TideView | null = null;
   readonly aurora = new AuroraModel();
   readonly trojans = new TrojanModel();
   readonly eclipses: EclipseModel;
@@ -106,11 +112,12 @@ export class Simulation {
 
   /**
    * What the time bar controls: the clock, the thousands of years on the map of stars, the millions of
-   * years in which the Galaxy turns, the billions that the Sun lives, or the last second before two
-   * black holes collide.
+   * years in which the Galaxy turns, the billions that the Sun lives, the last second before two
+   * black holes collide, or the story of something that is torn apart.
    */
   get time(): { control: TimeControl; speeds: readonly Speed[] } {
     if (this.life.active) return { control: this.life, speeds: LIFE_SPEEDS };
+    if (this.tides.active) return { control: this.tides, speeds: LIFE_SPEEDS };
     if (this.drift.active) return { control: this.drift, speeds: DRIFT_SPEEDS };
     if (this.mergerTime.active) return { control: this.mergerTime, speeds: MERGER_SPEEDS };
     if (this.galaxyTime.active) return { control: this.galaxyTime, speeds: GALAXY_SPEEDS };
@@ -128,6 +135,10 @@ export class Simulation {
     }
     const pivot = locatePivot(this, id, out);
     if (pivot !== null) return pivot;
+    if (id === TIDE_PLACE) {
+      locateTide(this.tides, this.rig.yaw, out);
+      return true;
+    }
     const place = starPlace(id);
     if (place) {
       this.starViews.locate(place, this.clock.tdb, out);

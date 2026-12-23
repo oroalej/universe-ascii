@@ -18,13 +18,14 @@ import { PlumeNames } from '@/scene/labels/PlumeNames.ts';
 import { PointNames } from '@/scene/labels/PointNames.ts';
 import { SizeNames } from '@/scene/labels/SizeNames.ts';
 import { StarNames } from '@/scene/labels/StarNames.ts';
+import { TideNames } from '@/scene/labels/TideNames.ts';
 import { useSettings } from '@/state/settings.ts';
 
 /** Those that come first get the room when two names would overlap. */
 const IN_ORDER = [
   // Before the names of satellites, which would take their place.
   ...[EclipseName, FlareName, WeatherName],
-  ...[SunFromOutside, SizeNames, LifeNames, StarNames, GalaxyNames, CosmosNames],
+  ...[SunFromOutside, SizeNames, LifeNames, TideNames, StarNames, GalaxyNames, CosmosNames],
   ...[LandingNames, PlumeNames, PointNames, BodyNames],
   ...[CometNames, WindNames, StreamNames, MergerNames, ApexName],
 ];
@@ -47,9 +48,9 @@ export class Names {
   update(camera: Camera, size: { width: number; height: number }, pixelRatio: number): void {
     const { simulation, board } = this;
     const settings = useSettings.getState();
-    const { toggles, motion, merger } = settings;
+    const { toggles, motion, merger, tide } = settings;
     const galaxy = galaxyParts(simulation);
-    const outside = settings.galaxy || merger || !galaxy.home;
+    const outside = settings.galaxy || merger || tide !== null || !galaxy.home;
     const atRest = toggles.labels && motion === null && !outside;
     const view: View = { settings, outside, atRest, galaxy, cosmos: cosmosParts(simulation) };
     board.begin(camera, size, pixelRatio);

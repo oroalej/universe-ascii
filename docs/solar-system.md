@@ -176,6 +176,25 @@ together with auroras and meteors.
   infrared, and all plumes are drawn brighter than they are. The strongest output of Enceladus is drawn twice as bright as
   the weakest, not four times.
 
+## Phobos becomes a ring
+
+"Phobos becomes a ring of Mars" under Stories follows the larger moon of Mars down to the distance at which Mars pulls
+it apart, the Roche limit.
+
+- **Measured:** its orbit, size and mass, and how fast it sinks: about 4 cm a year (Lainey et al. 2021). Many pages say
+  2 cm, which is what comes out when half of its measured speed-up is taken for all of it.
+- **Calculated:** the way down, with a tide that grows as Phobos comes closer, takes 31 million years here. Published
+  studies say 20 to 40 million.
+- **Computed:** Phobos as 4,905 loose boulders that pull on each other, touch and rub. Half is gone at 2.14 radii of Mars.
+  Agrusa and Michel 2026 found about 2.09 with a finer computation. It sinks 22 km on each lap there, or it could not be
+  computed; the real pace is about 16 cm a year by then.
+- **Assumed:** that nothing glues the boulders together. If something does, larger pieces hold out longer.
+- **A sketch:** the gravel between the boulders, the bands of the ring, how it widens and rains down, within the
+  published 1 to 100 million years. The falling rubble and the ring are drawn brighter than they may be.
+- **Shown slower:** laps around Mars, which would be a blur.
+
+[tools/tides](../tools/tides/README.md) computes the break-up.
+
 ## Auroras
 
 The ring of auroras follows the Earth's real magnetic field, which moved over the centuries, and the Sun. How far
