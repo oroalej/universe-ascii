@@ -3,6 +3,7 @@ import { crawlerway, crawlerwayB, PAD_B } from '@/core/missions/launchPad.ts';
 import { craters as measured, LEVEL } from '@/core/missions/tranquility.ts';
 import { RIVER_MAP, shoreGlsl } from '@/core/missions/titanGround.ts';
 import { noiseGlsl, shadowGlsl } from '@/render/shaders/common.ts';
+import { stirGlsl } from '@/render/shaders/splashdown.ts';
 import { weatherGlsl } from '@/render/shaders/weather.ts';
 
 export const MAX_OCCLUDERS = 4;
@@ -485,6 +486,8 @@ vec2 waves(vec2 at, float span) {
   return slope;
 }
 
+${stirGlsl}
+
 /** Colour of the sky in a direction, for what the sea mirrors: blue by day, and warm around a low Sun. */
 vec3 mirrored(vec3 way, vec3 up, vec3 toSun) {
   float high = dot(up, toSun);
@@ -500,7 +503,7 @@ vec3 sea(vec3 up, vec3 toSun, vec3 toCamera, float span) {
   // The two axes along the ground that change the least from place to place.
   vec3 east = normalize(cross(vec3(0.0, 0.0, 1.0), up));
   vec3 north = cross(up, east);
-  vec2 slope = waves(vWater, span);
+  vec2 slope = waves(vWater, span) + stirred(-vToCamera, east, north, span);
   vec3 normal = normalize(up - east * slope.x - north * slope.y);
   float cosine = max(dot(normal, toCamera), 0.03);
   float mirror = 0.02 + 0.98 * pow(1.0 - cosine, 5.0);

@@ -52,6 +52,10 @@ way. The stories are in `src/core/missions`, and [tools/missions](../tools/missi
 - **The air:** the blue of the sky, its haze and the colours at sunset are worked out from how air scatters light (Bruneton and
   Neyret 2008), and the orange haze of Titan from what Huygens measured. Clouds, waves and the wind that carries the smoke are
   made up.
+- **Smoke and splashes:** drawn after pictures and films. The clouds at a launch pad flow in cells of 8 m, where light of the Sun
+  gets lost on its way through them, and the shader adds the billows. Drops fly like stones, and the rings around a capsule
+  follow the rule for waves in deep water: long ones are faster than short ones. How a parachute comes down once it carries
+  nothing is an estimate. See `src/core/missions/smoke.ts`, `src/scene/SmokeVolume.ts` and `src/scene/Splashdown.ts`.
 - **The end of Cassini:** its last signal came from about 1,900 km above the clouds, and nobody saw what came after that. It
   breaks up as its thermal engineer had predicted: the blankets first, the dish at 1,100 km, the frame at 700 km, and nothing is
   left at 350 km. How the pieces tumble and glow is made up. See `src/scene/breakUpModel.ts`.

@@ -13,10 +13,8 @@ import { smokeFragment, smokeVertex } from '@/render/shaders/smoke.ts';
 import { SceneMaterial } from '@/scene/parts/materials.ts';
 import { alwaysDrawn } from '@/scene/parts/placement.ts';
 
-/** Numbers of a ball: its place, its radius, how dense and how hot it is, its own number, and its colour. */
+/** Numbers of a ball: its place, its radius, how dense it is, whether it is mist, its own number, and its colour. */
 const NUMBERS = 10;
-
-const DARK: Readonly<Vec3> = [0, 0, 0];
 
 const material = () =>
   new SceneMaterial({
@@ -27,7 +25,6 @@ const material = () =>
     uniforms: {
       ...{ uSun: new Vector3(1, 0, 0), uSunlight: new Vector3(1, 1, 1) },
       ...{ uSkylight: new Vector3(), uUp: new Vector3(0, 0, 1), uGround: 1e9 },
-      ...{ uFireFrom: new Vector3(), uFireTo: new Vector3(), uFirelight: new Vector3() },
       uRandom: null as Data3DTexture | null,
     },
   });
@@ -75,7 +72,7 @@ export class Puffs {
   add(
     place: Readonly<Vec3>,
     radius: number,
-    look: { density: number; heat: number; seed: number; tone: Readonly<Vec3> },
+    look: { density: number; mist: boolean; seed: number; tone: Readonly<Vec3> },
   ): void {
     if (this.count === this.most || look.density < 0.004) return;
     const away = Math.hypot(...place);
@@ -83,7 +80,7 @@ export class Puffs {
     const near = Math.min(1, Math.max(0, away / radius - 0.9));
     if (near === 0) return;
     this.list.set(
-      [...place, radius, look.density * near, look.heat, look.seed % 61, ...look.tone],
+      [...place, radius, look.density * near, Number(look.mist), look.seed % 61, ...look.tone],
       this.count * NUMBERS,
     );
     this.far[this.count] = away;
@@ -97,8 +94,6 @@ export class Puffs {
     ground: number;
     sunlight: Readonly<Vec3>;
     skylight: Readonly<Vec3>;
-    /** A flame close by: its two ends relative to the camera, km, and the colour of its light. */
-    flame?: Readonly<Record<'from' | 'to' | 'light', Readonly<Vec3>>> | null;
   }): void {
     const { object, order, far, list, sent, count } = this;
     object.visible = count > 0;
@@ -123,9 +118,6 @@ export class Puffs {
     object.material.set({
       ...{ uSun: light.sun, uUp: light.up, uGround: light.ground },
       ...{ uSunlight: light.sunlight, uSkylight: light.skylight },
-      uFireFrom: light.flame?.from ?? DARK,
-      uFireTo: light.flame?.to ?? DARK,
-      uFirelight: light.flame?.light ?? DARK,
     });
   }
 }

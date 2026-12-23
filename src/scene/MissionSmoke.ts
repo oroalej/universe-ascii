@@ -5,71 +5,64 @@ import { SECONDS_PER_DAY } from '@/core/constants.ts';
 import { createState } from '@/core/ephemeris/types.ts';
 import { ICRF_TO_ECLIPTIC } from '@/core/math/frames.ts';
 import { apply, applyTranspose, type Mat3 } from '@/core/math/mat3.ts';
-import { addScaled, dot, normalize, scale, sub, type Vec3 } from '@/core/math/vec3.ts';
-import type { CraftLook, Mission } from '@/core/missions/index.ts';
+import { dot, normalize, scale, sub, type Vec3 } from '@/core/math/vec3.ts';
+import type { Mission } from '@/core/missions/index.ts';
 import { PAD_HEIGHT } from '@/core/missions/launchPad.ts';
 import {
   type AddPuff,
   ARTEMIS,
   type Climb,
   fallingIce,
-  type Flame,
   flameAt,
-  padSmoke,
   rotorWash,
   SATURN,
   type Shade,
-  splash,
-  trailSmoke,
+  splashMist,
+  vapour,
 } from '@/core/missions/smoke.ts';
-import { PICKED_UP } from '@/core/missions/pickedUp.ts';
-import { RECOVERY } from '@/core/missions/recovery.ts';
-import { hawkAt } from '@/scene/pickedUpModel.ts';
-import { helicopterAt } from '@/scene/recoveryModel.ts';
 import { bodyAxes } from '@/core/orientation/index.ts';
 import { ramp } from '@/core/stories/stages.ts';
 import { Puffs } from '@/scene/Puffs.ts';
+import { SmokeVolume } from '@/scene/SmokeVolume.ts';
+import { Splashdown } from '@/scene/Splashdown.ts';
+import { stirredSea } from '@/scene/stirredSea.ts';
 import { type FrameState, SceneLayer } from '@/scene/parts/SceneLayer.ts';
 
 const TONES: Readonly<Record<Shade, Readonly<Vec3>>> = {
-  smoke: [0.66, 0.58, 0.49],
   steam: [0.95, 0.95, 0.96],
   ice: [1, 1, 1],
-  exhaust: [0.85, 0.78, 0.7],
-  dust: [0.5, 0.47, 0.43],
   spray: [0.86, 0.93, 0.98],
 };
 
-/** Enough for the launch, where most of them are in view. */
-const MOST = 1400;
-/** What a flame sheds on the smoke around it. */
+/** Enough for the launch pad, where most of them are in view. */
+const MOST = 600;
+/** How the Sun and the sky light it. */
+type Light = Readonly<Record<'sun' | 'sunlight' | 'skylight', Readonly<Vec3>>>;
+
+/** What the flames shed on the smoke around them. */
 const FIRELIGHT: Readonly<Vec3> = [1, 0.62, 0.3];
 /** The climb is worked out once for so many moments, seconds. */
 const CLIMB = { from: 0.65, every: 0.5, until: 170 };
-
-/** Capsules in the sea, and the helicopters above them. */
-const AFLOAT: Partial<Record<CraftLook, { lead: number; helicopterAt: typeof helicopterAt }>> = {
-  afloat: { lead: RECOVERY.lead, helicopterAt },
-  'orion-afloat': { lead: PICKED_UP.lead, helicopterAt: hawkAt },
-};
 
 /** Whatever billows, sprays or crumbles around the craft of a mission. */
 export class MissionSmoke extends SceneLayer {
   readonly object = new Group();
   private readonly puffs = new Puffs(MOST);
   private climb: { revision: number; at: Climb } | null = null;
-  /** That of a rocket that leaves its pad, with its two ends relative to the camera, km. */
-  private flame: Flame | null = null;
+  private readonly clouds = new SmokeVolume();
+  private readonly splash = new Splashdown();
 
   constructor(...args: ConstructorParameters<typeof SceneLayer>) {
     super(...args);
-    this.object.add(this.puffs.object);
+    this.object.add(this.puffs.object, this.clouds.object, this.splash.object);
   }
 
   update({ elapsed }: FrameState): void {
-    const { simulation, puffs } = this;
+    const { simulation, puffs, clouds, splash } = this;
     const { mission, flight, views } = simulation;
     puffs.clear();
+    clouds.hide();
+    splash.hide();
     const sun = views.get('sun');
     const near = views.get(mission.stage.center);
     const main = flight.whole(mission.stage.craft);
@@ -78,36 +71,28 @@ export class MissionSmoke extends SceneLayer {
       return;
     }
     const t = (mission.tdb - mission.story.launch) * SECONDS_PER_DAY;
-    this.flame = null;
-    for (const view of flight.list) {
-      if (!view.available || !view.axes) continue;
-      if (PADS.has(view.look)) this.launch(mission.story, view, t);
-      const sea = AFLOAT[view.look];
-      if (!sea) continue;
-      const add = this.adderFor(view);
-      const since = view.age - sea.lead;
-      splash(since, add);
-      for (const which of [0, 1] as const) {
-        rotorWash(elapsed, sea.helicopterAt(which, since, elapsed), add);
-      }
-    }
-
     const up = normalize([0, 0, 0], sub([0, 0, 0], main.position, near.position));
     const toSun = normalize([0, 0, 0], sub([0, 0, 0], sun.position, near.position));
     const high = dot(up, toSun);
     const day = ramp(high, -0.03, 0.2);
     const dawn = ramp(high, -0.2, -0.05) * (1 - ramp(high, 0, 0.12));
-    const ground = this.groundBelow(up);
-    const flame = this.flame as Flame | null;
-    puffs.show({
-      ...{ sun: toSun, up, ground },
-      sunlight: [0.98 * day, (0.6 + 0.34 * day) * day, (0.4 + 0.48 * day) * day],
+    const light = {
+      sun: toSun,
+      sunlight: [0.98 * day, (0.6 + 0.34 * day) * day, (0.4 + 0.48 * day) * day] as const,
       skylight: scale([0, 0, 0], [0.32, 0.36, 0.43], 0.35 + 0.65 * day + 1.2 * dawn),
-      flame: flame && {
-        ...{ from: flame.from, to: flame.to },
-        light: scale([0, 0, 0], FIRELIGHT, flame.strength),
-      },
-    });
+    };
+    for (const view of flight.list) {
+      if (!view.available || !view.axes) continue;
+      if (PADS.has(view.look)) this.launch(mission.story, view, t, light);
+    }
+    const sea = stirredSea(simulation, elapsed);
+    if (sea) {
+      const add = this.adderFor(sea.view);
+      splashMist(sea.age, add);
+      for (const helicopter of sea.helicopters) rotorWash(elapsed, helicopter, add);
+      splash.show(sea, elapsed, light);
+    }
+    puffs.show({ ...light, up, ground: this.groundBelow(up) });
   }
 
   /** How far the ground is below the camera, km, if something stands on it. */
@@ -121,28 +106,21 @@ export class MissionSmoke extends SceneLayer {
     return (PADS.has(stands.look) ? PAD_HEIGHT * 1e-3 : 0) - dot(stands.local, up);
   }
 
-  private launch(story: Mission, tower: CraftView, t: number): void {
+  private launch(story: Mission, tower: CraftView, t: number, light: Light): void {
     const add = this.adderFor(tower);
     const start = tower.look === 'launch-tower' ? SATURN : ARTEMIS;
-    padSmoke(t, start, add);
+    vapour(t, start, add);
     const climb = this.climbOf(story, tower);
-    if (!climb) return;
-    trailSmoke(t, climb, start, add);
-    fallingIce(t, climb, start, add);
-    const flame = flameAt(t, climb, start);
-    if (!flame) return;
-    const seen = (place: Readonly<Vec3>): Vec3 => {
-      const at = apply([0, 0, 0], tower.axes!, place);
-      return addScaled(at, tower.local, at, 1e-3);
-    };
-    this.flame = { from: seen(flame.from), to: seen(flame.to), strength: flame.strength };
+    if (climb) fallingIce(t, climb, start, add);
+    const flame = climb && flameAt(t, climb, start);
+    this.clouds.show(t, tower, { start, climb, flame }, { ...light, firelight: FIRELIGHT });
   }
 
   /** Puts balls next to a craft, on its axes, m. */
   private adderFor({ local, axes }: CraftView): AddPuff {
     const place: Vec3 = [0, 0, 0];
     const from: Vec3 = [0, 0, 0];
-    return (id, x, y, z, { radius, density, heat = 0, shade = 'steam' }) => {
+    return (id, x, y, z, { radius, density, mist = false, shade = 'steam' }) => {
       from[0] = x * 1e-3;
       from[1] = y * 1e-3;
       from[2] = z * 1e-3;
@@ -150,7 +128,7 @@ export class MissionSmoke extends SceneLayer {
       for (let k = 0; k < 3; k++) place[k] += local[k];
       this.puffs.add(place, radius * 1e-3, {
         density,
-        heat,
+        mist,
         seed: id * 0.7548,
         tone: TONES[shade],
       });

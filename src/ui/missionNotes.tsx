@@ -12,7 +12,7 @@ interface MissionNotes {
 const GROUND =
   'Small craters, rocks and stains on the ground are made up where nothing is said about them, because the maps in this app show nothing that small.';
 const WEATHER =
-  'Clouds, waves and the wind that carries the smoke are made up as well. The light of the sky is worked out.';
+  'Clouds, waves and the wind that carries the smoke are made up as well. Smoke, steam and splashes are drawn after pictures and films: how each billow rolls and each drop flies is not a record. The light of the sky is worked out.';
 const FLAMES =
   'Flames are brighter than they were, and some fuels burn with hardly any light at all.';
 

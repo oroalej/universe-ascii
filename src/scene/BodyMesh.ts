@@ -7,7 +7,7 @@ import { semiAxes } from '@/core/bodies/shape.ts';
 import { SPEED_OF_LIGHT_KMS } from '@/core/constants.ts';
 import { ICRF_TO_ECLIPTIC } from '@/core/math/frames.ts';
 import { apply, applyTranspose, identity } from '@/core/math/mat3.ts';
-import { addScaled, distance, normalize, scale, sub, type Vec3 } from '@/core/math/vec3.ts';
+import { add, addScaled, distance, normalize, scale, sub, type Vec3 } from '@/core/math/vec3.ts';
 import { bodyAxes } from '@/core/orientation/index.ts';
 import { calendarToTdb } from '@/core/time/index.ts';
 import { BodyMaterial } from '@/scene/BodyMaterial.ts';
@@ -18,6 +18,7 @@ import { PlanetRings } from '@/scene/PlanetRings.ts';
 import { shapeGeometry } from '@/scene/shapes.ts';
 import { sphereFor, unitSphere } from '@/scene/spheres.ts';
 import { airStrength } from '@/scene/MissionAir.ts';
+import { stirredSea } from '@/scene/stirredSea.ts';
 import { approach, createWeather, type Weather } from '@/scene/weather.ts';
 
 /** Below this size on screen a body is a dot, and eclipses and maps cannot be seen. */
@@ -136,6 +137,21 @@ export class BodyMesh extends SceneLayer {
     };
   }
 
+  /** Tells the sea where a capsule has fallen into it, and where the wind of helicopters blows on it. */
+  private stir(seen: boolean, elapsed: number): void {
+    const { uStir, uStirRadius } = this.ground.material.uniforms;
+    const sea = seen ? stirredSea(this.simulation, elapsed) : null;
+    for (const slot of uStir.value) slot.w = 0;
+    if (!sea) return;
+    const { local, axes } = sea.view;
+    uStirRadius.value = sea.radius;
+    uStir.value[0].set(...local, sea.age);
+    sea.wash.forEach(([east, north, strength], i) => {
+      const at = apply([0, 0, 0], axes!, [0, east * 1e-3, north * 1e-3]);
+      uStir.value[i + 1].set(...add(at, at, local), strength);
+    });
+  }
+
   private updateGround(sun: BodyView, delta: number, elapsed: number): void {
     const { simulation, view, ground, weather } = this;
     const { id, appearance, radius } = view.body;
@@ -176,6 +192,7 @@ export class BodyMesh extends SceneLayer {
       ...this.closeLook(near),
       uTime: elapsed % 3600,
     });
+    if (id === 'earth') this.stir(uniforms.uSea.value > 0, elapsed);
     if (view.pixels < DETAIL_PIXELS) {
       for (const slot of uniforms.uOccluders.value) slot.set(0, 0, 0, 0);
       return;

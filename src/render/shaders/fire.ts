@@ -28,7 +28,7 @@ void main() {
   vAround = atan(position.z, position.y);
   float beat = valueNoise(vec3(x * 5.0 - uTime * 9.0, 2.0 * position.y, 2.0 * position.z));
   float radius = 0.5 * uWidth * (1.0 + uSpread * pow(x, 0.7)) * (0.86 + 0.28 * beat);
-  // Next to an engine it is as wide as that.
+  // Next to an engine it is as wide as that, and soot billows out further down.
   float torn = uNose > 0.0 ? uRagged : uRagged * smoothstep(0.02, 0.35, x);
   radius *= 1.0 + torn * (1.9 * valueNoise(vec3(x * 7.0 - uTime * 4.0, 1.7 * position.yz + uAt)) - 0.95);
   // Air that piles up in front of a heat shield is round there, and glows most.
@@ -84,10 +84,16 @@ void main() {
   }
   vec3 color = hot * light * uPower * 1.25;
   float whole = 1.0 - smoothstep(0.3, 0.95, vAlong + 0.9 * (0.5 - streaks) * smoothstep(0.05, 0.5, vAlong));
-  float hides = uSoot * (1.0 - exp(-mix(5.0, 1.6, uEmpty) * deep * (0.5 + streaks) * uPower * whole));
-  // White-hot in the middle and next to the engines, and orange around that.
-  vec3 soot = mix(vec3(1.0, 0.42, 0.1), vec3(1.0, 0.93, 0.72), smoothstep(0.25, 1.0, deep * (0.55 + 0.9 * streaks) + 0.35 * exp(-7.0 * vAlong)));
-  color = mix(color, soot * (0.75 + 0.5 * streaks), hides);
+  // Tongues that race down its sides, so that it has no edge like that of a pipe.
+  float far = smoothstep(0.0, 0.45, vAlong);
+  float licks = fractalNoise(vec3(vAlong * 24.0 - uTime * 13.0, 2.2 * cos(vAround) + 7.0, 2.2 * sin(vAround)));
+  float body = deep + (0.5 + 1.7 * far) * (licks - 0.5) + 0.7 * far * (streaks - 0.5);
+  float hides = uSoot * smoothstep(0.12, 0.5, body) * (1.0 - exp(-mix(5.0, 1.6, uEmpty) * (0.25 + deep) * uPower * whole));
+  // White-hot in the middle and next to the engines, and orange around that, with darker soot between the tongues.
+  float heat = clamp(body * (0.6 + 0.7 * streaks) + 0.35 * exp(-7.0 * vAlong), 0.0, 1.0);
+  vec3 soot = mix(vec3(0.78, 0.24, 0.05), vec3(1.0, 0.5, 0.13), smoothstep(0.05, 0.35, heat));
+  soot = mix(soot, vec3(1.0, 0.94, 0.74), smoothstep(0.35, 0.95, heat));
+  color = mix(color, soot * (0.72 + 0.55 * mix(streaks, licks, 0.5)), hides);
   gl_FragColor = vec4(color, hides);
   #include <logdepthbuf_fragment>
 }

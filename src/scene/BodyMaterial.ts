@@ -74,6 +74,8 @@ const uniformsFor = (appearance: BodyAppearance, umbra: Readonly<Vec3>) => ({
   uPlain: 0,
   uRough: 0,
   uSea: 0,
+  uStir: [new Vector4(), new Vector4(), new Vector4()],
+  uStirRadius: 2,
   uTime: 0,
   uCraters: appearance.atmosphere ? 0 : 1,
   uMoon: 0,

@@ -1,4 +1,10 @@
-import { type BufferGeometry, Object3D, SphereGeometry, TorusGeometry } from 'three';
+import {
+  type BufferGeometry,
+  Float32BufferAttribute,
+  Object3D,
+  SphereGeometry,
+  TorusGeometry,
+} from 'three';
 import { BAGS, RECOVERY, share, swell } from '@/core/missions/recovery.ts';
 import type { LoosePart } from '@/scene/missionModels.ts';
 import {
@@ -13,6 +19,7 @@ import {
   tube,
   WHITE,
 } from '@/scene/parts/craft.ts';
+import { type Canopy, settling } from '@/scene/parts/parachute.ts';
 
 /**
  * Columbia in the Pacific, with the swimmers, rafts and helicopters, in m: x up from the water, y to the east, z to the
@@ -74,12 +81,12 @@ const onCapsule = (
   },
 });
 
-/** Something that floats by itself, from a moment on. */
+/** Something that floats by itself, from a moment on. It unfolds in so many seconds, or is there at once. */
 export const afloat = (
   parts: BufferGeometry[],
   [from, until]: readonly [number, number],
   place: (t: number) => readonly [up: number, east: number, north: number],
-  grows = false,
+  grows = 0,
 ): LoosePart => ({
   geometry: build(parts).hull,
   move: (mesh, t, clock) => {
@@ -87,7 +94,7 @@ export const afloat = (
     const [up, east, north] = place(t);
     mesh.position.set(up + swell(east, north, clock), east, north);
     mesh.rotation.set(0, 0.06 * Math.sin(1.3 * clock + east), 0.06 * Math.cos(1.1 * clock + north));
-    mesh.scale.setScalar(grows ? 0.35 + 0.65 * share(t, [from, from + 60]) : 1);
+    mesh.scale.setScalar(grows ? 0.35 + 0.65 * share(t, [from, from + grows]) : 1);
     return true;
   },
 });
@@ -105,8 +112,8 @@ function collar(): BufferGeometry[] {
 
 function raft(): BufferGeometry[] {
   const rim = new TorusGeometry(1.35, 0.27, 9, 30).rotateY(Math.PI / 2).scale(1, 1.35, 1);
-  const floor = new SphereGeometry(1.3, 20, 6).scale(0.06, 1.35, 1);
-  return [paint(rim, ORANGE, [0.12, 0, 0]), paint(floor, [0.75, 0.3, 0.08], [0.02, 0, 0])];
+  const floor = new SphereGeometry(1.3, 20, 6).scale(0.1, 1.35, 1);
+  return [paint(rim, ORANGE, [0.12, 0, 0]), paint(floor, [0.75, 0.3, 0.08], [0.14, 0, 0])];
 }
 
 /** Head and shoulders of a diver in the water. */
@@ -154,6 +161,57 @@ export function fallen(seed: number): BufferGeometry[] {
   }
   return [painted];
 }
+
+/** Three parachutes of 25 m over the capsule. */
+export const columbiaParachutes = (): Canopy[] =>
+  [0, 1, 2].map((i) => {
+    const a = (i * 2 * Math.PI) / 3;
+    const [y, z] = [15 * Math.cos(a), 15 * Math.sin(a)];
+    const gores = 48;
+    const dome = new SphereGeometry(12.7, gores, 10, 0, Math.PI * 2, 0.07, Math.PI * 0.42)
+      .toNonIndexed()
+      .rotateZ(-Math.PI / 2)
+      .scale(0.8, 1, 1);
+    const at = dome.getAttribute('position');
+    const colors: number[] = [];
+    for (let k = 0; k < at.count; k += 3) {
+      const [cx, cy, cz] = [0, 1, 2].reduce(
+        ([o, p, q], n) => [o + at.getX(k + n) / 3, p + at.getY(k + n) / 3, q + at.getZ(k + n) / 3],
+        [0, 0, 0],
+      );
+      const around = ((Math.atan2(cz, cy) / (2 * Math.PI) + 1) % 1) * gores;
+      const stripe = Math.floor(around) % 8 < 4;
+      // Rings of cloth with gaps between them, and seams.
+      const ring = Math.floor(cx * 1.4) % 2 ? 1 : 0.84;
+      const color = (stripe ? ORANGE : WHITE).map((value) => value * ring);
+      for (let n = 0; n < 3; n++) colors.push(...color);
+    }
+    // The cloth bulges between the lines, and its rim hangs in scallops.
+    for (let k = 0; k < at.count; k++) {
+      const [x, u, v] = [at.getX(k), at.getY(k), at.getZ(k)];
+      const bulge = Math.abs(Math.sin((Math.atan2(v, u) * gores) / 8));
+      const out = 1 + 0.05 * bulge * (1 - x / 10.2);
+      at.setXYZ(k, x - 0.35 * (1 - bulge) * (1 - x / 10.2), u * out, v * out);
+    }
+    dome.computeVertexNormals();
+    dome.setAttribute('color', new Float32BufferAttribute(colors, 3));
+    dome.deleteAttribute('uv');
+    // Leaning outwards, each on its own lines.
+    dome
+      .rotateZ(Math.cos(a) * 0.28)
+      .rotateY(-Math.sin(a) * 0.28)
+      .translate(38, y, z);
+    const lines = Array.from({ length: 12 }, (_, k) => {
+      const b = (k * Math.PI) / 6;
+      return beam(
+        [3.4, 0, 0],
+        [40, y + 12 * Math.cos(b), z + 12 * Math.sin(b)],
+        0.09,
+        [0.5, 0.52, 0.56],
+      );
+    });
+    return { cloth: [dome], lines, at: [38, y, z] };
+  });
 
 /** The body of the helicopter, with its nose along z. */
 function helicopter(): BufferGeometry[] {
@@ -326,26 +384,39 @@ const net = (): LoosePart => ({
   },
 });
 
+/** Where the parachutes come to lie, m to the east and north, and after how many seconds. */
+const CLOTH_AT = [
+  [13, 10],
+  [3, 13],
+  [15, -3],
+] as const;
+const SETTLED = 6;
+
 export function recovery(shell: () => BufferGeometry[]): LoosePart[] {
   const { bagsFill, collar: tube_, rafts, crew, hatch, swimmersJump } = RECOVERY;
   const [raftEast, raftNorth] = CREW_RAFT;
   const all = [
     onCapsule(shell(), [0, 0, 0], () => 1),
     ...BAGS.map(({ wide, at }) =>
-      onCapsule([ball([wide, wide, wide], [0, 0, 0], WHITE)], at, (t) =>
-        t < bagsFill[0] ? null : share(t, bagsFill) ** 0.4,
+      onCapsule(
+        // They swell out of the tip of the capsule.
+        [ball([wide, wide, wide], [0.5, 0.55 * at[1], 0.55 * at[2]], WHITE)],
+        [at[0] - 0.5, 0.45 * at[1], 0.45 * at[2]],
+        (t) => (t < bagsFill[0] ? null : share(t, bagsFill) ** 0.4),
       ),
     ),
     onCapsule(collar(), [0.85, 0, 0], (t) => (t < tube_[0] ? null : 0.86 + 0.14 * share(t, tube_))),
-    ...[
-      [3, 13],
-      [13, 10],
-      [15, -3],
-    ].map(([east, north], i) =>
-      afloat(fallen(i * 2.1), [4, 420], (t) => [0.1 - 0.0024 * t, east - 0.004 * t, north]),
+    ...settling(columbiaParachutes(), CLOTH_AT),
+    ...CLOTH_AT.map(([east, north], i) =>
+      afloat(
+        fallen(i * 2.1),
+        [SETTLED, 420],
+        (t) => [0.1 - 0.0024 * t, east - 0.004 * t, north],
+        2.5,
+      ),
     ),
-    afloat(raft(), [rafts[0], Infinity], () => [0, raftEast, raftNorth], true),
-    afloat(raft(), [rafts[0] + 90, Infinity], () => [0, 3.4, 6.2], true),
+    afloat(raft(), [rafts[0], Infinity], () => [0, raftEast, raftNorth], 60),
+    afloat(raft(), [rafts[0] + 90, Infinity], () => [0, 3.4, 6.2], 60),
     ...SWIMMERS.map(([east, north], i) => {
       const jumps = swimmersJump + (i === 0 ? 0 : 60 + 18 * i);
       return afloat(swimmer(), [jumps, Infinity], (t) => {
@@ -356,12 +427,12 @@ export function recovery(shell: () => BufferGeometry[]): LoosePart[] {
       });
     }),
     // The swimmer who brought the suits, and then the three in them.
-    afloat(guest(), [hatch - 300, Infinity], () => [0.12, raftEast - 0.9, raftNorth + 0.55]),
+    afloat(guest(), [hatch - 300, Infinity], () => [0.2, raftEast - 0.9, raftNorth + 0.55]),
     ...crew.map((out, i) =>
       afloat(guest(), [out, Infinity], (t) => {
         const there = share(t, [out, out + 25]);
         const [east, north] = [raftEast + 0.1 + 0.55 * i, raftNorth - 0.65 + 0.35 * (i % 2)];
-        return [0.12 + 1.5 * (1 - there), 1.9 + (east - 1.9) * there, north * there];
+        return [0.2 + 1.5 * (1 - there), 1.9 + (east - 1.9) * there, north * there];
       }),
     ),
     ...([0, 1] as const).flatMap((which) =>

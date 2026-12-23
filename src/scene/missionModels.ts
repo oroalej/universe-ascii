@@ -1,10 +1,4 @@
-import {
-  type BufferGeometry,
-  CylinderGeometry,
-  Float32BufferAttribute,
-  type Mesh,
-  SphereGeometry,
-} from 'three';
+import { type BufferGeometry, CylinderGeometry, Float32BufferAttribute, type Mesh } from 'three';
 import type { CraftLook, Mission } from '@/core/missions/index.ts';
 import type { Vec3 } from '@/core/math/vec3.ts';
 import { lutetia, steins } from '@/core/missions/asteroids.ts';
@@ -22,8 +16,8 @@ import {
   rosettaBody,
   rosettaWings,
 } from '@/scene/probeModels.ts';
-import { recovery } from '@/scene/recoveryModel.ts';
-import { swaying } from '@/scene/parts/parachute.ts';
+import { columbiaParachutes, recovery } from '@/scene/recoveryModel.ts';
+import { overhead } from '@/scene/parts/parachute.ts';
 import { CABIN, landerBase, landerCabin } from '@/scene/eagleModel.ts';
 import { launcherArms, launchPadB } from '@/scene/mobileLauncherModel.ts';
 import {
@@ -387,55 +381,6 @@ const escapeTower = (): BufferGeometry[] => {
   ];
 };
 
-/** Three parachutes of 25 m over the capsule, which sway and breathe on lines of their own. */
-const parachutes = (): LoosePart[] =>
-  [0, 1, 2].map((i) => {
-    const a = (i * 2 * Math.PI) / 3;
-    const [y, z] = [15 * Math.cos(a), 15 * Math.sin(a)];
-    const gores = 48;
-    const dome = new SphereGeometry(12.7, gores, 10, 0, Math.PI * 2, 0.07, Math.PI * 0.42)
-      .toNonIndexed()
-      .rotateZ(-Math.PI / 2)
-      .scale(0.8, 1, 1);
-    const at = dome.getAttribute('position');
-    const colors: number[] = [];
-    for (let k = 0; k < at.count; k += 3) {
-      const [cx, cy, cz] = [0, 1, 2].reduce(
-        ([o, p, q], n) => [o + at.getX(k + n) / 3, p + at.getY(k + n) / 3, q + at.getZ(k + n) / 3],
-        [0, 0, 0],
-      );
-      const around = ((Math.atan2(cz, cy) / (2 * Math.PI) + 1) % 1) * gores;
-      const stripe = Math.floor(around) % 8 < 4;
-      // Rings of cloth with gaps between them, and seams.
-      const ring = Math.floor(cx * 1.4) % 2 ? 1 : 0.84;
-      const color = (stripe ? ORANGE : WHITE).map((value) => value * ring);
-      for (let n = 0; n < 3; n++) colors.push(...color);
-    }
-    // The cloth bulges between the lines, and its rim hangs in scallops.
-    for (let k = 0; k < at.count; k++) {
-      const [x, u, v] = [at.getX(k), at.getY(k), at.getZ(k)];
-      const bulge = Math.abs(Math.sin((Math.atan2(v, u) * gores) / 8));
-      const out = 1 + 0.05 * bulge * (1 - x / 10.2);
-      at.setXYZ(k, x - 0.35 * (1 - bulge) * (1 - x / 10.2), u * out, v * out);
-    }
-    dome.computeVertexNormals();
-    dome.setAttribute('color', new Float32BufferAttribute(colors, 3));
-    dome.deleteAttribute('uv');
-    // Leaning outwards, each on its own lines.
-    dome
-      .rotateZ(Math.cos(a) * 0.28)
-      .rotateY(-Math.sin(a) * 0.28)
-      .translate(38, y, z);
-    const lines = Array.from({ length: 12 }, (_, k) => {
-      const b = (k * Math.PI) / 6;
-      return beam([3.4, 0, 0], [40, y + 12 * Math.cos(b), z + 12 * Math.sin(b)], 0.09, SHADE);
-    });
-    return {
-      geometry: build([dome, ...lines]).hull,
-      move: swaying(i, 8),
-    } satisfies LoosePart;
-  });
-
 /** The fire of an engine, m: where it starts on x, how wide it is, how far it goes towards -x, and its colour. */
 export interface Fire {
   at: number;
@@ -706,12 +651,12 @@ const LOOKS: Readonly<Record<CraftLook, () => MissionModel>> = {
   'orion-drogues': () => ({
     geometry: build(crewModule(0, true)),
     origin: 12,
-    loose: drogues(3.5, ORANGE),
+    loose: overhead(drogues(3.5, ORANGE), 8, 0.03),
   }),
   'orion-mains': () => ({
     geometry: build(crewModule(0, true)),
     origin: 26,
-    loose: mainParachutes(),
+    loose: overhead(mainParachutes(), 8, 0.03),
   }),
   'orion-afloat': () => ({
     // All of it moves with the waves.
@@ -827,12 +772,12 @@ const LOOKS: Readonly<Record<CraftLook, () => MissionModel>> = {
   drogues: () => ({
     geometry: build(commandModule(0, BURNT)),
     origin: 12,
-    loose: drogues(2.5),
+    loose: overhead(drogues(2.5), 8, 0.03),
   }),
   parachutes: () => ({
     geometry: build(commandModule(0, BURNT)),
     origin: 24,
-    loose: parachutes(),
+    loose: overhead(columbiaParachutes(), 8),
   }),
   afloat: () => ({
     // All of it moves with the waves.

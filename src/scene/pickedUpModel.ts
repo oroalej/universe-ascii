@@ -14,6 +14,8 @@ import {
   tube,
   WHITE,
 } from '@/scene/parts/craft.ts';
+import { mainParachutes } from '@/scene/orionModel.ts';
+import { settling } from '@/scene/parts/parachute.ts';
 import {
   afloat,
   ball,
@@ -98,7 +100,8 @@ const porch = (): BufferGeometry[] => [
     tube('y', 3.4, 0.62, [0.2, 0, side * 2.2], ORANGE),
     ...[-1.1, 0, 1.1].map((z) => box([0.66, 0.1, 0.12], [0.2, side * 1.5, z], WHITE)),
   ]),
-  box([0.16, 3, 4.4], [0.1, 0, 0], YELLOW),
+  // High enough that no wave comes over it.
+  box([0.2, 3, 4.4], [0.24, 0, 0], YELLOW),
 ];
 
 /** A boat of 7 m with a tube around it, and four people. Its bow points along z. */
@@ -345,27 +348,36 @@ const shipPart = (): LoosePart => ({
 /** Their suits are orange. */
 const SUIT: Triple = [1, 0.4, 0.1];
 
+/** Where the parachutes come to lie, m to the east and north, and after how many seconds. */
+const CLOTH_AT = [
+  [27, 12],
+  [-19, 24],
+  [10, 20],
+] as const;
+const SETTLED = 7.6;
+
 export function pickedUp(shell: () => BufferGeometry[]): LoosePart[] {
   const { lead, bagsFill, collar: ring, porch: raft, crew } = PICKED_UP;
   const all: LoosePart[] = [
     onCapsule(shell(), () => 1),
     ...FLOATS.map((angle) =>
       onCapsule(
-        [ball([1.35, 1.35, 1.35], [0, 0, 0], ORANGE), tube('x', 1.38, 0.3, [0, 0, 0], YELLOW)],
+        [ball([1.35, 1.35, 1.35], [0, 0, 0], ORANGE), tube('x', 1.38, 0.3, [0, 0, 0], YELLOW)].map(
+          (part) => part.translate(0.6, 0.53 * Math.cos(angle), 0.53 * Math.sin(angle)),
+        ),
         (t) => (t < bagsFill[0] ? null : share(t, bagsFill) ** 0.4),
-        [3.55, 1.25 * Math.cos(angle), 1.25 * Math.sin(angle)],
+        // They swell out of the top of the capsule.
+        [2.95, 0.72 * Math.cos(angle), 0.72 * Math.sin(angle)],
       ),
     ),
     onCapsule(collar(), (t) => (t < ring[0] ? null : 0.86 + 0.14 * share(t, ring))),
-    ...[
-      [10, 20],
-      [27, 12],
-      [-19, 24],
-    ].map(([east, north], i) =>
+    ...settling(mainParachutes(), CLOTH_AT),
+    ...CLOTH_AT.map(([east, north], i) =>
       afloat(
         fallen(3 + i * 1.7).map((part) => part.scale(1.3, 1.9, 1.9)),
-        [4, 700],
+        [SETTLED, 700],
         (t) => [0.1 - 0.0016 * t, east + 0.012 * t, north],
+        2.5,
       ),
     ),
     ...([0, 1, 2] as const).map(boatPart),
@@ -393,13 +405,13 @@ export function pickedUp(shell: () => BufferGeometry[]): LoosePart[] {
         const there = share(t, [out, out + 30]);
         const [east, north] = porchAt(t);
         const seat = [east + (i % 2 ? 0.75 : -0.6), north + (i < 2 ? 1.1 : -1.1)];
-        return [0.35 + 1.3 * (1 - there), 2.4 + (seat[0] - 2.4) * there, seat[1] * there];
+        return [0.45 + 1.3 * (1 - there), 2.4 + (seat[0] - 2.4) * there, seat[1] * there];
       }),
     ),
     // Somebody who helps them.
     afloat(guest([0.16, 0.2, 0.2], BLACK), [raft[1], Infinity], (t) => {
       const [east, north] = porchAt(t);
-      return [0.35, east + 0.1, north];
+      return [0.45, east + 0.1, north];
     }),
     line(),
     ...([0, 1] as const).flatMap((which) => flying((t, clock) => hawkAt(which, t, clock), HAWK)),

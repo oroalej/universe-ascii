@@ -1,6 +1,6 @@
 import { type BufferGeometry, Object3D, SphereGeometry } from 'three';
 import type { LoosePart } from '@/scene/missionModels.ts';
-import { swaying } from '@/scene/parts/parachute.ts';
+import type { Canopy } from '@/scene/parts/parachute.ts';
 import {
   aroundHull,
   beam,
@@ -345,12 +345,12 @@ export function canopy(
 const ORANGE: Triple = [1, 0.36, 0.1];
 const CLOTH: Triple = [0.94, 0.93, 0.9];
 
-/** Parachutes that sway and breathe on lines from the top of the capsule. */
+/** Parachutes on lines from the top of the capsule. */
 function onLines(
   count: number,
   { radius, away, out, thick }: { radius: number; away: number; out: number; thick: number },
   stripes: (field: number, ring: number) => Triple,
-): LoosePart[] {
+): Canopy[] {
   return Array.from({ length: count }, (_, i) => {
     const a = ((i + 0.25) * 2 * Math.PI) / count;
     const [y, z] = [out * Math.cos(a), out * Math.sin(a)];
@@ -369,20 +369,17 @@ function onLines(
         GREY,
       );
     });
-    return {
-      geometry: build([dome, ...lines]).hull,
-      move: swaying(i, 8, 0.03),
-    } satisfies LoosePart;
+    return { cloth: [dome], lines, at: [away, y, z] };
   });
 }
 
 /** Two that steady the capsule, of 7 m for Orion and of 5 m for Apollo. */
-export const drogues = (radius: number, rings: Triple = GREY): LoosePart[] =>
+export const drogues = (radius: number, rings: Triple = GREY): Canopy[] =>
   onLines(2, { radius, away: 26, out: 1.2 * radius, thick: 0.05 }, (_, ring) =>
     ring % 3 === 1 ? rings : CLOTH,
   );
 /** Three of 35 m. Laid flat they are that wide, and full of air only about two thirds of it. */
-export const mainParachutes = (): LoosePart[] =>
+export const mainParachutes = (): Canopy[] =>
   onLines(3, { radius: 11.8, away: 46, out: 15, thick: 0.1 }, (field, ring) => {
     // Rings of orange and white cloth, darker where there are gaps for the air.
     const light = ring % 2 ? 1 : 0.86;
