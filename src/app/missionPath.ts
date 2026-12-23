@@ -11,6 +11,7 @@ import { apply, applyTranspose, type Mat3 } from '@/core/math/mat3.ts';
 import { add, addScaled, length, sub, type Vec3 } from '@/core/math/vec3.ts';
 import type { Craft, Mission, MissionStage } from '@/core/missions/index.ts';
 import { bodyAxes } from '@/core/orientation/index.ts';
+import { ramp } from '@/core/stories/stages.ts';
 
 /** Points for each polynomial of a path, and for those of parts that are only seen from afar. */
 const POINTS = { own: 16, other: 4 };
@@ -24,6 +25,8 @@ const CLOSE_POINTS = 8;
 const FOLLOWED = { easily: 5, never: 11 };
 /** The path is brightest where the craft was in the last seconds of the replay. */
 const FRESH_SECONDS = 1.6;
+/** Time of the mission in which the way down of a craft fades after its landing. */
+const FADES_SECONDS = 500;
 
 interface Sample {
   tdb: number;
@@ -55,6 +58,8 @@ export class MissionTrack {
   points = new PathPoints(0);
   /** Days over which the line fades behind the craft. */
   fresh = 1;
+  /** What is left of its light: the way down fades once a craft stands on level ground. */
+  left = 1;
   private samples: readonly Sample[] = [];
   private named: readonly (Sample & { label: string })[] = [];
   private key = '';
@@ -106,6 +111,9 @@ export class MissionTrack {
     for (const mark of this.named) {
       marks.set(mark.label, sub([0, 0, 0], placeOf(mark), rig.position));
     }
+    const { rest } = craft;
+    const stands = rest && tdb < rest.to && !bodyById(rest.on)?.appearance.shape;
+    this.left = stands ? 1 - ramp((tdb - rest.from) * SECONDS_PER_DAY, 0, FADES_SECONDS) : 1;
     this.fresh = (FRESH_SECONDS * Math.abs(mission.pace || 1)) / SECONDS_PER_DAY;
     return points.count > 1;
   }

@@ -112,7 +112,8 @@ export class MissionCamera {
     const body = bodyById(place);
     const least = body ? longestRadius(body.radius) * CLOSEST.body : this.leastFromCraft;
     this.leaving = rig.focusId !== place;
-    const way = Math.max(1e-6, distance(rig.focusPosition, at));
+    // Next to the same craft it only turns, and that has gone on since the last frame.
+    const way = this.leaving ? distance(rig.focusPosition, at) : 1e-6;
     navigator.flyToMission({
       id: place,
       axes,

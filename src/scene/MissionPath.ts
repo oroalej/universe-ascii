@@ -64,10 +64,11 @@ export class MissionPath extends SceneLayer {
       way.line = new TrailLine(points, color, missionPathFragment, 1);
       this.object.add(way.line);
     }
-    way.line.visible = true;
+    way.line.visible = track.left > 0;
     way.line.geometry.send(points.count);
     way.line.material.set({
       uSpan: track.fresh,
+      uStrength: track.left,
       uLasting: points.count > MANY_POINTS ? LASTING.many : LASTING.usual,
     });
   }

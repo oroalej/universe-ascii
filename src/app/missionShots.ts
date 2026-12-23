@@ -251,7 +251,8 @@ const SHOTS: Readonly<Record<MissionId, Readonly<Record<string, Shot>>>> = {
       via: [
         [0.3, 0.027],
         [0.45, 0.045],
-        [0.78, 0.045],
+        [0.62, 0.062],
+        [0.77, 0.062],
         [0.91, 0.0062],
       ],
       // Down at the hills with their rivers, once the haze gets thin enough to see them.
