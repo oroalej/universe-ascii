@@ -201,6 +201,31 @@ together with auroras and meteors.
   infrared, and all plumes are drawn brighter than they are. The strongest output of Enceladus is drawn twice as bright as
   the weakest, not four times.
 
+## Story of the Moon
+
+"Story of the Moon" under Stories goes from the collision that the Moon probably came from to its last total eclipse of
+the Sun.
+
+- **Measured:** how fast the Moon drifts away today, 3.83 cm a year (Williams & Boggs 2016). How far it was when eight old
+  rocks were laid down, from layers of the tides or the wobble of the Earth's axis (collected by Farhat et al. 2022).
+  Where its basins are and how large (Neumann et al. 2015), and in which order they came (Fassett et al. 2012).
+- **Published computation:** distance, length of the day and tilt over the past 4.4 billion years, from AstroGeo22 (Farhat et
+  al. 2022).
+- **Computed here:** the collision, as 80,000 pieces of rock and iron over 17 hours, and then how the debris
+  gathers into one Moon within 121 days. It has 95% of the mass of the real one. That is the closest of eight tries from
+  slightly different moments, whose largest moon had 32% to 95%. Other computations need 100 years for it, or only hours.
+- **Not settled:** when it happened (4.35 to 4.53 billion years ago are argued for), and why the rocks of the Moon and the
+  Earth are so alike.
+- **Our own simple sums:** the first few million years of the drift, and the future, which keeps today's pace. The Moon's full
+  shadow then begins to miss the Earth after about 620 million years, as published.
+- **A sketch:** how both planets looked, cracks and crust on the melt, drops, dust, vapour and the arms of the disc, the
+  first seas and lands, each rock that falls on the Moon and what it throws up, and the order in which lava filled each sea. Basins without a date are spread evenly between
+  those with one.
+- **Shown larger or slower:** laps of the Moon and turns of the Earth are slowed. While the whole orbit is in view, both are
+  drawn eight times too large. The bulge of the seas is drawn millions of times too high.
+
+[tools/moon](../tools/moon/README.md) computes the collision and builds the data.
+
 ## Phobos becomes a ring
 
 "Phobos becomes a ring of Mars" under Stories follows the larger moon of Mars down to the distance at which Mars pulls
