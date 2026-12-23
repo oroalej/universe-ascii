@@ -89,7 +89,9 @@ void main() {
   // To the ground, if it is in the way, and to the top of the air.
   float over = uHeight * (2.0 * uRadius + uHeight);
   float inGround = half_ * half_ - over;
-  float ground = up < 0.0 && inGround > 0.0 ? over / (-half_ + sqrt(inGround)) : 1e9;
+  // The ground is made of flat pieces and ends a little below the true horizon, so the sky reaches down to there.
+  bool low = -up - sqrt(max(over, 0.0)) / around > 0.005;
+  float ground = low && inGround > 0.0 ? over / (-half_ + sqrt(inGround)) : 1e9;
   float under = (uTop - uHeight) * (2.0 * uRadius + uTop + uHeight);
   float inAir = half_ * half_ + under;
   if (inAir <= 0.0) discard;
