@@ -1,3 +1,4 @@
+import { LIGHT_YEAR_KM } from '@/core/stars/position.ts';
 import { MOST_RINGS, reachMarks, reachRings, ringNameAt } from '@/scene/reachMarks.ts';
 import { NameGroup, type View } from '@/scene/labels/NameGroup.ts';
 
@@ -10,6 +11,8 @@ export const HOME_LABEL = 'reach-home';
 
 /** Share of the distance of the camera below which the radio bubble is only a dot. */
 const SPECK = 0.02;
+/** The start of the story is close by, when there is no bubble yet. */
+const AFAR = 1000 * LIGHT_YEAR_KM;
 
 /** Names in the story of how far our light and our radio get. */
 export class ReachNames extends NameGroup {
@@ -23,7 +26,7 @@ export class ReachNames extends NameGroup {
     if (outside) {
       const at = board.project(...view.center);
       // From outside the Milky Way, the whole bubble is smaller than a letter.
-      const lost = view.id === 'radio' && view.km < SPECK * view.unit;
+      const lost = view.id === 'radio' && view.unit > AFAR && view.km < SPECK * view.unit;
       board.write(HOME_LABEL, lost ? 'Earth and all our radio' : 'Earth');
       if (at) board.place(HOME_LABEL, at.x + 14, at.y, true);
     }
