@@ -22,15 +22,16 @@ export interface SpacecraftGeometry {
   panels: BufferGeometry | null;
 }
 
-type Triple = readonly [number, number, number];
+export type Triple = readonly [number, number, number];
 
-const WHITE: Triple = [0.92, 0.92, 0.95];
-const SILVER: Triple = [0.62, 0.66, 0.72];
-const GOLD: Triple = [0.95, 0.7, 0.28];
+export const WHITE: Triple = [0.92, 0.92, 0.95];
+export const SILVER: Triple = [0.62, 0.66, 0.72];
+export const GOLD: Triple = [0.95, 0.7, 0.28];
 const COPPER: Triple = [0.98, 0.5, 0.16];
 const BLUE: Triple = [0.2, 0.36, 0.95];
 
-function paint(source: BufferGeometry, color: Triple, at: Triple): BufferGeometry {
+/** Gives a shape one colour, and moves it to its place. */
+export function paint(source: BufferGeometry, color: Triple, at: Triple): BufferGeometry {
   // Some shapes share corners between faces and others do not, but merging needs one kind.
   const geometry = source.index ? source.toNonIndexed() : source;
   const count = geometry.getAttribute('position').count;
@@ -40,17 +41,24 @@ function paint(source: BufferGeometry, color: Triple, at: Triple): BufferGeometr
   return geometry.translate(...at);
 }
 
-const box = (size: Triple, at: Triple, color: Triple) => paint(new BoxGeometry(...size), color, at);
+export const box = (size: Triple, at: Triple, color: Triple) =>
+  paint(new BoxGeometry(...size), color, at);
 
 /** A cylinder along one of the axes. */
-function tube(axis: 'x' | 'y' | 'z', length: number, width: number, at: Triple, color: Triple) {
+export function tube(
+  axis: 'x' | 'y' | 'z',
+  length: number,
+  width: number,
+  at: Triple,
+  color: Triple,
+) {
   const geometry = new CylinderGeometry(width / 2, width / 2, length, 20);
   if (axis === 'x') geometry.rotateZ(Math.PI / 2);
   if (axis === 'z') geometry.rotateX(Math.PI / 2);
   return paint(geometry, color, at);
 }
 
-const both = (part: (side: 1 | -1) => BufferGeometry[]) => [...part(1), ...part(-1)];
+export const both = (part: (side: 1 | -1) => BufferGeometry[]) => [...part(1), ...part(-1)];
 
 function build(hull: BufferGeometry[], panels: BufferGeometry[] = []): SpacecraftGeometry {
   return {
@@ -125,7 +133,7 @@ function hubble(): SpacecraftGeometry {
 }
 
 /** A dish antenna that opens towards -z, where the Earth is. */
-function antenna(diameter: number, at: Triple, color: Triple): BufferGeometry {
+export function antenna(diameter: number, at: Triple, color: Triple): BufferGeometry {
   const radius = diameter / 2;
   const depth = diameter * 0.18;
   const profile: Vector2[] = [];

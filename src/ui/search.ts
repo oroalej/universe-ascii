@@ -1,6 +1,7 @@
 import {
   focusBody,
   visitBirthday,
+  visitCollision,
   visitCosmos,
   visitFall,
   visitKilonovaStage,
@@ -55,6 +56,7 @@ import { earthEvents } from '@/core/earth/events.ts';
 import { earthStory } from '@/core/earth/story.ts';
 import type { ReachId } from '@/state/settings.ts';
 import { tideStories } from '@/core/tides/index.ts';
+import { collisionStories } from '@/core/collisions/index.ts';
 import { kindText } from '@/ui/bodyKinds.ts';
 import { pastEvents, upcomingEvents } from '@/ui/events.ts';
 import { timeUntil } from '@/ui/format.ts';
@@ -227,6 +229,19 @@ const FIXED: readonly Entry[] = [
           title: stage.name,
           what: title,
           go: (simulation) => visitTide(simulation, id, stageStarts[i]),
+        },
+        stage.also,
+      ),
+    ),
+  ),
+  ...Object.values(collisionStories).flatMap(({ id, title, stages, stageStarts }) =>
+    stages.map((stage, i) =>
+      entry(
+        `${id} ${stage.id}`,
+        {
+          title: stage.name,
+          what: title,
+          go: (simulation) => visitCollision(simulation, id, stageStarts[i]),
         },
         stage.also,
       ),

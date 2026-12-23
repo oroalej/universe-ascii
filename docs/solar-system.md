@@ -318,6 +318,34 @@ it apart, the Roche limit.
 
 [tools/tides](../tools/tides/README.md) computes the break-up.
 
+## A comet hits Jupiter
+
+"A comet hits Jupiter" under Stories follows Shoemaker-Levy 9 from May 1992 to summer 1995, in nine stages and 160 seconds.
+
+- **Measured:** the ways of all 21 pieces (JPL Horizons), when and where they hit (Chodas & Yeomans 1996), the heat and size
+  of the fireball of piece G (Chapman 1996), the height of the plumes, the size of the marks and the pace of the dark ring.
+- **Computed:** the break-up, as 7,407 pieces of rubble that pull on each other and collide. Size and density follow
+  Asphaug & Benz 1996. Which clump became which piece is not known.
+- **A sketch:** the shape of the comet before that, the lumps in the plumes, and how winds draw the marks out into a belt.
+- **Drawn brighter:** the clouds of dust around the pieces. The heated air is orange, though it shone in infrared light.
+- **Two clocks:** the date is that at Jupiter. The Earth saw everything about 43 minutes later, and the card says when.
+
+## DART hits an asteroid
+
+"DART hits an asteroid" under Stories goes from the launch in November 2021 to Hera's pictures of November 2026, in twelve
+stages and 199 seconds.
+
+- **Measured:** the ways of DART, LICIACube, Hera and the asteroids (JPL Horizons), the speed, time and place of the impact
+  (Daly et al. 2023), the orbit of Dimorphos before and after (Naidu et al. 2024), and the direction and width of the cone.
+- **Drawn:** both asteroids, with the measured length, width and height and the measured numbers of boulders, but at
+  random places. The shape models of the DART team are not used.
+- **A sketch:** the first seconds after the impact, of which no close picture exists, and how the crater grows.
+- **Computed:** the tail, from the push of sunlight on grains of different sizes (Li et al. 2023).
+- **Not known yet:** how deep the crater is and how Dimorphos tumbles. The story shows an example and says so.
+- **Shown slower:** the impact, up to thousands of times. The card says how much.
+
+[tools/collisions](../tools/collisions/README.md) computes the ways, the break-up and the shapes.
+
 ## Auroras
 
 The ring of auroras follows the Earth's real magnetic field, which moved over the centuries, and the Sun. How far

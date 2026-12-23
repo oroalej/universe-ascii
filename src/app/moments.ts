@@ -1,4 +1,7 @@
 import type { ActiveMoon } from '@/app/plumes.ts';
+import { cometStory, fragmentById } from '@/core/collisions/comet.ts';
+import { dartStory } from '@/core/collisions/dart.ts';
+import type { CollisionId } from '@/core/collisions/story.ts';
 import { FIRST_WAVE } from '@/core/gravity/firstWave.ts';
 import { EVENT } from '@/core/kilonova/event.ts';
 import type { SurfacePoint } from '@/core/orientation/index.ts';
@@ -42,6 +45,8 @@ export interface Moment {
   merger?: boolean;
   /** Two neutron stars that collide. */
   kilonova?: boolean;
+  /** A comet or a spacecraft that hits something: which story, and the stage that it starts with. */
+  collision?: { id: CollisionId; stage: string };
   /** The plumes of a moon, from where they are seen best. */
   plumes?: ActiveMoon;
   /** The belts of particles around this planet, cut open. */
@@ -148,6 +153,24 @@ export const moments: readonly Moment[] = [
     focus: 'sun',
     rate: 1,
     kilonova: true,
+  },
+  {
+    id: 'comet-crash-1994',
+    title: 'A comet hits Jupiter, 16 Jul 1994',
+    detail: 'The first of 21 pieces of Shoemaker-Levy 9. Hubble saw its plume rise over the edge.',
+    tdb: cometStory.event + fragmentById('A').hit,
+    focus: 'jupiter',
+    rate: 1,
+    collision: { id: 'comet', stage: 'first-strike' },
+  },
+  {
+    id: 'dart-2022',
+    title: 'DART hits an asteroid, 26 Sep 2022',
+    detail: 'The first test of how to push an asteroid off its course.',
+    tdb: dartStory.event,
+    focus: 'sun',
+    rate: 1,
+    collision: { id: 'dart', stage: 'last-pictures' },
   },
   {
     id: 'voyager-1-2012',

@@ -130,7 +130,7 @@ export function Hud() {
     const { motion, trueLength, galaxy, merger, meeting, kilonova } = useSettings.getState();
     const { life, moonStory, fall, tide, earth, birthday, reach, seenFrom, look } =
       useSettings.getState();
-    const { points } = useSettings.getState();
+    const { points, collision } = useSettings.getState();
     const hash = formatView({
       // While a flash of light is on its way, the clock is ahead of the moment when it left.
       tdb: simulation.reach.held?.tdb ?? clock.tdb,
@@ -153,6 +153,7 @@ export function Hud() {
       kilonovaSeconds: kilonova ? simulation.kilonova.moment : null,
       fall: fall && { view: fall, seconds: simulation.fallTime.seconds },
       tide: tide && { id: tide, day: simulation.tides.moment },
+      collision: collision && { id: collision, seconds: simulation.collision.seconds },
       earth: earth ? simulation.earth.shared : null,
       birthday: birthday ? sharedBirthday(simulation) : null,
       mergerSeconds: merger ? mergerTime.seconds : null,

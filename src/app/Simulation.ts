@@ -5,6 +5,8 @@ import { GALAXY_CENTER, GALAXY_POSITION } from '@/app/galaxy.ts';
 import { BIRTHDAY_PATH, locateBirthdayPath } from '@/app/birthday.ts';
 import { BirthdayTime } from '@/app/BirthdayTime.ts';
 import { BodyViews } from '@/app/BodyViews.ts';
+import { COLLISION_PLACE, type CollisionView, locateCollision } from '@/app/collisions/index.ts';
+import { CollisionTime } from '@/app/CollisionTime.ts';
 import { CameraRig } from '@/app/CameraRig.ts';
 import { FALL_PLACE, FALL_POSITION, type FallPicture, FallStage } from '@/app/fall.ts';
 import { FallTime } from '@/app/FallTime.ts';
@@ -107,6 +109,10 @@ export class Simulation {
   readonly tides = new TideTime(!prefersReducedMotion());
   /** What that looks like from the camera, kept current by the scene. Null from elsewhere. */
   tideView: TideView | null = null;
+  /** The story of a comet or a spacecraft that hits something. */
+  readonly collision = new CollisionTime(!prefersReducedMotion());
+  /** What that looks like from the camera, kept current by the scene. Null from elsewhere. */
+  collisionView: CollisionView | null = null;
   /** The story of the Earth. */
   readonly earth = new EarthTime(!prefersReducedMotion());
   /** What that looks like from the camera, kept current by the scene. Null from elsewhere. */
@@ -155,7 +161,7 @@ export class Simulation {
    * What the time bar controls: the clock, the thousands of years on the map of stars, the millions of
    * years in which the Galaxy turns, the billions that the Sun lives or that Andromeda takes to get here,
    * the last second before two black holes collide, the story of two neutron stars, your fall into a black
-   * hole, the story of a birthday, of the Earth or of something that is torn apart, or that of our light and our radio.
+   * hole, the story of a birthday, of the Earth, of a collision or of something that is torn apart, or that of our light and our radio.
    */
   get time(): { control: TimeControl; speeds: readonly Speed[] } {
     if (this.life.active) return { control: this.life, speeds: LIFE_SPEEDS };
@@ -164,6 +170,7 @@ export class Simulation {
     if (this.kilonova.active) return { control: this.kilonova, speeds: LIFE_SPEEDS };
     if (this.tides.active) return { control: this.tides, speeds: LIFE_SPEEDS };
     if (this.earth.active) return { control: this.earth, speeds: LIFE_SPEEDS };
+    if (this.collision.active) return { control: this.collision, speeds: LIFE_SPEEDS };
     if (this.birthday.active) return { control: this.birthday, speeds: LIFE_SPEEDS };
     if (this.fallTime.active) return { control: this.fallTime, speeds: LIFE_SPEEDS };
     if (this.reach.active) {
@@ -205,6 +212,7 @@ export class Simulation {
       locateTide(this.tides, this.rig.yaw, out);
       return true;
     }
+    if (id === COLLISION_PLACE) return locateCollision(this, out);
     if (id === EARTH_PLACE) {
       locateEarth(this.earth, out);
       return true;
@@ -237,9 +245,9 @@ export class Simulation {
   /** One frame: time, then positions, then the camera. */
   tick(realSeconds: number): void {
     // A date whose data is still downloading holds the clock instead of losing every planet.
-    // The story of a birthday sets the clock by itself.
-    if (this.store.hasPlanets(this.clock.tdb) && !this.birthday.active)
-      this.clock.advance(realSeconds);
+    // The stories of a birthday and of the collisions set the clock by themselves.
+    const told = this.birthday.active || this.collision.active;
+    if (this.store.hasPlanets(this.clock.tdb) && !told) this.clock.advance(realSeconds);
     this.store.prefetch(this.clock.tdb);
     // Have the next chunk ready about 20 real seconds before the clock gets there.
     this.store.prefetch(this.clock.tdb + (this.clock.rate * 20) / 86_400);

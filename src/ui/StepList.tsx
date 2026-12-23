@@ -36,6 +36,7 @@ function Stories() {
   const simulation = useSimulation();
   const { life, birthday, moonStory, merger, kilonova, meeting, fall, tide, earth, reach, size } =
     useSettings();
+  const { collision } = useSettings();
   const told = [
     life && 'life',
     birthday && 'birthday',
@@ -47,6 +48,7 @@ function Stories() {
     reach && 'reach',
     tide && `torn-${tide}`,
     earth && 'earth',
+    collision && `crash-${collision}`,
     size && 'sizes',
   ];
   const current = told.find(Boolean) ?? null;

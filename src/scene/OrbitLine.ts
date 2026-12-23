@@ -1,5 +1,6 @@
 import type { BodyView } from '@/app/BodyViews.ts';
 import { orbitStrength } from '@/app/birthday.ts';
+import { orbitInCollision } from '@/app/collisions/index.ts';
 import { isAside } from '@/app/lagrange.ts';
 import { currentOrbit } from '@/app/orbits.ts';
 import type { Simulation } from '@/app/Simulation.ts';
@@ -68,7 +69,8 @@ export class OrbitLine extends SceneLayer {
       (belts && id === focusId);
     line.visible = false;
     if (!view?.available || hidden || view.presence === 0) return;
-    const told = orbitStrength(simulation, view.body.kind);
+    const { kind } = view.body;
+    const told = orbitStrength(simulation, kind) * orbitInCollision(simulation, kind);
     const orbit = told > 0 && currentOrbit(simulation, view.body);
     if (!orbit) return;
     line.visible = true;

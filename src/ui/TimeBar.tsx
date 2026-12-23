@@ -1,6 +1,7 @@
 import { type FormEvent, type ReactNode, useState } from 'react';
 import {
   visitBirthday,
+  visitCollision,
   visitEarthPast,
   visitKilonovaStage,
   visitLife,
@@ -20,6 +21,7 @@ import { eventAt } from '@/core/stars/lifeEvents.ts';
 import { formatUtc } from '@/core/time/index.ts';
 import { earthEventAt } from '@/core/earth/events.ts';
 import { earthMoment } from '@/ui/earthFacts.tsx';
+import { collisionMoment } from '@/ui/collisionFacts.tsx';
 import { birthdayMoment } from '@/ui/birthdayFacts.tsx';
 import { EventsMenu } from '@/ui/EventsMenu.tsx';
 import { fallMoment, fallPace } from '@/ui/fallFacts.tsx';
@@ -35,7 +37,7 @@ import { useLive } from '@/ui/useLive.ts';
 export function TimeBar() {
   const simulation = useLive();
   const { clock, drift, galaxyTime, life, mergerTime, moonTime } = simulation;
-  const { meetingTime, kilonova, fallTime, tides, earth, reach, birthday } = simulation;
+  const { meetingTime, kilonova, fallTime, tides, earth, reach, birthday, collision } = simulation;
   const { control, speeds } = simulation.time;
   const [draft, setDraft] = useState<string | null>(null);
   const [invalid, setInvalid] = useState(false);
@@ -62,7 +64,7 @@ export function TimeBar() {
 
   const far = drift.active || galaxyTime.active || mergerTime.active;
   const stories = [life, moonTime, kilonova, meetingTime, fallTime, tides, earth, reach, birthday];
-  const staged = stories.some(({ active }) => active);
+  const staged = collision.active || stories.some(({ active }) => active);
   const yearsPerSecond = moonTime.active
     ? moonStory.perSecond(moonTime.seconds) / DAYS_PER_JULIAN_YEAR
     : kilonova.active
@@ -75,9 +77,11 @@ export function TimeBar() {
             ? earth.story.perSecond(earth.seconds)
             : birthday.active
               ? birthday.pace / DAYS_PER_JULIAN_YEAR
-              : life.active
-                ? life.story.yearsPerSecond(life.seconds)
-                : 0;
+              : collision.active
+                ? collision.story.perSecond(collision.seconds) / DAYS_PER_JULIAN_YEAR
+                : life.active
+                  ? life.story.yearsPerSecond(life.seconds)
+                  : 0;
   const pace = fallTime.active
     ? fallPace(fallTime)
     : `${format.anyTime(yearsPerSecond * (birthday.active ? 1 : control.rate))} / s`;
@@ -111,6 +115,8 @@ export function TimeBar() {
         <p className="date">{format.capitalised(kilonovaMoment(kilonova.moment))}</p>
       ) : tides.active ? (
         <p className="date">{format.capitalised(tideMoment(tides.story, tides.moment))}</p>
+      ) : collision.active ? (
+        <p className="date">{collisionMoment(collision)}</p>
       ) : earth.active ? (
         <p className="date">{format.capitalised(earthMoment(earth))}</p>
       ) : life.active ? (
@@ -222,6 +228,7 @@ function Scrubber() {
   const simulation = useLive();
   const { life, meetingTime, moonTime, kilonova, fallTime, reach, tides, earth, birthday } =
     simulation;
+  const { collision } = simulation;
   if (meetingTime.active) {
     const { outcome, myr } = meetingTime;
     return (
@@ -314,6 +321,19 @@ function Scrubber() {
         stage={story.stageAt(moment)}
         moment={tideMoment(story, moment)}
         go={(i) => visitTide(simulation, story.id, story.stageStarts[i])}
+      />
+    );
+  }
+  if (collision.active) {
+    const { story, seconds } = collision;
+    return (
+      <StageScrubber
+        label={story.title}
+        time={collision}
+        story={story}
+        stage={story.stageAt(seconds)}
+        moment={collisionMoment(collision)}
+        go={(i) => visitCollision(simulation, story.id, story.stageStarts[i])}
       />
     );
   }

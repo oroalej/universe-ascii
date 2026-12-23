@@ -58,3 +58,28 @@ export function rotationZ(a: number): Mat3 {
   const s = Math.sin(a);
   return [c, -s, 0, s, c, 0, 0, 0, 1];
 }
+
+/** Turns one set of axes into another by a share of the way, the short way round. Both must be rotations. */
+export function turnBetween(from: Readonly<Mat3>, to: Readonly<Mat3>, share: number): Mat3 {
+  if (share <= 0) return [...from];
+  if (share >= 1) return [...to];
+  const turn = multiply(to, transpose(from));
+  const [x, y, z] = [turn[7] - turn[5], turn[2] - turn[6], turn[3] - turn[1]];
+  const sine = Math.hypot(x, y, z);
+  const angle = Math.atan2(sine, turn[0] + turn[4] + turn[8] - 1);
+  // Too small to turn, or exactly half a turn, which has no short way.
+  if (sine < 1e-12) return [...(share < 0.5 ? from : to)];
+  return multiply(rotationAbout([x / sine, y / sine, z / sine], angle * share), from);
+}
+
+/** Active rotation of a vector about an axis of length 1 by `a` radians: Rodrigues' formula. */
+export function rotationAbout([x, y, z]: Readonly<Vec3>, a: number): Mat3 {
+  const c = Math.cos(a);
+  const s = Math.sin(a);
+  const k = 1 - c;
+  return [
+    ...[c + x * x * k, x * y * k - z * s, x * z * k + y * s],
+    ...[y * x * k + z * s, c + y * y * k, y * z * k - x * s],
+    ...[z * x * k - y * s, z * y * k + x * s, c + z * z * k],
+  ] as Mat3;
+}

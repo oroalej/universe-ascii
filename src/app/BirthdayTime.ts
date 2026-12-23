@@ -1,5 +1,4 @@
-import type { SimulationClock } from '@/app/SimulationClock.ts';
-import { StagedTime } from '@/app/TimeControl.ts';
+import { DatedTime } from '@/app/DatedTime.ts';
 import type { City } from '@/core/birthday/cities.ts';
 import { LifePath } from '@/core/birthday/journeys.ts';
 import { utcOf } from '@/core/birthday/localTime.ts';
@@ -45,15 +44,8 @@ const COMPANIONS = ['mercury', 'venus', 'mars', 'jupiter', 'saturn', 'uranus', '
 const BUDGET = 5;
 const AT_A_TIME = 40;
 
-/** What the clock of the solar system did before the story borrowed it. */
-interface Borrowed {
-  tdb: number;
-  rate: number;
-  playing: boolean;
-}
-
 /** The place in the story of somebody's birthday. It sets the clock of the solar system. */
-export class BirthdayTime extends StagedTime {
+export class BirthdayTime extends DatedTime {
   birth: Birth = EXAMPLE;
   story: BirthdayStory = tellBirthday(utcMsToTdb(EXAMPLE.utcMs), utcMsToTdb(Date.now()));
   /** The way of the Earth since that day, and those of the other planets. */
@@ -63,7 +55,6 @@ export class BirthdayTime extends StagedTime {
   readonly center: Vec3 = [0, 0, 0];
   /** From that point towards the camera, and up on the screen. */
   view: { backward: Vec3; up: Vec3 } = { backward: [0, -1, 0], up: [0, 0, 1] };
-  private borrowed: Borrowed | null = null;
 
   constructor(
     private readonly system: SolarSystem,
@@ -128,24 +119,5 @@ export class BirthdayTime extends StagedTime {
     for (const path of [this.life, ...this.companions]) {
       while (!path.complete) if (!path.extend(AT_A_TIME) || performance.now() > until) return;
     }
-  }
-
-  /** Keeps what the clock showed when the story opened. */
-  borrowClock({ tdb, rate, playing }: SimulationClock): void {
-    this.borrowed ??= { tdb, rate, playing };
-  }
-
-  /** Once the story is left, the clock goes on where it was, unless it was just set to another date. */
-  giveClockBack(clock: SimulationClock): void {
-    this.active = false;
-    if (!this.borrowed) return;
-    if (clock.tdb === this.tdb) clock.set(this.borrowed.tdb);
-    clock.setRate(this.borrowed.rate);
-    clock.playing = this.borrowed.playing;
-    this.borrowed = null;
-  }
-
-  now(): void {
-    this.seconds = 0;
   }
 }

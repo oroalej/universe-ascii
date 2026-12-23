@@ -8,10 +8,11 @@ export function layersInView(simulation: Simulation): ToggleId[] {
   const settings = useSettings.getState();
   const { life, moonStory, kilonova, tide, birthday, earth, fall, reach, merger, meeting } =
     settings;
+  const { collision } = settings;
   const { motion, star, focusId } = settings;
   const step = stepOf(simulation);
   if (life) return ['orbits', 'labels', 'solarWind', 'strongColors'];
-  if (moonStory || kilonova || meeting || tide || reach)
+  if (moonStory || kilonova || meeting || tide || reach || collision)
     return ['orbits', 'labels', 'strongColors'];
   if (earth) return ['clouds', 'labels', 'strongColors'];
   if (birthday) {

@@ -1,6 +1,8 @@
 import type { FallViewId } from '@/app/FallTime.ts';
 import { POINT_VIEWS, type PointView } from '@/app/lagrange.ts';
 import { weatherById } from '@/app/weather.ts';
+import { collisionStories } from '@/core/collisions/index.ts';
+import type { CollisionId } from '@/core/collisions/story.ts';
 import { type LookId, LOOKS, type ReachId } from '@/state/settings.ts';
 import { bodyById } from '@/core/bodies/index.ts';
 import { outcomeById, type OutcomeId } from '@/core/galaxy/meeting.ts';
@@ -50,6 +52,8 @@ export interface SharedView {
   moonStory: number | null;
   /** What is torn apart, and the day in that story. Null outside such a story. */
   tide: { id: TideId; day: number } | null;
+  /** Which collision is told, and the second of its story. Null outside such a story. */
+  collision: { id: CollisionId; seconds: number } | null;
   /** Years from today in the story of the Earth, or hours since the great impact. Null outside that story. */
   earth: { years: number; hours: number | null } | null;
   /** Whose birthday it is, or null outside its story. Without `born`, the story shows an example. */
@@ -108,6 +112,14 @@ function parseTide(params: URLSearchParams): SharedView['tide'] {
   return story ? { id: story.id, day: finite(params.get('day')) ?? story.momentAt(0) } : null;
 }
 
+const COLLISION_VIEW = 'collision-';
+function parseCollision(params: URLSearchParams): SharedView['collision'] {
+  const story = Object.values(collisionStories).find(
+    ({ id }) => params.get('view') === COLLISION_VIEW + id,
+  );
+  return story ? { id: story.id, seconds: finite(params.get('seconds')) ?? 0 } : null;
+}
+
 const EARTH_VIEW = 'earth-story';
 const sharedYears = ({ years, hours }: NonNullable<SharedView['earth']>): Record<string, string> =>
   hours === null ? { years: fine(years) } : { hours: fine(hours) };
@@ -163,6 +175,7 @@ export function parseView(hash: string): SharedView {
         ? (finite(params.get('day')) ?? moonStory.momentAt(0))
         : null,
     tide: parseTide(params),
+    collision: parseCollision(params),
     earth: parseEarth(params),
     birthday: parseBirthday(params),
     merger: params.get('view') === 'black-holes',
@@ -208,6 +221,7 @@ export function formatView(view: {
   fall?: SharedView['fall'];
   moonStory?: SharedView['moonStory'];
   tide?: SharedView['tide'];
+  collision?: SharedView['collision'];
   earth?: SharedView['earth'];
   birthday?: SharedView['birthday'];
   /** Seconds before or after two black holes collide, while that is in view. */
@@ -241,13 +255,18 @@ export function formatView(view: {
                         ? { view: TIDE_VIEW + view.tide.id, day: fine(view.tide.day) }
                         : view.earth
                           ? { view: EARTH_VIEW, ...sharedYears(view.earth) }
-                          : view.birthday
-                            ? birthdayParams(view.birthday)
-                            : view.site
-                              ? { site: view.site }
-                              : view.weather
-                                ? { storm: view.weather }
-                                : { focus: view.focus }),
+                          : view.collision
+                            ? {
+                                view: COLLISION_VIEW + view.collision.id,
+                                seconds: view.collision.seconds.toFixed(2),
+                              }
+                            : view.birthday
+                              ? birthdayParams(view.birthday)
+                              : view.site
+                                ? { site: view.site }
+                                : view.weather
+                                  ? { storm: view.weather }
+                                  : { focus: view.focus }),
     d: view.distance.toPrecision(5),
     yaw: view.yaw.toFixed(3),
     pitch: view.pitch.toFixed(3),
