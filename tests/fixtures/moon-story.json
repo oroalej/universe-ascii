@@ -1,0 +1,54 @@
+{
+  "about": "Published numbers that the story of the Moon is checked against. Distances in km, times in hours, ages in years.",
+  "williamsBoggs2016": {
+    "source": "Celest. Mech. Dyn. Astron. 126, 89: drift of the Moon today, cm a year",
+    "drift": 3.83,
+    "off": 0.008
+  },
+  "lantink2022": {
+    "source": "Utrecht University on PNAS 119, e2117146119: Joffre Gorge, 'around 321,800 kilometres', '17 hours'",
+    "ago": 2460000000.0,
+    "distance": 321800,
+    "day": 17
+  },
+  "winter2020": {
+    "source": "Paleoceanography and Paleoclimatology 35, e2019PA003723: a shell of the late Cretaceous",
+    "ago": 70000000.0,
+    "daysPerYear": 372
+  },
+  "wells1963": {
+    "source": "Nature 197, 948: corals of the middle Devonian",
+    "ago": 380000000.0,
+    "daysPerYear": 400,
+    "off": 15
+  },
+  "canup2004": {
+    "source": "Icarus 168, 433: disc of the late, grazing impact, in Moons, and the least share of Theia in it",
+    "disc": [
+      1.0,
+      2.6
+    ],
+    "fromTheia": 0.6,
+    "day": [
+      4,
+      8
+    ]
+  },
+  "salmon2012": {
+    "source": "Salmon & Canup 2012, ApJ 760, 83, tables 2 and 4: where the new Moon ends up in computations of solid balls and with vapour, in radii of the Earth, and the most days that solid balls need",
+    "distance": [
+      2.3,
+      8.6
+    ],
+    "days": 400
+  },
+  "mariaShare": {
+    "source": "Wikipedia, Lunar mare: 'about 16%' of the Moon is under dark lava",
+    "share": 0.16
+  },
+  "eclipses": {
+    "source": "Sky & Telescope after Meeus, 620 million years; NASA, about 600 to 650: from then on some total eclipses fail, years from now",
+    "from": 600000000.0,
+    "to": 650000000.0
+  }
+}

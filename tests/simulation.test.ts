@@ -16,6 +16,7 @@ import {
   visitShower,
   visitShield,
   visitSpiral,
+  visitMoonStory,
   visitTide,
   visitWeather,
 } from '@/app/actions.ts';
@@ -34,6 +35,7 @@ import { activeMoons, enceladusAnomaly, plumeStrength, tritonSunLatitude } from 
 import { journeyOf, loopOf } from '@/app/ProbePath.ts';
 import { formatView, parseView } from '@/app/shareLink.ts';
 import { Simulation } from '@/app/Simulation.ts';
+import { advanceMoonStory, MOON_PLACE, moonStoryView } from '@/app/moonStory.ts';
 import { advanceTides, TIDE_PLACE, tideView } from '@/app/tides.ts';
 import { weatherViews } from '@/app/weather.ts';
 import { shieldedPlanets, shieldNow, shieldStrength, windView } from '@/app/winds.ts';
@@ -51,8 +53,10 @@ import { locateEclipse } from '@/scene/eclipseMark.ts';
 import { locateFlare } from '@/scene/flareMark.ts';
 import { locateMergerMarks } from '@/scene/mergerMarks.ts';
 import { locatePlumeMarks } from '@/scene/plumeMarks.ts';
+import { locateMoonStoryMarks } from '@/scene/moonStoryMarks.ts';
 import { locateTideMarks } from '@/scene/tideMarks.ts';
 import { useSettings } from '@/state/settings.ts';
+import { daysAt, moonStory, startOf } from '@/core/moon/story.ts';
 import { type TideId, tideStories } from '@/core/tides/index.ts';
 import { BROKEN, MARS } from '@/core/tides/tornMoon.ts';
 import { calendarToTdb, formatUtc } from '@/core/time/index.ts';
@@ -980,5 +984,85 @@ describe('what tides tear apart', () => {
     // An unknown day shows the start.
     applyView(simulation, parseView('#view=torn-star&day=soon'));
     expect(tides.seconds).toBeCloseTo(0, 6);
+  });
+});
+
+describe('the story of the Moon', () => {
+  const step = (simulation: Simulation) => {
+    advanceMoonStory(simulation, FRAME);
+    simulation.tick(FRAME);
+  };
+  const see = (simulation: Simulation) => (simulation.moonView = moonStoryView(simulation, 0.002))!;
+
+  it('plays to its end without a jump', async () => {
+    const simulation = await start(calendarToTdb(2026, 12, 23));
+    const { rig, moonTime, clock } = simulation;
+    const { tdb } = clock;
+    visitMoonStory(simulation);
+    const from = moonTime.seconds;
+    step(simulation);
+    while (rig.flying) step(simulation);
+    // The story waits for the camera.
+    expect(moonTime.seconds).toBeCloseTo(from, 6);
+    expect(rig.focusId).toBe(MOON_PLACE);
+    let last = length(see(simulation).earth);
+    while (moonTime.seconds < moonStory.seconds - 0.1) {
+      step(simulation);
+      const { earth, moon, seconds } = see(simulation);
+      const away = length(earth);
+      expect(Math.max(away / last, last / away), `at ${seconds}`).toBeLessThan(1.12);
+      // Never inside the Earth or the Moon.
+      expect(away).toBeGreaterThan(7500);
+      if (seconds > startOf('molten')) expect(length(moon)).toBeGreaterThan(2000);
+      last = away;
+    }
+    expect(clock.tdb - tdb).toBeLessThan(0.02);
+  });
+
+  it('carries the names of what is there', async () => {
+    const simulation = await start(calendarToTdb(2026, 12, 23));
+    const names = (second: number) => {
+      const day = moonStory.momentAt(second);
+      applyView(simulation, parseView(`#view=moon-story&day=${day}`));
+      step(simulation);
+      while (simulation.rig.flying) step(simulation);
+      for (let i = 0; i < 200; i++) step(simulation);
+      see(simulation);
+      return locateMoonStoryMarks(simulation, true).map(({ id }) => id.replace('moon-story-', ''));
+    };
+    expect(names(2)).toEqual(['theia', 'young-earth']);
+    expect(names(moonStory.secondsAt(3 / 24))).toEqual(['arm', 'young-earth']);
+    expect(names(startOf('gathering') + 5)).toEqual(['earth', 'roche']);
+    expect(names(moonStory.secondsAt(daysAt(4.25e9)) + 0.6)).toContain('basin-0');
+    expect(names(startOf('drifting') - 1)).toContain('imbrium');
+    expect(names(startOf('today') - 6)).toEqual(
+      expect.arrayContaining(['large-earth', 'large-moon', 'moodies', 'joffre']),
+    );
+    expect(names(startOf('today') + 5)).toEqual(expect.arrayContaining(['tycho', 'copernicus']));
+    expect(names(startOf('today') + 18)).toEqual(['earth', 'moon', 'bulge', 'pull']);
+    expect(names(moonStory.seconds - 1)).toEqual(expect.arrayContaining(['shadow', 'half', 'tip']));
+    focusBody(simulation, 'mars');
+    run(simulation, 9);
+    expect(moonStoryView(simulation, 0.002)).toBeNull();
+  });
+
+  it('is kept by a link, and makes way for other stories', async () => {
+    const simulation = await start(calendarToTdb(2026, 12, 23));
+    const { rig, clock, moonTime } = simulation;
+    applyView(simulation, parseView('#view=moon-story&day=0.3'));
+    expect(moonTime.playing).toBe(false);
+    expect(moonTime.moment).toBeCloseTo(0.3, 4);
+    const link = formatView({
+      ...{ tdb: clock.tdb, focus: 'sun', site: null, motion: null },
+      ...{ trueLength: false, galaxy: false, moonStory: moonTime.moment },
+      ...{ distance: rig.distance, yaw: rig.yaw, pitch: rig.pitch },
+    });
+    expect(parseView(link).moonStory).toBeCloseTo(0.3, 3);
+    visitTide(simulation, 'star');
+    expect(useSettings.getState()).toMatchObject({ tide: 'star', moonStory: false });
+    visitMoonStory(simulation, startOf('basins'));
+    expect(useSettings.getState()).toMatchObject({ tide: null, moonStory: true });
+    applyView(simulation, parseView('#view=moon-story&day=soon'));
+    expect(moonTime.seconds).toBeCloseTo(0, 6);
   });
 });

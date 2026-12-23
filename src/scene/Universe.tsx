@@ -34,6 +34,7 @@ import { SizeLine } from '@/scene/SizeLine.ts';
 import { Sky } from '@/scene/Sky.ts';
 import { SolarSpiral } from '@/scene/SolarSpiral.ts';
 import { SpacecraftMesh } from '@/scene/SpacecraftMesh.ts';
+import { MoonStory } from '@/scene/MoonStory.ts';
 import { StarMap } from '@/scene/StarMap.ts';
 import { StarSystem } from '@/scene/StarSystem.ts';
 import { StarLife } from '@/scene/StarLife.ts';
@@ -110,6 +111,7 @@ export function Universe({ onReady, onError }: UniverseProps) {
       </Nearby>
       <OneByOne atOnce={elsewhere}>
         <Layer of={StarLife} />
+        <Layer of={MoonStory} />
         <Layer of={TornStar} />
         <Layer of={TornMoon} />
         <Layer of={StarSystem} />

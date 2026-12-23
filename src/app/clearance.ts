@@ -9,8 +9,9 @@ const CLEARANCE = 1.08;
 const LOW_CLEARANCE = 1.004;
 
 /** Flights cut straight across, so this steps around anything solid that is in the way. */
-export function stepAround({ rig, life, tides, starViews, sizeViews, views }: Simulation): void {
-  if (life.active || tides.active) return;
+export function stepAround(simulation: Simulation): void {
+  const { rig, life, moonTime, tides, starViews, sizeViews, views } = simulation;
+  if (life.active || moonTime.active || tides.active) return;
   const { position } = rig;
   const keepAway = (center: Readonly<Vec3>, closest: number) => {
     const gap = distance(position, center);

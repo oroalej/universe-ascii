@@ -5,6 +5,7 @@ import type { SharedView } from '@/app/shareLink.ts';
 import type { Simulation } from '@/app/Simulation.ts';
 import { GALAXY_VIEWS, visitCosmicView, visitCosmos } from '@/app/visits/cosmos.ts';
 import { followPaths } from '@/app/visits/paths.ts';
+import { showMoonStory } from '@/app/visits/moonStory.ts';
 import { visitSize } from '@/app/visits/sizes.ts';
 import { visitStar } from '@/app/visits/stars.ts';
 import { showTide } from '@/app/visits/tides.ts';
@@ -25,6 +26,7 @@ export function applyView(simulation: Simulation, view: SharedView): void {
   else if (view.galaxy) showGalaxy(simulation, view);
   else if (view.merger) showMerger(simulation, view);
   else if (view.life) showLife(simulation, view, view.life);
+  else if (view.moonStory !== null) showMoonStory(simulation, view.moonStory, poseOf(view));
   else if (view.tide) showTide(simulation, view.tide, poseOf(view));
   else if (view.focus) showFocus(simulation, view, view.focus);
   else followPaths(simulation, 'planets', true);

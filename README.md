@@ -33,6 +33,7 @@ browser, in real time, from public astronomical data.
 
 **Stories** that play from start to end
 
+- The Moon from its likely birth in a collision to its last total eclipse, with days on Earth that get longer
 - The life of the Sun and of three other stars, from birth to end
 - The biggest stars and black holes next to the Sun, at their true size
 - Two black holes that collide, in slow motion and with sound
@@ -103,7 +104,7 @@ works. Vercel publishes `main` on every push. For GitHub Pages instead, open Set
 - `tools`: the scripts that build `public/data`, each with a page on its sources:
   [ephemeris](tools/ephemeris/README.md), [spacecraft](tools/spacecraft/README.md), [pictures of bodies](tools/assets/README.md),
   [solar wind](tools/solarwind/README.md), [magnetism](tools/magnetism/README.md), [auroras](tools/aurora/README.md),
-  [stars](tools/stars/README.md), [lives of stars](tools/life/README.md), [Milky Way](tools/galaxy/README.md),
+  [stars](tools/stars/README.md), [lives of stars](tools/life/README.md), [birth of the Moon](tools/moon/README.md), [Milky Way](tools/galaxy/README.md),
   [nebulae and galaxies](tools/cosmos/README.md), [gravitational wave](tools/gravity/README.md)
 
 ## Data and credits

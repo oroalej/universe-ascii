@@ -1,20 +1,22 @@
 import { type FormEvent, type ReactNode, useState } from 'react';
-import { visitLife, visitTide } from '@/app/actions.ts';
+import { visitLife, visitMoonStory, visitTide } from '@/app/actions.ts';
 import { speedIndex } from '@/app/speeds.ts';
 import type { StagedTime } from '@/app/TimeControl.ts';
 import { DAYS_PER_JULIAN_YEAR } from '@/core/constants.ts';
+import { moonStory } from '@/core/moon/story.ts';
 import type { PacedStage, StagedStory } from '@/core/stories/stages.ts';
 import { formatUtc } from '@/core/time/index.ts';
 import { EventsMenu } from '@/ui/EventsMenu.tsx';
 import * as format from '@/ui/format.ts';
 import { momentIn } from '@/ui/lifeFacts.tsx';
+import { moonMoment } from '@/ui/moonStoryFacts.tsx';
 import { parseUtc } from '@/ui/parseUtc.ts';
 import { tideMoment } from '@/ui/tideFacts.tsx';
 import { useLive } from '@/ui/useLive.ts';
 
 export function TimeBar() {
   const simulation = useLive();
-  const { clock, drift, galaxyTime, life, mergerTime, tides } = simulation;
+  const { clock, drift, galaxyTime, life, mergerTime, moonTime, tides } = simulation;
   const { control, speeds } = simulation.time;
   const [draft, setDraft] = useState<string | null>(null);
   const [invalid, setInvalid] = useState(false);
@@ -40,12 +42,14 @@ export function TimeBar() {
   };
 
   const far = drift.active || galaxyTime.active || mergerTime.active;
-  const staged = life.active || tides.active;
-  const yearsPerSecond = tides.active
-    ? tides.story.perSecond(tides.seconds) / DAYS_PER_JULIAN_YEAR
-    : life.active
-      ? life.story.yearsPerSecond(life.seconds)
-      : 0;
+  const staged = life.active || moonTime.active || tides.active;
+  const yearsPerSecond = moonTime.active
+    ? moonStory.perSecond(moonTime.seconds) / DAYS_PER_JULIAN_YEAR
+    : tides.active
+      ? tides.story.perSecond(tides.seconds) / DAYS_PER_JULIAN_YEAR
+      : life.active
+        ? life.story.yearsPerSecond(life.seconds)
+        : 0;
   const status = staged
     ? `${backwards ? 'Back ' : ''}${format.longTime(yearsPerSecond * control.rate)} / s`
     : far
@@ -59,7 +63,9 @@ export function TimeBar() {
   return (
     <section className={staged ? 'time-bar time-bar-life' : 'time-bar'} aria-label="Time">
       {staged && <Scrubber />}
-      {tides.active ? (
+      {moonTime.active ? (
+        <p className="date">{format.capitalised(moonMoment(moonTime.moment))}</p>
+      ) : tides.active ? (
         <p className="date">{format.capitalised(tideMoment(tides.story, tides.moment))}</p>
       ) : life.active ? (
         <p className="date">{format.capitalised(momentIn(life.story, life.age))}</p>
@@ -132,7 +138,7 @@ export function TimeBar() {
         <button type="button" className="button" onClick={() => change(() => control.now())}>
           {mergerTime.active
             ? 'Replay'
-            : tides.active || (life.active && !life.story.landmark)
+            : moonTime.active || tides.active || (life.active && !life.story.landmark)
               ? 'Start'
               : 'Now'}
         </button>
@@ -162,7 +168,20 @@ export function TimeBar() {
 /** Any point in the story, with the name of each stage where it begins. */
 function Scrubber() {
   const simulation = useLive();
-  const { life, tides } = simulation;
+  const { life, moonTime, tides } = simulation;
+  if (moonTime.active) {
+    const { moment } = moonTime;
+    return (
+      <StageScrubber
+        label="Place in the story of the Moon"
+        time={moonTime}
+        story={moonStory}
+        stage={moonStory.stageAt(moment)}
+        moment={moonMoment(moment)}
+        go={(i) => visitMoonStory(simulation, moonStory.stageStarts[i])}
+      />
+    );
+  }
   if (tides.active) {
     const { story, moment } = tides;
     return (

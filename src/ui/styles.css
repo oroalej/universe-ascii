@@ -847,6 +847,40 @@ summary {
   font-size: 11px;
 }
 
+.moon-chart {
+  stroke: #2a2d3a;
+}
+
+.moon-chart text {
+  stroke: none;
+}
+
+.moon-chart .grid {
+  stroke-dasharray: 2 4;
+}
+
+.moon-chart polyline {
+  fill: none;
+  stroke: #e4ddcb;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.moon-chart .rock {
+  fill: #ffb454;
+  stroke: #ffb454;
+}
+
+.moon-chart .now {
+  fill: #e4ddcb;
+  stroke: #070910;
+  stroke-width: 2;
+}
+
+.moon-rock {
+  color: #ffb454;
+}
+
 .toast {
   position: fixed;
   top: 60px;
