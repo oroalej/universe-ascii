@@ -1,6 +1,7 @@
 import type { Camera } from 'three';
 import { cosmosParts } from '@/app/cosmosParts.ts';
 import { galaxyParts } from '@/app/galaxy.ts';
+import { sceneSettings } from '@/app/sceneSettings.ts';
 import type { Simulation } from '@/app/Simulation.ts';
 import { pickCosmic } from '@/scene/cosmicMarks.ts';
 import { ApexName } from '@/scene/labels/ApexName.ts';
@@ -19,18 +20,18 @@ import type { NameGroup, View } from '@/scene/labels/NameGroup.ts';
 import { CometNames, StreamNames, WindNames } from '@/scene/labels/PartNames.ts';
 import { PlumeNames } from '@/scene/labels/PlumeNames.ts';
 import { PointNames } from '@/scene/labels/PointNames.ts';
+import { ReachNames } from '@/scene/labels/ReachNames.ts';
 import { SizeNames } from '@/scene/labels/SizeNames.ts';
 import { StarNames } from '@/scene/labels/StarNames.ts';
 import { MoonStoryNames } from '@/scene/labels/MoonStoryNames.ts';
 import { TideNames } from '@/scene/labels/TideNames.ts';
-import { useSettings } from '@/state/settings.ts';
 
 /** Those that come first get the room when two names would overlap. */
 const IN_ORDER = [
   // Before the names of satellites, which would take their place.
   ...[EclipseName, FlareName, WeatherName],
-  ...[SunFromOutside, FallNames, SizeNames, LifeNames, MoonStoryNames],
-  ...[KilonovaNames, TideNames],
+  ...[ReachNames, SunFromOutside, FallNames, SizeNames, LifeNames],
+  ...[MoonStoryNames, KilonovaNames, TideNames],
   ...[StarNames, GalaxyNames, CosmosNames],
   ...[LandingNames, PlumeNames, PointNames, BeltNames, BodyNames],
   ...[CometNames, WindNames, StreamNames, MergerNames, ApexName],
@@ -53,7 +54,7 @@ export class Names {
   /** Runs in every frame, after everything else has moved. */
   update(camera: Camera, size: { width: number; height: number }, pixelRatio: number): void {
     const { simulation, board } = this;
-    const settings = useSettings.getState();
+    const settings = sceneSettings(simulation);
     const { toggles, motion, merger, moonStory, kilonova, fall, tide } = settings;
     const galaxy = galaxyParts(simulation);
     const story = merger || moonStory || kilonova || fall !== null || tide !== null;

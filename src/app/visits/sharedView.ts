@@ -11,6 +11,7 @@ import { showKilonova } from '@/app/visits/kilonova.ts';
 import { followPaths } from '@/app/visits/paths.ts';
 import { showMoonStory } from '@/app/visits/moonStory.ts';
 import { visitPoints } from '@/app/visits/points.ts';
+import { visitReach } from '@/app/visits/reach.ts';
 import { visitSize } from '@/app/visits/sizes.ts';
 import { visitBelts } from '@/app/visits/solarSystem.ts';
 import { visitStar } from '@/app/visits/stars.ts';
@@ -36,7 +37,10 @@ export function applyView(simulation: Simulation, view: SharedView): void {
   else if (view.fall) showFall(simulation, view.fall, poseOf(view));
   else if (view.moonStory !== null) showMoonStory(simulation, view.moonStory, poseOf(view));
   else if (view.tide) showTide(simulation, view.tide, poseOf(view));
-  else if (view.focus) showFocus(simulation, view, view.focus);
+  else if (view.reach) {
+    const { part, seconds } = view.reach;
+    visitReach(simulation, part, seconds, { playing: false, pose: poseOf(view), instant: true });
+  } else if (view.focus) showFocus(simulation, view, view.focus);
   else followPaths(simulation, 'planets', true);
   setLook(view.look);
   simulation.notify();
@@ -124,6 +128,7 @@ function showFocus(simulation: Simulation, view: SharedView, id: string): void {
     clock: { rate: storm?.rate ?? 1 },
     place: {
       ...{ focusId: id, siteId: site?.id ?? null, weatherId: storm?.id ?? null },
+      seenFrom: view.seenFrom,
       motion: view.motion,
     },
     fly: (navigator) => {

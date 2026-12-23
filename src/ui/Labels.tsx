@@ -15,6 +15,7 @@ import { APEX_LABEL } from '@/scene/labels/ApexName.ts';
 import { ECLIPSE_LABEL, FLARE_LABEL, WEATHER_LABEL } from '@/scene/labels/EventNames.ts';
 import { mergerMarks } from '@/scene/mergerMarks.ts';
 import { kilonovaMarks } from '@/scene/kilonovaMarks.ts';
+import { HOME_LABEL, reachLabels } from '@/scene/labels/ReachNames.ts';
 import { lifeMarks } from '@/scene/lifeMarks.ts';
 import { moonStoryMarks } from '@/scene/moonStoryMarks.ts';
 import { plumeMarks } from '@/scene/plumeMarks.ts';
@@ -115,6 +116,23 @@ export const Labels = memo(function Labels() {
       >
         {redSpot.name}
       </button>
+      {reachLabels.places.map((id) => (
+        <button
+          key={id}
+          ref={register(id)}
+          type="button"
+          hidden
+          tabIndex={-1}
+          className="label label-star"
+          onClick={({ currentTarget }) => focusBody(simulation, currentTarget.dataset.place ?? '')}
+        />
+      ))}
+      {reachLabels.rings.map((id) => (
+        <span key={id} ref={register(id)} hidden className="label label-apex" />
+      ))}
+      <span ref={register(HOME_LABEL)} hidden className="label label-planet">
+        Earth
+      </span>
       {mergerMarks.map(({ id, label }) => (
         <span key={id} ref={register(id)} hidden className="label label-hole">
           {label}
