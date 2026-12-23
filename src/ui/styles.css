@@ -781,7 +781,12 @@ summary {
 }
 
 /* The names of the stages make the time bar taller. */
-.hud:has(.time-bar-life) .panel {
+.hud:has(.time-bar-story) .panel {
+  bottom: 122px;
+  max-height: calc(100dvh - 56px - 122px);
+}
+
+.hud:has(.scrubber-step) .panel {
   bottom: 174px;
   max-height: calc(100dvh - 56px - 174px);
 }
@@ -992,7 +997,7 @@ summary {
     display: none;
   }
 
-  .time-bar-life .date {
+  .time-bar-story .date {
     width: 100%;
     text-align: center;
   }

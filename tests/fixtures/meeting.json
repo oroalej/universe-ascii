@@ -21,6 +21,12 @@
     "further": 0.85,
     "beyond50": 0.1
   },
+  "births": {
+    "source": "Suns of new stars a year today: Licquia & Newman 2015, arXiv 1407.1078, and Yin et al. 2009, arXiv 0906.4821. The rise in mergers, times the normal rate: Di Matteo et al. 2008, arXiv 0809.2592, about 3 on average and more than 5 in some 15% of them",
+    "milkyWay": [1.46, 1.84],
+    "andromeda": [0.35, 1.0],
+    "burst": [1.5, 10]
+  },
   "spins": {
     "source": "van der Marel et al. 2012, ApJ 753, 9: axes of the discs, on galactic axes",
     "milkyWay": [0, 0, -1],

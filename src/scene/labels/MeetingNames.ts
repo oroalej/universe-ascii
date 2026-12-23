@@ -7,6 +7,8 @@ import { locateMeetingMarks, meetingRings, onRing, ringStrength } from '@/scene/
 
 /** From the middle of a galaxy to its name: half the width of its bright part, kpc. */
 const CLEAR_KPC = 13;
+/** From a place to a name below it, CSS pixels. */
+const NAME_PX = 26;
 /** Where the names on the circles stand, radians from the line between the galaxies. */
 const RING_NAMED_AT = -1.15;
 
@@ -20,13 +22,16 @@ export class MeetingNames extends NameGroup {
       const place = apply([0, 0, 0], GALACTIC_TO_ECLIPTIC, at);
       return sub(place, place, view.eye);
     };
-    for (const { id, at, text, wide } of locateMeetingMarks(view)) {
+    for (const { id, at, text, wide, side } of locateMeetingMarks(view)) {
       const place = local(at);
       const screen = board.project(...place);
       if (!screen) continue;
       if (text) board.write(id, text);
       const clear = wide ? board.pixelsOf(CLEAR_KPC / length(place)) : 0;
-      board.place(id, screen.x + clear + 10, screen.y);
+      if (side === 'below') board.place(id, screen.x - board.widthOf(id) / 2, screen.y + NAME_PX);
+      else if (side === 'left')
+        board.place(id, screen.x - clear - 10 - board.widthOf(id), screen.y);
+      else board.place(id, screen.x + clear + 10, screen.y);
     }
     if (!settings.toggles.orbits) return;
     const away = length(view.eye);

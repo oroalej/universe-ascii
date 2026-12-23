@@ -2,10 +2,14 @@ import { visitMeeting } from '@/app/actions.ts';
 import { MEETING_VIEWS } from '@/app/placeViews.ts';
 import {
   apartAt,
+  birthRateAt,
   closingSpeedAt,
+  FIRST_GAS,
+  gasLeftAt,
   isOne,
   type Outcome,
   type OutcomeId,
+  peakOfBirths,
   STAR_COUNT,
   stageAt,
   starFrames,
@@ -15,6 +19,7 @@ import { KPC_KM } from '@/core/physics/galacticOrbit.ts';
 import { sunLife, TODAY } from '@/core/stars/sunLife.ts';
 import { Card, Chapter } from '@/ui/Card.tsx';
 import { type Fact, FactList, Facts, Sources } from '@/ui/Facts.tsx';
+import { MeetingChart } from '@/ui/MeetingChart.tsx';
 import * as format from '@/ui/format.ts';
 import { MomentList } from '@/ui/MomentList.tsx';
 import { useLive } from '@/ui/useLive.ts';
@@ -26,6 +31,10 @@ const SOURCES = [
   'A different motion of Andromeda: Gaia Collaboration 2026, arXiv 2612.04025',
   'Mergers in simulations of the growing universe: Häkkinen et al. 2026, arXiv 2612.24092, abstract only',
   'What becomes of the Sun, tilt and spin of Andromeda: van der Marel et al. 2012, ApJ 753, 9, arXiv 1205.6865',
+  'Gas today: McMillan 2017, arXiv 1608.00971; Braun et al. 2009, arXiv 0901.4154; Nieten et al. 2006, arXiv astro-ph/0512563',
+  'Birth of stars today: Licquia & Newman 2015, arXiv 1407.1078; Yin et al. 2009, arXiv 0906.4821',
+  'Birth of stars in mergers: Di Matteo et al. 2008, arXiv 0809.2592; Cox & Loeb 2008, arXiv 0705.1170',
+  'What the night sky may look like: NASA, ESA, STScI 2012, “Nighttime Sky View of Future Galaxy Merger”',
   'Black holes in the middle: Schiavi et al. 2020, A&A 642, A30, arXiv 2102.10938',
   'Stars do not collide: NASA 2012, “NASA’s Hubble Shows Milky Way is Destined for Head-On Collision”',
   'Stars of the Milky Way: Bland-Hawthorn & Gerhard 2016, arXiv 1602.07702',
@@ -42,14 +51,26 @@ const percent = (share: number): string => `about ${Math.round(share * 100)}%`;
 
 function liveFacts(outcome: Outcome, myr: number): Fact[] {
   const closing = closingSpeedAt(outcome.id, myr);
+  const gas: Fact[] =
+    outcome.id === 'merge' && myr >= starFrames.times[0]
+      ? [
+          ['New stars', `${birthRateAt(myr).toFixed(1)} Suns a year`],
+          ['Gas left', percent(gasLeftAt(myr))],
+        ]
+      : [];
   const sun: Fact = ['The Sun’s own stage', sunLife.stageAt(TODAY + myr * 1e6).name];
-  if (isOne(outcome, myr)) return [sun];
+  if (isOne(outcome, myr)) return [...gas, sun];
   return [
     ['Between the middles', far(apartAt(outcome.id, myr))],
     [closing < 0 ? 'Moving apart at' : 'Closing in at', `${Math.round(Math.abs(closing))} km/s`],
+    ...gas,
     sun,
   ];
 }
+
+/** "2.4" */
+const births = (myr: number): string => birthRateAt(myr).toFixed(1);
+const peak = peakOfBirths;
 
 /** What makes the one shown here special. */
 const CLOSEST: Record<OutcomeId, string> = { merge: 'First pass', miss: 'Closest' };
@@ -69,6 +90,40 @@ export function MeetingInspector() {
     >
       <p>{stage.text}</p>
       <FactList facts={liveFacts(outcome, myr)} />
+      <Chapter title="Passes over time">
+        <MeetingChart simulation={simulation} outcome={outcome} myr={myr} />
+      </Chapter>
+      {outcome.id === 'merge' && (
+        <Chapter title="Gas and new stars">
+          <p>
+            Stars pass each other, but clouds of gas run into each other. Pink clouds are gas. Where
+            it gets dense, stars are born from it. They flare up in bright blue, because the hottest
+            stars are blue, and those live for only some millions of years.
+          </p>
+          <p>
+            In our simulation, {births(starFrames.times[0])} Suns of new stars are born each year
+            before the first pass, and {births(peak)} at the most, {format.longTime(peak * 1e6)}{' '}
+            from now. A study of hundreds of simulated mergers found that star birth usually rises
+            to about three times the normal rate, for about 200 million years.
+          </p>
+          <p>
+            Nobody knows how much gas will be left by then. We begin with as much as both galaxies
+            have today. A study of 2008 expects them to use up most of it before they meet, and then
+            hardly more stars are born than usual.
+          </p>
+        </Chapter>
+      )}
+      <Chapter title="The black holes">
+        <p>
+          Each galaxy has a giant black hole in its middle: about 4 million Suns in the Milky Way
+          and about 140 million in Andromeda.
+        </p>
+        <p>
+          {outcome.id === 'merge'
+            ? 'Purple rings show where they are. When the middles merge, both sink to the new middle and circle each other. One study expects them to merge about 17 million years after their galaxies, with a burst of gravitational waves.'
+            : 'If the galaxies miss, each black hole stays in the middle of its own galaxy.'}
+        </p>
+      </Chapter>
       <Chapter title="How likely is it?">
         <p>
           Nobody can be sure. Andromeda comes towards us at about 110 km/s. What decides is how fast
@@ -150,20 +205,23 @@ export function MeetingInspector() {
           of those without a merger.
         </p>
         <p>
-          Simulated: the stars of the Milky Way and Andromeda. We let more than half a million
-          particles pull on each other and show {format.number(STAR_COUNT)} of them. Each one stands
-          for millions of stars.
+          Simulated: the stars and the gas of the Milky Way and Andromeda. We let 622,000 particles
+          of stars, gas and dark matter pull on each other and show {format.number(FIRST_GAS)} of
+          the stars and {format.number(STAR_COUNT - FIRST_GAS)} clouds of gas. Each one stands for
+          millions of Suns. Of the stars that are thrown far out we show more than their share, so
+          that the tails and shells stand out. How fast gas turns into stars is set so that it
+          matches the rates of today.
         </p>
         <p>
-          Left out: gas, the birth of new stars and the growth of the universe, which is weak at
-          this distance. The two giant black holes are left out as well. One study expects them to
-          merge about 17 million years after their galaxies.
+          Left out: stars that explode, winds from the black holes, thin hot gas around the
+          galaxies, and the growth of the universe, which is weak at this distance. The black holes
+          are marked at the middles of their galaxies, not simulated.
         </p>
         <p>
           Examples: the arms, and the stars of the two small galaxies. The colours are chosen to
-          tell the galaxies apart: blue for the Milky Way, gold for Andromeda. The small galaxies
-          keep their shape here, but in reality they would be torn apart. A galaxy that has been
-          swallowed fades from view.
+          tell things apart: blue for the Milky Way, gold for Andromeda, pink for gas. The small
+          galaxies keep their shape here, but in reality they would be torn apart. A galaxy that has
+          been swallowed fades from view.
         </p>
         <Sources sources={SOURCES} />
       </Chapter>

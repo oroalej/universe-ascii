@@ -10,11 +10,17 @@ import { formatView, parseView } from '@/app/shareLink.ts';
 import { Simulation } from '@/app/Simulation.ts';
 import {
   apartAt,
+  birthRateAt,
   closingSpeedAt,
+  FIRST_GAS,
+  GAS_COUNT,
+  gasLeftAt,
   isOne,
   memberAt,
   MILKY_WAY_STARS,
   myrAt,
+  paceAt,
+  peakOfBirths,
   outcomes,
   secondsAt,
   STAR_COUNT,
@@ -25,7 +31,7 @@ import {
   unpackStars,
 } from '@/core/galaxy/meeting.ts';
 import { DISCS, smallGalaxyStars } from '@/core/galaxy/meetingDiscs.ts';
-import { distance, dot, length } from '@/core/math/vec3.ts';
+import { distance, dot, length, type Vec3 } from '@/core/math/vec3.ts';
 import { calendarToTdb } from '@/core/time/index.ts';
 import { locateMeetingMarks } from '@/scene/meetingMarks.ts';
 import published from './fixtures/meeting.json';
@@ -86,17 +92,26 @@ describe('the paths of the Milky Way and Andromeda', () => {
       for (let myr = 0; myr <= outcome.end; myr += 137) {
         expect(myrAt(outcome, secondsAt(outcome, myr))).toBeCloseTo(myr, 6);
       }
-      expect(myrAt(outcome, outcome.seconds)).toBe(outcome.end);
+      expect(myrAt(outcome, outcome.seconds)).toBeCloseTo(outcome.end, 6);
+      // The pace never jumps, and the story never goes back.
+      let last = paceAt(outcome, 0);
+      for (let seconds = 0.1; seconds < outcome.seconds; seconds += 0.1) {
+        const pace = paceAt(outcome, seconds);
+        expect(pace).toBeGreaterThan(0);
+        expect(Math.abs(pace - last)).toBeLessThan(6);
+        last = pace;
+      }
     }
-    const [, first, apart, second, one] = merge.stages;
+    const stage = (id: string) => merge.stages.find((one) => one.id === id)!;
+    const [first, apart, second, one] = ['first', 'apart', 'second', 'shells'].map(stage);
     expect(merge.closest.myr).toBeGreaterThan(first.start);
     expect(merge.closest.myr).toBeLessThan(first.end);
     // Furthest apart after the first pass, then together for good.
     const far = Array.from({ length: 60 }, (_, i) => first.start + 400 + i * 25)
-      .filter((myr) => myr < second.end)
+      .filter((myr) => myr < second.start)
       .reduce((best, myr) => (apartAt('merge', myr) > apartAt('merge', best) ? myr : best));
     expect(far).toBeGreaterThan(apart.start);
-    expect(far).toBeLessThan(second.start);
+    expect(far).toBeLessThan(apart.end);
     for (let myr = one.start + 100; myr <= one.end; myr += 25) {
       expect(isOne(merge, myr), String(myr)).toBe(true);
     }
@@ -144,6 +159,33 @@ describe('the simulated stars', () => {
     expect(spread(MILKY_WAY_STARS, m31Disc, 1, first) / (1.68 * 5.3)).toBeCloseTo(1, 0);
   });
 
+  it('are born from gas as often as today, and more often in the merger', () => {
+    const { milkyWay, andromeda, burst } = published.births;
+    const [first] = starFrames.times;
+    // It begins at the measured rates, and has used up some of its gas by the first frame.
+    expect(birthRateAt(first)).toBeGreaterThan(milkyWay[0]);
+    expect(birthRateAt(first)).toBeLessThan(milkyWay[1] + andromeda[1]);
+    expect(peakOfBirths).toBeGreaterThan(merge.closest.myr);
+    const rise = birthRateAt(peakOfBirths) / birthRateAt(first);
+    expect(rise).toBeGreaterThan(burst[0]);
+    expect(rise).toBeLessThan(burst[1]);
+    // Those that are shown stand for all of them.
+    expect(tracks.births).toHaveLength(GAS_COUNT);
+    for (const myr of [first, 6000, 8000]) {
+      const gas = tracks.births.filter((birth) => birth === 0 || birth > myr).length;
+      expect(gas / GAS_COUNT / gasLeftAt(myr)).toBeCloseTo(1, 1);
+    }
+  });
+
+  it('come from the thin discs of gas', () => {
+    const [first] = starFrames.times;
+    const { mwGas, m31Gas } = starFrames.parts;
+    // Thickest at 5 and 10 kpc.
+    expect(spread(FIRST_GAS, mwGas, 0, first)).toBeGreaterThan(5);
+    expect(spread(FIRST_GAS + mwGas, m31Gas, 1, first)).toBeGreaterThan(10);
+    expect(spread(FIRST_GAS + mwGas, m31Gas, 1, first)).toBeLessThan(28);
+  });
+
   it('move smoothly between the frames', () => {
     const { times } = starFrames;
     let furthest = 0;
@@ -174,7 +216,7 @@ describe('the clock of the story', () => {
   it('stops at the end and starts over', () => {
     const time = new MeetingTime(true);
     time.active = true;
-    for (let i = 0; i < 200; i++) time.advance(0.5);
+    for (let i = 0; i < 400; i++) time.advance(0.5);
     expect(time.myr).toBe(merge.end);
     expect(time.playing).toBe(false);
     time.togglePlaying();
@@ -220,8 +262,8 @@ describe('the story in the app', () => {
   it('names one galaxy where there were two', async () => {
     await loadMeetingStars();
     expect(meetingStars()).not.toBeNull();
-    const names = (outcome: typeof merge, myr: number) =>
-      locateMeetingMarks({ outcome, myr, strength: 1, eye: [0, 0, 500] }).map(({ id }) => id);
+    const names = (outcome: typeof merge, myr: number, eye: Vec3 = [0, 0, 150]) =>
+      locateMeetingMarks({ outcome, myr, strength: 1, eye }).map(({ id }) => id);
     expect(names(merge, 0)).toEqual([
       'meeting-milky-way',
       'meeting-andromeda',
@@ -229,7 +271,19 @@ describe('the story in the app', () => {
       'meeting-triangulum',
       'meeting-lmc',
     ]);
-    expect(names(merge, 5250)).toContain('meeting-tail');
+    expect(names(merge, 4950)).toContain('meeting-bridge');
+    for (const id of ['meeting-tail-0', 'meeting-tail-1']) {
+      expect(names(merge, 5250)).toContain(id);
+    }
+    // From further away they would only hide the bright middles.
+    for (const id of ['meeting-hole-0', 'meeting-hole-1']) {
+      expect(names(merge, 5250, [0, 0, 50])).toContain(id);
+      expect(names(merge, 5250)).not.toContain(id);
+    }
+    // It stands beside the bright middle, not over it.
+    expect(names(merge, 6400, [0, -110, 0])).toContain('meeting-shell');
+    expect(names(merge, 6400)).not.toContain('meeting-shell');
+    expect(names(merge, peakOfBirths)).toContain('meeting-burst');
     expect(names(merge, 8000)).toEqual(['meeting-one', 'meeting-sun', 'meeting-triangulum']);
     expect(names(miss, 10_000)).toEqual([
       'meeting-milky-way',

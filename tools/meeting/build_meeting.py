@@ -15,31 +15,40 @@ KMS = 1.0227121650537077e-3  # kpc per million years, for 1 km/s
 STEP = 25  # million years between the rows of the orbits
 SIMULATED_FROM = 3000
 FIRST, CALM, LAST = 4400, 6400, 8000  # frames of the stars: every 25, then every 50 million years
-PLACE_UNIT, SPEED_UNIT = 0.125, 16.0  # kpc, km/s
+PLACE_UNIT, SPEED_UNIT = 0.2, 24.0  # kpc, km/s
 MILKY_WAY, ANDROMEDA, TRIANGULUM, LMC = range(4)
 MASSES = (1.15, 1.3)  # of the two large galaxies when the simulation begins, 10^12 Suns
 
 rng = np.random.default_rng(11)
 counted = {"mwDisc": 56000, "mwBulge": 24000, "m31Disc": 80000, "m31Bulge": 42000}
+counted |= {"mwGas": 32000, "m31Gas": 28000}
+GAS_MASSES = (1.22e10, 1.05e10)  # Suns, as in start.py
 counted = {name: int(n * SCALE) for name, n in counted.items()}
 starts = np.concatenate([[0], np.cumsum(list(counted.values()))])
 SUNS = 80
-SHOWN = {"suns": SUNS, "mwDisc": 4300, "mwBulge": 900, "m31Disc": 5400, "m31Bulge": 1500}
+SHOWN = {"suns": SUNS, "mwDisc": 7400, "mwBulge": 900, "mwFar": 5000}
+SHOWN |= {"m31Disc": 9400, "m31Bulge": 1600, "m31Far": 7000, "mwGas": 6600, "m31Gas": 5600}
+FAR = 18  # kpc
 
 
 def read_stars(path):
+    """Places and speeds of stars and gas over time, and when each piece of gas became a star, or 0."""
     frames = {}
     with open(path, "rb") as file:
         count = np.fromfile(file, "i4", 1)[0]
-        assert count == starts[-1], (count, starts)
+        gas = np.fromfile(file, "i4", 1)[0]
+        assert count == starts[-1] and gas == starts[-1] - starts[4], (count, gas, starts)
         while len(time := np.fromfile(file, "f4", 1)):
             values = np.fromfile(file, "f4", 6 * count)
             if len(values) < 6 * count:
+                # The last thing in the file is not a frame.
+                births = np.concatenate([time, values])
                 break
             t = round(float(time[0]))
             if t % STEP == 0:
                 frames[t] = values.reshape(count, 6)
-    return frames
+    assert len(births) == gas, "the simulation has not finished"
+    return frames, births
 
 
 def densest(stars):
@@ -73,7 +82,7 @@ def read_orbits(path):
     return times[keep], places[keep] - centre[keep, None], centre[0], ends
 
 
-frames = read_stars(WORK / "full.bin")
+frames, births = read_stars(WORK / "full.bin")
 print("frames", min(frames), max(frames), len(frames))
 mw_bulge = slice(starts[1], starts[2])
 m31_bulge = slice(starts[3], starts[4])
@@ -144,15 +153,28 @@ suns = {
 }
 print(suns, [round(ly(v)) for v in np.percentile(final, [10, 50, 90])])
 
+# Stars that are thrown far out draw the bridge, the tails and the shells. More of them are shown than of the others.
+away = np.zeros(starts[4])
+late = [t for t in moments if 4900 <= t <= LAST and t % 100 == 0]
+for t in late:
+    stars = frames[t][: starts[4], :3]
+    away += np.min([np.linalg.norm(stars - centre, axis=1) for centre in centres[t]], 0) / len(late)
+far_out = np.flatnonzero(away > FAR)
+print("far out", round(len(far_out) / len(away), 3))
+
 parts = {}
 parts["suns"] = rng.choice(like_sun, min(SUNS, len(like_sun)), replace=False)
-rest = np.setdiff1d(np.arange(starts[1]), parts["suns"])
 for name, pool in (
-    ("mwDisc", rest),
+    ("mwDisc", np.arange(starts[1])),
     ("mwBulge", np.arange(starts[1], starts[2])),
+    ("mwFar", far_out[far_out < starts[2]]),
     ("m31Disc", np.arange(starts[2], starts[3])),
     ("m31Bulge", np.arange(starts[3], starts[4])),
+    ("m31Far", far_out[far_out >= starts[2]]),
+    ("mwGas", np.arange(starts[4], starts[5])),
+    ("m31Gas", np.arange(starts[5], starts[6])),
 ):
+    pool = np.setdiff1d(pool, np.concatenate(list(parts.values())))
     parts[name] = rng.choice(pool, min(SHOWN[name], len(pool)), replace=False)
 # The one with a name ends as far out as half of them do.
 order = np.argsort(np.abs(np.linalg.norm(at_end[parts["suns"], :3] - middle, axis=1) - np.median(final)))
@@ -162,6 +184,13 @@ chosen = np.concatenate(list(parts.values()))
 shown = [t for t in sorted(frames) if FIRST <= t <= LAST and (t <= CALM or (t - CALM) % 50 == 0)]
 places = [np.round(frames[t][chosen, :3] / PLACE_UNIT).astype(int) for t in shown]
 speeds = [np.clip(np.round(frames[t][chosen, 3:] / SPEED_UNIT), -127, 127).astype(int) for t in shown]
+
+
+def folded(values):
+    """0, -1, 1, -2, 2 ... as 0, 1, 2, 3, 4: small numbers of either sign keep an empty high byte."""
+    return np.where(values >= 0, 2 * values, -2 * values - 1)
+
+
 # Each frame as the difference from where the last one leads. Low bytes, high bytes, then speeds.
 low, high, slow = [], [], []
 for i, t in enumerate(shown):
@@ -171,12 +200,15 @@ for i, t in enumerate(shown):
         reach = (t - shown[i - 1]) * KMS * SPEED_UNIT / 2 / PLACE_UNIT
         led = places[i - 1] + np.floor((speeds[i - 1] + speeds[i]) * reach + 0.5).astype(int)
         change, faster = places[i] - led, speeds[i] - speeds[i - 1]
-    assert np.abs(change).max() < 32768
-    change = change.T & 0xFFFF
+    assert np.abs(change).max() < 32768 and np.abs(faster).max() < 128
+    change = folded(change.T)
     low.append((change & 0xFF).astype("u1"))
     high.append((change >> 8).astype("u1"))
-    slow.append((faster.T & 0xFF).astype("u1"))
+    slow.append(folded(faster.T).astype("u1"))
 raw = b"".join(a.tobytes() for group in (low, high, slow) for a in group)
+# When the gas that is shown becomes stars, in million years, or 0.
+shown_gas = np.concatenate([parts["mwGas"], parts["m31Gas"]]) - starts[4]
+raw += np.round(births[shown_gas]).astype("<u2").tobytes()
 packed = gzip.compress(raw, 9, mtime=0)
 out = ROOT / "public/data/meeting"
 out.mkdir(parents=True, exist_ok=True)
@@ -187,6 +219,15 @@ print("stars", len(chosen), "frames", len(shown), "bytes", len(packed), "of", le
 def rounded(places):
     return [[round(float(v), 1) for v in row] for row in places.reshape(len(places), -1)]
 
+
+# How fast stars are born, over windows of 50 million years, and how much gas is left.
+weights = np.repeat([mass / n for mass, n in zip(GAS_MASSES, np.diff(starts)[4:])], np.diff(starts)[4:])
+moments_of_birth = np.arange(FIRST, LAST + 1, STEP)
+# Over the 50 million years around each moment, of which the last one has only half.
+rates = [weights[np.abs(births - t) <= 25].sum() / (min(50, LAST - t + 25) * 1e6) for t in moments_of_birth]
+left = [1 - weights[(births > 0) & (births <= t)].sum() / weights.sum() for t in moments_of_birth]
+print("new stars, Suns a year", [(int(t), round(float(v), 1)) for t, v in zip(moments_of_birth, rates)][::2])
+print("gas left", round(left[0], 3), round(left[-1], 3))
 
 record = {
     "step": STEP,
@@ -200,6 +241,10 @@ record = {
         "speedUnit": SPEED_UNIT,
     },
     "suns": suns,
+    "births": {
+        "rates": [round(float(v), 2) for v in rates],
+        "left": [round(float(v), 3) for v in left],
+    },
 }
 text = json.dumps(record, separators=(",", ":"))
 (ROOT / "src/core/galaxy/meeting.json").write_text(text + "\n")

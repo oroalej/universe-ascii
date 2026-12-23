@@ -61,7 +61,7 @@ export function TimeBar() {
           : 'Loading this date…';
 
   return (
-    <section className={staged ? 'time-bar time-bar-life' : 'time-bar'} aria-label="Time">
+    <section className={staged ? 'time-bar time-bar-story' : 'time-bar'} aria-label="Time">
       {staged && <Scrubber />}
       {tides.active ? (
         <p className="date">{format.capitalised(tideMoment(tides.story, tides.moment))}</p>

@@ -39,7 +39,7 @@ Horizons has no stars or galaxies. The tests compare them with other published m
 ## Known limits
 
 - Galaxies, nebulae and star clusters stand still: they are shown where they are today, on every date.
-- The story of the Milky Way and Andromeda shows two possible futures. Nobody knows which one is right, and gas, new stars and the growth of the universe are left out.
+- The story of the Milky Way and Andromeda shows two possible futures. Nobody knows which one is right, how much gas will be left by then is not known, and exploding stars, black holes and the growth of the universe are left out.
 - Stars move in straight lines across the sky, without their motion towards or away from us. Close companions of a star are counted on its card, but only the three pairs above are drawn as two stars.
 - The map of nearby stars and the view of the whole Milky Way are the exception to the two points above. They have a time scale of their own, on which everything moves.
 - Planets of other stars drift from their computed places over the years, as far as the measured period is uncertain. Some have no measured date at all, and the card says so.

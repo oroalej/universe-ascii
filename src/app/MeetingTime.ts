@@ -1,7 +1,7 @@
 import type { Simulation } from '@/app/Simulation.ts';
 import { StagedTime } from '@/app/TimeControl.ts';
 import { ramp } from '@/app/winds.ts';
-import { myrAt, type Outcome, outcomes, secondsAt, stageAt } from '@/core/galaxy/meeting.ts';
+import { myrAt, type Outcome, outcomes, paceAt, secondsAt } from '@/core/galaxy/meeting.ts';
 import { KPC_KM } from '@/core/physics/galacticOrbit.ts';
 
 /** Seconds in which the two galaxies of the story take the place of the usual ones, and back. */
@@ -22,10 +22,9 @@ export class MeetingTime extends StagedTime {
     return myrAt(this.outcome, this.seconds);
   }
 
-  /** Years that go by per second at the usual rate. */
+  /** Years that go by per second at the usual rate, without digits that change all the time. */
   get yearsPerSecond(): number {
-    const { start, end, seconds } = stageAt(this.outcome, this.myr);
-    return ((end - start) / seconds) * 1e6;
+    return Number((paceAt(this.outcome, this.seconds) * 1e6).toPrecision(2));
   }
 
   fade(realSeconds: number): void {

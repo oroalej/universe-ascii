@@ -141,11 +141,16 @@ Buttons on the card choose between two futures: they merge, or they miss. The ca
 - **Worked out:** the paths, with the model of Sawala et al. Our copy gives their odds to within 3 percentage points.
   "They merge" follows from the middle values of December 2026. "They miss" is one of the futures of the 2025 study, close to
   the average of those without a merger.
-- **Simulated:** 202,000 stars and 360,000 particles of dark matter that pull on each other, from 3 billion years ahead on.
-  Some 12,000 of the stars are shown. Before 4.4 billion years, and in the whole miss, the discs only turn.
+- **Simulated:** 202,000 stars, 60,000 pieces of gas and 360,000 particles of dark matter that pull on each other, from 3
+  billion years ahead on. Gas also feels pressure and shocks, and dense gas turns into stars. Some 31,380 stars and 12,200
+  pieces of gas are shown. Before 4.4 billion years, and in the whole miss, the discs only turn.
+- **Gas and new stars:** the simulation begins with as much gas as both galaxies have today, and makes about as many stars as
+  they do today. How much gas will be left by then is not known. The card has a chart of the star birth and the distance.
+- **Names** on the bridge, the tails and the shell each follow one simulated star in them. Rings mark the middles, where the two
+  giant black holes are.
 - **Stars like the Sun** are those that circle the Milky Way as far out and as evenly as the Sun does. The card says where
   they end up, next to what van der Marel et al. 2012 found.
-- **Left out:** gas, new stars, the growth of the universe, and the two giant black holes.
+- **Left out:** exploding stars, winds from the black holes, thin hot gas around the galaxies, and the growth of the universe.
 - **Examples:** the arms, the stars of the two small galaxies, which keep their shape until they are swallowed, and the colours.
 
 [tools/meeting](../tools/meeting/README.md) builds the paths and the stars.

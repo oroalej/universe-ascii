@@ -4,6 +4,7 @@ import { inBackground } from '@/app/background.ts';
 import { locateInGalaxy } from '@/app/galaxy.ts';
 import { meetingStrength } from '@/app/MeetingTime.ts';
 import type { Simulation } from '@/app/Simulation.ts';
+import { ramp } from '@/app/winds.ts';
 import { DEG } from '@/core/constants.ts';
 import { apartAt, MEETING_ORIGIN, type Outcome, type StarTracks } from '@/core/galaxy/meeting.ts';
 import type { Vec3 } from '@/core/math/vec3.ts';
@@ -21,10 +22,21 @@ const START = { yaw: 12 * DEG, pitch: 0.46 };
 /** The camera slowly circles them, radians per second. */
 const SWEEP = 0.45 * DEG;
 
+/** While the two meet for the first time, the camera comes closer, millions of years from today. */
+const CLOSER = { from: 4400, to: 4750 };
+/** The shells around the new galaxy reach further out than its bright part. */
+const SHELLS = { from: [5900, 6200], to: [6700, 7400] };
 /** How far away the camera has to be to hold both galaxies and their tails, kpc. */
-const holding = (outcome: Outcome, myr: number): number => 135 + 1.25 * apartAt(outcome.id, myr);
+const holding = (outcome: Outcome, myr: number): number => {
+  const apart = apartAt(outcome.id, myr);
+  // From the first pass on, there is more to see close up.
+  const closer = outcome.id === 'merge' ? ramp(myr, [CLOSER.from, CLOSER.to]) : 0;
+  const shells =
+    outcome.id === 'merge' ? ramp(myr, SHELLS.from) * (1 - 0.6 * ramp(myr, SHELLS.to)) : 0;
+  return 135 - 70 * closer + 45 * shells + (1.3 + 0.75 * closer) * apart;
+};
 /** Half the time over which the camera evens out how it moves in and out, millions of years. */
-const EVEN = 280;
+const EVEN = 130;
 
 /** Follows the galaxies calmly: it does not hurry in and out with every pass. */
 export function shotOf(outcome: Outcome, myr: number): number {

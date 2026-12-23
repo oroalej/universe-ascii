@@ -10,7 +10,7 @@ gcc -O3 -march=native -ffast-math -fopenmp -o nbody ../tools/meeting/nbody.c -lm
 ./orbits 2 10000 merge.txt                             # the future in which they merge
 ./orbits 0 10000 /dev/null miss.txt                    # the one in which they miss
 python ../tools/meeting/start.py 3000 merge.txt start.bin 1 # needs numpy
-./nbody start.bin full.bin 3000 8000 25 1              # about 40 minutes on four cores
+./nbody start.bin full.bin 3000 8000 25 1              # over an hour on four cores; full.bin.save lets it go on
 cd .. && python tools/meeting/build_meeting.py work
 npm run format
 ```
@@ -50,18 +50,35 @@ the Large Magellanic Cloud, whose mass counts as part of its halo. The Triangulu
 | Halo           | NFW with the mass and density of the set of values above | the same                                                     |
 | Spin           | towards the galactic south pole                          | van der Marel et al. 2012, arXiv 1205.6865                   |
 
-`nbody.c` lets 562,000 particles pull on each other with a tree code (Barnes & Hut 1986), in steps of a million years and with
-a softening length of 0.35 kpc. The energy of the whole keeps to within 0.25%.
+`nbody.c` lets 622,000 particles pull on each other with a tree code (Barnes & Hut 1986), in steps of a million years and with
+a softening length of 0.35 kpc. Without gas, the energy of the whole keeps to within 0.25%.
 
-`build_meeting.py` keeps 12,180 stars in 113 frames. Each frame is stored as the difference from where the last one leads,
-which makes the file about half as large. Stars like the Sun are those 7.8 to 8.6 kpc out, on orbits as even as its own.
+## Gas
+
+| Part                 | Milky Way                                                     | Andromeda                                                                     |
+| -------------------- | ------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| Gas with helium      | 1.22 × 10¹⁰ Suns                                              | 1.05 × 10¹⁰ Suns: 7.33 × 10⁹ of atoms, 3.6 × 10⁸ of molecules, and 36% on top |
+| Thickest             | 5 kpc from the middle                                         | 10 kpc, the ring of Andromeda                                                 |
+| After                | McMillan 2017, arXiv 1608.00971 (both parts with one profile) | Braun et al. 2009, 0901.4154; Nieten et al. 2006, astro-ph/0512563            |
+| Stars born each year | 1.65 ± 0.19 Suns measured (Licquia & Newman 2015, 1407.1078)  | 0.4 to 1 Suns measured (Yin et al. 2009, 0906.4821)                           |
+
+- The gas is made of particles that feel pressure and shocks (SPH; Monaghan 1992, Springel 2010). Its warmth stands for how fast
+  clouds move about, 12 km/s, and more where it is dense.
+- Gas denser than 0.1 atoms per cm³ turns into stars, faster where it is denser (Schmidt 1959, Kennicutt 1998). `USED_UP` is
+  set so that both galaxies begin with about the rates measured today.
+- It begins with as much gas as there is today. Nobody knows how much is left in 4 billion years: Cox & Loeb 2008 (arXiv
+  0705.1170) expect most of it to be used up, but galaxies also gain fresh gas.
+- Left out: exploding stars, winds from the black holes, and the thin hot gas around the galaxies.
+
+`build_meeting.py` keeps 31,380 stars and 12,200 pieces of gas in 113 frames. Each frame is stored as the difference from
+where the last one leads, which makes the file about half as large. Stars like the Sun are those 7.8 to 8.6 kpc out, on orbits as even as its own.
 
 ## Checks
 
 | What                                       | Published                               | Here |
 | ------------------------------------------ | --------------------------------------- | ---- |
-| Stars like the Sun that end up further out | about 85%, van der Marel et al. 2012    | 87%  |
-| Stars like the Sun beyond 50 kpc           | about 10%, the same                     | 4%   |
+| Stars like the Sun that end up further out | about 85%, van der Marel et al. 2012    | 77%  |
+| Stars like the Sun beyond 50 kpc           | about 10%, the same                     | 2%   |
 | Speed towards us today                     | 109 ± 4 km/s, van der Marel et al. 2012 | 115  |
 
 `tests/meeting.test.ts` keeps them fixed. JPL Horizons does not cover galaxies.
