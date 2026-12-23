@@ -171,9 +171,10 @@ float vapourOf(vec3 p, float away, float since) {
   vec3 way = p / max(away, 1e-3);
   // Long and short tongues, torn into shreds that stream outwards.
   float tongues = quickNoise(way * 3.1 + 4.0) * 0.55 + quickNoise(way * 8.0 + 21.0) * 0.45;
-  float torn = quickFractalNoise(vec3(way * 6.0) + vec3(0.0, 0.0, 2.2 * u - 1.4 * log(since + 1e-5)));
   float ends = 0.14 + 3.6 * tongues * tongues * tongues + 0.6 * max(0.0, way.z);
+  if (u > ends) return 0.0;
   float body = smoothstep(ends, 0.1 * ends, u);
+  float torn = quickFractalNoise(vec3(way * 6.0) + vec3(0.0, 0.0, 2.2 * u - 1.4 * log(since + 1e-5)));
   return body * (0.05 + 3.4 * pow(max(0.0, torn - 0.3), 1.4)) / (0.12 + 4.0 * u * u);
 }
 float vapour(vec3 p, float away) {
@@ -182,14 +183,18 @@ float vapour(vec3 p, float away) {
     float since = uSince + uSides[i].w;
     vec3 off = p - uSides[i].xyz;
     // Thin sheets of cells and foil give much less of it.
-    if (since > 0.0) all_ += 0.3 * exp(-since / 0.0012) * vapourOf(off, length(off), 1.2 * since);
+    if (since > 0.0 && since < 0.006) all_ += 0.3 * exp(-since / 0.0012) * vapourOf(off, length(off), 1.2 * since);
   }
   return all_;
 }
 
-/** The sheet of debris that rises from the edge of the hole: a cone of streams, whose pattern only grows. */
-float sheet(vec3 p, bool fine_, out float clump) {
+/**
+ * The sheet of debris that rises from the edge of the hole: a cone of streams, whose pattern only grows. Outside of it,
+ * nothing comes nearer than \`clear\`.
+ */
+float sheet(vec3 p, bool fine_, out float clump, out float clear) {
   clump = 0.5;
+  clear = 0.0;
   vec3 q = p * uCone;
   float flat_ = length(q.xy);
   vec2 way = q.xy / max(flat_, 1e-3);
@@ -197,7 +202,10 @@ float sheet(vec3 p, bool fine_, out float clump) {
   vec2 from = vec2(flat_ - ring, q.z);
   float away = length(from);
   float reach = uFront;
-  if (away > 1.15 * reach) return 0.0;
+  if (away > 1.15 * reach) {
+    clear = 0.8 * (away - 1.15 * reach);
+    return 0.0;
+  }
   float angle = atan(from.x, from.y);
   float half_ = mix(uHalf.y, uHalf.x, way.x * way.x);
   // Debris that left with the same speed is equally far away now.
@@ -206,18 +214,22 @@ float sheet(vec3 p, bool fine_, out float clump) {
   float bent = 0.24 * (coarse - 0.5);
   float wide = 0.15 + 0.1 * coarse + 0.5 * exp(-away / (0.35 * uHole));
   float off = (angle - half_ - bent) / wide;
-  if (abs(off) > 2.6) return 0.0;
+  if (abs(off) > 2.3) {
+    clear = 0.7 * (abs(off) - 2.3) * wide * away;
+    return 0.0;
+  }
   float body = exp(-off * off);
   float streams = 0.6;
   if (fine_) {
-    float bend = 0.5 * (quickNoise(vec3(way * 1.8, 0.8 * speed)) - 0.5);
+    float bend = 0.5 * (coarse - 0.5);
     vec2 swung = mat2(cos(bend), sin(bend), -sin(bend), cos(bend)) * way;
     float broad = quickNoise(vec3(swung * 4.6, 0.3 * speed + 9.0));
     float narrow = quickNoise(vec3(swung * 12.0, 0.5 * speed + 1.0));
     float thin = quickNoise(vec3(swung * 31.0, 0.9 * speed + 5.0));
     // Clumps, torn on all scales.
     vec3 rolls = p / (0.24 * uHole + 0.085 * away) + vec3(0.0, 0.0, -0.6 * speed);
-    clump = quickFractalNoise(rolls + 0.8 * coarse);
+    rolls += 0.8 * coarse;
+    clump = 0.54 * quickNoise(rolls) + 0.27 * quickNoise(rolls * 2.03 + 17.1) + 0.135 * quickNoise(rolls * 4.1209 + 51.813);
     float dense = 0.9 * broad * broad + 0.8 * narrow * narrow + 0.45 * thin * thin + 2.0 * (clump - 0.47);
     streams = 0.02 + 3.0 * smoothstep(0.5, 1.15, dense) + 0.16 * smoothstep(0.25, 0.6, dense);
   }
@@ -274,17 +286,21 @@ void main() {
       continue;
     }
     t += stride;
-    if (t > to || open < 0.02) break;
+    if (t > to || open < 0.03) break;
     float high = length(p - middle) - uRound;
     float clump;
-    float dust = uDust > 0.0 ? sheet(p, true, clump) : 0.0;
+    float clear = 0.0;
+    float dust = uDust > 0.0 ? sheet(p, true, clump, clear) : 0.0;
     float low = uDust > 0.0 ? skirt(p, high, length(p.xy)) : 0.0;
     float thick = (dust * 4.2 + low * 1.6) * uDust;
     float hot = uVapour > 0.0 ? vapour(p, away) * uVapour : 0.0;
+    // Large steps through empty space.
+    if (dust + low + hot <= 0.0) t += max(0.0, min(clear, high > 1.1 * uHole ? 1e9 : 0.0) - stride);
     if (thick * stride > 1e-4) {
       // The side away from the Sun lies in the shadow of the rest.
       float more;
-      float ahead = sheet(p + uSun * (0.3 * uHole + 0.12 * away), false, more);
+      float beyond;
+      float ahead = sheet(p + uSun * (0.3 * uHole + 0.12 * away), false, more, beyond);
       float shade = exp(-7.0 * ahead * (0.5 * uHole + 0.14 * away)) * (0.26 + 1.0 * smoothstep(0.3, 0.64, clump));
       vec3 dim = vec3(0.6, 0.54, 0.48) * (vec3(1.0, 0.96, 0.9) * 1.25 * shade + 0.07);
       dim += uGlow * 0.5 / (1.0 + away * away * 0.03);

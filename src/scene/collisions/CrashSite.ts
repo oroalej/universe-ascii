@@ -210,7 +210,8 @@ export class CrashSite {
       uWarm: 0.55 * ramp(since, 30, 110) * (1 - ramp(since, 700, 1500)) + (slowed ? 0.8 : 0),
       uStreaks: ramp(since, 60, 200),
       uRolled: 1.5 * Math.log(1 + Math.max(0, since)),
-      uSteps: Math.round(STEPS * detailNow().steps),
+      // The thin veil at the end is smooth, and covers most of the picture.
+      uSteps: Math.round(STEPS * (1 - 0.4 * ramp(since, 40, 160)) * detailNow().steps),
     });
   }
 

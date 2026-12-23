@@ -127,7 +127,7 @@ const createBurst = () =>
         uHot: 0,
         uRound: 84,
         uSteps: STEPS,
-        uStride: 0.055,
+        uStride: 0.075,
       },
       ...{ uSides: [new Vector4(), new Vector4()], uRandom: randomVolume() },
     },
@@ -233,7 +233,7 @@ export class DartImpact {
       uGlow: scale([0, 0, 0], drawnStarColor(kelvin), 2.6 * strength ** 0.6),
       uHot: since < 0 ? 0.9 : strength ** 0.55,
       uSteps: Math.round(STEPS * steps * detailNow().steps),
-      uStride: Math.max(0.05, (2.5 * wide) / (2 * STEPS)),
+      uStride: Math.max(0.075, (3.6 * wide) / (2 * STEPS)),
     });
     sides.forEach(([spot, before], i) => material.uniforms.uSides.value[i].set(...spot, before));
   }

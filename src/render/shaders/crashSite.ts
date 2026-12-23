@@ -306,12 +306,14 @@ void main() {
           // Broad and narrow ones, that bend and end at different heights.
           vec3 way = outwards / flown;
           float swings = quickNoise(way * 6.0 + vec3(3.0, 8.0, 1.3 * flown / uTo.z));
-          way += 0.11 * (vec3(swings, quickNoise(way.zxy * 7.0 + 30.0), swings) - 0.5);
+          way += 0.11 * vec3(swings - 0.5, 0.5 - swings, swings - 0.5);
           q = mix(q, way * (13.0 + 22.0 * swings * swings) + vec3(0.0, 0.0, 2.6 * flown / uTo.z), uStreaks);
         }
         q.z -= uRolled;
         float bend = quickNoise(0.7 * q + 21.0);
-        float lumps = quickFractalNoise(q + 1.4 * bend);
+        vec3 rolls = q + 1.4 * bend;
+        float broad = 0.5 * quickNoise(rolls) + 0.25 * quickNoise(rolls * 2.03 + 17.1);
+        float lumps = broad + 0.125 * quickNoise(rolls * 4.1209 + 51.813) + 0.0625 * quickNoise(rolls * 8.365427 + 122.28039);
         // The edges are torn on all scales, not only as finely as the cells.
         vec3 torn = 0.055 * vec3(bend - 0.5, lumps - 0.47, 0.7 * (quickNoise(0.8 * q.zxy + 9.0) - 0.5));
         cell = mix(texture(uBefore, at + torn), texture(uAfter, at + torn), uShare);
@@ -335,8 +337,9 @@ void main() {
           vec3 to_ = p + uSun * step_;
           vec3 ahead = inBox(to_, highOf(to_), more);
           float there = texture(uBefore, ahead + torn).r;
-          float beyond = quickFractalNoise(q + 1.4 * bend + uSun * 0.45) - 0.47;
-          float faces = clamp(0.5 + 1.5 * (cell.r - there) + 2.6 * (0.62 * (lumps - 0.47) - 0.62 * beyond), 0.03, 1.25);
+          vec3 next = rolls + uSun * 0.45;
+          float beyond = 0.5 * quickNoise(next) + 0.25 * quickNoise(next * 2.03 + 17.1);
+          float faces = clamp(0.5 + 1.5 * (cell.r - there) + 1.6 * (broad - beyond), 0.03, 1.25);
           // A thin veil has no dark sides.
           shade = mix(faces, 0.55 + 0.45 * faces, uStreaks) * exp(-1.5 * smoothstep(0.4, 1.0, there));
         }
@@ -347,7 +350,7 @@ void main() {
         glow += vec3(0.42, 0.075, 0.025) * uWarm * (0.35 + 1.3 * lumps) * exp(-max(high, 0.0) / 900.0);
         light += open * (1.0 - lets) * (dust + glow);
         open *= lets;
-        if (open < 0.02) break;
+        if (open < 0.03) break;
       }
     }
     // The air around it glows with its light, most just above the clouds.
