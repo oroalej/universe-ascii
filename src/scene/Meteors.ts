@@ -67,12 +67,12 @@ export class Meteors extends SceneLayer {
 
   update({ delta }: FrameState): void {
     const { simulation, object: lines } = this;
-    const { toggles, motion } = this.settings;
+    const { toggles } = this.settings;
     const earth = simulation.views.get('earth');
     const sun = simulation.views.get('sun');
     const { snapshot, clock } = simulation;
     lines.visible = false;
-    if (!toggles.skyLights || motion !== null || !earth?.available || !sun?.available) return;
+    if (!toggles.skyLights || !this.surroundings || !earth?.available || !sun?.available) return;
     if (earth.cameraDistance > FARTHEST_KM) return;
     const moving = earthVelocity(simulation);
     if (!moving) return;

@@ -34,7 +34,8 @@ export function visitReach(
   reach.seek(seconds > 0 ? seconds + 1e-3 : 0);
   reach.playing = playing;
   if (same) return simulation.notify();
-  // The light leaves on the date that was on the clock.
+  // The light leaves on the date that was on the clock, before any other story took it over.
+  simulation.birthday.giveClockBack(simulation.clock);
   releaseClock(simulation);
   drift.now();
   simulation.refresh();

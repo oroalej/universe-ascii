@@ -6,6 +6,7 @@ import { cometActivity, type CometId } from '@/core/physics/cometTails.ts';
 import { AsciiRenderer } from '@/scene/AsciiRenderer.tsx';
 import { AsteroidCloud } from '@/scene/AsteroidCloud.ts';
 import { Auroras } from '@/scene/Auroras.ts';
+import { BirthdayWays } from '@/scene/BirthdayWays.ts';
 import { BodyMesh } from '@/scene/BodyMesh.ts';
 import { CometTail } from '@/scene/CometTail.ts';
 import { CosmicWeb } from '@/scene/CosmicWeb.ts';
@@ -99,6 +100,7 @@ export function Universe({ onReady, onError }: UniverseProps) {
         <Layer of={AsteroidCloud} />
         <Layer of={MotionTrails} />
         <OneByOne atOnce={elsewhere}>
+          <Layer of={BirthdayWays} />
           <Layer of={EclipseShadow} />
           <Layer of={LandingMarks} />
           <Layer of={Auroras} />

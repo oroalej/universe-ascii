@@ -33,6 +33,7 @@ export interface Visit {
 export function visit(simulation: Simulation, { clock = {}, needs, place, fly }: Visit): void {
   const { date, rate, atMost = Infinity, playing } = clock;
   const { clock: own, navigator } = simulation;
+  if (!place.birthday) simulation.birthday.giveClockBack(own);
   // The story about our light holds the clock. No other view should get to see that.
   if (!place.reach) releaseClock(simulation);
   if (date !== undefined) own.set(date);

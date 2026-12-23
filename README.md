@@ -35,6 +35,7 @@ browser, in real time, from public astronomical data.
 
 - The Moon from its likely birth in a collision to its last total eclipse, with days on Earth that get longer
 - The life of the Sun and of three other stars, from the falling cloud to the end, step by step and cut open
+- Your birthday in space: the sky on the day you were born, and how far you have travelled since
 - The biggest stars and black holes next to the Sun, at their true size
 - Two black holes that collide, in slow motion and with sound
 - How far a flash of light, our radio and our messages to the stars get, and what anybody out there sees of the Earth

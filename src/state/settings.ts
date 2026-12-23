@@ -59,6 +59,8 @@ export interface Place {
   fall: FallViewId | null;
   /** Shows the Sun at any age, from its birth to its end, instead of the solar system today. */
   life: boolean;
+  /** Shows the day somebody was born, and how far they have come since. */
+  birthday: boolean;
   /** Follows a flash of light, our radio waves, or what others see of us, from the Earth outwards. */
   reach: ReachId | null;
   /** Id of the star from which the camera looks back at the Earth, while it does. */
@@ -129,6 +131,7 @@ const START: Place = {
   kilonova: false,
   fall: null,
   life: false,
+  birthday: false,
   reach: null,
   seenFrom: null,
   moonStory: false,
