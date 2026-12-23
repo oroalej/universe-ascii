@@ -46,7 +46,7 @@ const FAR_PACE = { zoom: 0.24, longest: 8 };
 /** How much a far trip zooms out for the way across: van Wijk & Nuij 2003 found 1.4 most pleasant. */
 const RHO = 1.4;
 
-const smootherstep = (t: number): number => t * t * t * (t * (t * 6 - 15) + 10);
+export const smootherstep = (t: number): number => t * t * t * (t * (t * 6 - 15) + 10);
 
 /**
  * An orbit camera that spans 27 orders of magnitude. It works in doubles on ecliptic
@@ -111,6 +111,13 @@ export class CameraRig {
     this.guided = false;
     this.targetYaw += deltaYaw;
     this.targetPitch = Math.min(MAX_PITCH, Math.max(-MAX_PITCH, this.targetPitch + deltaPitch));
+  }
+
+  /** Back to the side from which a story is told, the short way round. */
+  face(): void {
+    this.guided = false;
+    this.targetYaw = this.yaw - Math.atan2(Math.sin(this.yaw), Math.cos(this.yaw));
+    this.targetPitch = 0;
   }
 
   zoom(factor: number): void {
@@ -290,7 +297,7 @@ function farPath(from: number, to: number, separation: number) {
  * Where a far trip is after a share `s` of the way: how far across from the start, how far from the end,
  * and how wide the view.
  */
-function zoomAndPan(from: number, to: number, separation: number, s: number) {
+export function zoomAndPan(from: number, to: number, separation: number, s: number) {
   const { start, end, length: total } = farPath(from, to, separation);
   const here = RHO * s * total + start;
   const width = (from * Math.cosh(start)) / Math.cosh(here);

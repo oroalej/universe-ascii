@@ -76,6 +76,28 @@ As bodies they are in the list under "From other stars", from 1800 to 2200.
 - **Will age:** no fourth visitor was known on 23 December 2026. A new one needs elements in
   `tools/ephemeris/small_bodies.json`, an entry in `src/core/bodies/catalog/visitors.ts`, and stages in `src/core/visitors`.
 
+## Apophis in 2029
+
+"Apophis passes the Earth" under Stories follows the asteroid from March 2028 to September 2030. The story has a
+path of its own through time (`src/core/apophis/story.ts`): days pass in a second far from the Earth, and three minutes at the
+closest point. The clock of the solar system goes along, and gets its old date back at the end.
+
+- **From JPL:** the path of Apophis, orbit 220, and the planned path of OSIRIS-APEX past the Earth (`src/core/apophis/apex.json`,
+  target -64). Its brightness follows from the path, the magnitude 19.09 and the slope 0.24.
+- **Computed for each city:** when it can be seen without a telescope. It has to be brighter than magnitude 6 and 10 degrees
+  high, with the Sun 6 degrees below the horizon. Clouds, haze and city lights are left out.
+- **Its tumbling:** the model of Ďurech et al. 2026, which turns freely before and after. For 1.5 days around the
+  flyby, the pull of the Earth on its long shape is added up (`src/core/orientation/tumbling.ts`). They do not know how it is turned on
+  that day to better than about 20 degrees, so the new spin is one of many possible ones. The push of sunlight is left out.
+- **The scare of 2004:** the odds are the published ones. Where the band of 5,000 possible paths lies and how wide it is was not
+  published for the first days, so both were chosen to give those odds (`src/core/apophis/scare.ts`). Each line is a hyperbola around
+  the Earth, so far from us it is straight.
+- **Its looks:** the shape comes from its changing light and shows no hollows. Boulders, craters and lumps are made up after
+  Itokawa.
+- **The probes:** simple models. That Ramses hovers 5 km away on the side of the Sun is planned, the exact place is an example. So
+  is where OSIRIS-APEX comes down to the ground.
+- **Will age:** everything about both missions was read in December 2026.
+
 ## Landing sites
 
 Pick the Moon, Mars or Venus and open the landing sites on its card, or type a name such as "Apollo" or
@@ -384,8 +406,9 @@ and heights follow from the same orbit, and there are more of them in stronger s
 Planets are drawn with their real flattening. That is hard to see on the Earth, which is only 0.3% wider at the
 equator, and plain on Saturn, at 10%. Asteroids and small moons use three measured axes. Comet 67P is drawn with its
 real two lobes, as measured from Rosetta's pictures (5,678 plates, about 100 m each), and they cast shadows on each
-other. The three visitors from other stars have bumps and
-pits that are made up. No other body is lumpier than its three axes yet, so Eros, for one, is too smooth.
+other. Apophis has the shape that
+follows from its changing light. The three visitors from other stars have bumps and pits that are made up. No other body
+is lumpier than its three axes yet, so Eros, for one, is too smooth.
 
 ## Maps of Io, Europa, Titan and Pluto
 

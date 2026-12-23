@@ -5,6 +5,7 @@ import { bodies } from '@/core/bodies/index.ts';
 import { isVisitor } from '@/core/visitors/index.ts';
 import { cometActivity, type CometId } from '@/core/physics/cometTails.ts';
 import { AsciiRenderer } from '@/scene/AsciiRenderer.tsx';
+import { Apophis } from '@/scene/Apophis.ts';
 import { AsteroidCloud } from '@/scene/AsteroidCloud.ts';
 import { Auroras } from '@/scene/Auroras.ts';
 import { BirthdayWays } from '@/scene/BirthdayWays.ts';
@@ -107,6 +108,7 @@ export function Universe({ onReady, onError }: UniverseProps) {
         <Layer of={AsteroidCloud} />
         <Layer of={MotionTrails} />
         <OneByOne atOnce={elsewhere}>
+          <Layer of={Apophis} />
           <Layer of={BirthdayWays} />
           <Layer of={VisitorMap} />
           <Layer of={EclipseShadow} />

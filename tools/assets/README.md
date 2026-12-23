@@ -16,6 +16,8 @@ Offline scripts for everything in `public/data` except the ephemeris. The output
   [SPC_LAM_PSI/SHAP5](http://comsim.esac.esa.int/rossim/SHAPE_MODEL_DRAFTS/RO-C-MULTI-5-67P-SHAPE-V3.0/DATA/TRIPLATE/SPC_LAM_PSI/SHAP5/).
 - `build_visitor_shapes.py`: draws a lumpy ground for ’Oumuamua, Borisov and 3I/ATLAS. Only their widths are published;
   the bumps and pits are made up, from fixed seeds.
+- `build_apophis.py <shape.txt>`: packs the shape of Apophis, model 6 of its tumbling bodies in the
+  [DAMIT](https://astro.troja.mff.cuni.cz/projects/damit/) database (CC BY 4.0), scaled to its measured size.
 - `build_stars.py <d3-celestial-data-dir>`: packs naked-eye stars and constellation lines.
 - `build_asteroids.py <kstars-asteroids.dat>`: packs real orbits from a JPL Small-Body Database export.
 

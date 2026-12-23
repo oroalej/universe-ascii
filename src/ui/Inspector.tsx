@@ -31,6 +31,7 @@ import { useSettings } from '@/state/settings.ts';
 import { kindText } from '@/ui/bodyKinds.ts';
 import { BeltSection } from '@/ui/beltFacts.tsx';
 import { flybyInView, homeFacts, StorySections } from '@/ui/bodyNotes.tsx';
+import { ApophisInspector } from '@/ui/apophisFacts.tsx';
 import { BirthdayInspector } from '@/ui/birthdayFacts.tsx';
 import { Card, Chapter } from '@/ui/Card.tsx';
 import { CosmosInspector } from '@/ui/cosmosFacts.tsx';
@@ -74,7 +75,7 @@ export function Inspector() {
   const simulation = useLive();
   const { galaxy, merger, kilonova, meeting, fall, life, moonStory, tide, earth, birthday, reach } =
     useSettings();
-  const { star, size: sizeId, cosmos, seenFrom, visitor } = useSettings();
+  const { star, size: sizeId, cosmos, seenFrom, apophis, visitor } = useSettings();
   if (merger) return <MergerInspector />;
   if (meeting) return <MeetingInspector />;
   if (kilonova) return <KilonovaInspector />;
@@ -92,6 +93,7 @@ export function Inspector() {
   if (tide) return <TideInspector />;
   if (earth) return <EarthInspector />;
   if (birthday) return <BirthdayInspector />;
+  if (apophis) return <ApophisInspector />;
   if (visitor) return <VisitorInspector />;
   const place = star && starPlace(star);
   if (place) return <StarInspector place={place} />;
@@ -302,7 +304,9 @@ function orbitFacts(simulation: Simulation, body: BodyDefinition): Fact[] {
   if (!orbit) return passageFacts(simulation, body);
   const normal = apply([0, 0, 0], ICRF_TO_ECLIPTIC, orbit.normal);
   const { rotation } = body;
-  const tilt = rotation && axialTilt(rotation, simulation.snapshot.tdb, orbit.normal);
+  // The axis of a body that tumbles never points one way.
+  const steady = rotation && rotation.model !== 'tumbling' ? rotation : null;
+  const tilt = steady && axialTilt(steady, simulation.snapshot.tdb, orbit.normal);
   return [
     ['Period', format.duration(orbitalPeriodDays(body, orbit))],
     ['Semi-major axis', format.distance(orbit.semiMajorAxis)],
@@ -341,7 +345,7 @@ function physicalFacts(body: BodyDefinition): Fact[] {
     gm !== null && ['Gravity', `${format.number(surfaceGravity(gm, radius.mean))} m/s²`],
     gm !== null && ['Escape speed', format.speed(escapeVelocity(gm, radius.mean))],
     rotation !== null && [
-      rotation.model === 'tumbling' ? 'Tumbles in' : 'Rotation',
+      rotation.model === 'tumbling' ? 'Tumbles, one swing' : 'Rotation',
       format.duration(Math.abs(rotationPeriodDays(rotation))),
     ],
     temperatureK !== null && ['Temperature', `${temperatureK} K`],

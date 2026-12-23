@@ -1,7 +1,6 @@
 import { BufferGeometry, Group, Mesh, Vector4 } from 'three';
 import type { BodyView } from '@/app/BodyViews.ts';
 import type { Simulation } from '@/app/Simulation.ts';
-import { visitorInView } from '@/app/visitors.ts';
 import { dayBlur } from '@/app/weather.ts';
 import { moonsOf } from '@/core/bodies/index.ts';
 import { longestRadius, semiAxes } from '@/core/bodies/shape.ts';
@@ -21,8 +20,6 @@ import { approach, createWeather, type Weather } from '@/scene/weather.ts';
 
 /** Below this size on screen a body is a dot, and eclipses and maps cannot be seen. */
 const DETAIL_PIXELS = 3;
-/** A body gets its measured shape once its radius takes up this many marks. A dot takes up 0.75. */
-const SHAPE_PIXELS = 1;
 /** Speckles on the ground are as fine for the size of a body as on comet 67P, which reaches so many km. */
 const GRAIN = 2.62;
 /** The first power stations for street lighting opened in London and New York in 1882. */
@@ -72,7 +69,7 @@ export class BodyMesh extends SceneLayer {
   private readonly rings: PlanetRings | null;
   readonly object = new Group();
   private axes = identity();
-  private shape: BufferGeometry | null = null;
+  private visited = false;
 
   constructor(simulation: Simulation, id: string) {
     super(simulation);
@@ -106,12 +103,9 @@ export class BodyMesh extends SceneLayer {
     if (!Number.isNaN(tdb)) this.axes = bodyAxes(view.body, tdb);
 
     const samples = view.pixels * simulation.views.samplesPerMark;
-    // Before the camera gets there, but not for a dot far away.
-    const near = view.pixels > SHAPE_PIXELS || id === simulation.rig.focusId;
-    if (appearance.shape && !this.shape && (near || id === visitorInView(simulation))) {
-      this.shape = shapeGeometry(appearance.shape, appearance.shapeSteps);
-    }
-    const { shape } = this;
+    // A dot needs no shape of its own, so that is only loaded for whoever comes closer.
+    if (view.pixels >= DETAIL_PIXELS || this.settings.focusId === id) this.visited = true;
+    const shape = this.visited && appearance.shape ? shapeGeometry(appearance.shape) : null;
     if (!shape) ground.geometry = sphereFor(samples);
     else if (ground.geometry !== shape) {
       ground.geometry = shape;

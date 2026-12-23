@@ -5,7 +5,8 @@ import { MARKS_PER_CHARACTER } from '@/app/BodyViews.ts';
 import { cosmosParts } from '@/app/cosmosParts.ts';
 import { characterPx, detailNow } from '@/app/detail.ts';
 import { GALAXY_CENTER, galaxyParts } from '@/app/galaxy.ts';
-import { advanceBirthday, showsCraft } from '@/app/birthday.ts';
+import { advanceApophis } from '@/app/apophis.ts';
+import { advanceBirthday } from '@/app/birthday.ts';
 import { advanceLife, lifeView } from '@/app/life.ts';
 import { advanceKilonova } from '@/app/kilonova.ts';
 import { guideMeeting } from '@/app/meeting.ts';
@@ -16,6 +17,7 @@ import { advanceReach, reachView } from '@/app/reach.ts';
 import { FIELD_OF_VIEW } from '@/app/CameraRig.ts';
 import { advanceEarth, earthView } from '@/app/earthPast.ts';
 import { sceneSettings } from '@/app/sceneSettings.ts';
+import { showsCraft } from '@/app/subjects.ts';
 import { advanceTides, tideView } from '@/app/tides.ts';
 import { useSimulation } from '@/app/SimulationContext.ts';
 import { advanceVisitors } from '@/app/visitors.ts';
@@ -41,7 +43,7 @@ export function SimulationDriver() {
   const pixelRatio = useThree((state) => state.viewport.dpr);
 
   useFrame((_, delta) => {
-    const { life, reach, moonStory, kilonova, tide, birthday, earth, visitor } =
+    const { life, reach, moonStory, kilonova, tide, birthday, apophis, earth, visitor } =
       useSettings.getState();
     simulation.aspect = size.width / size.height;
     simulation.life.active = life;
@@ -50,7 +52,9 @@ export function SimulationDriver() {
     simulation.tides.active = tide !== null;
     simulation.earth.active = earth;
     simulation.birthday.active = birthday;
+    simulation.apophis.active = apophis;
     advanceBirthday(simulation, Math.min(delta, MAX_STEP_SECONDS));
+    advanceApophis(simulation, Math.min(delta, MAX_STEP_SECONDS));
     simulation.visitors.active = visitor !== null;
     advanceVisitors(simulation, Math.min(delta, MAX_STEP_SECONDS));
     advanceKilonova(simulation, Math.min(delta, MAX_STEP_SECONDS));

@@ -1,5 +1,6 @@
 import { type FormEvent, type ReactNode, useState } from 'react';
 import {
+  visitApophis,
   visitBirthday,
   visitEarthPast,
   visitKilonovaStage,
@@ -12,6 +13,7 @@ import {
 } from '@/app/actions.ts';
 import { speedIndex } from '@/app/speeds.ts';
 import type { StagedTime } from '@/app/TimeControl.ts';
+import { apophisStory } from '@/core/apophis/story.ts';
 import { DAYS_PER_JULIAN_YEAR, SECONDS_PER_DAY } from '@/core/constants.ts';
 import { stageAt } from '@/core/galaxy/meeting.ts';
 import { kilonovaStory } from '@/core/kilonova/story.ts';
@@ -21,6 +23,7 @@ import { eventAt } from '@/core/stars/lifeEvents.ts';
 import { formatUtc } from '@/core/time/index.ts';
 import { earthEventAt } from '@/core/earth/events.ts';
 import { earthMoment } from '@/ui/earthFacts.tsx';
+import { apophisMoment, ApophisStepLine } from '@/ui/apophisFacts.tsx';
 import { birthdayMoment } from '@/ui/birthdayFacts.tsx';
 import { EventsMenu } from '@/ui/EventsMenu.tsx';
 import { fallMoment, fallPace } from '@/ui/fallFacts.tsx';
@@ -37,7 +40,8 @@ import { visitorMoment } from '@/ui/visitorFacts.tsx';
 export function TimeBar() {
   const simulation = useLive();
   const { clock, clockStory, drift, galaxyTime, life, mergerTime, moonTime } = simulation;
-  const { meetingTime, kilonova, fallTime, tides, earth, reach, birthday, visitors } = simulation;
+  const { meetingTime, kilonova, fallTime, tides, earth, reach } = simulation;
+  const { birthday, apophis, visitors } = simulation;
   const { control, speeds } = simulation.time;
   const [draft, setDraft] = useState<string | null>(null);
   const [invalid, setInvalid] = useState(false);
@@ -107,6 +111,8 @@ export function TimeBar() {
         <p className="date">{visitorMoment(simulation)}</p>
       ) : birthday.active ? (
         <p className="date">{birthdayMoment(simulation)}</p>
+      ) : apophis.active ? (
+        <p className="date">{apophisMoment(simulation)}</p>
       ) : fallTime.active ? (
         <p className="date">{fallMoment(fallTime.story, fallTime.moment)}</p>
       ) : moonTime.active ? (
@@ -224,9 +230,8 @@ export function TimeBar() {
 /** Any point in the story, with the name of each stage where it begins. */
 function Scrubber() {
   const simulation = useLive();
-  const { life, meetingTime, moonTime, kilonova, fallTime, reach, tides, earth, birthday } =
-    simulation;
-  const { visitors } = simulation;
+  const { life, meetingTime, moonTime, kilonova, fallTime, reach, tides, earth } = simulation;
+  const { birthday, apophis, visitors } = simulation;
   if (meetingTime.active) {
     const { outcome, myr } = meetingTime;
     return (
@@ -250,6 +255,19 @@ function Scrubber() {
         stage={story.at(seconds).stage}
         moment={birthdayMoment(simulation)}
         go={(i) => visitBirthday(simulation, story.stages[i].id)}
+      />
+    );
+  }
+  if (apophis.active) {
+    return (
+      <StageScrubber
+        label="Place in the story of Apophis"
+        time={apophis}
+        story={apophisStory}
+        stage={apophis.place.stage}
+        moment={apophisMoment(simulation)}
+        step={<ApophisStepLine seconds={apophis.seconds} />}
+        go={(i) => visitApophis(simulation, apophisStory.stages[i].id)}
       />
     );
   }

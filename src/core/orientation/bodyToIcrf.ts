@@ -9,7 +9,12 @@ import { tumblingBodyToIcrf } from '@/core/orientation/tumbling.ts';
  * pole, right-handed so longitude grows eastwards) to ICRF. Writes and returns `out`.
  */
 export function bodyToIcrf(rotation: RotationModel, tdb: number, out: Mat3): Mat3 {
-  if (rotation.model === 'earth') return earthBodyToIcrf(tdb, out);
-  if (rotation.model === 'tumbling') return tumblingBodyToIcrf(rotation, tdb, out);
-  return iauBodyToIcrf(rotation, tdb, out);
+  switch (rotation.model) {
+    case 'earth':
+      return earthBodyToIcrf(tdb, out);
+    case 'iau':
+      return iauBodyToIcrf(rotation, tdb, out);
+    case 'tumbling':
+      return tumblingBodyToIcrf(rotation, tdb, out);
+  }
 }

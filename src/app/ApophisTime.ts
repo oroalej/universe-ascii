@@ -1,0 +1,63 @@
+import type { Anchored, Shot } from '@/app/apophis.ts';
+import { ClockStory } from '@/app/ClockStory.ts';
+import type { SimulationClock } from '@/app/SimulationClock.ts';
+import { apophisStory } from '@/core/apophis/story.ts';
+import type { Vec3 } from '@/core/math/vec3.ts';
+
+/** A name in the story. */
+export interface ApophisMark {
+  id: string;
+  /** Relative to the camera, km. */
+  at: Vec3;
+  text: string;
+  /** Puts the middle of the name there, and not its start. */
+  center?: boolean;
+  /** CSS pixels to the right and down from there. */
+  by?: readonly [x: number, y: number];
+  /** Written even where something else is. */
+  needed?: boolean;
+}
+
+/** The place in the story of Apophis. It sets the clock of the solar system. */
+export class ApophisTime extends ClockStory {
+  /** How the camera looks at it, or did when the story was left. Null before the first frame. */
+  view: (Shot & Anchored) | null = null;
+  /** The second of the story that this shows. */
+  filmed = 0;
+  /** On the way there from another part of the story: how it looked then, and seconds since. */
+  leap: { from: Shot & Anchored; elapsed: number } | null = null;
+  /** Names around it. Kept current by the scene. */
+  readonly marks: ApophisMark[] = [];
+
+  protected get length(): number {
+    return apophisStory.seconds;
+  }
+
+  /** What the clock shows. */
+  get tdb(): number {
+    return apophisStory.dateAt(this.seconds);
+  }
+
+  /** Days from the closest approach. */
+  get days(): number {
+    return apophisStory.valueAt(this.seconds);
+  }
+
+  /** Which stage it is, and seconds since that began. */
+  get place(): ReturnType<typeof apophisStory.at> {
+    return apophisStory.at(this.seconds);
+  }
+
+  get pace(): number {
+    return apophisStory.perSecond(this.seconds) * this.rate;
+  }
+
+  override giveClockBack(clock: SimulationClock): void {
+    this.leap = null;
+    super.giveClockBack(clock);
+  }
+
+  now(): void {
+    this.seek(0);
+  }
+}

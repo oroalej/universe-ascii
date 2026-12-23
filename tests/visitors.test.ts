@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   applyView,
   focusBody,
+  visitApophis,
   visitBirthday,
   visitMerger,
   visitReach,
@@ -23,7 +24,7 @@ import { createState } from '@/core/ephemeris/types.ts';
 import { ECLIPTIC_TO_ICRF } from '@/core/math/frames.ts';
 import { apply, applyTranspose, identity, multiply, transpose } from '@/core/math/mat3.ts';
 import { cross, distance, dot, length, normalize, sub, type Vec3 } from '@/core/math/vec3.ts';
-import { tumblingBodyToIcrf } from '@/core/orientation/tumbling.ts';
+import { tumblingBodyToIcrf, tumblingOf } from '@/core/orientation/tumbling.ts';
 import { passageOf } from '@/core/physics/passage.ts';
 import { formatUtc, utcMsToTdb } from '@/core/time/index.ts';
 import { lightAt, lightOf, magnitudesBelow } from '@/core/visitors/flicker.ts';
@@ -172,7 +173,7 @@ describe('the story of the visitors', () => {
   });
 
   it('hands the clock on to the other stories that need it', async () => {
-    const { clock, visitors, birthday, reach } = simulation;
+    const { clock, visitors, birthday, reach, apophis } = simulation;
     const { tdb } = clock;
     await open('oumuamua', 30);
     visitBirthday(simulation);
@@ -181,7 +182,13 @@ describe('the story of the visitors', () => {
     expect([visitors.active, birthday.active]).toEqual([true, false]);
     visitReach(simulation, 'flash');
     expect([visitors.active, reach.active]).toEqual([false, true]);
+    await open('atlas-3i', 30);
+    visitApophis(simulation);
+    expect([visitors.active, apophis.active]).toEqual([false, true]);
+    expect(simulation.clockStory).toBe(apophis);
+    expect(apophis.dateBefore).toBe(tdb);
     await open('together', 5);
+    expect(apophis.active).toBe(false);
     expect(visitors.active).toBe(true);
     visitMerger(simulation, 'holes');
     expect(clock.tdb).toBe(tdb);
@@ -252,7 +259,7 @@ describe('a link into the story', () => {
     for (let i = 0; i < 120; i++) step();
     const { yaw, pitch, distance: sent } = rig;
     const link = formatView({
-      ...{ tdb: visitors.borrowedTdb!, focus: id, site: null, distance: sent, yaw, pitch },
+      ...{ tdb: visitors.dateBefore!, focus: id, site: null, distance: sent, yaw, pitch },
       ...{ motion: null, trueLength: false, galaxy: false },
       visitor: { id, seconds: visitors.seconds },
     });
@@ -418,6 +425,10 @@ describe('the light of ’Oumuamua', () => {
 
   it('comes from a body that tumbles freely', () => {
     if (rotation.model !== 'tumbling') throw new Error('It tumbles');
+    const { swingDays, spinDays } = tumblingOf(rotation).before;
+    expect(swingDays * 24).toBeCloseTo(7.34, 6);
+    // A flat body that leans this far turns slowly around its own axis: 7.34 / (cos(74 degrees) * (1 - 0.5141)).
+    expect(spinDays * 24).toBeCloseTo(54.8, 1);
     const at = (tdb: number) => tumblingBodyToIcrf(rotation, tdb, identity());
     const square = multiply(at(NOW), transpose(at(NOW)));
     square.forEach((part, i) => expect(part).toBeCloseTo(i % 4 === 0 ? 1 : 0, 12));

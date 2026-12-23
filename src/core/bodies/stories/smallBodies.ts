@@ -102,7 +102,7 @@ export const smallBodyNotes: Readonly<Record<string, BodyNotes>> = {
     named: 'After Apep, the enemy of the Egyptian sun god',
     visits: [
       ['Ramses', 'To be launched in spring 2028, to arrive in February 2029'],
-      ['OSIRIS-APEX', 'Due in April 2029, a few days after it passes the Earth'],
+      ['OSIRIS-APEX', 'To arrive in June 2029, after its own flyby of the Earth'],
     ],
     stories: [
       [

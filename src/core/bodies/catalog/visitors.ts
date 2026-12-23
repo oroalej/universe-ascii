@@ -22,9 +22,14 @@ export const visitors: readonly BodyDefinition[] = [
     parent: 'sun',
     gm: null,
     radius: ellipsoid(0.0575, 0.0555, 0.0095),
+    // Both long axes count as equal here. The tilt is an example, for which its light swings as much as it did.
     rotation: {
       model: 'tumbling',
-      ...{ ra: 91.9, dec: -17, tilt: 74, around: 7.34, turn: -54.8, epoch: 6508.81317 },
+      inertia: [0.5141, 0.5141, 1],
+      momentum: [92.39, -40.42],
+      angles: [91, 74, 0],
+      epoch: 6508.81317,
+      hours: 7.34,
     },
     albedo: null,
     temperatureK: null,
@@ -32,8 +37,7 @@ export const visitors: readonly BodyDefinition[] = [
     appearance: {
       color: [0.52, 0.4, 0.32],
       pattern: 'cratered',
-      shape: 'oumuamua.bin',
-      shapeSteps: 100_000,
+      shape: { file: 'oumuamua.bin', step: 1e-5 },
       note: NOTES.oumuamua,
     },
     sources: visitorSources.oumuamua,
@@ -53,8 +57,7 @@ export const visitors: readonly BodyDefinition[] = [
     appearance: {
       color: [0.3, 0.27, 0.24],
       pattern: 'cratered',
-      shape: 'borisov.bin',
-      shapeSteps: 20_000,
+      shape: { file: 'borisov.bin', step: 5e-5 },
       note: NOTES.borisov,
     },
     sources: [...visitorSources.borisov, TAILS],
@@ -74,8 +77,7 @@ export const visitors: readonly BodyDefinition[] = [
     appearance: {
       color: [0.32, 0.27, 0.22],
       pattern: 'cratered',
-      shape: 'atlas-3i.bin',
-      shapeSteps: 10_000,
+      shape: { file: 'atlas-3i.bin', step: 1e-4 },
       note: NOTES.atlas,
     },
     sources: [...visitorSources['atlas-3i'], TAILS],

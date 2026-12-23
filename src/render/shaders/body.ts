@@ -24,6 +24,7 @@ attribute vec4 aHorizon1;
 attribute vec4 aHorizon2;
 attribute vec4 aHorizon3;
 varying float vSunrise;
+varying vec3 vUp;
 
 /** 0 where other parts of the body stand in front of the Sun, 1 where it is well above them. */
 float aboveHorizon() {
@@ -50,6 +51,7 @@ void main() {
   #ifdef MEASURED_SHAPE
     vNormalWorld = normalize(rotation * normal);
     vSunrise = aboveHorizon();
+    vUp = normal;
   #else
     vNormalWorld = normalize(rotation * (position / (uRadii * uRadii)));
   #endif
@@ -104,6 +106,7 @@ varying vec3 vRelative;
 varying vec3 vToCamera;
 #ifdef MEASURED_SHAPE
 varying float vSunrise;
+varying vec3 vUp;
 #endif
 ${noiseGlsl}
 ${shadowGlsl}
@@ -120,6 +123,36 @@ vec3 patternColor(vec3 p) {
   }
   return uColor * (0.85 + 0.25 * fractalNoise(p * 3.0));
 }
+
+#ifdef MEASURED_SHAPE
+/**
+ * Stones that lie on the ground, too small for its plates. Places are in stones, xyz is where the side that is seen
+ * faces, and w how far up it is.
+ */
+vec4 stones(vec3 p, vec3 up, float share) {
+  // Uneven, or they would all look round.
+  p += 0.22 * (vec3(valueNoise(p * 2.3), valueNoise(p.yzx * 2.3 + 5.0), valueNoise(p.zxy * 2.3 + 9.0)) - 0.5);
+  vec3 cell = floor(p - 0.5);
+  vec4 best = vec4(up, 0.0);
+  for (int i = 0; i < 8; i++) {
+    vec3 at = cell + vec3(i & 1, (i >> 1) & 1, (i >> 2) & 1);
+    float dice = hash3(at + 17.0);
+    if (dice > share) continue;
+    float size = 0.22 + 0.3 * dice / share;
+    vec3 off = p - at - vec3(0.5) - 0.3 * (vec3(hash3(at), hash3(at + 31.0), hash3(at + 57.0)) - 0.5);
+    float left = 1.0 - dot(off, off) / (size * size);
+    if (left <= 0.0) continue;
+    float high = size * sqrt(left) + 0.2 * dot(off, up);
+    if (high > best.w) best = vec4(off / size, high);
+  }
+  if (best.w > 0.0) {
+    // A few flat sides, as on broken rock.
+    vec3 side = floor(best.xyz * 2.2 + 0.5) / 2.2 + best.xyz * 0.35;
+    best.xyz = normalize(side + up * 0.4);
+  }
+  return best;
+}
+#endif
 
 float ringShadow(vec3 p, vec3 sun) {
   // Follow the ray towards the Sun to the ring plane, in body-fixed axes.
@@ -163,7 +196,7 @@ void main() {
     surface = max(stretched, map * 0.6) * uMapGain;
   } else {
     #ifdef MEASURED_SHAPE
-      surface = patternColor(vSurface * uGrain);
+      surface = uPattern == 3 ? uColor : patternColor(vSurface * uGrain);
     #else
       surface = patternColor(p);
     #endif
@@ -185,6 +218,23 @@ void main() {
   vec3 noon = vec3(normalize(p.xy + vec2(1e-6, 0.0)) * length(uSunBody.xy), uSunBody.z);
   vec3 sun = normalize(mix(uSunBody, noon, uDayMean));
   float slopes = uHasReliefMap ? relief(p, uv, sun) * (1.0 - smoothed) : 0.0;
+  #ifdef MEASURED_SHAPE
+    if (uPattern == 3) {
+      vec3 metres = vSurface * 1000.0;
+      vec3 up = normalize(vUp);
+      // Fields of stones, with plains of gravel between them.
+      float field = smoothstep(0.35, 0.65, fractalNoise(metres / 55.0));
+      vec4 large = stones(metres / 9.0, up, 0.15 + 0.5 * field);
+      vec4 small = stones(metres / 3.7, up, 0.25 + 0.5 * field);
+      vec3 side = large.w > 0.05 ? large.xyz : small.xyz;
+      float grain = valueNoise(metres * 1.1) - 0.5;
+      slopes = 0.95 * (dot(side, uSunBody) - dot(up, uSunBody)) + 0.2 * grain;
+      float patches = fractalNoise(metres / 80.0 + 3.0);
+      surface *= 0.5 + 0.7 * patches + 0.4 * grain + (large.w > 0.05 ? 0.25 : small.w > 0.0 ? 0.14 : 0.0);
+      // Rock that lay in the Sun for long is redder than what has rolled over since.
+      surface *= mix(vec3(1.05, 0.99, 0.92), vec3(0.96, 1.0, 1.05), smoothstep(0.4, 0.7, patches));
+    }
+  #endif
   float lit = sunHeight + slopes;
   float glint = 0.0;
   float cloud = 0.0;

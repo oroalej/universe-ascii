@@ -15,8 +15,8 @@ describe('the measured shape of comet 67P', () => {
   let plates: [Vec3, Vec3, Vec3][];
 
   beforeAll(async () => {
-    const file = new URL(`../public/data/shapes/${comet.appearance.shape}`, import.meta.url);
-    shape = parseShape(new Uint8Array(await readFile(file)).buffer);
+    const file = new URL(`../public/data/shapes/${comet.appearance.shape!.file}`, import.meta.url);
+    shape = parseShape(new Uint8Array(await readFile(file)).buffer, comet.appearance.shape!.step);
     const point = (i: number) => [...shape.positions.slice(i * 3, i * 3 + 3)] as Vec3;
     plates = Array.from({ length: shape.corners.length / 3 }, (_, i) => [
       point(shape.corners[i * 3]),
@@ -79,12 +79,9 @@ describe('the measured shape of comet 67P', () => {
 describe('the drawn shapes of the visitors from other stars', () => {
   it.each(VISITORS)('%s is closed, and has the published widths', async (id) => {
     const body = bodyById(id)!;
-    const { shape: name, shapeSteps } = body.appearance;
+    const { file: name, step } = body.appearance.shape!;
     const file = new URL(`../public/data/shapes/${name}`, import.meta.url);
-    const { positions, corners } = parseShape(
-      new Uint8Array(await readFile(file)).buffer,
-      shapeSteps,
-    );
+    const { positions, corners } = parseShape(new Uint8Array(await readFile(file)).buffer, step);
     expect(positions.length / 3 - corners.length / 6).toBe(2);
     const axes = semiAxes(body.radius);
     for (const axis of [0, 1, 2]) {

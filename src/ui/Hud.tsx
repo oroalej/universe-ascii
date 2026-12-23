@@ -130,11 +130,10 @@ export function Hud() {
     const { motion, trueLength, galaxy, merger, meeting, kilonova } = useSettings.getState();
     const { life, moonStory, fall, tide, earth, birthday, reach, seenFrom, look } =
       useSettings.getState();
-    const { points, visitor } = useSettings.getState();
+    const { points, apophis, visitor } = useSettings.getState();
     const hash = formatView({
-      // While a flash of light is on its way, the clock is ahead of the moment when it left. Other
-      // stories give the clock back when they are left.
-      tdb: simulation.reach.held?.tdb ?? simulation.clockStory?.borrowedTdb ?? clock.tdb,
+      // Some stories move the clock. The link has the date that it goes back to.
+      tdb: simulation.reach.held?.tdb ?? simulation.clockStory?.dateBefore ?? clock.tdb,
       focus: size ?? star ?? focusId,
       place: cosmos,
       site: siteId,
@@ -156,6 +155,7 @@ export function Hud() {
       tide: tide && { id: tide, day: simulation.tides.moment },
       earth: earth ? simulation.earth.shared : null,
       birthday: birthday ? sharedBirthday(simulation) : null,
+      apophis: apophis ? simulation.apophis.seconds : null,
       visitor: visitor && { id: visitor, seconds: simulation.visitors.seconds },
       mergerSeconds: merger ? mergerTime.seconds : null,
       meeting: meeting ? meetingTime.outcome.id : null,

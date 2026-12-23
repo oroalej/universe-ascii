@@ -39,6 +39,7 @@ browser, in real time, from public astronomical data.
 - The life of the Sun and of three other stars, from the falling cloud to the end, step by step and cut open
 - ’Oumuamua, Borisov and 3I/ATLAS, the three known visitors from other stars, on their real paths past the Sun
 - Your birthday in space: the sky on the day you were born, and how far you have travelled since
+- The asteroid Apophis, which passes closer than TV satellites on 13 April 2029: the scare of 2004, who can see it, and how the Earth bends its path
 - The biggest stars and black holes next to the Sun, at their true size
 - Two black holes that collide, in slow motion and with sound
 - How far a flash of light, our radio and our messages to the stars get, and what anybody out there sees of the Earth

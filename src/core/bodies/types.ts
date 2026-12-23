@@ -33,22 +33,28 @@ export interface EarthRotation {
   model: 'earth';
 }
 
-/**
- * A body that tumbles freely, with two equal long axes or two equal short ones: the third axis goes
- * around a direction that stays put, always at the same angle, while the body turns around that axis.
- */
+/** A body that turns about two axes at once: its short axis goes around a direction that stays, and it turns about that too. */
 export interface TumblingRotation {
   model: 'tumbling';
-  /** The direction that stays put, ICRF, degrees. */
-  ra: number;
-  dec: number;
-  /** Angle between that direction and the third axis, degrees. */
-  tilt: number;
-  /** Hours for the axis to go around, and for the body to turn around the axis. Negative for the other way. */
-  around: number;
-  turn: number;
-  /** Both angles are 0 at this time, TDB days since J2000. */
+  /** Moments of inertia about its long, its middle and its short axis, compared with the largest. */
+  inertia: Readonly<Vec3>;
+  /** Where its angular momentum points, degrees on the ecliptic. This stays while nothing pulls on it. */
+  momentum: readonly [lon: number, lat: number];
+  /** On the epoch, degrees: around the momentum, from there to the short axis, and around the short axis. */
+  angles: readonly [around: number, tilt: number, own: number];
+  /** TDB days since J2000. */
   epoch: number;
+  /** Mean time in which the short axis goes around the momentum once. */
+  hours: number;
+  /** A planet that it passes so closely that it turns in another way after that. */
+  flyby?: {
+    /** Gravitational parameter of the planet, km^3/s^2. */
+    gm: number;
+    /** Closest approach, TDB days since J2000, and where it is then from the planet: ICRF, km and km/s. */
+    closest: number;
+    position: Readonly<Vec3>;
+    velocity: Readonly<Vec3>;
+  };
 }
 
 export type RotationModel = IauRotation | EarthRotation | TumblingRotation;
@@ -82,11 +88,9 @@ export interface BodyAppearance {
   /** Surface slopes, for shading mountains and craters: red = east, green = north, 0.5 = flat. */
   reliefTexture?: string;
   /** Procedural surface style when there is no freely licensed map. */
-  pattern?: 'smooth' | 'cratered' | 'banded';
-  /** File name in public/data/shapes: the ground, for bodies far from an ellipsoid. */
-  shape?: string;
-  /** How finely that file counts, in steps per km. In metres where it is not given. */
-  shapeSteps?: number;
+  pattern?: 'smooth' | 'cratered' | 'banded' | 'rubble';
+  /** The ground, for bodies far from an ellipsoid: a file in public/data/shapes, and km per step in it. */
+  shape?: { file: string; step: number };
   rings?: RingSystem;
   atmosphere?: Atmosphere;
   /** What the picture shows, where that differs from what an eye or the given date would show. */

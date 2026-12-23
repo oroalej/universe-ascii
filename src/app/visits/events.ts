@@ -7,6 +7,7 @@ import type { Simulation } from '@/app/Simulation.ts';
 import { SPEEDS, speedIndex } from '@/app/speeds.ts';
 import { visitPlumes, visitTails, visitWeather } from '@/app/visits/bodies.ts';
 import { visitMerger } from '@/app/visits/cosmos.ts';
+import { visitApophis } from '@/app/visits/apophis.ts';
 import { visitKilonova } from '@/app/visits/kilonova.ts';
 import { visitBelts, visitEruptions } from '@/app/visits/solarSystem.ts';
 import { SATELLITE_RATE, visit } from '@/app/visits/visit.ts';
@@ -113,6 +114,7 @@ export function visitFlyby(simulation: Simulation, { probe, body, tdb, km }: Fly
 /** Sets the clock at once; the camera follows as soon as positions for the new date are loaded. */
 export function visitMoment(simulation: Simulation, moment: Moment): void {
   if (moment.merger) return visitMerger(simulation, 'holes');
+  if (moment.apophis) return visitApophis(simulation, 'ring');
   if (moment.kilonova) return visitKilonova(simulation, 'crash', 0);
   if (moment.eclipse) return visitEclipse(simulation, moment.tdb);
   if (moment.visitor) {
