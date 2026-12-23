@@ -6,7 +6,7 @@ import { bodyById } from '@/core/bodies/index.ts';
 import { SECONDS_PER_DAY, SPEED_OF_LIGHT_KMS } from '@/core/constants.ts';
 import { MPC_KM } from '@/core/cosmos/cosmology.ts';
 import { createState } from '@/core/ephemeris/types.ts';
-import { glide } from '@/core/math/glide.ts';
+import { wayThrough } from '@/core/stories/smoothWay.ts';
 import type { Mat3 } from '@/core/math/mat3.ts';
 import { copy, cross, distance, lerp, normalize, sub, type Vec3 } from '@/core/math/vec3.ts';
 import { brightStar } from '@/core/reach/brightStars.ts';
@@ -23,14 +23,14 @@ const { log10 } = Math;
 type Points = readonly (readonly [seconds: number, value: number])[];
 
 /** Distances of the camera over the start of the flash, km: the Earth, then room for the orbit of the Moon. */
-const DEPARTURE = glide([
+const DEPARTURE = wayThrough([
   [0, log10(52_000)],
   [1.2, log10(130_000)],
   [3.2, log10(1.15e6)],
   [92, log10(1.2e6)],
 ]);
 /** After that the camera stays so many times as far away as the flash has got. At the end all we can see fits. */
-const FLASH_ROOM = glide([
+const FLASH_ROOM = wayThrough([
   [0, 3.5],
   [30, 3.4],
   [45, 3.4],
@@ -42,7 +42,7 @@ const FLASH_ROOM = glide([
 ]);
 /** How gently one of the two takes over from the other. */
 const BLEND = 3;
-const RADIO_SHOTS = glide(
+const RADIO_SHOTS = wayThrough(
   (
     [
       [0, 26],
@@ -59,7 +59,7 @@ const RADIO_SHOTS = glide(
     ] satisfies Points
   ).map(([at, lightYears]) => [at, log10(lightYears * LIGHT_YEAR_KM)] as const),
 );
-const SEEN_ROOM = glide([
+const SEEN_ROOM = wayThrough([
   [0, 3.5],
   [21, 3.4],
   [30, 3.9],
@@ -80,14 +80,14 @@ type Turns = Record<'yaw' | 'pitch', (seconds: number) => number>;
 /** Radians: from which side the camera looks. It turns slowly, which shows the depth. */
 const TURNS: Readonly<Record<ReachId, Turns>> = {
   flash: {
-    yaw: glide([
+    yaw: wayThrough([
       [0, -2.5],
       [22, -2.0],
       [49, -2.9],
       [64, -2.75],
       [92, -2.2],
     ]),
-    pitch: glide([
+    pitch: wayThrough([
       [0, 0.42],
       [8, 0.72],
       [35, 0.5],
@@ -98,12 +98,12 @@ const TURNS: Readonly<Record<ReachId, Turns>> = {
     ]),
   },
   radio: {
-    yaw: glide([
+    yaw: wayThrough([
       [0, -1.9],
       [60, -2.75],
       [72, -2.85],
     ]),
-    pitch: glide([
+    pitch: wayThrough([
       [0, 0.6],
       [44, 0.5],
       [62, 0.55],
@@ -111,12 +111,12 @@ const TURNS: Readonly<Record<ReachId, Turns>> = {
     ]),
   },
   seen: {
-    yaw: glide([
+    yaw: wayThrough([
       [0, -1.6],
       [33, -2.8],
       [59, -2.2],
     ]),
-    pitch: glide([
+    pitch: wayThrough([
       [0, 0.45],
       [21, 0.5],
       [32, 0.72],

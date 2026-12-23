@@ -1,5 +1,5 @@
 import { billionYearsFrom, distanceAfter, MPC_KM } from '@/core/cosmos/cosmology.ts';
-import { glide } from '@/core/math/glide.ts';
+import { wayThrough } from '@/core/stories/smoothWay.ts';
 import { yearOf } from '@/core/reach/messages.ts';
 import { LIGHT_YEAR_KM } from '@/core/stars/position.ts';
 import { type StageText, tellCourse } from '@/core/stories/course.ts';
@@ -191,7 +191,7 @@ const STAGES: readonly StageText[] = [
 ];
 
 const { log10 } = Math;
-const course = glide([
+const course = wayThrough([
   [0, log10(9)],
   [10, log10(110)],
   [21, log10(2100)],

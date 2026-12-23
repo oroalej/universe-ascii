@@ -1,4 +1,4 @@
-import { glide } from '@/core/math/glide.ts';
+import { wayThrough } from '@/core/stories/smoothWay.ts';
 import { type StageText, tellCourse } from '@/core/stories/course.ts';
 import { yearOf } from '@/core/reach/messages.ts';
 
@@ -77,7 +77,7 @@ export const FIRST_RADIO = broadcasts[0].year;
  * How the strength of the rings follows the years: a sketch. Nobody added up what the Earth sent out in each year. It
  * grew with television and radar after 1945; since then the strongest television transmitters have become fewer.
  */
-export const soundOf = glide([
+export const soundOf = wayThrough([
   [1895, 0],
   [1901, 0.02],
   [1915, 0.07],
@@ -148,7 +148,7 @@ const STAGES: readonly StageText[] = [
 export function tellRadio(today: number) {
   return tellCourse(
     STAGES,
-    glide([
+    wayThrough([
       [0, 1897],
       [9, 1927],
       [18, 1946],

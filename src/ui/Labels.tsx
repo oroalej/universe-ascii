@@ -16,6 +16,7 @@ import { HOME_LABEL, reachLabels } from '@/scene/labels/ReachNames.ts';
 import { lifeMarks } from '@/scene/lifeMarks.ts';
 import { plumeMarks } from '@/scene/plumeMarks.ts';
 import { streamMarks } from '@/scene/streamMarks.ts';
+import { tideMarks } from '@/scene/tideMarks.ts';
 import { windMarks } from '@/scene/windMarks.ts';
 import { StarLabels } from '@/ui/StarLabels.tsx';
 
@@ -139,6 +140,7 @@ export const Labels = memo(function Labels() {
         ...streamMarks,
         ...plumeMarks,
         ...lifeMarks,
+        ...tideMarks,
       ].map(({ id, label }) => (
         <span key={id} ref={register(id)} hidden className="label label-apex">
           {label}

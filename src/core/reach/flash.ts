@@ -1,6 +1,6 @@
 import { AU_KM, SPEED_OF_LIGHT_KMS } from '@/core/constants.ts';
 import { MPC_KM, reachOf, yearsToReach } from '@/core/cosmos/cosmology.ts';
-import { glide } from '@/core/math/glide.ts';
+import { wayThrough } from '@/core/stories/smoothWay.ts';
 import { LIGHT_YEAR_KM } from '@/core/stars/position.ts';
 import { type StageText, tellCourse } from '@/core/stories/course.ts';
 
@@ -82,7 +82,7 @@ const STAGES: readonly StageText[] = [
 ];
 
 /** Seconds of the story, and the power of ten of the seconds that the flash gains on real time. */
-const pace = glide([
+const pace = wayThrough([
   [0, -2.4],
   [4.6, -0.5],
   [6, 0.7],

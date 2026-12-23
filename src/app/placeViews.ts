@@ -17,6 +17,7 @@ import {
   visitShield,
   visitSpiral,
   visitTails,
+  visitTide,
   visitWeather,
 } from '@/app/actions.ts';
 import { outerMoon } from '@/app/paths.ts';
@@ -100,7 +101,7 @@ export const REACH_VIEWS: readonly PlaceView[] = [
 ];
 
 export interface Story {
-  id: 'life' | 'sizes' | 'merger' | 'reach';
+  id: 'life' | 'sizes' | 'merger' | 'reach' | 'torn-star' | 'torn-moon';
   title: string;
   detail: string;
   /** Other words to find it by, in small letters. */
@@ -136,6 +137,20 @@ export const STORIES: readonly Story[] = [
     detail: 'A flash from the Earth, our radio among the stars, and what aliens would see of us',
     words: 'speed of light bubble radio humanity aliens see earth signals broadcast time travel',
     go: REACH_VIEWS[0].go,
+  },
+  {
+    id: 'torn-star',
+    title: 'A black hole tears a star apart',
+    detail: 'AT2019qiz, seen in September 2019',
+    words: 'tidal disruption event spaghettification at2019qiz torn star tide',
+    go: (simulation) => visitTide(simulation, 'star'),
+  },
+  {
+    id: 'torn-moon',
+    title: 'Phobos becomes a ring of Mars',
+    detail: 'What is thought to happen in 20 to 40 million years',
+    words: 'roche limit moon breaks up breaking torn apart rings tide future of phobos',
+    go: (simulation) => visitTide(simulation, 'moon'),
   },
 ];
 
