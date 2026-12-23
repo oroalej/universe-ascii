@@ -32,7 +32,7 @@ export function kmOf(r: number): string {
   return km < 1 ? `${count(km * 1000)} m` : `${count(km, 3)} km`;
 }
 
-/** "3 h 12 min", "24.3 s", "0.0042 s", "31 microseconds": how long something takes. */
+/** "3 h 12 min", "24.3 s", "4.2 thousandths of a second": how long something takes. */
 export function span(seconds: number): string {
   if (seconds >= 3600) {
     const minutes = Math.floor(seconds / 60);
@@ -42,8 +42,14 @@ export function span(seconds: number): string {
     return `${Math.floor(seconds / 60)} min ${String(Math.floor(seconds % 60)).padStart(2, '0')} s`;
   if (seconds >= 1) return `${seconds.toFixed(1)} s`;
   if (seconds >= 0.1) return `${seconds.toFixed(2)} s`;
-  if (seconds >= 1e-3) return `${(seconds * 1000).toPrecision(2)} thousandths of a second`;
+  if (seconds >= 1e-3) return `${count(seconds * 1000)} thousandths of a second`;
   return `${count(seconds * 1e6)} millionths of a second`;
+}
+
+/** The same in as few letters as fit next to the slider for the speed. */
+export function shortSpan(seconds: number): string {
+  if (seconds >= 0.1) return span(seconds);
+  return seconds >= 1e-3 ? `${count(seconds * 1000)} ms` : `${count(seconds * 1e6)} µs`;
 }
 
 /** An acceleration in m/s^2 as a multiple of the pull at the surface of the Earth. */

@@ -60,8 +60,8 @@ const GAZE = {
     [mine('inside') - 1.5, 180],
     [mine('inside') + 5, 90],
     [mine('last-second') - 0.5, 90],
-    [mine('last-second') + 7, 35],
-    [yours.seconds, 32],
+    [mine('last-second') + 7, 31],
+    [yours.seconds, 27],
   ]),
   around: glide([
     [mine('inside') - 1, 0],
@@ -78,7 +78,7 @@ const GAZE = {
     [mine('looking-back') + 8, 46],
     [mine('inside') + 5, 50],
     [mine('last-second') + 7, 57],
-    [yours.seconds, 61],
+    [yours.seconds, 65],
   ]),
 };
 

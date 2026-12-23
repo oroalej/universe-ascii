@@ -1,5 +1,5 @@
 import type { FallTime } from '@/app/FallTime.ts';
-import { count, gees, kmOf, paceText, shiftText, span } from '@/app/fallWords.ts';
+import { count, gees, kmOf, paceText, shiftText, shortSpan, span } from '@/app/fallWords.ts';
 import { FALL_VIEWS } from '@/app/placeViews.ts';
 import { DEG } from '@/core/constants.ts';
 import { BLACK_HOLE, GRAVITATIONAL_SECONDS } from '@/core/galaxy/sagittariusA.ts';
@@ -50,10 +50,10 @@ const SOURCES = [
 
 /** When a moment of the story is, in words. */
 export const fallMoment = (story: FallStory, moment: number): string =>
-  story.id === 'yours' ? `${span(-moment)} left for you` : `${span(moment)} on the far clock`;
+  story.id === 'yours' ? `${span(-moment)} left` : `${span(moment)} on the far clock`;
 /** How fast the story runs. */
 export const fallPace = ({ story, seconds, rate }: FallTime): string =>
-  `${span(Math.abs(story.perSecond(seconds) * rate))} / s`;
+  `${shortSpan(Math.abs(story.perSecond(seconds) * rate))} / s`;
 
 /** Your fall into Sagittarius A*: what happens now, why, and how sure that is. */
 export function FallInspector() {
@@ -243,7 +243,7 @@ function GasSwitch() {
   );
 }
 
-const CHART = { width: 280, height: 118, ground: 78, reach: 8, rise: 30 };
+const CHART = { width: 280, height: 118, ground: 78, reach: 8, rise: 58 };
 const chartX = (r: number): number => 8 + (r / CHART.reach) * (CHART.width - 16);
 const CONES = [0.7, 1.3, 2, 3, 4.4, 6.6];
 const PLACES = [
@@ -255,7 +255,7 @@ const PLACES = [
 /** Where light can go in the same short time, from several distances. It leans further in the closer it is. */
 function LightCones({ radius }: { radius: number }) {
   const { width, height, ground, rise } = CHART;
-  const lean = (r: number, sign: 1 | -1): number => (sign - fallSpeed(r)) * 0.72 * rise;
+  const lean = (r: number, sign: 1 | -1): number => (sign - fallSpeed(r)) * 0.37 * rise;
   return (
     <svg
       className="wave-chart fall-chart"
@@ -316,7 +316,7 @@ function OtherHoles() {
         {OTHERS.map(({ name, inside, stretch }) => (
           <tr key={name}>
             <th scope="row">{name}</th>
-            <td>{inside < 1 ? `${count(inside * 1e6)} µs` : span(inside)}</td>
+            <td>{shortSpan(inside)}</td>
             <td>{gees(stretch)}</td>
           </tr>
         ))}
