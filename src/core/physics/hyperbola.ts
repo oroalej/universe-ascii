@@ -61,15 +61,6 @@ export class Hyperbola {
     return addScaled(out, scale(out, near, along), ahead, across);
   }
 
-  /** Days before the closest approach, and after it, at which it is that far away. */
-  daysAt(distance: number): number {
-    const { eccentricity: e, axis } = this;
-    const cosh = (distance / axis + 1) / e;
-    if (cosh <= 1) return 0;
-    const h = Math.acosh(cosh);
-    return (e * Math.sinh(h) - h) / this.pace;
-  }
-
   /** How closely it would pass the middle of the planet without any pull, km. */
   get aim(): number {
     return this.axis * Math.sqrt(this.eccentricity ** 2 - 1);
@@ -83,10 +74,5 @@ export class Hyperbola {
   /** Something this fast hits a planet of that radius if it is aimed at less than this from its middle, km. */
   capture(radius: number): number {
     return radius * Math.sqrt(1 + (2 * this.gm) / (radius * this.speed ** 2));
-  }
-
-  /** How close it gets to the middle of the planet when it is aimed that far beside it, km. */
-  closestFor(aim: number): number {
-    return Math.sqrt(this.axis ** 2 + aim ** 2) - this.axis;
   }
 }

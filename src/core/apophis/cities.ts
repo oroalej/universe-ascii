@@ -32,6 +32,7 @@ export const CITIES = [
   { id: 'lagos', name: 'Lagos', lat: 6.45, lon: 3.39, zone: 'Africa/Lagos' },
   { id: 'london', name: 'London', lat: 51.51, lon: -0.13, zone: 'Europe/London' },
   { id: 'dakar', name: 'Dakar', lat: 14.69, lon: -17.44, zone: 'Africa/Dakar' },
+  { id: 'recife', name: 'Recife', lat: -8.05, lon: -34.88, zone: 'America/Recife' },
 ] as const;
 export type Watching = Pick<(typeof CITIES)[number], 'name'> & { lat: number; lon: number };
 

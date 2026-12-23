@@ -111,12 +111,50 @@ describe('the story of Apophis', () => {
     }
   });
 
+  it('looks from the usual side after a stage was chosen on the way there', async () => {
+    visitApophis(simulation);
+    await vi.waitFor(() => {
+      for (let i = 0; i < 20; i++) step();
+      expect(simulation.rig.focusId).toBe(APOPHIS_PATH);
+    });
+    expect(simulation.rig.flying).toBe(true);
+    visitApophis(simulation, 'night');
+    await ready();
+    simulation.rig.rotate(0.9, 0.2);
+    step();
+    visitApophis(simulation, 'night');
+    for (let i = 0; i < 400; i++) step();
+    expect(simulation.rig.yaw).toBeCloseTo(0, 2);
+    expect(simulation.rig.pitch).toBeCloseTo(0, 2);
+  });
+
+  it.each(['night', 'scare', 'closest', 'orbit'] as const)(
+    'leaves %s from where the camera is',
+    async (stage) => {
+      visitApophis(simulation, stage);
+      await ready();
+      // Whatever is next to the camera stays where it is, although the date jumps back.
+      const next = simulation.apophis.view!.anchor;
+      const away = () => {
+        const { focusPosition, backward, distance: far } = simulation.rig;
+        const eye = backward.map((part, i) => focusPosition[i] + part * far) as Vec3;
+        return distance(eye, simulation.views.get(next)!.position);
+      };
+      const before = away();
+      focusBody(simulation, 'earth');
+      step();
+      // The first frame of a flight over 150 million km leads less than 2,000 km away.
+      expect(Math.abs(away() - before)).toBeLessThan(0.05 * before + 2000);
+    },
+  );
+
   it('gives the clock back, and hands it over to other stories', () => {
     const { clock, apophis } = simulation;
     const { tdb } = clock;
     visitApophis(simulation, 'closest');
     step();
     expect(formatUtc(clock.tdb)).toContain('2029-04-13');
+    expect(apophis.dateBefore).toBe(tdb);
     visitMerger(simulation, 'holes');
     expect(apophis.active).toBe(false);
     expect(clock.tdb).toBe(tdb);

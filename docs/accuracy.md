@@ -22,7 +22,8 @@ Differences from JPL's own values, measured when the data was built. The tests k
 | Space stations, satellites                  | SGP4, fitted to Horizons     | 1.2 km (Chandra 33 km) on 21 and 22 Dec 2026       |
 
 Apophis passes the Earth in 2029 within 1 km of where Horizons has it (`tests/fixtures/horizons-apophis-flyby.json`), and its
-brightness is within 0.05 magnitudes.
+brightness is within 0.05 magnitudes. The planned path of OSIRIS-APEX is within 40 km
+(`tests/fixtures/horizons-osiris-apex.json`).
 
 The paths of the solar eclipses of 2026 and 2027 lie within about 2 km of NASA's tables.
 

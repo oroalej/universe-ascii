@@ -13,57 +13,69 @@ const STEPS = 900;
 /** Evenly spread numbers from -1 to 1, as days: a few minutes apart near 0. */
 const spread = (share: number): number => PULLED * (0.12 * share + 0.88 * share ** 3);
 
+/** On its way past a planet, and after that. */
+interface Passage {
+  steps: { days: number; turning: Turning }[];
+  after: FreeTumble;
+}
+
 /** How a body that tumbles is turned on any date, on ecliptic axes. */
 export class Tumbling {
   readonly before: FreeTumble;
-  /** Null for a body that no planet comes close to. */
-  readonly after: FreeTumble | null = null;
-  /** On its way past the planet. */
-  private readonly passing: { days: number; turning: Turning }[] = [];
+  private known: Passage | null = null;
 
   constructor(readonly model: TumblingRotation) {
-    const { inertia, momentum, angles, epoch, hours, flyby } = model;
+    const { inertia, momentum, angles, epoch, hours } = model;
     const [lon, lat] = [momentum[0] * DEG, momentum[1] * DEG];
     const [around, tilt, own] = angles.map((angle) => angle * DEG);
     // Euler angles as in Kaasalainen 2001, A&A 376, 302: z along the angular momentum.
     const frame = multiply(rotationZ(lon), rotationY(Math.PI / 2 - lat));
     const inside = multiply(multiply(rotationZ(around), rotationX(tilt)), rotationZ(own));
-    const start = (size: number): Turning => ({
+    const start: Turning = {
       axes: multiply(frame, inside),
       // The angular momentum on its own axes, divided by the inertia about each.
-      rates: [0, 1, 2].map((i) => (size * inside[6 + i]) / inertia[i]) as Vec3,
-    });
-    // Twice the momentum turns it twice as fast, in every way.
-    const trial = new FreeTumble(inertia, start(1), epoch);
-    this.before = new FreeTumble(inertia, start((trial.swingDays * 24) / hours), epoch);
-    if (!flyby) return;
+      rates: [0, 1, 2].map((i) => inside[6 + i] / inertia[i]) as Vec3,
+    };
+    this.before = new FreeTumble(inertia, start, epoch, hours / 24);
+  }
+
+  /** Null for a body that no planet comes close to. */
+  get after(): FreeTumble | null {
+    return this.passage?.after ?? null;
+  }
+
+  /** What the planet does to it. Worked out once somebody wants to know, because it takes a while. */
+  private get passage(): Passage | null {
+    const { flyby, inertia } = this.model;
+    if (this.known || !flyby) return this.known;
     const way = (km: Readonly<Vec3>) => apply([0, 0, 0], ICRF_TO_ECLIPTIC, km);
     const path = new Hyperbola(flyby.gm, way(flyby.position), way(flyby.velocity));
     const pull = gravityPull(inertia, flyby.gm, (days) => path.at(days));
+    const steps: Passage['steps'] = [];
     let turning = this.before.at(flyby.closest - PULLED);
     for (let i = 0; i <= STEPS; i++) {
       const days = spread((2 * i) / STEPS - 1);
-      this.passing.push({ days, turning });
+      steps.push({ days, turning });
       if (i === STEPS) break;
       turning = step(inertia, turning, days, spread((2 * (i + 1)) / STEPS - 1) - days, pull);
     }
-    this.after = new FreeTumble(inertia, turning, flyby.closest + PULLED);
+    const after = new FreeTumble(inertia, turning, flyby.closest + PULLED);
+    return (this.known = { steps, after });
   }
 
   at(tdb: number): Turning {
-    const { before, after, passing, model } = this;
-    const { flyby } = model;
-    if (!flyby || !after) return before.at(tdb);
-    const days = tdb - flyby.closest;
+    const { before, model } = this;
+    const days = tdb - (model.flyby?.closest ?? Infinity);
     if (days <= -PULLED) return before.at(tdb);
+    const { steps, after } = this.passage!;
     if (days >= PULLED) return after.at(tdb);
-    let [low, high] = [0, passing.length - 1];
+    let [low, high] = [0, steps.length - 1];
     while (high - low > 1) {
       const middle = (low + high) >> 1;
-      if (passing[middle].days <= days) low = middle;
+      if (steps[middle].days <= days) low = middle;
       else high = middle;
     }
-    const from = passing[low];
+    const from = steps[low];
     // The steps are so short that it makes no difference to leave out the pull within one.
     return step(model.inertia, from.turning, 0, days - from.days);
   }

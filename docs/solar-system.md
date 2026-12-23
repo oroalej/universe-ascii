@@ -51,7 +51,7 @@ A birthday between 1800 and today works. The story takes the clock with it, and 
 
 ## Apophis in 2029
 
-"Apophis passes the Earth" under Stories follows the asteroid from a year before 13 April 2029 to a year after. The story has a
+"Apophis passes the Earth" under Stories follows the asteroid from March 2028 to September 2030. The story has a
 path of its own through time (`src/core/apophis/story.ts`): days pass in a second far from the Earth, and three minutes at the
 closest point. The clock of the solar system goes along, and gets its old date back at the end.
 

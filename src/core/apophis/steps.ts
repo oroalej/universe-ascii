@@ -125,7 +125,7 @@ const TOLD: Readonly<Record<ApophisStageId, readonly (Told | Timed)[]>> = {
     [
       { hours: -0.17 },
       'Across the sky',
-      'Seen from the ground, it moves by 42 degrees an hour. In one minute that is more than the width of the full Moon.',
+      'It moves by 40 degrees an hour now. In one minute that is more than the width of the full Moon.',
     ],
     [
       { hours: 0 },
@@ -151,7 +151,7 @@ const TOLD: Readonly<Record<ApophisStageId, readonly (Told | Timed)[]>> = {
     ],
     [
       9,
-      'Quakes?',
+      'Quakes, perhaps',
       'A study of 2024 expects weak ones, from about an hour before the closest point on. Don Quijote is to measure them.',
     ],
   ],
@@ -188,7 +188,7 @@ const TOLD: Readonly<Record<ApophisStageId, readonly (Told | Timed)[]>> = {
     [
       0,
       'Seen from OSIRIS-APEX',
-      'It is to study Apophis for 18 months. At the end it comes within a few metres of the ground and blows rubble away.',
+      'In September 2030, after 15 months next to it, it is to come within 5 m of the ground and blow rubble away.',
     ],
     [
       8,

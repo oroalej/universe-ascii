@@ -16,7 +16,7 @@ export function visitApophis(
   const { apophis, rig } = simulation;
   if (useSettings.getState().apophis) {
     // Back to the usual side and distance.
-    rig.rotate(-rig.yaw, -rig.pitch);
+    rig.face();
     rig.zoom(apophis.shot / rig.aim);
   }
   open(simulation);

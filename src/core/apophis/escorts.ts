@@ -2,7 +2,7 @@ import planned from '@/core/apophis/apex.json';
 import { SECONDS_PER_DAY } from '@/core/constants.ts';
 import { ICRF_TO_ECLIPTIC } from '@/core/math/frames.ts';
 import { apply } from '@/core/math/mat3.ts';
-import { cross, normalize, scale, type Vec3 } from '@/core/math/vec3.ts';
+import { cross, length, normalize, scale, type Vec3 } from '@/core/math/vec3.ts';
 import { indexAt } from '@/core/stories/stages.ts';
 
 /** The path that is planned for OSIRIS-APEX around the flyby, from the middle of the Earth. */
@@ -12,7 +12,12 @@ const rows = planned.rows.map(([tdb, x, y, z, vx, vy, vz]) => ({
   motion: apply([0, 0, 0], ICRF_TO_ECLIPTIC, [vx, vy, vz]),
 }));
 const dates = rows.map(({ tdb }) => tdb);
-export const APEX_PATH = { from: dates[0], to: dates[dates.length - 1] } as const;
+/** Its first and last date, and the one of the row closest to the Earth, TDB days since J2000. */
+export const APEX_PATH = {
+  from: dates[0],
+  to: dates[dates.length - 1],
+  closest: rows.reduce((a, b) => (length(b.place) < length(a.place) ? b : a)).tdb,
+} as const;
 
 /** Where OSIRIS-APEX is planned to be, from the Earth on ecliptic axes, km. Null outside those few days. */
 export function apexAt(tdb: number): Vec3 | null {

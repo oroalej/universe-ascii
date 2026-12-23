@@ -11,8 +11,8 @@ uniform vec3 uEarth;
 uniform vec3 uInwards;
 uniform vec3 uAlong;
 uniform vec3 uAcross;
-/** Middle and standard deviation on the line, and how far beside the Earth the line passes, km. */
-uniform vec3 uCloud;
+/** Middle and standard deviation on the line, how far beside the Earth the line passes, and the deviation there, km. */
+uniform vec4 uCloud;
 /** Half the axis of all hyperbolas, radius of the Earth, and what is aimed closer than this hits it, km. */
 uniform vec3 uPull;
 /** How far the paths are drawn, and the length of a step next to the Earth, km. */
@@ -23,7 +23,7 @@ uniform float uPacked;
 varying float vLight;
 varying float vHits;
 void main() {
-  vec3 aimed = uAlong * (uCloud.x + uCloud.y * aScore.x) + uAcross * (uCloud.z + 0.02 * uCloud.y * aScore.y);
+  vec3 aimed = uAlong * (uCloud.x + uCloud.y * aScore.x) + uAcross * (uCloud.z + uCloud.w * aScore.y);
   float aim = max(1.0, length(aimed));
   float axis = uPull.x;
   float e = sqrt(1.0 + aim * aim / (axis * axis));

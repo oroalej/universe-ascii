@@ -1,10 +1,22 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import fixture from './fixtures/horizons-apophis-flyby.json';
+import probe from './fixtures/horizons-osiris-apex.json';
 import { magnitudeFrom } from '@/core/apophis/brightness.ts';
 import { CITIES, nightOver } from '@/core/apophis/cities.ts';
 import { APEX_PATH, apexAt, RAMSES_KM, ramsesFrom } from '@/core/apophis/escorts.ts';
 import { EARTH_KM, FLYBY, passing } from '@/core/apophis/flyby.ts';
-import { bellAt, cloudAt, FINDINGS, KNOWN, oddsOf, shareBelow } from '@/core/apophis/scare.ts';
+import {
+  bellAt,
+  besideOf,
+  CAPTURE_KM,
+  cloudAt,
+  FINDINGS,
+  KNOWN,
+  oddsOf,
+  pathScores,
+  REAL,
+  shareBelow,
+} from '@/core/apophis/scare.ts';
 import { apophisStepAt, apophisSteps } from '@/core/apophis/steps.ts';
 import { apophisStory } from '@/core/apophis/story.ts';
 import { civilAt } from '@/core/birthday/localTime.ts';
@@ -99,10 +111,28 @@ describe('the scare of 2004', () => {
     }
   });
 
+  it('draws as many of the 5,000 lines in red', () => {
+    const scores = pathScores(5000);
+    const red = (finding: (typeof FINDINGS)[number]) => {
+      let count = 0;
+      for (let i = 0; i < 5000; i++) {
+        const along = finding.middle + finding.spread * scores[2 * i];
+        const across = REAL.across + besideOf(finding.spread) * scores[2 * i + 1];
+        if (Math.hypot(along, across) < CAPTURE_KM) count++;
+      }
+      return count;
+    };
+    expect(red(FINDINGS[0])).toBe(1);
+    for (const finding of FINDINGS.slice(1, 4)) {
+      expect(red(finding) / (5000 / finding.oneIn), finding.title).toBeCloseTo(1, 0.8);
+    }
+    for (const finding of FINDINGS.slice(4)) expect(red(finding), finding.title).toBe(0);
+  });
+
   it('ends on the real path', () => {
     const { middle, spread } = cloudAt(KNOWN + 4);
-    const { along, across } = { along: middle, across: Math.sqrt(passing.aim ** 2 - middle ** 2) };
-    expect(Math.hypot(along, across)).toBeCloseTo(passing.aim, 6);
+    expect(middle).toBeCloseTo(REAL.along, 6);
+    expect(Math.hypot(REAL.along, REAL.across)).toBeCloseTo(passing.aim, 6);
     // Radar of 2021: about 3 km, three standard deviations.
     expect(3 * spread).toBeLessThan(4);
   });
@@ -202,6 +232,12 @@ describe('the probes', () => {
     expect(closest - EARTH_KM).toBeCloseTo(1152, -1);
     expect((when - FLYBY.closest) * 1440).toBeCloseTo(80, 0);
     expect(apexAt(APEX_PATH.from - 1)).toBeNull();
+  });
+
+  it.each(probe.rows)('OSIRIS-APEX is where Horizons has it on day %f', (tdb, x, y, z) => {
+    const away = distance(apexAt(tdb)!, [x, y, z]);
+    // Between two rows of its table it is a curve through both.
+    expect(away).toBeLessThan(40);
   });
 
   it('Ramses keeps its distance and the Sun on one side', () => {

@@ -6,13 +6,13 @@ import {
   Mesh,
   Vector2,
   Vector3,
+  Vector4,
 } from 'three';
 import type { BodyView } from '@/app/BodyViews.ts';
 import { FIELD_OF_VIEW } from '@/app/CameraRig.ts';
 import { apexPlace } from '@/app/apophis.ts';
 import type { ApophisMark } from '@/app/ApophisTime.ts';
 import { type ApophisPath, apophisPath } from '@/app/apophisPath.ts';
-import type { Simulation } from '@/app/Simulation.ts';
 import { magnitudeFrom } from '@/core/apophis/brightness.ts';
 import { CITIES, DARK, seenFromCity } from '@/core/apophis/cities.ts';
 import { APEX_PATH, apexAt, RAMSES_KM, ramsesFrom } from '@/core/apophis/escorts.ts';
@@ -27,12 +27,14 @@ import {
 import {
   ACROSS,
   ALONG,
-  bellAt,
+  besideOf,
   CAPTURE_KM,
   cloudAt,
   findingAt,
   KNOWN,
+  pathScores,
   REAL,
+  RELIEF,
 } from '@/core/apophis/scare.ts';
 import { bodyById } from '@/core/bodies/index.ts';
 import type { TumblingRotation } from '@/core/bodies/types.ts';
@@ -43,6 +45,7 @@ import {
   add,
   addScaled,
   cross,
+  distance,
   dot,
   length,
   lerp,
@@ -98,13 +101,7 @@ class PossiblePaths extends Line<InstancedBufferGeometry, ReturnType<typeof poss
       'position',
       geometryOf({ position: [along.flat(), 3] }).getAttribute('position'),
     );
-    const scores = new Float32Array(PATHS * 2);
-    for (let i = 0; i < PATHS; i++) {
-      scores[2 * i] = bellAt((i + 0.5) / PATHS);
-      // Spread out as evenly as possible, in an order that shows no pattern.
-      scores[2 * i + 1] = bellAt(((i * 0.618033988749895) % 1) * 0.998 + 0.001);
-    }
-    geometry.setAttribute('aScore', new InstancedBufferAttribute(scores, 2));
+    geometry.setAttribute('aScore', new InstancedBufferAttribute(pathScores(PATHS), 2));
     geometry.instanceCount = PATHS;
     super(geometry, possibleMaterial());
     alwaysDrawn(this, 1);
@@ -119,7 +116,7 @@ const possibleMaterial = () =>
       uInwards: new Vector3(...passing.inwards),
       uAlong: new Vector3(...ALONG),
       uAcross: new Vector3(...ACROSS),
-      uCloud: new Vector3(),
+      uCloud: new Vector4(),
       uPull: new Vector3(passing.gm / passing.speed ** 2, EARTH_KM, CAPTURE_KM),
       ...{ uReach: new Vector2(2.6e6, 3e4), uFlow: 0, uPacked: 1, uStrength: new Vector2() },
       ...{ uColor: new Vector3(0.42, 0.6, 0.95), uHitColor: new Vector3(...RED) },
@@ -190,28 +187,69 @@ const TOWER = [
 ] as const;
 const FLOORS = [57, 116, 276];
 
+/** What the story draws. It takes a while to build, so nobody has to wait for it who never opens the story. */
+const build = () => ({
+  strokes: new Strokes({ thin: 9000, wide: 3000 }),
+  possible: new PossiblePaths(),
+  seen: handPlaced(new Mesh(unitSphere, seenMaterial()), 2),
+  ramses: new Probe(ramses()),
+  apex: new Probe(osirisApex()),
+});
+
+/** Steps in one swing of its axis. */
+const TRAIL_STEPS = 60;
+/** Where its short axis has pointed. Places in between are kept, because working one out takes a while. */
+class AxisTrail {
+  private readonly kept = new Map<number, Vec3>();
+
+  /** From one date to another: dates and unit vectors. */
+  between(first: number, last: number): { date: number; way: Vec3 }[] {
+    const spin = tumblingOf(tumbling);
+    const each = spin.before.swingDays / TRAIL_STEPS;
+    const pointing = (date: number): Vec3 => {
+      const { axes } = spin.at(date);
+      return [axes[2], axes[5], axes[8]];
+    };
+    const trail = [{ date: first, way: pointing(first) }];
+    for (let i = Math.floor(first / each) + 1; i * each < last; i++) {
+      let way = this.kept.get(i);
+      if (!way) this.kept.set(i, (way = pointing(i * each)));
+      trail.push({ date: i * each, way });
+    }
+    trail.push({ date: last, way: pointing(last) });
+    return trail;
+  }
+}
+
+/** The planned path of OSIRIS-APEX past the Earth, closer together around the time when it passes. */
+const apexLine = (() => {
+  let line: { tdb: number; place: Vec3 }[] | null = null;
+  return () =>
+    (line ??= Array.from({ length: 161 }, (_, i) => {
+      const share = (2 * i) / 160 - 1;
+      const date = APEX_PATH.closest + 3.6 * (0.03 * share + 0.97 * share ** 3);
+      const tdb = Math.max(APEX_PATH.from + 0.02, Math.min(APEX_PATH.to, date));
+      return { tdb, place: apexAt(tdb)! };
+    }));
+})();
+
 /** Everything around Apophis that its story needs: paths, rings, satellites, probes and scales. */
 export class Apophis extends SceneLayer {
   readonly object = new Group();
-  private readonly strokes = new Strokes({ thin: 9000, wide: 3000 });
-  private readonly possible = new PossiblePaths();
-  private readonly seen = handPlaced(new Mesh(unitSphere, seenMaterial()), 2);
-  private readonly ramses = new Probe(ramses());
-  private readonly apex = new Probe(osirisApex());
+  /** Null until the story is opened for the first time. */
+  private parts: ReturnType<typeof build> | null = null;
+  private readonly trail = new AxisTrail();
   private flow = 0;
 
-  constructor(simulation: Simulation) {
-    super(simulation);
-    this.object.add(this.strokes, this.possible, this.seen, this.ramses, this.apex);
-  }
-
   update({ size, delta }: FrameState): void {
-    const { simulation, object, strokes } = this;
+    const { simulation, object } = this;
     const { apophis, views } = simulation;
     const [own, earth, sun] = ['apophis', 'earth', 'sun'].map((id) => views.get(id));
     object.visible = apophis.active && !!own?.available && !!earth?.available && !!sun?.available;
     apophis.marks.length = 0;
     if (!object.visible || !own || !earth || !sun) return;
+    if (!this.parts) object.add(...Object.values((this.parts = build())));
+    const { strokes } = this;
     if (apophis.playing) this.flow = (this.flow + 0.22 * delta) % 1;
     const look = apophisLook(apophis.seconds);
     const scene: Scene = {
@@ -233,6 +271,10 @@ export class Apophis extends SceneLayer {
     this.showSeen(scene);
     this.showProbes(scene);
     strokes.finish();
+  }
+
+  private get strokes(): Strokes {
+    return this.parts!.strokes;
   }
 
   private mark(
@@ -291,45 +333,39 @@ export class Apophis extends SceneLayer {
   private showSpin({ look, own, tdb }: Scene): void {
     if (look.spin <= 0) return;
     const { before, after } = tumblingOf(tumbling);
-    const both = tumblingOf(tumbling);
-    const { strokes } = this;
-    const tip = (axes: Readonly<Mat3>): Vec3 => [axes[2], axes[5], axes[8]];
+    const { strokes, trail } = this;
     const from = (way: Readonly<Vec3>, km: number): Vec3 =>
       addScaled([0, 0, 0], own.local, way, km);
-    const trace = (
-      at: (date: number) => { axes: Mat3 },
-      [first, last]: readonly [number, number],
-      color: Readonly<Vec3>,
-      light: number,
-    ) => {
-      const count = 60;
-      const places = Array.from({ length: count + 1 }, (_, i) =>
-        from(tip(at(first + ((last - first) * i) / count).axes), 0.4),
+    /** Its way from one date to another, brighter towards the end. Returns where the axis points then. */
+    const trace = (first: number, last: number, color: Readonly<Vec3>, light: number): Vec3 => {
+      const points = trail.between(first, last);
+      const share = (i: number) => (points[i].date - first) / (last - first);
+      strokes.through(
+        points.map(({ way }) => from(way, 0.4)),
+        { color, light: (i) => light * (0.12 + 0.88 * share(i) ** 2) },
       );
-      strokes.through(places, { color, light: (i) => light * (0.12 + 0.88 * (i / count) ** 2) });
-      return places[count];
+      return points[points.length - 1].way;
+    };
+    /** Its short axis. The name is farther in than the tip, so that the time bar does not cover it. */
+    const showAxis = (way: Readonly<Vec3>, color: Readonly<Vec3>) => {
+      const line = [from(way, 0.17), from(way, 0.4)];
+      strokes.through(line, { color, light: 0.8 * look.spin, width: 1.5 });
+      this.mark('axis-own', from(way, 0.32), 'Its short axis', { by: [12, 0] });
     };
     const swing = before.swingDays;
     const changed = tdb > FLYBY.closest;
     if (!changed) {
-      const now = trace((date) => both.at(date), [tdb - swing, tdb], TEAL, look.spin);
-      strokes.through([from(tip(both.at(tdb).axes), 0.17), now], {
-        ...{ color: TEAL, light: 0.8 * look.spin, width: 1.5 },
-      });
+      showAxis(trace(tdb - swing, tdb, TEAL, look.spin), TEAL);
       strokes.arrow(from(before.pole, -0.42), from(before.pole, 0.5), {
         ...{ color: WHITE, light: 0.7 * look.spin, width: 1.5 },
       });
-      this.mark('axis-own', now, 'Its short axis');
-      this.mark('axis-pole', from(before.pole, 0.5), 'It swings around this');
+      this.mark('axis-pole', from(before.pole, -0.42), 'It swings around this', { by: [12, 8] });
       return;
     }
     if (!after) return;
-    const start = FLYBY.closest - swing;
-    trace((date) => before.at(date), [start, FLYBY.closest], STEEL, 0.9 * look.spin);
-    const now = trace((date) => both.at(date), [FLYBY.closest, tdb], GOLD, 1.1 * look.changed);
-    strokes.through([from(tip(both.at(tdb).axes), 0.17), now], {
-      ...{ color: GOLD, light: 0.8 * look.spin, width: 1.5 },
-    });
+    trace(FLYBY.closest - swing, FLYBY.closest, STEEL, 0.9 * look.spin);
+    // The nearer end is pulled harder.
+    showAxis(trace(FLYBY.closest, tdb, GOLD, 1.1 * look.changed), GOLD);
     strokes.arrow(from(before.pole, -0.42), from(before.pole, 0.5), {
       ...{ color: STEEL, light: look.spin, width: 1.5 },
     });
@@ -341,8 +377,6 @@ export class Apophis extends SceneLayer {
       this.mark('axis-new', from(after.pole, -0.42), 'Axis after', { by: [12, 0] });
       this.mark('axis-pole', from(before.pole, -0.42), 'Axis before', { by: [-104, 0] });
     }
-    // The nearer end is pulled harder.
-    this.mark('axis-own', now, 'Its short axis');
   }
 
   /** Its way around the Sun close to it, while the camera flies from there to the whole orbit or back. */
@@ -394,7 +428,7 @@ export class Apophis extends SceneLayer {
 
   /** The paths that were thought possible, and what part of them ends here. */
   private showPossible({ look, earth, since }: Scene): void {
-    const { possible, strokes } = this;
+    const { possible, strokes } = this.parts!;
     const { stage } = this.simulation.apophis.place;
     possible.visible = look.possible > 0;
     const told = stage.id === 'scare' ? since : stage.id === 'chase' ? 0 : 99;
@@ -403,7 +437,7 @@ export class Apophis extends SceneLayer {
       const pixel = strokes.pixelAngle * length(earth.local);
       possible.material.set({
         uEarth: earth.local,
-        uCloud: [cloud.middle, cloud.spread, REAL.across],
+        uCloud: [cloud.middle, cloud.spread, REAL.across, besideOf(cloud.spread)],
         uFlow: this.flow,
         uPacked: Math.max(0.5, (0.4 * PATHS * pixel) / cloud.spread),
         uStrength: [0.42 * look.possible, 1.1 * look.possible],
@@ -435,7 +469,8 @@ export class Apophis extends SceneLayer {
     const { oneIn } = findingAt(since);
     if (oneIn > 0)
       this.mark('hits', line(0, 0.03 * near), `1 in ${oneIn.toLocaleString('en-US')} hits`);
-    else this.mark('hits', line(0, 0.03 * near), 'None hits');
+    // The red ones first have to leave.
+    else if (since > RELIEF + 1) this.mark('hits', line(0, 0.03 * near), 'None hits');
     if (since < KNOWN + 1)
       this.mark(
         'possible',
@@ -454,7 +489,7 @@ export class Apophis extends SceneLayer {
       const now = indexAt(path.days, days);
       const before = path.places.slice(0, now + 1).map(at);
       const after = path.places.slice(now + 1).map(at);
-      const past = [...before.filter((place) => distanceOf(place, own.local) > 0), own.local];
+      const past = [...before.filter((place) => distance(place, own.local) > 0), own.local];
       strokes.through(past, {
         ...{ color: GOLD, width: 1.9 },
         light: (i) => strength * (0.35 + 0.65 * (i / past.length) ** 3),
@@ -498,17 +533,11 @@ export class Apophis extends SceneLayer {
     }
     if (look.apex <= 0) return;
     const { tdb } = this.simulation.snapshot;
-    const from = APEX_PATH.from + 0.02;
-    const places = Array.from({ length: 161 }, (_, i) => {
-      // Closer together around the time when it passes the Earth.
-      const share = (2 * i) / 160 - 1;
-      const date = 10695.459 + 3.6 * (0.03 * share + 0.97 * share ** 3);
-      return Math.max(from, Math.min(APEX_PATH.to, date));
-    });
-    const line = places.map((date) => add([0, 0, 0], earth.local, apexAt(date)!));
+    const planned = apexLine();
+    const line = planned.map((point) => add([0, 0, 0], earth.local, point.place));
     this.strokes.through(line, {
       ...{ color: VIOLET, dashed: false },
-      light: (i) => look.apex * (places[i] < tdb ? 0.95 : 0.4),
+      light: (i) => look.apex * (planned[i].tdb < tdb ? 0.95 : 0.4),
     });
     const place = apexAt(tdb);
     if (!place) return;
@@ -516,7 +545,7 @@ export class Apophis extends SceneLayer {
     this.cross(now, VIOLET, look.apex);
     // On its way in it is far below the picture, so there the name stands next to the line.
     const { rig } = this.simulation;
-    const near = places.findIndex((date) => length(apexAt(date)!) < 0.13 * rig.distance);
+    const near = planned.findIndex((point) => length(point.place) < 0.13 * rig.distance);
     this.mark('apex', days < 0 && near >= 0 ? line[near] : now, 'OSIRIS-APEX', { by: [10, 0] });
   }
 
@@ -577,7 +606,7 @@ export class Apophis extends SceneLayer {
     });
     const crossing = at(passing.at(-1.553 * HOUR));
     this.cross(crossing, WHITE, look.stems, 7);
-    this.mark('crossing', crossing, 'Crosses the plane of the ring', { by: [10, 10] });
+    this.mark('crossing', crossing, 'Crosses their plane', { by: [10, 10] });
     const height = length(here) - EARTH_KM;
     this.mark('apophis-height', own.local, `Apophis, ${roundKm(height)} km up`, {
       by: [12, 0],
@@ -587,7 +616,7 @@ export class Apophis extends SceneLayer {
 
   /** From where on the Earth it can be seen, and right above which place it stands. */
   private showSeen({ look, earth, own, sun, tdb }: Scene): void {
-    const { seen, strokes } = this;
+    const { seen, strokes } = this.parts!;
     seen.visible = look.seen > 0;
     if (!seen.visible) return;
     const target = sub([0, 0, 0], own.local, earth.local);
@@ -623,7 +652,7 @@ export class Apophis extends SceneLayer {
   }
 
   private showProbes({ look, own, sun, tdb }: Scene): void {
-    const { ramses: escort, apex, strokes } = this;
+    const { ramses: escort, apex, strokes } = this.parts!;
     const toSun = normalize([0, 0, 0], sub([0, 0, 0], sun.local, own.local));
     const nearby = length(own.local) < 60;
     escort.visible = nearby && tdb > RAMSES_STAY.from && tdb < RAMSES_STAY.to;
@@ -713,8 +742,6 @@ const FAR_FROM_IT = fading(8e5, 4e6);
 /** Days on which Ramses is planned to be there: February to August 2029. */
 const RAMSES_STAY = { from: FLYBY.closest - 60, to: FLYBY.closest + 140 };
 
-const distanceOf = (a: Readonly<Vec3>, b: Readonly<Vec3>): number =>
-  Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 const roundKm = (km: number): string => (Math.round(km / 100) * 100).toLocaleString('en-US');
 
 /** Two directions on the plane across an axis. */

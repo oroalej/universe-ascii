@@ -54,8 +54,8 @@ const EARTH_RADII = (radii: number): number => (radii * EARTH_KM) / 3;
 
 /**
  * Odds: Chesley 2006, IAU Symp. 229, 215, and NASA's news of December 2004. While it could still hit, only the odds were
- * published, so the middle and the spread are chosen here to give them. After that, both are published: 10.1 ± 2.6,
- * 5.6 ± 1.6 and 5.96 ± 0.25 radii of the Earth, all three standard deviations.
+ * published, so the middle and the spread are chosen here to give them. After that, both are published: 10.1 ± 2.6 and
+ * 5.6 ± 1.6 radii of the Earth, both three standard deviations.
  */
 export const FINDINGS: readonly Finding[] = [
   {
@@ -138,7 +138,7 @@ export function shareBelow(z: number): number {
   return z > 0 ? 1 - tail : tail;
 }
 
-/** The value below which a share of a bell curve lies: Acklam's fit, to 1e-9 after one step of Newton. */
+/** The value below which a share of a bell curve lies. */
 export function bellAt(share: number): number {
   let [low, high] = [-6, 6];
   for (let i = 0; i < 40; i++) {
@@ -147,6 +147,21 @@ export function bellAt(share: number): number {
     else high = middle;
   }
   return (low + high) / 2;
+}
+
+/** Beside their line the paths hardly differ, so that they are a band and it makes no difference to the odds, km. */
+export const besideOf = (spread: number): number => Math.min(400, 0.02 * spread);
+
+/**
+ * Where so many paths lie in the band, in standard deviations along the line and beside it: evenly shared out along
+ * the line, and beside it in an order that shows no pattern.
+ */
+export function pathScores(count: number): Float32Array<ArrayBuffer> {
+  const along = Array.from({ length: count }, (_, i) => bellAt((i + 0.5) / count));
+  return Float32Array.from({ length: 2 * count }, (_, k) => {
+    const i = k >> 1;
+    return k % 2 ? along[Math.floor(((i * 0.618033988749895) % 1) * count)] : along[i];
+  });
 }
 
 /** The share of all possible paths that end on the Earth. */

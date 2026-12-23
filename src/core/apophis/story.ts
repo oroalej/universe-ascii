@@ -52,7 +52,7 @@ const PARTS: readonly (ApophisStage & { start: number })[] = [
   {
     ...{ id: 'night', name: 'A star that moves', start: -6 * HOUR, seconds: 15 },
     also: 'visible naked eye magnitude who can see it australia africa europe',
-    text: 'Where the night is lit up here, Apophis is above the horizon and the sky is dark. No telescope is needed: it gets as bright as the stars of the Little Dipper. First Australia sees it, then Asia, Africa and Europe.',
+    text: 'Where the night is lit up here, Apophis is above the horizon and the sky is dark. No telescope is needed: it gets as bright as the stars of the Little Dipper. First Australia sees it, then Asia, Africa, Europe and Brazil.',
   },
   {
     ...{ id: 'ring', name: 'Inside the ring', start: -2.3 * HOUR, seconds: 14 },
@@ -80,13 +80,13 @@ const PARTS: readonly (ApophisStage & { start: number })[] = [
     text: 'One evening next to the Earth changes its year from 324 to 423 days. The new orbit is wider and lies mostly outside ours. That moves Apophis from the Aten asteroids to the Apollo asteroids.',
   },
   {
-    ...{ id: 'after', name: 'And then', start: 400, seconds: 15 },
+    ...{ id: 'after', name: 'And then', start: 508, seconds: 15 },
     also: 'osiris-apex future safe 100 years',
-    text: 'OSIRIS-APEX is to stay with it for 18 months from 2029 on, and to stir up its ground with its thrusters. Apophis can’t hit the Earth for at least 100 years. One this large comes so close about once in 4,700 years.',
+    text: 'OSIRIS-APEX is to arrive in June 2029 and to stay for 18 months. After 15 of them it stirs up the ground with its thrusters. Apophis can’t hit the Earth for at least 100 years. One this large comes so close about once in 4,700 years.',
   },
 ];
 /** Days from the closest approach at the end of the story. */
-const END = 402.5;
+const END = 510.5;
 
 const starts = [...PARTS, null].map((_, i) =>
   PARTS.slice(0, i).reduce((sum, { seconds }) => sum + seconds, 0),
@@ -99,7 +99,7 @@ const LAPS: readonly (readonly [seconds: number, days: number])[] = [
   [starts[1] + 4, -380],
   [starts[1] + 12.5, -28],
   [starts[10] + 4, 14],
-  [starts[10] + 13, 380],
+  [starts[10] + 13, 480],
 ];
 const places = [
   ...PARTS.map(({ start }, i) => [starts[i], start] as const),

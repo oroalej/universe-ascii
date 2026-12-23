@@ -378,11 +378,15 @@ export function advanceApophis(simulation: Simulation, seconds: number): void {
   apophis.view = anchored(shot, scenery);
 }
 
-/** Where the point that the camera circles is. */
+/**
+ * Where the point that the camera circles is. It stays with whatever is next to it, so that the camera leaves from
+ * there when the story ends and the clock goes back to another year.
+ */
 export function locateApophisPath({ views, apophis }: Simulation, out: Vec3): boolean {
-  const own = views.get('apophis');
-  if (!own?.available) return false;
-  add(out, own.position, apophis.view?.center ?? [0, 0, 0]);
+  const { anchor, offset } = apophis.view ?? { anchor: 'apophis', offset: [0, 0, 0] as Vec3 };
+  const next = views.get(anchor);
+  if (!next?.available) return false;
+  add(out, next.position, offset);
   return true;
 }
 

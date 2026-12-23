@@ -87,18 +87,10 @@ function passage(simulation: Simulation) {
     probe: probe && length(probe) - EARTH_KM,
     /** How wide the Earth and the Sun look from there, degrees. */
     earthWide: (2 * Math.asin(EARTH_KM / away)) / DEG,
-    /** The share of its lit half that we see. */
-    lit: (1 + lean(own.position, sun.position, home.position)) / 2,
   };
 }
 
-/** Cosine of the angle at a body between the ways to the Sun and to the eye. */
-function lean(body: Readonly<Vec3>, sun: Readonly<Vec3>, eye: Readonly<Vec3>): number {
-  const [a, b] = [sun, eye].map((place) => sub([0, 0, 0], place, body));
-  return dot(a, b) / (length(a) * length(b));
-}
-
-/** A star, or something else that is as bright. Magnitudes: SIMBAD, and a horizon free of haze. */
+/** With what it takes to see it. */
 function brightness(magnitude: number): string {
   const seen =
     magnitude > 10
@@ -143,7 +135,8 @@ function liveFacts(simulation: Simulation): Fact[] {
   switch (id) {
     case 'rock':
       return [
-        ['Size', '420 m, longest side about 560 m'],
+        ['Size', 'about 420 m'],
+        ['Longest side', 'about 560 m'],
         ...spinFacts(false),
         ['From the Earth', km(now.away)],
       ];
@@ -259,7 +252,7 @@ export function ApophisInspector() {
 
 /** The time zone of this computer. */
 const HERE = new Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
-/** "05:46 on the 14th" */
+/** The day of the month, and the time as "05:46". */
 function onClock(tdb: number, zone: string): { day: number; time: string } {
   const { day, hour, minute } = civilAt(tdbToUtcMs(tdb), zone);
   return { day, time: `${two(hour)}:${two(minute)}` };
@@ -307,8 +300,8 @@ function TheDay() {
     <>
       <LightChart />
       <p>
-        Times on your clock, for the 13th and 14th of April 2029
-        {HERE === 'UTC' ? '' : ` in ${HERE.split('/').pop()!.replaceAll('_', ' ')}`}:
+        Times in April 2029 on your clock
+        {HERE === 'UTC' ? '' : `, in ${HERE.split('/').pop()!.replaceAll('_', ' ')}`}:
       </p>
       <MomentList
         moments={HOURS.map((moment) => {
@@ -381,7 +374,7 @@ function LightChart() {
             y={CHART.base + 14}
             textAnchor={hour === SPAN.from ? 'start' : 'middle'}
           >
-            {hour === 0 ? 'closest' : hour === SPAN.from ? '18 h before' : `${-hour} h`}
+            {hour === 0 ? 'closest' : hour === -6 ? '6 h before' : `${-hour} h`}
           </text>
         ))}
       </svg>
@@ -419,40 +412,40 @@ function Watchers() {
         In the night from 13 to 14 April 2029, in clear air and with the eye alone. Times are on the
         clocks of each city.
       </p>
-      <table className="fall-table">
+      <table className="fall-table apophis-nights">
         <thead>
           <tr>
             <th scope="col">City</th>
             <th scope="col">Visible</th>
-            <th scope="col">Brightest</th>
+            <th scope="col">Best at</th>
           </tr>
         </thead>
-        <tbody>
-          {nightsOf(simulation).map(({ name, zone, night }) => (
-            <tr key={name}>
-              <th scope="row">{name}</th>
+        {nightsOf(simulation).map(({ name, zone, night }) => (
+          <tbody key={name}>
+            <tr>
+              <th scope="rowgroup" rowSpan={2}>
+                {name}
+              </th>
               <td>
                 {night
                   ? `${onClock(night.from, zone).time}–${onClock(night.to, zone).time}`
                   : 'not at all'}
               </td>
-              <td>
-                {night && (
-                  <>
-                    {onClock(night.best, zone).time}, {Math.round(night.altitude)}° up
-                    <br />
-                    magnitude {night.magnitude.toFixed(1)}
-                  </>
-                )}
+              <td>{night && onClock(night.best, zone).time}</td>
+            </tr>
+            <tr>
+              <td colSpan={2} className="muted">
+                {night &&
+                  `magnitude ${night.magnitude.toFixed(1)}, ${Math.round(night.altitude)}° up`}
               </td>
             </tr>
-          ))}
-        </tbody>
+          </tbody>
+        ))}
       </table>
       <p className="muted">
         Computed here from its path. It counts as visible from magnitude 6 on, 10° above the
-        horizon, once the Sun is 6° below it. City lights hide it until it gets brighter. In the
-        Americas it is day when it passes.
+        horizon, once the Sun is 6° below it. City lights hide it until it gets brighter. In North
+        America it is day when it passes.
       </p>
     </>
   );
@@ -485,13 +478,16 @@ function TheScare() {
                 height={height}
                 className={now === ODDS[i] ? 'is-now' : undefined}
               />
-              <text
-                x={i === 0 ? 0 : (i + 0.5) * step}
-                y={CHART.base - height - 5}
-                textAnchor={i === 0 ? 'start' : 'middle'}
-              >
-                {oneIn ? `1 in ${whole(oneIn)}` : 'none'}
-              </text>
+              {(oneIn ? ['1 in', whole(oneIn)] : ['', 'none']).map((line, row) => (
+                <text
+                  key={row}
+                  x={(i + 0.5) * step}
+                  y={CHART.base - height - 17 + 12 * row}
+                  textAnchor="middle"
+                >
+                  {line}
+                </text>
+              ))}
               <text x={(i + 0.5) * step} y={CHART.base + 14} textAnchor="middle">
                 {i === 4 ? 'later' : date.split(' ')[1]}
               </text>
@@ -545,8 +541,9 @@ function Visitors() {
           ['Launched', '2016, as OSIRIS-REx'],
           ['Until 2023', 'brought rubble of Bennu home'],
           ['Flyby', '1,150 km up, 80 minutes later'],
+          ['Arrives', '5 June 2029'],
           ['Stays', '18 months'],
-          ['In the end', 'blows rubble off the ground'],
+          ['September 2030', 'blows rubble off the ground'],
         ]}
       />
       <p>
@@ -632,8 +629,8 @@ function WhatIsReal() {
           'Odds, Torino scale, radar of 2005: Chesley 2006, IAU Symposium 229, 215; NASA/JPL CNEOS news of December 2004 and February 2005',
           'No impact for 100 years, 2036 and 2068: NASA/JPL, 25 March 2021 and 10 January 2013',
           'Speed across the sky, how it was to be seen: NASA/JPL, 29 April 2019',
-          'Ramses: ESA, 16 July 2024 and 10 February 2026; University of Bern, mission overview, December 2025',
-          'OSIRIS-APEX: NASA and University of Arizona; planned stay and thrusters: DellaGiustina et al. 2023, Planetary Science Journal 4, 198',
+          'Ramses: ESA, 16 July 2024, 10 February and 2 July 2026; University of Bern, mission overview, December 2025; a picture a minute: Wikipedia, Ramses (spacecraft)',
+          'OSIRIS-APEX: Guzewich et al. 2025, NTRS 20250001588 (arrival, thrusters after 15 months); NASA, 22 December 2023 (5 m); University of Arizona (18 months); DellaGiustina et al. 2023, Planetary Science Journal 4, 198',
           'Brightness: H, G system of the IAU, Bowell et al. 1989, with 19.09 and 0.24 from JPL',
           'Places and time zones of cities: GeoNames, CC BY 4.0. Eiffel Tower: Société d’Exploitation de la Tour Eiffel',
         ]}

@@ -16,7 +16,7 @@ export function visitBirthday(simulation: Simulation, stage: BirthdayStageId = '
   const { birthday, rig } = simulation;
   if (useSettings.getState().birthday) {
     // Back to the usual side and distance.
-    rig.rotate(-rig.yaw, -rig.pitch);
+    rig.face();
     rig.zoom(birthday.shot / rig.aim);
   }
   openBirthday(simulation);

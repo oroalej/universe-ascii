@@ -113,6 +113,13 @@ export class CameraRig {
     this.targetPitch = Math.min(MAX_PITCH, Math.max(-MAX_PITCH, this.targetPitch + deltaPitch));
   }
 
+  /** Back to the side from which a story is told, the short way round. */
+  face(): void {
+    this.guided = false;
+    this.targetYaw = this.yaw - Math.atan2(Math.sin(this.yaw), Math.cos(this.yaw));
+    this.targetPitch = 0;
+  }
+
   zoom(factor: number): void {
     this.guided = false;
     this.targetDistance = this.clampDistance(this.targetDistance * factor);

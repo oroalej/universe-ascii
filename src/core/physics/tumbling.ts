@@ -91,15 +91,17 @@ export class FreeTumble {
   /** The turn about the pole that comes on top with every cycle, radians. */
   private readonly further: number;
 
+  /** @param swingDays if given, all of it is run faster or slower, so that the axis takes this long to go around */
   constructor(
     readonly inertia: Inertia,
     start: Turning,
     readonly epoch: number,
+    swingDays?: number,
   ) {
     this.pole = normalize([0, 0, 0], momentumOf(inertia, start));
-    this.spinDays = cycleDays(inertia, start.rates);
+    const spinDays = cycleDays(inertia, start.rates);
     const cycle = [start];
-    const each = this.spinDays / STEPS;
+    const each = spinDays / STEPS;
     let way = 0;
     let last = this.bearing(start.axes);
     for (let i = 0; i < STEPS; i++) {
@@ -111,9 +113,13 @@ export class FreeTumble {
       last = bearing;
       cycle.push(next);
     }
-    this.cycle = cycle;
     this.further = way;
-    this.swingDays = (this.spinDays * TAU) / Math.abs(way);
+    const swing = (spinDays * TAU) / Math.abs(way);
+    // Twice the momentum turns it twice as fast, in every way.
+    const faster = swingDays ? swing / swingDays : 1;
+    this.spinDays = spinDays / faster;
+    this.swingDays = swing / faster;
+    this.cycle = cycle.map(({ axes, rates }) => ({ axes, rates: scale([0, 0, 0], rates, faster) }));
   }
 
   /** The angle of the body’s own axis around the pole. */

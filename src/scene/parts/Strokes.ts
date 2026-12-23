@@ -1,5 +1,5 @@
 import { type BufferGeometry, DoubleSide, Group, LineSegments, Mesh } from 'three';
-import { addScaled, cross, length, lerp, normalize, type Vec3 } from '@/core/math/vec3.ts';
+import { addScaled, cross, length, lerp, normalize, sub, type Vec3 } from '@/core/math/vec3.ts';
 import { strokeFragment, strokeVertex } from '@/render/shaders/lines.ts';
 import { LiveGeometry } from '@/scene/parts/geometry.ts';
 import { GlowMaterial } from '@/scene/parts/materials.ts';
@@ -14,6 +14,9 @@ export interface Stroke {
   /** Leaves out every other piece between two points. */
   dashed?: boolean;
 }
+
+/** Filled anew for each piece, of which there are thousands in a frame. */
+const [along, middle, side, corner]: Vec3[] = [0, 1, 2, 3].map(() => [0, 0, 0]);
 
 /**
  * Lines that are drawn anew in every frame, from places relative to the camera in km. That keeps them exact next to
@@ -78,16 +81,14 @@ export class Strokes extends Group {
     if (used.wide >= most.wide) return;
     const { position, aColor } = corners.attributes;
     const at = 4 * used.wide++;
-    const side = cross(
-      [0, 0, 0],
-      [to[0] - from[0], to[1] - from[1], to[2] - from[2]],
-      lerp([0, 0, 0], from, to, 0.5),
-    );
+    cross(side, sub(along, to, from), lerp(middle, from, to, 0.5));
     normalize(side, side);
     for (let i = 0; i < 4; i++) {
-      const [place, light] = i < 2 ? [from, start] : [to, end];
+      const place = i < 2 ? from : to;
+      const light = i < 2 ? start : end;
       const half = (i % 2 ? 0.5 : -0.5) * width * this.pixel * length(place);
-      position.setXYZ(at + i, ...addScaled([0, 0, 0], place, side, half));
+      addScaled(corner, place, side, half);
+      position.setXYZ(at + i, corner[0], corner[1], corner[2]);
       aColor.setXYZ(at + i, color[0] * light, color[1] * light, color[2] * light);
     }
   }

@@ -22,7 +22,7 @@ export interface ApophisMark {
 
 /** The place in the story of Apophis. It sets the clock of the solar system. */
 export class ApophisTime extends StagedTime {
-  /** How the camera looks at it at the moment. Null before the first frame. */
+  /** How the camera looks at it, or did when the story was left. Null before the first frame. */
   view: (Shot & Anchored) | null = null;
   /** The second of the story that this shows. */
   filmed = 0;
@@ -56,15 +56,17 @@ export class ApophisTime extends StagedTime {
     return this.playing ? apophisStory.perSecond(this.seconds) * this.rate * SECONDS_PER_DAY : 0;
   }
 
-  /** Keeps what the clock showed when the story opened. */
-  borrowClock(clock: SimulationClock): void {
-    this.loan.borrow(clock);
+  /** The date that the clock goes back to, while the story has it. */
+  get dateBefore(): number | null {
+    return this.loan.date;
   }
 
-  /** Once the story is left, the clock goes on where it was, unless it was just set to another date. */
+  borrowClock(clock: SimulationClock): void {
+    this.loan.take(clock);
+  }
+
   giveClockBack(clock: SimulationClock): void {
     this.active = false;
-    this.view = null;
     this.leap = null;
     this.loan.giveBack(clock, this.tdb);
   }
