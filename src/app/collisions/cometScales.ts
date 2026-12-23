@@ -113,12 +113,15 @@ export function cometSpots(view: CollisionView): { marks: MarkSpot[]; scales: Sc
     const [x, y] = thrownBack(piece);
     const top = Math.max(200, 12.6 * flown - (PULL / 2) * flown ** 2);
     const aside = Math.min(1500, 5 * flown);
-    marks.push({
-      id: 'crash-plume',
-      at: raised(x * aside, y * aside, top),
-      radius: 0,
-      above: true,
-    });
+    // Piece A hits behind the edge of Jupiter. Its plume leans away on the picture, and the name stands beyond it.
+    const behind = piece !== G;
+    if (!behind || (flown > 200 && flown < 960)) {
+      marks.push({
+        id: 'crash-plume',
+        at: raised(x * aside, y * aside, top + (behind ? 1500 : 0)),
+        ...{ radius: 0, above: true },
+      });
+    }
     if (piece === G && flown > 100) {
       // A ruler that stands next to it, on the far side as seen by the camera.
       const foot = [-900, 2600] as const;

@@ -148,7 +148,7 @@ const createPlume = () =>
       ...plumeUniforms(),
       ...{ uMiddle: new Vector3(), uSite: new Vector3(), uGround: GROUND, uSunward: new Vector3() },
       ...{ uLocal: null as unknown as readonly number[], uEdge: 1, uThick: 1, uStrength: 0 },
-      ...{ uGlow: new Vector3(), uHot: 1, uWarm: 0, uSteps: 40 },
+      ...{ uGlow: new Vector3(), uHot: 1, uWarm: 0, uRolled: 0, uSteps: 40 },
     },
   });
 
@@ -537,11 +537,11 @@ export class CometCrash extends SceneLayer {
     const { piece, since, slowed } = strike;
     const { kelvin, km } = fireballAt(since);
     const color = drawnStarColor(kelvin);
-    const strength = 1.3 * (kelvin / 6000) ** 1.5 * (1 - ramp(since, 60, 200));
+    const strength = 1.9 * (kelvin / 6000) ** 1.5 * (1 - ramp(since, 60, 200));
     const flash = scale([0, 0, 0], color, slowed ? 2.2 * Math.exp(-since / 90) : strength);
     const landing = ramp(since, 300, 520) * (1 - ramp(since, 800, 1300));
     material.set({
-      uFlash: [...flash, slowed ? 2600 : 40 + 2.2 * km + 4 * since],
+      uFlash: [...flash, slowed ? 2600 : 70 + 2.6 * km + 6 * since],
       uFlashAt: [piece.lon * DEG, piece.lat * DEG],
       uLanding: (slowed ? 2.2 : 0.62) * landing,
       ...{ uFlown: Math.max(1, since), uThrown: thrownBack(piece) },
@@ -578,6 +578,7 @@ export class CometCrash extends SceneLayer {
       uGlow: scale([0, 0, 0], drawnStarColor(kelvin), hot),
       uHot: 5 + 1.4 * km + 0.34 * edge,
       uWarm: 0.55 * ramp(since, 20, 90) * (1 - ramp(since, 500, 1200)) + (slowed ? 0.8 : 0),
+      uRolled: 0.8 * Math.log(1 + since),
       uStrength: ramp(since, 0.4, 3) * settles,
       uSteps: Math.round(46 * detailNow().steps),
     });
@@ -619,9 +620,9 @@ export class CometCrash extends SceneLayer {
     place(
       flash,
       identity(),
-      (slowed ? 0.09 : 0.24) * away,
+      (slowed ? 0.09 : 0.32) * away,
       seen(addScaled([0, 0, 0], ground, back, 4)),
     );
-    flash.material.set({ uStrength: 1.15 * strength, uSeconds: elapsed });
+    flash.material.set({ uStrength: (slowed ? 1.15 : 1.5) * strength, uSeconds: elapsed });
   }
 }

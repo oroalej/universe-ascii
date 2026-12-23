@@ -308,7 +308,9 @@ float launched(vec3 v, float rough) {
   float fingers = 0.0;
   float knots = 0.0;
   if (rough > 0.0) {
-    fingers = quickNoise(way * 6.5 + 3.0) * 0.62 + quickNoise(way * 17.0 + 0.16 * v + 11.0) * 0.38 - 0.5;
+    fingers = quickNoise(way * 5.5 + 8.0) * 0.5 + quickNoise(way * 13.0 + 0.16 * v + 11.0) * 0.32 + quickNoise(way * 34.0 + 0.3 * v) * 0.18 - 0.5;
+    // Deep gaps between them, but none that flies much faster than the rest.
+    fingers *= fingers < 0.0 ? 1.6 : 1.0;
     knots = quickFractalNoise(v * 0.62 + 7.0) - 0.47 + 0.55 * (quickNoise(v * 1.9 + 31.0) - 0.5);
   }
   // Faster upwards than aside.
@@ -353,6 +355,8 @@ uniform vec3 uGlow;
 uniform float uHot;
 /** Infrared glow of what is still warm. */
 uniform float uWarm;
+/** How far the gas has rolled over in itself. */
+uniform float uRolled;
 uniform float uStrength;
 uniform int uSteps;
 ${noiseGlsl}
@@ -403,7 +407,16 @@ void main() {
       float shade = exp(-1.7 * launched(ahead, 0.0));
       vec3 dust = vec3(0.78, 0.71, 0.63) * sun * day * (0.24 + 1.15 * shade) + 0.012;
       float hot = exp(-pow(length(p) / uHot, 2.0));
-      vec3 glow = uGlow * hot * (0.6 + 1.1 * dense) + vec3(0.42, 0.075, 0.025) * uWarm * (0.35 + dense) * exp(-max(high, 0.0) / 900.0);
+      vec3 glow = vec3(0.0);
+      if (uGlow.r > 0.002) {
+        // Billows: the gas inside is hot and bright, and what has cooled lies over it as a dark red crust.
+        vec3 q = v * vec3(0.95, 0.95, 0.75) - vec3(0.0, 0.0, uRolled);
+        float bend = quickNoise(0.6 * q + 21.0);
+        float churn = quickFractalNoise(q + 1.7 * bend) + 0.34 * (quickNoise(3.7 * q + 5.0) - 0.5);
+        float heat = smoothstep(0.36, 0.72, churn);
+        glow = uGlow * mix(vec3(0.34, 0.13, 0.07), vec3(1.7, 1.95, 2.2), heat * heat) * hot * (0.5 + 1.5 * dense);
+      }
+      glow += vec3(0.42, 0.075, 0.025) * uWarm * (0.35 + dense) * exp(-max(high, 0.0) / 900.0);
       light += open * (1.0 - lets) * (dust + glow);
       open *= lets;
       if (open < 0.03) break;
@@ -565,7 +578,9 @@ void main() {
   if (uFlash.w > 0.0 || uLanding > 0.0) {
     vec2 off = vec2(turnOf(lon - uFlashAt.x) * round_, (lat - uFlashAt.y) * uRadii.x);
     float away = length(off);
-    float puffs = 0.45 + 1.1 * quickFractalNoise(vec3(off * vec2(0.004, 0.011), 2.0));
+    float bent = quickNoise(vec3(off * 0.006, 7.0));
+    float puffs = 0.3 + 1.0 * quickFractalNoise(vec3(off * vec2(0.004, 0.011) + bent, 2.0));
+    puffs += 0.9 * (quickFractalNoise(vec3(off * vec2(0.019, 0.047) + 2.0 * bent, 5.0)) - 0.4) * uClose;
     light += uFlash.rgb * puffs / (1.0 + pow(away / uFlash.w, 2.0));
     if (uLanding > 0.0 && away < 14000.0) {
       vec3 v = vec3(off / uFlown, 0.5 * uPull * uFlown);
