@@ -8,7 +8,6 @@ import {
   ClampToEdgeWrapping,
   Data3DTexture,
   DataTexture,
-  DataUtils,
   Float32BufferAttribute,
   Group,
   HalfFloatType,
@@ -20,15 +19,17 @@ import {
   RedFormat,
   RGBAFormat,
   ShaderMaterial,
-  TextureLoader,
   UnsignedByteType,
   Vector3,
   Vector4,
   type WebGLRenderer,
 } from 'three';
+import { inBackground } from '@/app/background.ts';
 import { cosmosParts } from '@/app/cosmosParts.ts';
 import { dataUrl } from '@/app/data.ts';
+import { detailNow } from '@/app/detail.ts';
 import { useSimulation } from '@/app/SimulationContext.ts';
+import type { Outcome } from '@/core/background/jobs.ts';
 import { MPC_KM } from '@/core/cosmos/cosmology.ts';
 import {
   clusterStars,
@@ -37,16 +38,18 @@ import {
   youngStars,
 } from '@/core/cosmos/exampleStars.ts';
 import type { Nebula } from '@/core/cosmos/nebulae.ts';
-import { drawNebula, FULLEST, type NebulaVolume } from '@/core/cosmos/nebulaShapes.ts';
-import { columnsOf, frameOf, pictures, pictureUrl, stopAt } from '@/core/cosmos/pictures.ts';
+import { type NebulaShape, nebulaShapes } from '@/core/cosmos/nebulaShapes.ts';
+import { frameOf, pictures, pictureUrl, stopAt } from '@/core/cosmos/pictures.ts';
 import { type CosmicPlace, fixedPlaces } from '@/core/cosmos/places.ts';
 import { skyAxesOf } from '@/core/cosmos/sky.ts';
 import { applyTranspose, type Mat3 } from '@/core/math/mat3.ts';
 import { length, sub, type Vec3 } from '@/core/math/vec3.ts';
+import { grainVolume } from '@/render/noiseVolume.ts';
 import { nebulaFragment, nebulaVertex, puffFragment, puffVertex } from '@/render/shaders/cosmos.ts';
 import { largerPoints } from '@/scene/createMark.ts';
 import { createPoints } from '@/scene/createPoints.ts';
-import { createGrain, OVERLAY, toMatrix, Workshop } from '@/scene/volumes.ts';
+import { loadPicture } from '@/scene/textures.ts';
+import { OVERLAY, toMatrix } from '@/scene/volumes.ts';
 
 const PC_KM = MPC_KM / 1e6;
 /** Cells along each side of a nebula. */
@@ -57,9 +60,6 @@ const LARGE = [0.03, 0.07] as const;
 const STEPS = { usual: 60, inside: 20 };
 /** Star clusters that are kept ready at the same time. */
 const MOST_CLUSTERS = 24;
-
-/** Share of a nebula that is not overexposed. */
-const EXPOSED_FOR = 0.97;
 
 const DOT_COLORS: Record<string, Vec3> = {
   'Star nursery': [0.95, 0.24, 0.36],
@@ -128,22 +128,13 @@ function createDots() {
   return dots;
 }
 
-/**
- * Light along the line of sight that only few places in a nebula exceed. Nebulae differ a lot in how
- * bright they are, and each is exposed for this, like a photo.
- */
-function fullestColumn(size: number, values: Uint8Array): number {
-  const columns = new Float64Array(size * size);
-  for (let i = 0; i < size ** 3; i++) {
-    const [red, green, blue] = [0, 1, 2].map((k) => (values[i * 4 + k] / 255) ** 2 * FULLEST);
-    columns[i % columns.length] += (Math.max(red, green, blue) * 2) / size;
-  }
-  const lit = columns.filter((light) => light > 1e-3).sort();
-  return lit[Math.floor(lit.length * EXPOSED_FOR)] ?? 1;
+/** What the other thread worked out about a nebula, with its shape. */
+interface NebulaVolume extends Outcome<'nebula'> {
+  shape: NebulaShape;
 }
 
-function createCloud({ size, values }: NebulaVolume, grain: Data3DTexture) {
-  const volume = new Data3DTexture(values, size, size, size);
+function createCloud({ values, fullest }: Pick<NebulaVolume, 'values' | 'fullest'>) {
+  const volume = new Data3DTexture(values, VOLUME_SIZE, VOLUME_SIZE, VOLUME_SIZE);
   volume.format = RGBAFormat;
   volume.type = UnsignedByteType;
   volume.minFilter = LinearFilter;
@@ -157,9 +148,9 @@ function createCloud({ size, values }: NebulaVolume, grain: Data3DTexture) {
       side: BackSide,
       uniforms: {
         uVolume: { value: volume },
-        uGrain: { value: grain },
+        uGrain: { value: grainVolume() },
         uEye: { value: new Vector3() },
-        uExposure: { value: 1 / fullestColumn(size, values) },
+        uExposure: { value: 1 / fullest },
         uStrength: { value: 1 },
         uSteps: { value: STEPS.usual },
         uPicture: { value: null },
@@ -177,26 +168,23 @@ function createCloud({ size, values }: NebulaVolume, grain: Data3DTexture) {
   );
 }
 
-const loader = new TextureLoader();
+/** Where the lines of sight of the picture of a nebula meet, in units of the box around it. */
+const meetingOf = ({ id, radius }: Nebula, { reach }: NebulaShape): number =>
+  (stopAt(id) * radius) / reach;
 
 /** Lays the picture of a telescope over a nebula, once it has loaded. Without one, the shape stays. */
 function addPicture(cloud: ReturnType<typeof createCloud>, nebula: Nebula, volume: NebulaVolume) {
   const picture = pictures[nebula.id];
-  if (!picture) return;
-  const { size, values, shape } = volume;
-  const meet = (stopAt(nebula.id) * nebula.radius) / shape.reach;
-  loader.load(
+  const { columns, shape } = volume;
+  if (!picture || !columns) return;
+  loadPicture(
     dataUrl(pictureUrl(nebula.id)),
     (texture) => {
       texture.wrapS = ClampToEdgeWrapping;
       texture.wrapT = ClampToEdgeWrapping;
       texture.generateMipmaps = false;
       texture.minFilter = LinearFilter;
-      const columns = Uint16Array.from(
-        columnsOf(size, values, FULLEST, meet),
-        DataUtils.toHalfFloat,
-      );
-      const column = new DataTexture(columns, size, size, RedFormat, HalfFloatType);
+      const column = new DataTexture(columns, VOLUME_SIZE, VOLUME_SIZE, RedFormat, HalfFloatType);
       column.minFilter = LinearFilter;
       column.magFilter = LinearFilter;
       column.needsUpdate = true;
@@ -204,11 +192,10 @@ function addPicture(cloud: ReturnType<typeof createCloud>, nebula: Nebula, volum
       const { uPicture, uColumn, uFrame, uMeet, uAround } = cloud.material.uniforms;
       uPicture.value = texture;
       uColumn.value = column;
-      uMeet.value = meet;
+      uMeet.value = meetingOf(nebula, shape);
       uAround.value.set(...picture.around, picture.outside);
       uFrame.value.set(east / shape.reach, north / shape.reach, half / shape.reach, 1);
     },
-    undefined,
     () => console.warn(`Could not load the picture of ${nebula.name}; using its shape alone`),
   );
 }
@@ -240,16 +227,17 @@ class NebulaModels {
   readonly dots = createDots();
   private readonly models = new Map<Place, Model>();
   private readonly started = new Set<Place>();
-  private readonly grain = createGrain();
-  private readonly workshop = new Workshop();
 
   constructor() {
     this.dots.frustumCulled = false;
     this.dots.renderOrder = 20;
-    this.group.add(this.dots);
+    // Never drawn: it has the shader of all nebulae translated before the first one is visited.
+    const example = createCloud({ values: new Uint8Array(0), fullest: 1 });
+    example.visible = false;
+    this.group.add(this.dots, example);
   }
 
-  update(camera: Readonly<Vec3>, strength: number, delta: number): void {
+  update(camera: Readonly<Vec3>, strength: number): void {
     const [x, y, z] = camera.map((km) => -km / PC_KM);
     this.dots.position.set(x, y, z);
     this.dots.material.uniforms.uStrength.value = strength;
@@ -265,7 +253,6 @@ class NebulaModels {
       model.group.visible = shown;
       if (shown) this.pose(model, offset, smooth(...LARGE, angle));
     }
-    this.workshop.run(delta);
   }
 
   /** Works out what a place looks like from close by. */
@@ -273,10 +260,14 @@ class NebulaModels {
     if (this.started.has(place)) return;
     this.started.add(place);
     if (place.kind === 'nebula') {
-      this.workshop.add(drawNebula(place.nebula.id, VOLUME_SIZE), (volume) => {
-        const cloud = createCloud(volume, this.grain);
-        addPicture(cloud, place.nebula, volume);
-        this.add(place, volume.shape.reach * PC_KM, cloud, nebulaStars(volume));
+      const { nebula } = place;
+      const shape = nebulaShapes[nebula.id]();
+      const meet = pictures[nebula.id] ? meetingOf(nebula, shape) : null;
+      void inBackground('nebula', { id: nebula.id, size: VOLUME_SIZE, meet }).then((outcome) => {
+        const volume = { ...outcome, shape };
+        const cloud = createCloud(volume);
+        addPicture(cloud, nebula, volume);
+        this.add(place, shape.reach * PC_KM, cloud, nebulaStars(volume));
       });
       return;
     }
@@ -323,7 +314,8 @@ class NebulaModels {
     // Gas is thin: from inside a large cloud you hardly see it, only the smaller ones in it.
     const inside = smooth(0.25, 1.3, length(middle) / (reach / PC_KM));
     cloud.material.uniforms.uStrength.value = strength * (0.1 + 0.9 * inside);
-    cloud.material.uniforms.uSteps.value = inside < 0.4 ? STEPS.inside : STEPS.usual;
+    cloud.material.uniforms.uSteps.value =
+      (inside < 0.4 ? STEPS.inside : STEPS.usual) * detailNow().steps;
     const [x, y, z] = applyTranspose([0, 0, 0], axes, offset);
     cloud.material.uniforms.uEye.value.set(-x / reach, -y / reach, -z / reach);
   }
@@ -334,11 +326,11 @@ export function Nebulae() {
   const simulation = useSimulation();
   const models = useMemo(() => new NebulaModels(), []);
 
-  useFrame((_, delta) => {
+  useFrame(() => {
     const { nebulae } = cosmosParts(simulation);
     models.group.visible =
       nebulae > 0 || simulation.cosmos.place(simulation.rig.focusId) !== undefined;
-    if (models.group.visible) models.update(simulation.rig.position, nebulae, delta);
+    if (models.group.visible) models.update(simulation.rig.position, nebulae);
   });
 
   return <primitive object={models.group} />;

@@ -5,7 +5,7 @@ import { useSimulation } from '@/app/SimulationContext.ts';
 import { ICRF_TO_ECLIPTIC } from '@/core/math/frames.ts';
 import { identity, multiply } from '@/core/math/mat3.ts';
 import { bodyToIcrf } from '@/core/orientation/index.ts';
-import { unitSphere } from '@/scene/BodyMesh.tsx';
+import { unitSphere } from '@/scene/spheres.ts';
 import {
   CORONA_RADII,
   coronaQuad,

@@ -1,4 +1,4 @@
-import { noiseGlsl } from '@/render/shaders/common.ts';
+import { noiseGlsl, quickNoiseGlsl } from '@/render/shaders/common.ts';
 
 /** Covers the screen and hands on the direction of each line of sight, on ecliptic axes. */
 export const holeVertex = /* glsl */ `
@@ -18,11 +18,14 @@ export const holeFragment = /* glsl */ `
 precision highp float;
 #include <common>
 ${noiseGlsl}
+${quickNoiseGlsl}
 uniform vec3 uEye;
 uniform vec3 uAxis;
 uniform vec3 uSide;
 uniform float uTime;
 uniform float uStrength;
+/** Length of the steps along a line of sight, 1 or more. */
+uniform float uStride;
 varying vec3 vRay;
 const float FAR = 36.0;
 
@@ -34,7 +37,7 @@ float lumps(float angle, float r, float height) {
     float age = fract(uTime / 170.0 + 0.5 * float(i));
     float turned = angle - age * 170.0 * pow(r, -1.5);
     vec3 at = vec3(r * 0.55 * cos(turned), r * 0.55 * sin(turned), height + 9.0 * float(i));
-    sum += (1.0 - abs(2.0 * age - 1.0)) * fractalNoise(at);
+    sum += (1.0 - abs(2.0 * age - 1.0)) * quickFractalNoise(at);
   }
   return sum;
 }
@@ -69,7 +72,7 @@ void main() {
         break;
       }
       if (r > FAR + 1.0 && dot(place, ray) > 0.0) break;
-      float stride = 0.1 * r;
+      float stride = 0.1 * r * uStride;
       ray -= 3.0 * h2 * place / pow(r, 5.0) * stride;
       place += ray * stride;
 

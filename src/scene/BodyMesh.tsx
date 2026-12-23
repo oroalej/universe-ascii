@@ -1,6 +1,6 @@
 import { useFrame } from '@react-three/fiber';
 import { useMemo, useRef } from 'react';
-import { type Mesh, ShaderMaterial, SphereGeometry, Vector2, Vector3, Vector4 } from 'three';
+import { type Mesh, ShaderMaterial, Vector2, Vector3, Vector4 } from 'three';
 import type { BodyView } from '@/app/BodyViews.ts';
 import type { Simulation } from '@/app/Simulation.ts';
 import { useSimulation } from '@/app/SimulationContext.ts';
@@ -17,14 +17,10 @@ import { bodyToIcrf } from '@/core/orientation/index.ts';
 import { MAX_OCCLUDERS, bodyFragment, bodyVertex } from '@/render/shaders/body.ts';
 import { RingMesh } from '@/scene/RingMesh.tsx';
 import { shapeGeometry } from '@/scene/shapes.ts';
+import { sphereFor, unitSphere } from '@/scene/spheres.ts';
 import { surfaceMap } from '@/scene/textures.ts';
 import { approach, createWeather, type Weather } from '@/scene/weather.ts';
 import { useSettings } from '@/state/settings.ts';
-
-const sphere = new SphereGeometry(1, 96, 64);
-/** Three.js builds spheres around y; the body-fixed frame has its pole on z. */
-sphere.rotateX(Math.PI / 2);
-export { sphere as unitSphere };
 
 const PATTERNS: Record<NonNullable<BodyAppearance['pattern']>, number> = {
   smooth: 0,
@@ -158,7 +154,8 @@ export function BodyMesh({ id }: { id: string }) {
     const m = attitude.matrix;
     const [x, y, z] = view.local;
     const shape = appearance.shape ? shapeGeometry(appearance.shape) : null;
-    if (shape && object.geometry !== shape) {
+    if (!shape) object.geometry = sphereFor(view.pixels * simulation.views.samplesPerMark);
+    else if (object.geometry !== shape) {
       object.geometry = shape;
       material.defines.MEASURED_SHAPE = '';
       material.needsUpdate = true;
@@ -237,7 +234,7 @@ export function BodyMesh({ id }: { id: string }) {
     <>
       <mesh
         ref={mesh}
-        geometry={sphere}
+        geometry={unitSphere}
         material={material}
         matrixAutoUpdate={false}
         frustumCulled={false}

@@ -44,6 +44,7 @@ function createMaterial(color: readonly [number, number, number], opacity: numbe
     vertexShader: eclipseVertex,
     fragmentShader: eclipseFragment,
     side: DoubleSide,
+    forceSinglePass: true,
     transparent: true,
     depthWrite: false,
     uniforms: {

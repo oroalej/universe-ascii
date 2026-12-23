@@ -16,6 +16,8 @@ uniform vec3 uAxis;
 uniform vec3 uSide;
 uniform float uTime;
 uniform float uStrength;
+/** Length of the steps along a line of sight, 1 or more. */
+uniform float uStride;
 varying vec3 vRay;
 #ifdef JET
 const float FAR = 26.0;
@@ -53,6 +55,13 @@ void main() {
   float miss = length(place + ray * along);
   if (miss >= FAR || along <= -FAR) discard;
   float start = along - sqrt(FAR * FAR - miss * miss);
+  // One of the neighbours, whose gas is left out. Seen from outside, its shadow is a circle: light ends in
+  // the hole if it would pass at less than sqrt(27) from it, here for a ray that is straight up to FAR.
+  if (uStrength < 0.004 && start > 0.0) {
+    if (miss * miss * (1.0 + 54.0 / (FAR * FAR * FAR)) > 27.0) discard;
+    gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0);
+    return;
+  }
   if (start > 0.0) place += ray * start;
   vec3 light = vec3(0.0);
   // Share of the light from behind that still gets through.
@@ -71,10 +80,12 @@ void main() {
     if (r > FAR + 1.0 && dot(place, ray) > 0.0) break;
     float stride = 0.1 * r;
     if (r < GAS_ENDS.y) stride = min(stride, 0.42);
-    ray -= 3.0 * h2 * place / pow(r, 5.0) * stride;
+    stride *= uStride;
+    float r2 = r * r;
+    ray -= 3.0 * h2 * place / (r2 * r2 * r) * stride;
     vec3 last = place;
     place += ray * stride;
-    // One of the neighbours, whose gas is left out: only its shadow is needed.
+    // Only the shadow is needed.
     if (uStrength < 0.004) continue;
     float height = dot(place, uAxis);
 

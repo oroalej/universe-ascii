@@ -1,4 +1,4 @@
-import { noiseGlsl } from '@/render/shaders/common.ts';
+import { noiseGlsl, quickNoiseGlsl } from '@/render/shaders/common.ts';
 
 /**
  * Two black holes that fall together. From close by: their light-bending, and the gas that would glow
@@ -14,6 +14,7 @@ precision highp float;
 precision highp sampler2D;
 #include <common>
 ${noiseGlsl}
+${quickNoiseGlsl}
 /** Distance, angle, amplitude and phase, one row per unit of time. */
 uniform sampler2D uModel;
 uniform float uFirst;
@@ -32,6 +33,8 @@ uniform float uSkyThere;
 uniform float uStrength;
 /** How much of the sheet shows instead of the real view, 0 to 1. */
 uniform float uSheet;
+/** Length of the steps along a line of sight, 1 or more. */
+uniform float uStride;
 /** Whether there is gas, 0 to 1. */
 uniform float uGas;
 varying vec3 vRay;
@@ -177,7 +180,7 @@ float lumps(vec2 place, float mass, float seed) {
     float turned = angle - age * turns * pace;
     // Drawn out along the way that the gas goes.
     vec3 at = vec3(0.42 * r * vec2(cos(turned), sin(turned)), 1.5 * r) / mass + seed * 40.0 + 9.0 * float(i);
-    sum += (1.0 - abs(2.0 * age - 1.0)) * fractalNoise(at);
+    sum += (1.0 - abs(2.0 * age - 1.0)) * quickFractalNoise(at);
   }
   return sum;
 }
@@ -251,7 +254,7 @@ vec3 jetsAt(vec3 place) {
   float a = length(place.xy - arm * (1.0 - share)) / width;
   float b = length(place.xy + arm * share) / width;
   if (fade * (exp(-a * a) + exp(-b * b)) < 0.002) return vec3(0.0);
-  float flow = 0.55 + 0.9 * valueNoise(vec3(place.xy * 0.4, (high - 0.9 * uTime) * 0.35));
+  float flow = 0.55 + 0.9 * quickNoise(vec3(place.xy * 0.4, (high - 0.9 * uTime) * 0.35));
   return (vec3(1.0, 0.62, 0.35) * exp(-a * a) + vec3(0.4, 0.62, 1.0) * exp(-b * b)) * flow * fade * 0.13;
 }
 
@@ -299,10 +302,13 @@ vec3 realView(vec3 place, vec3 ray) {
       float stride = 0.1 * min(a, b);
       // Short enough not to step over the thin gas.
       if (uGas > 0.0) stride = min(stride, 0.05 + 0.5 * abs(place.z) + 0.035 * length(place.xy));
+      stride *= uStride;
       vec3 swingA = cross(toA, ray);
       vec3 swingB = cross(toB, ray);
-      ray -= 3.0 * stride * (uMasses.x * dot(swingA, swingA) * toA / pow(a, 5.0)
-        + uMasses.y * dot(swingB, swingB) * toB / pow(b, 5.0));
+      float a2 = a * a;
+      float b2 = b * b;
+      ray -= 3.0 * stride * (uMasses.x * dot(swingA, swingA) / (a2 * a2 * a) * toA
+        + uMasses.y * dot(swingB, swingB) / (b2 * b2 * b) * toB);
       place += ray * stride;
       if (uGas > 0.0) light += gasAt(place, ray, pull) * stride;
     }

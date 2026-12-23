@@ -89,6 +89,7 @@ function boundary(geometry: BufferGeometry, look: Look, moving?: Moving): Bounda
     fragmentShader: boundaryFragment,
     blending: AdditiveBlending,
     side: DoubleSide,
+    forceSinglePass: true,
     transparent: true,
     depthWrite: false,
     uniforms: {

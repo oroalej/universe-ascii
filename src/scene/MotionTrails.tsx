@@ -27,6 +27,8 @@ import { apexPoint } from '@/scene/LabelProjector.tsx';
 
 /** Fewer samples per revolution than this and the coils of a fast body turn into polygons. */
 const SAMPLES_PER_ORBIT = 32;
+/** Milliseconds in one frame for working out where bodies were. The rest follows in the next frames. */
+const BUDGET = 4;
 /** The Sun swings around the solar system's centre of mass in step with Jupiter. */
 const JUPITER_YEAR = 4333;
 
@@ -153,6 +155,8 @@ export function MotionTrails() {
     return { group: container, trails: made, heading: arrow, middle: axis };
   }, [simulation]);
 
+  const turn = useMemo(() => ({ first: 0 }), []);
+
   useFrame(() => {
     const { store, snapshot, rig, paths } = simulation;
     group.visible = paths !== null;
@@ -185,7 +189,11 @@ export function MotionTrails() {
       ends.needsUpdate = true;
     }
 
-    for (const trail of trails) {
+    // Each frame starts with another trail, so that all of them grow at the same time.
+    const until = performance.now() + BUDGET;
+    turn.first = (turn.first + 1) % trails.length;
+    for (let i = 0; i < trails.length; i++) {
+      const trail = trails[(turn.first + i) % trails.length];
       const { line, buffer } = trail;
       // Next to the Sun, the planets' trails would only be bars across the view.
       line.visible = trail.system === system && (!wobble || trail.body.kind === 'star');
@@ -193,11 +201,15 @@ export function MotionTrails() {
       trail.periodDays ??= periodOf(trail, simulation);
       const period = trail.periodDays ?? JUPITER_YEAR;
       const reach = Math.min(spanDays, (period * buffer.length) / SAMPLES_PER_ORBIT);
-      buffer.update(tdb, reach / (buffer.length - 2), store.revision, rig.position, paths);
+      buffer.update(tdb, reach / (buffer.length - 2), store.revision, rig.position, paths, until);
       line.geometry.setDrawRange(0, buffer.count);
-      line.geometry.getAttribute('position').needsUpdate = true;
-      line.geometry.getAttribute('aAge').needsUpdate = true;
-      line.material.uniforms.uSpan.value = reach;
+      for (const name of ['position', 'aAge']) {
+        const attribute = line.geometry.getAttribute(name) as BufferAttribute;
+        attribute.clearUpdateRanges();
+        attribute.addUpdateRange(0, buffer.count * attribute.itemSize);
+        attribute.needsUpdate = true;
+      }
+      line.material.uniforms.uSpan.value = buffer.step * (buffer.length - 2);
     }
   });
 

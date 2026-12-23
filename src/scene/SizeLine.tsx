@@ -16,6 +16,7 @@ import {
   Vector2,
   Vector3,
 } from 'three';
+import { detailNow } from '@/app/detail.ts';
 import { useSimulation } from '@/app/SimulationContext.ts';
 import type { Simulation } from '@/app/Simulation.ts';
 import { LINE_SUN, type SizeView } from '@/app/sizes.ts';
@@ -32,7 +33,8 @@ import { aroundFragment, giantFragment } from '@/render/shaders/giants.ts';
 import { sizeHoleFragment } from '@/render/shaders/sizeHoles.ts';
 import { mapLineFragment, mapLineVertex } from '@/render/shaders/stars.ts';
 import { coronaVertex } from '@/render/shaders/sun.ts';
-import { createBodyMaterial, unitSphere } from '@/scene/BodyMesh.tsx';
+import { createBodyMaterial } from '@/scene/BodyMesh.tsx';
+import { unitSphere } from '@/scene/spheres.ts';
 import { keepSize } from '@/scene/createMark.ts';
 import { CORONA_RADII, coronaQuad, starColors, SUN_COLORS } from '@/scene/starMaterials.ts';
 import { surfaceMap } from '@/scene/textures.ts';
@@ -261,6 +263,7 @@ function createHole(view: SizeView): Piece {
         uSide: { value: new Vector3(1, 0, 0) },
         uTime: { value: 0 },
         uStrength: { value: 1 },
+        uStride: { value: 1 },
       },
       // The light of the gas is added, and the hole covers what is behind it.
       blending: CustomBlending,
@@ -280,6 +283,7 @@ function createHole(view: SizeView): Piece {
       uniforms.uNoise.value ??= noiseVolume();
       uniforms.uEye.value.set(...view.local).multiplyScalar(-1 / gravitational);
       uniforms.uTime.value = seconds * GAS_PACE;
+      uniforms.uStride.value = 1 / detailNow().steps;
       const away = view.cameraDistance / view.entry.radius;
       const lit = simulation.rig.focusId === view.entry.id ? 1 : ramp(away, GAS_SHOWS);
       uniforms.uStrength.value += (lit - uniforms.uStrength.value) * Math.min(1, 3 * delta);

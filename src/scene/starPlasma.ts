@@ -15,7 +15,7 @@ import { chance } from '@/core/physics/solarField.ts';
 import { ramp } from '@/core/stars/starLife.ts';
 import type { Plasma } from '@/core/stars/plasma.ts';
 import { shellVertex, windFragment } from '@/render/shaders/life.ts';
-import { unitSphere } from '@/scene/BodyMesh.tsx';
+import { unitSphere } from '@/scene/spheres.ts';
 import {
   createFlare,
   createLoops,
