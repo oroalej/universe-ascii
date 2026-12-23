@@ -41,7 +41,7 @@ function farText(km: number): string {
   if (km < 1e6) return `${format.rough(km)} km`;
   if (km < 0.5 * AU_KM) return `${format.large(km)} km`;
   if (km < 0.3 * LIGHT_YEAR_KM) return `${format.large(km / AU_KM)} × the way to the Sun`;
-  return `${yearsText(km / LIGHT_YEAR_KM).replace(' years', ' light-years')}`;
+  return `${yearsText(km / LIGHT_YEAR_KM).replace(' year', ' light-year')}`;
 }
 
 /** What the time bar says, in words. */

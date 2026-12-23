@@ -3,6 +3,7 @@ import type { FallViewId } from '@/app/FallTime.ts';
 import type { PointView } from '@/app/lagrange.ts';
 import type { CollisionId } from '@/core/collisions/story.ts';
 import type { MissionId } from '@/core/missions/index.ts';
+import type { TripChoice } from '@/core/trip/choice.ts';
 import type { MotionFrameId } from '@/core/physics/solarMotion.ts';
 import type { TideId } from '@/core/tides/index.ts';
 import type { VisitId } from '@/core/visitors/index.ts';
@@ -70,6 +71,8 @@ export interface Place {
   mission: MissionId | null;
   /** Shows the day somebody was born, and how far they have come since. */
   birthday: boolean;
+  /** Shows how long this vehicle takes to this place. */
+  trip: TripChoice | null;
   /** Tells how the asteroid Apophis passes the Earth in 2029. */
   apophis: boolean;
   /** Follows a flash of light, our radio waves, or what others see of us, from the Earth outwards. */
@@ -159,6 +162,7 @@ const START: Place = {
   life: false,
   mission: null,
   birthday: false,
+  trip: null,
   apophis: false,
   reach: null,
   seenFrom: null,

@@ -11,6 +11,7 @@ import {
   visitMoonStory,
   visitReach,
   visitTide,
+  visitTripStage,
   visitVisitors,
 } from '@/app/actions.ts';
 import { isWaiting } from '@/app/collisions/index.ts';
@@ -39,6 +40,7 @@ import { moonMoment } from '@/ui/moonStoryFacts.tsx';
 import { parseUtc } from '@/ui/parseUtc.ts';
 import { reachMoment, reachPace } from '@/ui/reachFacts.tsx';
 import { tideMoment } from '@/ui/tideFacts.tsx';
+import { tripMoment, tripPace } from '@/ui/tripFacts.tsx';
 import { Upcoming } from '@/ui/Upcoming.tsx';
 import { useLive } from '@/ui/useLive.ts';
 import { visitorMoment } from '@/ui/visitorFacts.tsx';
@@ -47,7 +49,7 @@ export function TimeBar() {
   const simulation = useLive();
   const { clock, clockStory, drift, galaxyTime, life, mergerTime, moonTime } = simulation;
   const { meetingTime, kilonova, fallTime, tides, earth, reach } = simulation;
-  const { birthday, apophis, visitors, collision, mission } = simulation;
+  const { birthday, trip, apophis, visitors, collision, mission } = simulation;
   const { control, speeds } = simulation.time;
   const [draft, setDraft] = useState<string | null>(null);
   const [invalid, setInvalid] = useState(false);
@@ -98,23 +100,25 @@ export function TimeBar() {
     ? filmed
     : reach.active
       ? reachPace(simulation)
-      : birthday.active && yearsPerSecond === 0
-        ? 'The clock waits'
-        : collision.active && isWaiting(simulation)
-          ? 'Loading the story…'
-          : staged
-            ? `${backwards ? 'Back ' : ''}${pace}`
-            : far
-              ? speed
-              : clock.atLimit
-                ? 'Data ends here (1800 to 2200)'
-                : simulation.store.hasPlanets(clock.tdb)
-                  ? speed
-                  : 'Loading this date…';
+      : trip.active
+        ? tripPace(simulation)
+        : birthday.active && yearsPerSecond === 0
+          ? 'The clock waits'
+          : collision.active && isWaiting(simulation)
+            ? 'Loading the story…'
+            : staged
+              ? `${backwards ? 'Back ' : ''}${pace}`
+              : far
+                ? speed
+                : clock.atLimit
+                  ? 'Data ends here (1800 to 2200)'
+                  : simulation.store.hasPlanets(clock.tdb)
+                    ? speed
+                    : 'Loading this date…';
 
   return (
     <section
-      className={`time-bar${staged ? ' time-bar-story' : ''}${earth.active ? ' time-bar-long' : ''}${mission.active ? ' time-bar-mission' : ''}`}
+      className={`time-bar${staged ? ' time-bar-story' : ''}${earth.active || trip.active ? ' time-bar-long' : ''}${mission.active ? ' time-bar-mission' : ''}`}
       aria-label="Time"
     >
       {staged && <Scrubber />}
@@ -122,6 +126,8 @@ export function TimeBar() {
         <p className="date">{visitorMoment(simulation)}</p>
       ) : birthday.active ? (
         <p className="date">{birthdayMoment(simulation)}</p>
+      ) : trip.active ? (
+        <p className="date">{tripMoment(simulation)}</p>
       ) : apophis.active ? (
         <p className="date">{apophisMoment(simulation)}</p>
       ) : fallTime.active ? (
@@ -254,7 +260,7 @@ export function TimeBar() {
 function Scrubber() {
   const simulation = useLive();
   const { life, meetingTime, moonTime, kilonova, fallTime, reach, tides, earth } = simulation;
-  const { birthday, apophis, visitors, collision, mission } = simulation;
+  const { birthday, trip, apophis, visitors, collision, mission } = simulation;
   if (mission.active) {
     const { story, stage } = mission;
     return (
@@ -291,6 +297,18 @@ function Scrubber() {
         stage={story.at(seconds).stage}
         moment={birthdayMoment(simulation)}
         go={(i) => visitBirthday(simulation, story.stages[i].id)}
+      />
+    );
+  }
+  if (trip.active && trip.film && trip.stage) {
+    return (
+      <StageScrubber
+        label="Place in the trip"
+        time={trip}
+        story={trip.film}
+        stage={trip.stage}
+        moment={tripMoment(simulation)}
+        go={(i) => visitTripStage(simulation, i)}
       />
     );
   }

@@ -21,6 +21,9 @@ export interface PacedStage {
 export const ramp = (value: number, from: number, to: number): number =>
   Math.min(1, Math.max(0, (value - from) / (to - from)));
 
+/** From 0 to 1 with a soft start and a soft end. */
+export const smootherstep = (t: number): number => t * t * t * (t * (t * 6 - 15) + 10);
+
 /** Where in a rising list a value belongs. */
 export const indexAt = (values: readonly number[], value: number): number => {
   let low = 0;

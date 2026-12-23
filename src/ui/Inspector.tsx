@@ -61,6 +61,7 @@ import { SizeInspector } from '@/ui/sizeFacts.tsx';
 import { StarInspector, StarMapInspector } from '@/ui/starFacts.tsx';
 import { EarthInspector } from '@/ui/earthFacts.tsx';
 import { TideInspector } from '@/ui/tideFacts.tsx';
+import { TripInspector } from '@/ui/tripFacts.tsx';
 import { EruptionSection } from '@/ui/eruptionFacts.tsx';
 import { EclipseSection } from '@/ui/eclipseFacts.tsx';
 import { PlumeSection } from '@/ui/plumeFacts.tsx';
@@ -78,7 +79,7 @@ export function Inspector() {
   const { galaxy, merger, kilonova, meeting, fall, life, moonStory, tide, earth, birthday, reach } =
     useSettings();
   const { star, size: sizeId, cosmos, seenFrom } = useSettings();
-  const { mission, apophis, visitor, collision } = useSettings();
+  const { mission, trip, apophis, visitor, collision } = useSettings();
   if (mission) return <MissionInspector />;
   if (merger) return <MergerInspector />;
   if (meeting) return <MeetingInspector />;
@@ -98,6 +99,7 @@ export function Inspector() {
   if (earth) return <EarthInspector />;
   if (collision) return <CollisionInspector />;
   if (birthday) return <BirthdayInspector />;
+  if (trip) return <TripInspector />;
   if (apophis) return <ApophisInspector />;
   if (visitor) return <VisitorInspector />;
   const place = star && starPlace(star);

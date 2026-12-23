@@ -1,15 +1,21 @@
 /** Times on the way of light, in words that fit on a map. */
 
-const figures = (value: number, digits: number): string =>
+/** With a large letter at the start. */
+export const capitalised = (text: string): string => text[0].toUpperCase() + text.slice(1);
+
+/** As many figures as asked for, with commas. */
+export const figures = (value: number, digits: number): string =>
   Number(value.toPrecision(digits)).toLocaleString('en-US');
 
 /** "4.25 years", "26,700 years", "2.54 million years": three figures, or fewer for what is only roughly known. */
 export function yearsText(years: number, digits = 3): string {
   if (years >= 999.5e6) return `${figures(years / 1e9, digits)} billion years`;
   if (years >= 999.5e3) return `${figures(years / 1e6, digits)} million years`;
-  if (years >= 99.5) return `${figures(years, digits)} years`;
-  return `${figures(years, years < 9.95 ? digits : 2)} years`;
+  return counted(figures(years, years >= 99.5 || years < 9.95 ? digits : 2), 'year');
 }
+/** "1 day", "1.4 days" */
+const counted = (count: string, what: string): string =>
+  `${count} ${what}${count === '1' ? '' : 's'}`;
 
 /** Two whole units: "8 min 19 s". The second one is left out when it is nothing. */
 const pair = (total: number, per: number, [large, small]: readonly [string, string]): string => {
@@ -26,7 +32,9 @@ export function flightText(seconds: number): string {
   if (seconds < 59.95) return `${seconds < 9.995 ? seconds.toFixed(2) : seconds.toFixed(1)} s`;
   if (seconds < 3599.5) return pair(seconds, 60, ['min', 's']);
   if (seconds < DAY - 30) return pair(seconds / 60, 60, ['h', 'min']);
-  if (seconds < 99.5 * DAY) return `${figures(seconds / DAY, seconds < 9.95 * DAY ? 2 : 3)} days`;
+  if (seconds < 99.5 * DAY) {
+    return counted(figures(seconds / DAY, seconds < 9.95 * DAY ? 2 : 3), 'day');
+  }
   if (seconds < 0.995 * YEAR) return `${Math.round(seconds / DAY)} days`;
   return yearsText(seconds / YEAR);
 }

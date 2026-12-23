@@ -1,4 +1,3 @@
-import { smootherstep } from '@/app/CameraRig.ts';
 import {
   type Change,
   cameraWay,
@@ -24,7 +23,7 @@ import { ICRF_TO_ECLIPTIC } from '@/core/math/frames.ts';
 import { apply, identity, type Mat3, multiply, transpose, turnBetween } from '@/core/math/mat3.ts';
 import { add, cross, lerp, normalize, scale, sub, type Vec3 } from '@/core/math/vec3.ts';
 import { bodyAxes, groundNormal, groundPoint } from '@/core/orientation/index.ts';
-import { ramp } from '@/core/stories/stages.ts';
+import { ramp, smootherstep } from '@/core/stories/stages.ts';
 
 /** The ways of the comet and of its pieces around Jupiter. */
 export interface CometTracks {

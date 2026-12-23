@@ -22,6 +22,11 @@ export abstract class ClockStory extends StagedTime {
     return this.loan.date;
   }
 
+  /** Changes that date, for a link that is opened in the middle of the story. */
+  goBackTo(tdb: number): void {
+    this.loan.goBackTo(tdb);
+  }
+
   borrowClock(clock: SimulationClock): void {
     this.loan.take(clock);
   }

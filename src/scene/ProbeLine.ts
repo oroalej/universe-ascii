@@ -30,7 +30,8 @@ export class ProbeLine extends SceneLayer {
     object.visible = false;
     if (!view || isAside(this.settings, view.body)) return;
     if (!view.available || !toggles.orbits || motion !== null || view.presence === 0) return;
-    if (orbitStrength(simulation, view.body) === 0) return;
+    const told = orbitStrength(simulation, view.body);
+    if (told === 0) return;
     const looping = view.body.spacecraft?.lagrangePoint !== undefined;
     const focused = id === focusId || id === guestOf(this.settings);
     const zoom = simulation.rig.distance;
@@ -52,7 +53,7 @@ export class ProbeLine extends SceneLayer {
     const { path, line } = this.drawn;
     path.update();
     line.geometry.send(path.count);
-    line.material.set({ uStrength: (focused ? 0.9 : 0.5) * room * view.presence });
+    line.material.set({ uStrength: (focused ? 0.9 : 0.5) * room * view.presence * told });
     object.visible = true;
   }
 }

@@ -2,22 +2,22 @@ import type { Simulation } from '@/app/Simulation.ts';
 import { AU_KM } from '@/core/constants.ts';
 import { type Settings, type ToggleId, useSettings } from '@/state/settings.ts';
 
-/** What would hide a flash of light on its first way past the Earth and the planets. */
+/** What would hide a flash of light, or a machine, on its way past the Earth and the planets. */
 const DISTRACTING: readonly ToggleId[] = ['satellites', 'magnetism', 'skyLights', 'solarWind'];
 /** The story of Apophis draws the satellites that it is about, and the asteroid belt is not one of its places. */
 const BESIDE_APOPHIS: readonly ToggleId[] = [...DISTRACTING, 'asteroids'];
 /** What would hide a collision, or was not there yet at the time. */
 const BESIDE_A_COLLISION: readonly ToggleId[] = [...DISTRACTING, 'asteroids', 'constellations'];
-/** From this far away the edge of the solar wind is in view, which the flash gets through. */
-const EDGE_VIEW = 90 * AU_KM;
+/** From this far away the edge of the solar wind is in view, which the flash and a trip get to. */
+export const EDGE_VIEW = 90 * AU_KM;
 
 let last: { from: Settings; far: boolean; settings: Settings } | null = null;
 
 /** The settings as the scene should follow them: a story may leave out some layers that are switched on. */
 export function sceneSettings({ rig }: Simulation): Settings {
   const from = useSettings.getState();
-  const { reach, apophis, collision, visitor } = from;
-  if (!reach && !apophis && !collision && !visitor) return from;
+  const { reach, trip, apophis, collision, visitor } = from;
+  if (!reach && !trip && !apophis && !collision && !visitor) return from;
   const far = !apophis && !collision && rig.distance > EDGE_VIEW;
   if (last?.from === from && last.far === far) return last.settings;
   const toggles = { ...from.toggles };

@@ -63,6 +63,6 @@ export abstract class StagedTime extends StoryTime {
     super.togglePlaying();
     if (!this.playing) return;
     if (this.rate > 0 && this.seconds >= this.length) this.seconds = 0;
-    else if (this.rate < 0 && this.seconds <= 0) this.seconds = this.length;
+    else if (this.rate < 0 && this.seconds <= 0) this.seek(this.length);
   }
 }

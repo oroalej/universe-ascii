@@ -1,4 +1,4 @@
-import { smootherstep, zoomAndPan } from '@/app/CameraRig.ts';
+import { zoomAndPan } from '@/app/CameraRig.ts';
 import type { Simulation } from '@/app/Simulation.ts';
 import { apexFrom, ramsesFrom } from '@/core/apophis/escorts.ts';
 import { EARTH_AXIS, EARTH_KM, FLYBY, passing } from '@/core/apophis/flyby.ts';
@@ -22,7 +22,7 @@ import {
   type Vec3,
 } from '@/core/math/vec3.ts';
 import { wayThrough } from '@/core/stories/smoothWay.ts';
-import { ramp } from '@/core/stories/stages.ts';
+import { ramp, smootherstep } from '@/core/stories/stages.ts';
 
 /** The point that the camera circles in the story of Apophis. */
 export const APOPHIS_PATH = 'apophis-path';

@@ -1,0 +1,35 @@
+{
+  "sources": {
+    "mars": "NASA/TM-2010-216764, Burke, Falck & McGuire, Interplanetary Mission Design Handbook: Earth-to-Mars Mission Opportunities 2026 to 2045, tables 2 to 4 (energy minima). https://ntrs.nasa.gov/citations/20100037210",
+    "jupiter": "JPL Publication 82-43, Interplanetary Mission Design Handbook, volume I, part 3: Earth to Jupiter 1985 to 2005. https://ntrs.nasa.gov/citations/19830010504",
+    "meetings": "Mars: ALPO, J. Beish, the 2026-2027 apparition of Mars. Jupiter: EarthSky, Jupiter at opposition",
+    "oppositions": "IMCCE, table of planetary oppositions. https://promenade.imcce.fr/en/pages6/887.html",
+    "fullMoon": "The Watchers, December's supermoon, December 2026"
+  },
+  "units": "c3 in km2/s2, arrival in km/s, way in degrees around the Sun: less or more than 180",
+  "flights": [
+    { "to": "mars", "leaves": "2026-11-14", "arrives": "2027-08-09", "less": true, "c3": 11.11, "arrival": 2.915 },
+    { "to": "mars", "leaves": "2026-10-31", "arrives": "2027-08-19", "less": false, "c3": 9.144, "arrival": 2.729 },
+    { "to": "mars", "leaves": "2028-12-10", "arrives": "2029-07-20", "less": true, "c3": 9.048, "arrival": 4.892 },
+    { "to": "mars", "leaves": "2028-12-02", "arrives": "2029-10-16", "less": false, "c3": 8.928, "arrival": 3.261 },
+    { "to": "mars", "leaves": "2031-01-28", "arrives": "2031-08-06", "less": true, "c3": 9.0, "arrival": 5.541 },
+    { "to": "mars", "leaves": "2031-02-23", "arrives": "2032-01-09", "less": false, "c3": 8.237, "arrival": 5.53 },
+    { "to": "jupiter", "leaves": "1985-04-17", "arrives": "1987-03-23", "less": true, "c3": 84.288 },
+    { "to": "jupiter", "leaves": "1985-05-15", "arrives": "1989-02-10", "less": false, "c3": 83.5 },
+    { "to": "jupiter", "leaves": "1989-09-09", "arrives": "1991-09-29", "less": true, "c3": 89.199 },
+    { "to": "jupiter", "leaves": "1989-10-19", "arrives": "1994-07-30", "less": false, "c3": 88.569 },
+    { "to": "jupiter", "leaves": "1990-10-12", "arrives": "1992-11-03", "less": true, "c3": 91.572 },
+    { "to": "jupiter", "leaves": "1990-11-11", "arrives": "1995-04-16", "less": false, "c3": 84.731 }
+  ],
+  "meetings": [
+    { "id": "mars", "utc": "2027-02-20T00:14:00Z", "km": 101415244, "within": 2000 },
+    { "id": "jupiter", "utc": "2027-02-10T15:31:00Z", "km": 652430000, "within": 500000 }
+  ],
+  "oppositions": [
+    { "id": "jupiter", "utc": "2027-02-11T00:28:00Z", "au": 4.3612 },
+    { "id": "saturn", "utc": "2027-10-18T00:35:00Z", "au": 8.326 },
+    { "id": "uranus", "utc": "2027-11-30T09:21:00Z", "au": 18.3768 },
+    { "id": "neptune", "utc": "2027-09-28T14:18:00Z", "au": 28.8681 }
+  ],
+  "fullMoon": { "utc": "2026-12-24T01:28:00Z", "km": 356740 }
+}

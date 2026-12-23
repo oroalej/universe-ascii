@@ -1,3 +1,4 @@
+import { EDGE_VIEW } from '@/app/sceneSettings.ts';
 import type { Simulation } from '@/app/Simulation.ts';
 import { stepOf } from '@/app/whereabouts.ts';
 import { bodyById } from '@/core/bodies/index.ts';
@@ -8,7 +9,7 @@ export function layersInView(simulation: Simulation): ToggleId[] {
   const settings = useSettings.getState();
   const { life, moonStory, kilonova, tide, birthday, earth, fall, reach, merger, meeting } =
     settings;
-  const { collision, mission, visitor, motion, star, focusId } = settings;
+  const { collision, mission, visitor, motion, star, focusId, trip } = settings;
   const step = stepOf(simulation);
   const nearEarth = focusId === 'earth' || bodyById(focusId)?.parent === 'earth';
   const clouds = nearEarth ? (['clouds'] as const) : [];
@@ -27,6 +28,11 @@ export function layersInView(simulation: Simulation): ToggleId[] {
       'constellations',
       'strongColors',
     ];
+  }
+  if (trip) {
+    // The road ends where the solar wind does, but on the way there it would only be in the way.
+    const edge = simulation.rig.distance > EDGE_VIEW ? (['solarWind'] as const) : [];
+    return ['orbits', 'labels', 'asteroids', 'clouds', ...edge, 'constellations', 'strongColors'];
   }
   if (settings.apophis) return ['orbits', 'labels', 'clouds', 'strongColors'];
   if (visitor) return ['orbits', 'labels', 'asteroids', 'strongColors'];

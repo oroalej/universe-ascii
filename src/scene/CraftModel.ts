@@ -31,6 +31,7 @@ const createHullMaterial = (fill: number, dusty: boolean) =>
       uEarthlight: 1,
       uFill: fill,
       uDusty: Number(dusty),
+      uLamp: 0,
       uPresence: 1,
       uSky: new Vector3(),
       uSunTint: new Vector3(1, 1, 1),
@@ -62,6 +63,8 @@ export interface CraftSight {
   /** Parts of the Sun and of the sunlit Earth that shine on it, 0 to 1. */
   sunlight: number;
   earthlight: number;
+  /** Light from the camera, which is not there in reality. Usually none. */
+  lamp?: number;
   /** Inside of the air: light from the sky, and the colour that is left of the sunlight. */
   sky?: Readonly<Vec3>;
   sunTint?: Readonly<Vec3>;
@@ -124,7 +127,7 @@ export class CraftModel {
     if (wings) wings.rotation.y = Math.atan2(sunInside[0], sunInside[2]);
     material.set({
       ...{ uSun: toSun, uUp: sight.up, uSunlight: sunlight },
-      ...{ uEarthlight: sight.earthlight, uPresence: strength },
+      ...{ uEarthlight: sight.earthlight, uPresence: strength, uLamp: sight.lamp ?? 0 },
       ...{ uSky: sight.sky ?? NONE, uSunTint: sight.sunTint ?? FULL },
     });
   }

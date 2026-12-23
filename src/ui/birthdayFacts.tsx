@@ -33,7 +33,7 @@ import { createState } from '@/core/ephemeris/types.ts';
 import { distance } from '@/core/math/vec3.ts';
 import { onMap, type SolarEclipse } from '@/core/physics/eclipse.ts';
 import { starPlace } from '@/core/stars/catalogue.ts';
-import { formatUtc, tdbToUtcMs } from '@/core/time/index.ts';
+import { formatUtc, MONTHS, tdbToUtcMs } from '@/core/time/index.ts';
 import { BirthdayForm } from '@/ui/birthdayForm.tsx';
 import { Card, Chapter } from '@/ui/Card.tsx';
 import { ECLIPSE_NAMES } from '@/ui/eclipseFacts.tsx';
@@ -43,10 +43,6 @@ import { MomentList } from '@/ui/MomentList.tsx';
 import { coordinate, day } from '@/ui/satelliteFacts.tsx';
 import { useLive } from '@/ui/useLive.ts';
 
-const MONTHS =
-  'January February March April May June July August September October November December'.split(
-    ' ',
-  );
 const two = (value: number): string => String(value).padStart(2, '0');
 const whole = (value: number): string => Math.floor(value).toLocaleString('en-US');
 const km = (value: number): string => `${whole(value)} km`;

@@ -9,6 +9,7 @@ export * from '@/app/visits/kilonova.ts';
 export * from '@/app/visits/missions.ts';
 export * from '@/app/visits/paths.ts';
 export * from '@/app/visits/points.ts';
+export * from '@/app/visits/trip.ts';
 export * from '@/app/visits/reach.ts';
 export { applyView } from '@/app/visits/sharedView.ts';
 export { visitEarthPast, visitEarthYear } from '@/app/visits/earth.ts';

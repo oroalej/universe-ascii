@@ -23,6 +23,8 @@ import { locatePivot, TrojanModel } from '@/app/lagrange.ts';
 import { RadiationModel } from '@/app/radiation.ts';
 import { Navigator } from '@/app/Navigator.ts';
 import { OVERVIEW } from '@/app/poses.ts';
+import { locateTrip, TRIP_PLACE } from '@/app/trip.ts';
+import { TripTime } from '@/app/TripTime.ts';
 import { locateReach } from '@/app/reach.ts';
 import type { ReachView } from '@/app/reach.ts';
 import { ReachTime } from '@/app/ReachTime.ts';
@@ -107,6 +109,8 @@ export class Simulation {
   readonly missionCamera = new MissionCamera(this);
   /** The story of somebody's birthday, and of the way since then. */
   readonly birthday: BirthdayTime;
+  /** The trip through space that shows how large it is. */
+  readonly trip: TripTime;
   /** The story of what came by from other stars. */
   readonly visitors = new VisitorTime(!prefersReducedMotion());
   /** The story of the asteroid Apophis, which passes the Earth in 2029. */
@@ -141,6 +145,10 @@ export class Simulation {
   readonly eclipses: EclipseModel;
   /** Width over height of the canvas, kept current by the scene. */
   aspect = 1;
+  /** The same for what the panels at the sides leave free, whether they are open or not. */
+  free = Infinity;
+  /** Angle of the smallest mark on the screen, in the middle of the picture, radians. Kept current by the scene. */
+  markAngle = 1e-3;
   /** DOM nodes of the on-screen names, positioned by the scene every frame. */
   readonly labels = new Map<string, HTMLElement>();
   /** What the motion trails show this frame; null while they are off. Kept current by the scene. */
@@ -159,6 +167,7 @@ export class Simulation {
     this.system = new SolarSystem(store);
     this.snapshot = new SystemSnapshot(this.system);
     this.birthday = new BirthdayTime(this.system, !prefersReducedMotion());
+    this.trip = new TripTime(this.system, !prefersReducedMotion());
     this.eclipses = new EclipseModel(this.system);
     // The data starts at midnight TDB, which is still the last minute of 1799 in UTC.
     this.clock = new SimulationClock(store.start + 2 * MINUTE, store.end);
@@ -179,8 +188,8 @@ export class Simulation {
    * What the time bar controls: the clock, the replay of a space mission, the thousands of years on the map of
    * stars, the millions of years in which the Galaxy turns, the billions that the Sun lives or that Andromeda takes
    * to get here, the last second before two black holes collide, the story of two neutron stars, your fall into a
-   * black hole, the story of a birthday, of Apophis, of visitors from other stars, of the Earth, of a collision or of
-   * something that is torn apart, or that of our light and our radio.
+   * black hole, the story of a birthday, of a trip, of Apophis, of visitors from other stars, of the Earth, of a
+   * collision or of something that is torn apart, or that of our light and our radio.
    */
   get time(): { control: TimeControl; speeds: readonly Speed[] } {
     if (this.mission.active) return { control: this.mission, speeds: LIFE_SPEEDS };
@@ -192,6 +201,7 @@ export class Simulation {
     if (this.earth.active) return { control: this.earth, speeds: LIFE_SPEEDS };
     if (this.collision.active) return { control: this.collision, speeds: LIFE_SPEEDS };
     if (this.birthday.active) return { control: this.birthday, speeds: LIFE_SPEEDS };
+    if (this.trip.active) return { control: this.trip, speeds: LIFE_SPEEDS };
     if (this.visitors.active) return { control: this.visitors, speeds: LIFE_SPEEDS };
     if (this.apophis.active) return { control: this.apophis, speeds: LIFE_SPEEDS };
     if (this.fallTime.active) return { control: this.fallTime, speeds: LIFE_SPEEDS };
@@ -207,8 +217,8 @@ export class Simulation {
 
   /** The story that sets the clock of the solar system at the moment. */
   get clockStory(): ClockStory | null {
-    const { birthday, apophis, visitors, collision } = this;
-    return [birthday, apophis, visitors, collision].find(({ active }) => active) ?? null;
+    const { birthday, trip, apophis, visitors, collision } = this;
+    return [birthday, trip, apophis, visitors, collision].find(({ active }) => active) ?? null;
   }
 
   readonly locate = (id: string, out: Vec3): boolean => {
@@ -227,6 +237,7 @@ export class Simulation {
     const pivot = locatePivot(this, id, out);
     if (pivot !== null) return pivot;
     if (id === BIRTHDAY_PATH) return locateBirthdayPath(this, out);
+    if (id === TRIP_PLACE) return locateTrip(this, out);
     if (id === VISITOR_PLACE) return locateVisitorPlace(this, out);
     if (id === APOPHIS_PATH) return locateApophisPath(this, out);
     if (id === FALL_PLACE) {
@@ -301,6 +312,11 @@ export class Simulation {
   /** The field of view is vertical, so a tall, narrow screen has to step back to fit the same width. */
   fitDistance(distance: number): number {
     return distance * this.narrowness;
+  }
+
+  /** Same for what must not end behind the panels at the sides. */
+  fitBetween(distance: number): number {
+    return distance * Math.max(this.narrowness, 1.06 / this.free);
   }
 
   /** Same for the overviews, where the orbits may run off the sides: half way keeps planets apart. */

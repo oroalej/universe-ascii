@@ -15,6 +15,7 @@ import {
   visitReach,
   visitSize,
   visitTide,
+  visitTrip,
   visitEarthPast,
   visitEarthYear,
   visitWeather,
@@ -63,10 +64,12 @@ import { earthStory } from '@/core/earth/story.ts';
 import type { ReachId } from '@/state/settings.ts';
 import { tideStories } from '@/core/tides/index.ts';
 import { collisionStories } from '@/core/collisions/index.ts';
+import { goals } from '@/core/trip/goals.ts';
+import { machines } from '@/core/trip/machines.ts';
 import { kindText } from '@/ui/bodyKinds.ts';
 import { pastEvents, upcomingEvents } from '@/ui/events.ts';
 import { visits } from '@/core/visitors/index.ts';
-import { timeUntil } from '@/ui/format.ts';
+import { capitalised, timeUntil } from '@/ui/format.ts';
 
 export interface Hit {
   title: string;
@@ -95,6 +98,10 @@ const PLUME_WORDS: Record<ActiveMoon, readonly string[]> = {
   enceladus: ['geysers', 'plumes', 'tiger stripes'],
   triton: ['geysers', 'plumes', ...darkPlumes.map(({ id }) => id)],
 };
+
+/** What people may type around the name of a place or a vehicle. */
+const TRIP_WORDS =
+  'how long would does will it take to get go fly reach from the earth with by in a trip flight travel journey time';
 
 /** "Golden record" finds Voyager 1. */
 const storyWords = (id: string): string =>
@@ -298,6 +305,28 @@ const FIXED: readonly Entry[] = [
       also,
     ),
   ),
+  ...goals.map(({ id, inText, also }) =>
+    entry(
+      `trip to ${id}`,
+      {
+        title: `How long to ${inText}`,
+        what: 'Story',
+        go: (simulation) => visitTrip(simulation, { goal: id }, true),
+      },
+      `${TRIP_WORDS} ${id} ${also}`,
+    ),
+  ),
+  ...machines.map(({ id, name, inText = { name }, title, also }) =>
+    entry(
+      `trip with ${id}`,
+      {
+        title: `Trip with ${inText.name}`,
+        what: 'How long?',
+        go: (simulation) => visitTrip(simulation, { machine: id }, true),
+      },
+      `${title} ${also}`,
+    ),
+  ),
   ...viewEntries('Visitors from other stars', VISITOR_VIEWS.slice(1)),
   ...visits.slice(1).flatMap((story) =>
     story.stages.map((stage, i) =>
@@ -375,12 +404,44 @@ const eventEntries = (now: number): Entry[] =>
     ...pastEvents(now).map(({ id, title, go }) => entry(id, { title, what: 'Past event', go })),
   ].map((event) => ({ ...event, late: true }));
 
+/** "Starship to the Moon": trips for words of which some name a vehicle and others a place. */
+function tripEntries(parts: readonly string[]): Entry[] {
+  const telling = parts.filter((part) => !` ${TRIP_WORDS} `.includes(` ${part} `));
+  if (telling.length < 2) return [];
+  const [vehicles, places] = [
+    machines.map(({ name, also }) => plain(`${name} ${also}`)),
+    goals.map(({ name, also }) => plain(`${name} ${also}`)),
+  ];
+  return machines.flatMap(({ id: machine, short, inText = { short } }, i) =>
+    goals
+      .filter((_, k) => {
+        const forPlace = telling.filter((part) => places[k].includes(part));
+        const others = telling.filter((part) => !places[k].includes(part));
+        return (
+          forPlace.length > 0 &&
+          others.length > 0 &&
+          others.every((part) => vehicles[i].includes(part))
+        );
+      })
+      .map((goal) =>
+        entry(`${machine} to ${goal.id}`, {
+          title: `${capitalised(inText.short)} to ${goal.inText}`,
+          what: 'How long?',
+          go: (simulation) => visitTrip(simulation, { machine, goal: goal.id }, true),
+        }),
+      ),
+  );
+}
+
 const COSMIC_KINDS: Record<CosmicPlace['kind'], string> = {
   nebula: 'Nebula',
   'star cluster': 'Star cluster',
   galaxy: 'Galaxy',
   landmark: 'Far away',
 };
+
+/** Left out: "starship to the moon" is to find a Moon base as well. */
+const ARTICLES: readonly string[] = ['the', 'a', 'an'];
 
 /** Hits after this many are left out. */
 const MOST = 40;
@@ -400,10 +461,13 @@ export function search(simulation: Simulation, text: string, now: number): Hit[]
   const typed = text.trim().toLowerCase();
   const query = plain(typed);
   if (!query) return [];
-  const parts = query.split(/\s+/);
+  const typedParts = query.split(/\s+/);
+  const told = typedParts.filter((part) => !ARTICLES.includes(part));
+  const parts = told.length ? told : typedParts;
   const found = [...FIXED, ...eventEntries(now)].filter(({ words }) =>
     parts.every((part) => words.includes(part)),
   );
+  found.push(...tripEntries(parts));
   const near = allStarPlaces
     .filter((place) => starMatches(place, typed) || plain(place.name).includes(query))
     .slice(0, MOST)

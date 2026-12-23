@@ -63,6 +63,8 @@ Horizons has no stars or galaxies. The tests compare them with other published m
 | Distance of the Moon 2.46 billion years ago       | Lantink et al. 2022                    | 0.2%                         |
 | When total solar eclipses begin to fail           | Meeus, 620 million years from now      | under 5%                     |
 | How Apophis tumbles after 2029, one swing         | Ďurech et al. 2026, 24.5 to 27.5 hours | 25.2 hours, within that      |
+| Energy that 12 flights to Mars and Jupiter need   | NASA TM-2010-216764, JPL 82-43         | 1.2%                         |
+| Best days for Mars, December 2028 to July 2029    | NASA TM-2010-216764                    | 1 day                        |
 
 The replays of the space missions meet these published values:
 
@@ -107,6 +109,7 @@ Radiation belts and Lagrange points are compared with published values as well:
 - Paths of telescopes and probes run from a day or so after launch to 2027 or later. After December 2026 they are JPL's forecast. SOHO's and TESS's forecasts end in January 2027, Solar Orbiter is shown from March 2025, Parker from December 2024, SOHO from 2024, TESS from 2026, and Herschel and Planck from the year they were switched off.
 - Only spacecraft that JPL Horizons tracks are included. It has no data for Fermi, IXPE, XRISM, Einstein Probe, CHEOPS and Hinode, among others.
 - Spacecraft are drawn as simple models. The stations, Hubble, James Webb, the Voyagers and Parker have their main parts in place; the others are generic shapes of the right size.
+- In “How long would it take?”, only Starship flies as a real spacecraft would. All other vehicles hold a top speed that most of them reached once, on a straight way. [Solar system](solar-system.md#how-long-would-it-take) says what is real there.
 - The city lights are one map of 2016. They are the same for every date after 1882, and absent before.
 - Asteroids in the background cloud follow fixed ellipses, without planetary pulls.
 - The Earth of the past is a set of models. The further back, the less they agree: another study finds mean temperatures of 11 to 36 °C for the last 485 million years, where the maps used here have 8 to 33. Coasts from before 540 million years ago are not known.

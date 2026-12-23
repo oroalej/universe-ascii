@@ -195,12 +195,12 @@ export class GalaxyView extends SceneLayer {
 
   update(): void {
     const { simulation, object: group, path, circle, sun } = this;
-    const { galaxy, fall, reach } = this.settings;
+    const { galaxy, fall, reach, trip } = this.settings;
     const parts = galaxyParts(simulation);
     const { milkyWay, stars, nebulae } = cosmosParts(simulation);
     const { rig, cosmos } = simulation;
     const visiting = cosmos.place(rig.focusId);
-    if (galaxy || fall || visiting || reach) this.prepare();
+    if (galaxy || fall || visiting || reach || trip) this.prepare();
     const drawn = this.turning;
     group.visible =
       parts.sky < 1 && parts.disc > 0 && distance(rig.position, GALAXY_POSITION) < FARTHEST_KM;
@@ -218,6 +218,8 @@ export class GalaxyView extends SceneLayer {
     sun.position.set(x, y, z * height);
     for (const object of [path, circle, sun]) {
       object.visible = parts.disc > 0.5 && milkyWay > 0.5 && nebulae < 0.5 && !visiting;
+      // The trip has a way of its own there.
+      if (trip && object !== sun) object.visible = false;
     }
     if (!drawn) return;
     if (parts.disc > 0) drawn.moveTo(myr);

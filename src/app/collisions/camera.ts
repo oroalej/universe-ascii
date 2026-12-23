@@ -1,9 +1,8 @@
-import { smootherstep } from '@/app/CameraRig.ts';
 import { DEG } from '@/core/constants.ts';
 import { type Mat3, multiply, rotationY, rotationZ, turnBetween } from '@/core/math/mat3.ts';
 import { addScaled, cross, dot, lerp, normalize, type Vec3 } from '@/core/math/vec3.ts';
 import { smoothWay } from '@/core/stories/smoothWay.ts';
-import { ramp } from '@/core/stories/stages.ts';
+import { ramp, smootherstep } from '@/core/stories/stages.ts';
 
 /** Where the camera is at a second of the story: km from what it looks at, and degrees on the axes of the moment. */
 export type ShotRow = readonly [at: number, distance: number, yaw: number, pitch: number];

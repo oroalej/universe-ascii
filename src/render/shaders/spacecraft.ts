@@ -24,6 +24,8 @@ uniform vec3 uUp;
 uniform float uSunlight;
 uniform float uEarthlight;
 uniform float uFill;
+/** Light that comes from the camera, for a craft that turns its dark side to it. */
+uniform float uLamp;
 uniform float uPresence;
 /** 1 for dust, which has no shine, and looks nearly as bright from the side as from above. */
 uniform float uDusty;
@@ -34,7 +36,7 @@ varying vec3 vColor;
 varying vec3 vNormalWorld;
 varying vec3 vToCamera;
 void main() {
-  vec3 normal = normalize(vNormalWorld) * (gl_FrontFacing ? 1.0 : -1.0);
+  vec3 normal = vNormalWorld / max(length(vNormalWorld), 1e-6) * (gl_FrontFacing ? 1.0 : -1.0);
   float sun = max(dot(normal, uSun), 0.0) * uSunlight;
   sun = mix(sun, 0.92 * pow(sun, 0.7), uDusty);
   // The sunlit Earth below fills the shadows with blue.
@@ -43,6 +45,11 @@ void main() {
   // A little more than an eye would see in the dark, so that the shape stays readable.
   float dim = mix(0.34, uFill, uSunlight);
   vec3 color = vColor * (dim + 1.05 * sun * uSunTint + uSky * (0.62 + 0.38 * dot(normal, uUp)) + earth * vec3(0.24, 0.32, 0.45)) + shine * 0.5 * (1.0 - uDusty) * uSunTint;
+  // It also gives the edges a shine, or black paint could not be told from the black of space.
+  // Never above 1: rounding alone would do that, and one pixel that is no number blurs into a patch.
+  float facing = min(abs(dot(normal, normalize(vToCamera))), 1.0);
+  float edge = 1.0 - facing;
+  color += uLamp * (vColor * (0.25 + 0.75 * facing) + vec3(0.2, 0.22, 0.26) * edge * edge);
   gl_FragColor = vec4(color * uPresence, 1.0);
   #include <logdepthbuf_fragment>
 }

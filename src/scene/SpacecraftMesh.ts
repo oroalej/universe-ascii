@@ -32,7 +32,8 @@ export class SpacecraftMesh extends SceneLayer {
     const strength = view.presence * view.steady;
     const sun = simulation.views.get('sun');
     const earth = simulation.views.get('earth');
-    if (strength === 0 || !sun || !earth) return craft.show(null);
+    // A trip draws its own, in more detail.
+    if (strength === 0 || !sun || !earth || simulation.trip.active) return craft.show(null);
 
     const { position, local, enlargement, drawRadius, pixels } = view;
     const toSun = normalize([0, 0, 0], sub([0, 0, 0], sun.position, position));

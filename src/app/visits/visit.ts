@@ -1,6 +1,7 @@
 import type { Navigator } from '@/app/Navigator.ts';
 import { releaseClock } from '@/app/reach.ts';
 import type { Simulation } from '@/app/Simulation.ts';
+import { leaveTrip } from '@/app/trip.ts';
 import { type Place, type ToggleId, useSettings } from '@/state/settings.ts';
 
 /** Fastest clock that still lets you watch a body turn; overview speeds make it a blur. */
@@ -35,6 +36,7 @@ export function visit(simulation: Simulation, { clock = {}, needs, place, fly }:
   const { clock: own, navigator, mission } = simulation;
   if (!place.mission) mission.release(own);
   if (!place.birthday) simulation.birthday.giveClockBack(own);
+  if (!place.trip) leaveTrip(simulation);
   if (!place.visitor) simulation.visitors.giveClockBack(own);
   if (!place.apophis) simulation.apophis.giveClockBack(own);
   if (!place.collision) simulation.collision.giveClockBack(own);

@@ -1,4 +1,3 @@
-import { smootherstep } from '@/app/CameraRig.ts';
 import { type Change, cameraWay, lookingFrom, type ShotRow } from '@/app/collisions/camera.ts';
 import type { CollisionCamera, CollisionMoment } from '@/app/collisions/index.ts';
 import { loadedOnce } from '@/app/collisions/tracks.ts';
@@ -20,7 +19,7 @@ import {
   sub,
   type Vec3,
 } from '@/core/math/vec3.ts';
-import { ramp } from '@/core/stories/stages.ts';
+import { ramp, smootherstep } from '@/core/stories/stages.ts';
 
 /** The ways of all craft and of the asteroids. */
 interface DartTracks {

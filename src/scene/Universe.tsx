@@ -44,6 +44,8 @@ import { Nebulae } from '@/scene/Nebulae.ts';
 import { OneByOne } from '@/scene/OneByOne.tsx';
 import { OrbitLine } from '@/scene/OrbitLine.ts';
 import { ProbeLine } from '@/scene/ProbeLine.ts';
+import { TripLines } from '@/scene/TripLines.ts';
+import { TripMachine } from '@/scene/TripMachine.ts';
 import { RadiationBelts } from '@/scene/RadiationBelts.ts';
 import { RadioWaves } from '@/scene/RadioWaves.ts';
 import { ReachFront } from '@/scene/ReachFront.ts';
@@ -145,6 +147,8 @@ export function Universe({ onReady, onError }: UniverseProps) {
           <Layer of={Winds} />
         </OneByOne>
       </Nearby>
+      <Layer of={TripMachine} />
+      <Layer of={TripLines} />
       <OneByOne atOnce={elsewhere}>
         <Layer of={Kilonova} />
         <Layer of={StarLife} />

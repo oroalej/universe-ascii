@@ -2,13 +2,16 @@ import { APOPHIS_ORBITS, APOPHIS_SUBJECTS } from '@/app/apophis.ts';
 import * as birthday from '@/app/birthday.ts';
 import * as collisions from '@/app/collisions/index.ts';
 import type { Simulation } from '@/app/Simulation.ts';
+import { namedInTrip, orbitInTrip } from '@/app/tripView.ts';
 import type { BodyDefinition } from '@/core/bodies/index.ts';
 
 /** What stories in the solar system leave out, so that whatever they are about stands out. */
 
 /** How bright an orbit is drawn, 0 to 1. */
-export function orbitStrength(simulation: Simulation, { id, kind }: BodyDefinition): number {
-  const { apophis, collision } = simulation;
+export function orbitStrength(simulation: Simulation, body: BodyDefinition): number {
+  const { apophis, trip, collision } = simulation;
+  const { id, kind } = body;
+  if (trip.active) return orbitInTrip(simulation, body);
   if (collision.active) return collisions.orbitStrength(simulation, kind);
   if (!apophis.active) return birthday.orbitStrength(simulation, kind);
   return APOPHIS_ORBITS[apophis.place.stage.id].includes(id) ? 1 : 0;
@@ -16,7 +19,8 @@ export function orbitStrength(simulation: Simulation, { id, kind }: BodyDefiniti
 
 /** Which bodies have a name. */
 export function namedBodies(simulation: Simulation): (body: BodyDefinition) => boolean {
-  const { apophis, collision } = simulation;
+  const { apophis, trip, collision } = simulation;
+  if (trip.active) return namedInTrip(simulation);
   if (collision.active) return ({ id }) => collisions.isNamed(collision.story, id);
   if (!apophis.active) return birthday.namedBodies(simulation);
   const { stage } = apophis.place;
@@ -28,4 +32,4 @@ export function namedBodies(simulation: Simulation): (body: BodyDefinition) => b
 
 /** Whether craft are shown. */
 export const showsCraft = (simulation: Simulation): boolean =>
-  !simulation.apophis.active && birthday.showsCraft(simulation);
+  !simulation.apophis.active && !simulation.trip.active && birthday.showsCraft(simulation);

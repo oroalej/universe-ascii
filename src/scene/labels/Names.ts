@@ -26,6 +26,7 @@ import type { NameGroup, View } from '@/scene/labels/NameGroup.ts';
 import { CometNames, StreamNames, WindNames } from '@/scene/labels/PartNames.ts';
 import { PlumeNames } from '@/scene/labels/PlumeNames.ts';
 import { PointNames } from '@/scene/labels/PointNames.ts';
+import { TripNames } from '@/scene/labels/TripNames.ts';
 import { ReachNames } from '@/scene/labels/ReachNames.ts';
 import { SizeNames } from '@/scene/labels/SizeNames.ts';
 import { StarNames } from '@/scene/labels/StarNames.ts';
@@ -40,7 +41,7 @@ const IN_ORDER = [
   ...[EclipseName, FlareName, WeatherName],
   ...[ReachNames, SunFromOutside, FallNames, SizeNames, LifeNames],
   ...[MoonStoryNames, KilonovaNames, TideNames, CollisionNames, BirthdayNames, ApophisNames],
-  EarthNames,
+  ...[EarthNames, TripNames],
   ...[StarNames, GalaxyNames, CosmosNames],
   ...[LandingNames, PlumeNames, PointNames, BeltNames, VisitorNames, BodyNames, VisitorDates],
   ...[CometNames, WindNames, StreamNames, MergerNames, MeetingNames, ApexName],
@@ -77,12 +78,14 @@ export class Names {
       apophis,
       earth,
       mission,
+      trip,
     } = settings;
     const galaxy = galaxyParts(simulation);
     const story =
       merger || moonStory || kilonova || meeting || fall !== null || tide !== null || earth;
     const outside = settings.galaxy || story || !galaxy.home;
-    const dated = birthday || apophis || settings.collision !== null || mission !== null;
+    const dated =
+      birthday || apophis || settings.collision !== null || mission !== null || trip !== null;
     const atRest = toggles.labels && motion === null && !dated && !outside;
     const view: View = { settings, outside, atRest, galaxy, cosmos: cosmosParts(simulation) };
     board.begin(camera, size, pixelRatio);

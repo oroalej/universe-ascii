@@ -76,6 +76,8 @@ export interface ViewSettings {
   guest?: string | null;
   /** Simulated seconds per second; 0 while paused. */
   clockRate: number;
+  /** How much of each body a story shows, 0 to 1. */
+  shown?: ((body: BodyDefinition) => number) | null;
 }
 
 const between = (value: number, from: number, to: number): number =>
@@ -145,6 +147,7 @@ export class BodyViews {
         const gap = separation / (view.cameraDistance * markAngle) - parent.pixels;
         view.presence = between(gap, MOON_FADE_START, MOON_FADE_END);
       }
+      if (settings.shown) view.presence *= settings.shown(body);
     }
   }
 }

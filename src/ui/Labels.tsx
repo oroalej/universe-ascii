@@ -26,6 +26,7 @@ import { lifeMarks } from '@/scene/lifeMarks.ts';
 import { moonStoryMarks } from '@/scene/moonStoryMarks.ts';
 import { plumeMarks } from '@/scene/plumeMarks.ts';
 import { pointMarks } from '@/scene/pointMarks.ts';
+import { COUNTER as TRIP_COUNTER, tripMarks } from '@/scene/tripMarks.ts';
 import { streamMarks } from '@/scene/streamMarks.ts';
 import { tideMarks } from '@/scene/tideMarks.ts';
 import { visitorMarks } from '@/scene/visitorMarks.ts';
@@ -148,12 +149,12 @@ export const Labels = memo(function Labels() {
       {apophisMarks.map(({ id }) => (
         <span key={id} ref={register(id)} hidden className="label label-apophis" />
       ))}
-      {birthdayMarks.map(({ id }) => (
+      {[...birthdayMarks, ...tripMarks].map(({ id }) => (
         <span
           key={id}
           ref={register(id)}
           hidden
-          className={`label label-birthday ${id === COUNTER ? 'label-counter' : ''}`}
+          className={`label label-birthday ${id === COUNTER || id === TRIP_COUNTER ? 'label-counter' : ''}`}
         />
       ))}
       {[

@@ -156,7 +156,11 @@ export class StarMap extends SceneLayer {
     for (const { material } of parts) material.uniforms.uStrength.value = neighbours;
     // The story about our light has rings of its own, and stars that light up.
     const alone = simulation.reachView === null;
-    this.rings.visible = tether.visible = trails.visible = alone;
+    // The trip draws its own way, with marks along it.
+    const plain = alone && !simulation.trip.active;
+    this.rings.visible = tether.visible = plain;
+    stems.visible = !simulation.trip.active;
+    trails.visible = alone;
     if (!alone) stars.material.uniforms.uStrength.value = neighbours * BEHIND_LIGHT;
     stems.follow();
     trails.follow();

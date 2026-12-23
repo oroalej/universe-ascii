@@ -50,10 +50,10 @@ Each menu answers one question, so a new feature has one place to go:
   four facts, then chapters to open. Choosing a view opens the chapter about it.
 - **When?** "Events" stands next to the date.
 - **Stories** play from start to end: how the Moon came to be, the life of a star, space missions, your birthday, the visitors
-  from other stars, the asteroid Apophis in 2029, the biggest stars and black holes, two black holes that collide, two
-  neutron stars that collide, your own fall into a black hole, how far our light and our radio get, the Earth through time, a
-  star and a moon that are torn apart, the Milky Way and Andromeda, a comet that hits Jupiter, and a spacecraft that hits an
-  asteroid.
+  from other stars, the asteroid Apophis in 2029, how long a vehicle takes to a place, the biggest stars and black holes, two
+  black holes that collide, two neutron stars that collide, your own fall into a black hole, how far our light and our radio
+  get, the Earth through time, a star and a moon that are torn apart, the Milky Way and Andromeda, a comet that hits Jupiter,
+  and a spacecraft that hits an asteroid.
 
 "Find anything" (`/`) also finds views, stories and events. "Display" only has the switches that change something in the
 view of the moment (`src/app/layers.ts`).

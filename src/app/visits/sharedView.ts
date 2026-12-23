@@ -17,6 +17,7 @@ import { showMission } from '@/app/visits/missions.ts';
 import { followPaths } from '@/app/visits/paths.ts';
 import { showMoonStory } from '@/app/visits/moonStory.ts';
 import { visitPoints } from '@/app/visits/points.ts';
+import { showTrip } from '@/app/visits/trip.ts';
 import { visitReach } from '@/app/visits/reach.ts';
 import { visitSize } from '@/app/visits/sizes.ts';
 import { visitBelts } from '@/app/visits/solarSystem.ts';
@@ -38,6 +39,8 @@ export function applyView(simulation: Simulation, view: SharedView): void {
   const { setMotion, setTrueLength, setLook } = useSettings.getState();
   setMotion(view.motion);
   setTrueLength(view.trueLength);
+  // A story that is open goes back to the date of the link, not to the one from before it.
+  if (view.tdb !== null) simulation.clockStory?.goBackTo(view.tdb);
   if (view.place) showPlace(simulation, view.place, poseOf(view));
   else if (view.galaxy) showGalaxy(simulation, view);
   else if (view.mission) openMission(simulation, view, view.mission);
@@ -51,6 +54,7 @@ export function applyView(simulation: Simulation, view: SharedView): void {
   else if (view.apophis !== null) showApophis(simulation, view.apophis);
   else if (view.collision) showCollision(simulation, view.collision, poseOf(view));
   else if (view.birthday) showBirthday(simulation, view.birthday);
+  else if (view.trip) showTrip(simulation, view.trip);
   else if (view.earth) showEarthPast(simulation, view.earth, poseOf(view));
   else if (view.reach) {
     const { part, seconds } = view.reach;
