@@ -6,6 +6,7 @@ import { bodyById } from '@/core/bodies/index.ts';
 import { outcomeById, type OutcomeId } from '@/core/galaxy/meeting.ts';
 import { landingById } from '@/core/landings/index.ts';
 import { motionFrames, type MotionFrameId } from '@/core/physics/solarMotion.ts';
+import { isMachine, type MachineId } from '@/core/trip/machines.ts';
 import { isWatcher } from '@/core/reach/watchers.ts';
 import { sizeEntry } from '@/core/sizes/index.ts';
 import { starPlace } from '@/core/stars/catalogue.ts';
@@ -59,6 +60,8 @@ export interface SharedView {
     /** Into the story. */
     seconds: number;
   } | null;
+  /** The trip through space: with which vehicle, and seconds into the film. */
+  trip: { machine: MachineId | null; seconds: number } | null;
   /** The black holes of the first gravitational wave. */
   merger: boolean;
   /** Two neutron stars that collide. */
@@ -117,6 +120,16 @@ function parseBirthday(params: URLSearchParams): SharedView['birthday'] {
     seconds: finite(params.get('seconds')) ?? 0,
   };
 }
+
+function parseTrip(params: URLSearchParams): SharedView['trip'] {
+  if (params.get('view') !== 'trip') return null;
+  const machine = params.get('machine') ?? '';
+  return {
+    machine: isMachine(machine) ? machine : null,
+    seconds: Math.max(0, finite(params.get('at')) ?? 0),
+  };
+}
+
 const MOON_STORY = 'moon-story';
 
 /** How the ids of places far outside are written. The list of galaxies may not be loaded yet. */
@@ -153,6 +166,7 @@ export function parseView(hash: string): SharedView {
         : null,
     tide: parseTide(params),
     birthday: parseBirthday(params),
+    trip: parseTrip(params),
     merger: params.get('view') === 'black-holes',
     kilonova: params.get('view') === 'neutron-stars',
     seconds: finite(params.get('seconds')),
@@ -197,6 +211,7 @@ export function formatView(view: {
   moonStory?: SharedView['moonStory'];
   tide?: SharedView['tide'];
   birthday?: SharedView['birthday'];
+  trip?: { machine: MachineId; seconds: number } | null;
   /** Seconds before or after two black holes collide, while that is in view. */
   mergerSeconds?: number | null;
   meeting?: OutcomeId | null;
@@ -228,11 +243,16 @@ export function formatView(view: {
                         ? { view: TIDE_VIEW + view.tide.id, day: fine(view.tide.day) }
                         : view.birthday
                           ? birthdayParams(view.birthday)
-                          : view.site
-                            ? { site: view.site }
-                            : view.weather
-                              ? { storm: view.weather }
-                              : { focus: view.focus }),
+                          : view.trip
+                            ? {
+                                ...{ view: 'trip', machine: view.trip.machine },
+                                at: view.trip.seconds.toFixed(1),
+                              }
+                            : view.site
+                              ? { site: view.site }
+                              : view.weather
+                                ? { storm: view.weather }
+                                : { focus: view.focus }),
     d: view.distance.toPrecision(5),
     yaw: view.yaw.toFixed(3),
     pitch: view.pitch.toFixed(3),

@@ -33,6 +33,7 @@ const createHullMaterial = ({ spacecraft }: BodyDefinition) =>
       uEarthlight: 1,
       // Far from the Earth, only starlight reaches the shaded side, such as the mirror of Webb.
       uFill: spacecraft?.realm === 'earth' ? 0.13 : 0.3,
+      uLamp: 0,
       uPresence: 1,
     },
   });
@@ -76,7 +77,8 @@ export class SpacecraftMesh extends SceneLayer {
     const sun = simulation.views.get('sun');
     const earth = simulation.views.get('earth');
     model.visible = marker.visible = false;
-    if (strength === 0 || !sun || !earth) return;
+    // A trip draws its own, in more detail.
+    if (strength === 0 || !sun || !earth || simulation.trip.active) return;
 
     const { position, local, enlargement } = view;
     const sunlight = sunlitFraction(

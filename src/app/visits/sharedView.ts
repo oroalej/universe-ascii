@@ -13,6 +13,7 @@ import { showKilonova } from '@/app/visits/kilonova.ts';
 import { followPaths } from '@/app/visits/paths.ts';
 import { showMoonStory } from '@/app/visits/moonStory.ts';
 import { visitPoints } from '@/app/visits/points.ts';
+import { showTrip } from '@/app/visits/trip.ts';
 import { visitReach } from '@/app/visits/reach.ts';
 import { visitSize } from '@/app/visits/sizes.ts';
 import { visitBelts } from '@/app/visits/solarSystem.ts';
@@ -42,6 +43,7 @@ export function applyView(simulation: Simulation, view: SharedView): void {
   else if (view.moonStory !== null) showMoonStory(simulation, view.moonStory, poseOf(view));
   else if (view.tide) showTide(simulation, view.tide, poseOf(view));
   else if (view.birthday) showBirthday(simulation, view.birthday);
+  else if (view.trip) showTrip(simulation, view.trip);
   else if (view.reach) {
     const { part, seconds } = view.reach;
     visitReach(simulation, part, seconds, { playing: false, pose: poseOf(view), instant: true });

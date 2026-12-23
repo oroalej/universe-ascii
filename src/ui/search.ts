@@ -11,6 +11,8 @@ import {
   visitReach,
   visitSize,
   visitTide,
+  visitTrip,
+  tripWith,
   visitWeather,
 } from '@/app/actions.ts';
 import {
@@ -51,6 +53,8 @@ import { lifeEvents } from '@/core/stars/lifeEvents.ts';
 import { lives } from '@/core/stars/lives.ts';
 import type { ReachId } from '@/state/settings.ts';
 import { tideStories } from '@/core/tides/index.ts';
+import { machines } from '@/core/trip/machines.ts';
+import { stages as tripStages } from '@/core/trip/story.ts';
 import { kindText } from '@/ui/bodyKinds.ts';
 import { pastEvents, upcomingEvents } from '@/ui/events.ts';
 import { timeUntil } from '@/ui/format.ts';
@@ -237,6 +241,24 @@ const FIXED: readonly Entry[] = [
         go: (simulation) => visitBirthday(simulation, id),
       },
       also,
+    ),
+  ),
+  ...tripStages.map(({ id, name, also }) =>
+    entry(
+      `trip ${id}`,
+      { title: name, what: 'How big space is', go: (simulation) => visitTrip(simulation, id) },
+      also,
+    ),
+  ),
+  ...machines.map(({ id, name, title, also }) =>
+    entry(
+      `trip with ${id}`,
+      {
+        title: `Trip: ${name}`,
+        what: 'How big space is',
+        go: (simulation) => tripWith(simulation, id),
+      },
+      `${title} ${also}`,
     ),
   ),
   ...viewEntries('Fall into a black hole', FALL_VIEWS),

@@ -290,7 +290,7 @@ function farPath(from: number, to: number, separation: number) {
  * Where a far trip is after a share `s` of the way: how far across from the start, how far from the end,
  * and how wide the view.
  */
-function zoomAndPan(from: number, to: number, separation: number, s: number) {
+export function zoomAndPan(from: number, to: number, separation: number, s: number) {
   const { start, end, length: total } = farPath(from, to, separation);
   const here = RHO * s * total + start;
   const width = (from * Math.cosh(start)) / Math.cosh(here);

@@ -22,6 +22,7 @@ import type { NameGroup, View } from '@/scene/labels/NameGroup.ts';
 import { CometNames, StreamNames, WindNames } from '@/scene/labels/PartNames.ts';
 import { PlumeNames } from '@/scene/labels/PlumeNames.ts';
 import { PointNames } from '@/scene/labels/PointNames.ts';
+import { TripNames } from '@/scene/labels/TripNames.ts';
 import { ReachNames } from '@/scene/labels/ReachNames.ts';
 import { SizeNames } from '@/scene/labels/SizeNames.ts';
 import { StarNames } from '@/scene/labels/StarNames.ts';
@@ -33,7 +34,7 @@ const IN_ORDER = [
   // Before the names of satellites, which would take their place.
   ...[EclipseName, FlareName, WeatherName],
   ...[ReachNames, SunFromOutside, FallNames, SizeNames, LifeNames],
-  ...[MoonStoryNames, KilonovaNames, TideNames, BirthdayNames],
+  ...[MoonStoryNames, KilonovaNames, TideNames, BirthdayNames, TripNames],
   ...[StarNames, GalaxyNames, CosmosNames],
   ...[LandingNames, PlumeNames, PointNames, BeltNames, BodyNames],
   ...[CometNames, WindNames, StreamNames, MergerNames, MeetingNames, ApexName],
@@ -57,12 +58,12 @@ export class Names {
   update(camera: Camera, size: { width: number; height: number }, pixelRatio: number): void {
     const { simulation, board } = this;
     const settings = sceneSettings(simulation);
-    const { toggles, motion, merger, moonStory, kilonova, meeting, fall, tide, birthday } =
-      settings;
+    const { toggles, motion, merger, moonStory, kilonova, meeting, fall, tide } = settings;
+    const told = settings.birthday || settings.trip !== null;
     const galaxy = galaxyParts(simulation);
     const story = merger || moonStory || kilonova || meeting || fall !== null || tide !== null;
     const outside = settings.galaxy || story || !galaxy.home;
-    const atRest = toggles.labels && motion === null && !birthday && !outside;
+    const atRest = toggles.labels && motion === null && !told && !outside;
     const view: View = { settings, outside, atRest, galaxy, cosmos: cosmosParts(simulation) };
     board.begin(camera, size, pixelRatio);
     locateOnScreen(simulation, board, view);

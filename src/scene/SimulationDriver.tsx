@@ -12,6 +12,8 @@ import { guideMeeting } from '@/app/meeting.ts';
 import { guideMerger } from '@/app/merger.ts';
 import { advanceMoonStory, moonStoryView } from '@/app/moonStory.ts';
 import { describePaths } from '@/app/paths.ts';
+import { advanceTrip } from '@/app/trip.ts';
+import { shownInTrip, trackInTrip } from '@/app/tripView.ts';
 import { advanceReach, reachView } from '@/app/reach.ts';
 import { FIELD_OF_VIEW } from '@/app/CameraRig.ts';
 import { sceneSettings } from '@/app/sceneSettings.ts';
@@ -39,13 +41,14 @@ export function SimulationDriver() {
   const pixelRatio = useThree((state) => state.viewport.dpr);
 
   useFrame((_, delta) => {
-    const { life, reach, moonStory, kilonova, tide, birthday } = useSettings.getState();
+    const { life, reach, moonStory, kilonova, tide, birthday, trip } = useSettings.getState();
     simulation.aspect = size.width / size.height;
     simulation.life.active = life;
     simulation.moonTime.active = moonStory;
     simulation.kilonova.active = kilonova;
     simulation.tides.active = tide !== null;
     simulation.birthday.active = birthday;
+    simulation.trip.active = trip !== null;
     advanceBirthday(simulation, Math.min(delta, MAX_STEP_SECONDS));
     advanceKilonova(simulation, Math.min(delta, MAX_STEP_SECONDS));
     advanceLife(simulation, Math.min(delta, MAX_STEP_SECONDS));
@@ -53,6 +56,7 @@ export function SimulationDriver() {
     advanceReach(simulation, Math.min(delta, MAX_STEP_SECONDS));
     advanceTides(simulation, Math.min(delta, MAX_STEP_SECONDS));
     advanceMoonStory(simulation, Math.min(delta, MAX_STEP_SECONDS));
+    advanceTrip(simulation, Math.min(delta, MAX_STEP_SECONDS));
     simulation.tick(Math.min(delta, MAX_STEP_SECONDS));
     followZoom(simulation);
     const { toggles, motion, trueLength, galaxy, merger, meeting, fall, focusId, star } =
@@ -75,16 +79,18 @@ export function SimulationDriver() {
       (SUB_Y * sceneScale(cell.width, detailNow().finest)) / MARKS_PER_CHARACTER;
     const markHeight = cell.height / pixelRatio / MARKS_PER_CHARACTER;
     const markAngle = (2 * Math.tan((FIELD_OF_VIEW * DEG) / 2) * markHeight) / size.height;
+    simulation.markAngle = markAngle;
     simulation.views.updateCamera(simulation.rig.position, markAngle, {
-      satellites: toggles.satellites && showsCraft(simulation),
+      satellites: toggles.satellites && showsCraft(simulation) && !trip,
       // The one spacecraft that the flash of light is followed to.
       focusId: reach === 'flash' ? 'voyager-1' : focusId,
-      guest: guestOf(useSettings.getState()),
+      guest: trackInTrip(simulation) ?? guestOf(useSettings.getState()),
       clockRate: birthday
         ? simulation.birthday.clockRate
-        : simulation.clock.playing
+        : simulation.clock.playing && !trip
           ? simulation.clock.rate
           : 0,
+      shown: shownInTrip(simulation),
     });
     simulation.lifeView = lifeView(simulation, markAngle);
     simulation.reachView = reachView(simulation);
@@ -109,6 +115,7 @@ export function SimulationDriver() {
       !moonStory &&
       !kilonova &&
       !tide &&
+      !trip &&
       star === null &&
       galaxyParts(simulation).neighbours > 0.5;
     drift.advance(Math.min(delta, MAX_STEP_SECONDS));
@@ -124,7 +131,14 @@ export function SimulationDriver() {
     advanceTour(simulation, Math.min(delta, MAX_STEP_SECONDS));
     simulation.starViews.update(rig.position, markAngle, clock.tdb, drift);
     const story =
-      merger || moonStory || kilonova || meeting || fall !== null || tide !== null || birthday;
+      merger ||
+      moonStory ||
+      kilonova ||
+      meeting ||
+      fall !== null ||
+      tide !== null ||
+      birthday ||
+      trip !== null;
     const outside = galaxy || story || !galaxyParts(simulation).home;
     simulation.paths = outside ? null : describePaths(simulation, motion, trueLength);
   }, FRAME.simulate);

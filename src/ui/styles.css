@@ -844,6 +844,68 @@ summary {
   padding: 4px 6px;
 }
 
+/* The vehicle of the trip through space. */
+.vehicle {
+  display: flex;
+  align-items: center;
+  gap: 1ch;
+}
+
+.vehicle > span {
+  flex: none;
+  color: var(--muted);
+}
+
+.vehicle select {
+  flex: 1;
+  min-width: 0;
+  padding: 4px 9px;
+  border: 1px solid var(--sun);
+  background: var(--space);
+  color: var(--sun);
+  font: inherit;
+  cursor: pointer;
+}
+
+.vehicle optgroup {
+  color: var(--muted);
+}
+
+.vehicle option {
+  color: var(--ink);
+}
+
+.trip-road {
+  margin: 8px 0 0;
+}
+
+.trip-road svg {
+  display: block;
+  width: 100%;
+}
+
+.trip-road line {
+  stroke: var(--muted);
+}
+
+.trip-road .trip-done {
+  stroke: var(--sun);
+  stroke-width: 2;
+}
+
+.trip-road circle {
+  fill: var(--sun);
+}
+
+.trip-road text {
+  fill: var(--muted);
+  font-size: 10px;
+}
+
+.trip-road figcaption {
+  font-size: 12px;
+}
+
 /* The line-up of sizes: every name stands below its mark. */
 .time-bar-sizes {
   flex-wrap: wrap;

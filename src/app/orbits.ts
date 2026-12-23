@@ -1,7 +1,7 @@
 import type { Simulation } from '@/app/Simulation.ts';
-import { bodies, bodyById, gmOf, systemGm } from '@/core/bodies/index.ts';
+import { bodyById, gmOf } from '@/core/bodies/index.ts';
 import type { BodyDefinition } from '@/core/bodies/types.ts';
-import { AU_KM } from '@/core/constants.ts';
+import { orbitAroundSun } from '@/core/ephemeris/planetOrbit.ts';
 import { ICRF_TO_ECLIPTIC } from '@/core/math/frames.ts';
 import { apply, identity, type Mat3 } from '@/core/math/mat3.ts';
 import { createState, type StateVector } from '@/core/ephemeris/types.ts';
@@ -10,15 +10,6 @@ import { osculatingOrbit, type OsculatingOrbit } from '@/core/physics/orbit.ts';
 import { solarDay } from '@/core/physics/dayLength.ts';
 import { axialTilt, rotationPeriodDays } from '@/core/physics/spin.ts';
 
-/**
- * Beyond Jupiter, bodies circle the solar system's centre of mass. Measured from the Sun, which
- * Jupiter swings around, their orbits would seem to change size every few years.
- */
-const BARYCENTRIC_BEYOND_KM = 6 * AU_KM;
-const PLANETS_GM = bodies
-  .filter((body) => body.kind === 'planet')
-  .reduce((sum, planet) => sum + systemGm(planet.id), 0);
-
 /** Whether a body circles its parent, and not the Sun together with it as telescopes at L2 do. */
 const circlesParent = ({ kind, parent, spacecraft }: BodyDefinition): boolean =>
   kind === 'moon' || (spacecraft !== undefined && parent !== 'sun');
@@ -26,30 +17,24 @@ const circlesParent = ({ kind, parent, spacecraft }: BodyDefinition): boolean =>
 /**
  * The ellipse a body follows at this instant, from its actual position and velocity. Null for
  * probes on their way out of the solar system, and for telescopes that loop around L1 or L2.
- * Planets use their system's centre of mass, which does not wobble with every orbit of a moon.
  */
 export function currentOrbit(simulation: Simulation, body: BodyDefinition): OsculatingOrbit | null {
   if (!body.parent || body.spacecraft?.lagrangePoint) return null;
   const { snapshot, system } = simulation;
   const center = snapshot.get(body.parent);
-  const own = createState();
   if (!center) return null;
 
   if (circlesParent(body)) {
     const state = snapshot.get(body.id);
     if (!state) return null;
+    const own = createState();
     relativeTo(center, state, own);
     return osculatingOrbit(own, gmOf(body.parent) + gmOf(body.id));
   }
 
-  const absolute = createState();
-  if (!system.barycenterStateAt(body.id, snapshot.tdb, absolute)) return null;
-  relativeTo(center, absolute, own);
-  if (length(own.position) > BARYCENTRIC_BEYOND_KM) {
-    const others = body.kind === 'planet' ? 0 : systemGm(body.id);
-    return osculatingOrbit(absolute, gmOf('sun') + PLANETS_GM + others);
-  }
-  return osculatingOrbit(own, gmOf('sun') + systemGm(body.id));
+  const orbit = orbitAroundSun(system, body, snapshot.tdb, center);
+  const moved = snapshot.arrangement?.anomalyOf(body.id);
+  return orbit && moved !== undefined ? { ...orbit, eccentricAnomaly: moved } : orbit;
 }
 
 /**

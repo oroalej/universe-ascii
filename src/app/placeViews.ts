@@ -25,6 +25,7 @@ import {
   visitSpiral,
   visitTails,
   visitTide,
+  visitTrip,
   visitWeather,
 } from '@/app/actions.ts';
 import { hasPoints } from '@/app/lagrange.ts';
@@ -142,6 +143,7 @@ export interface Story {
     | 'life'
     | 'birthday'
     | 'sizes'
+    | 'trip'
     | 'merger'
     | 'meeting'
     | 'kilonova'
@@ -185,6 +187,15 @@ export const STORIES: readonly Story[] = [
     detail: 'From the Sun to TON 618, side by side',
     words: 'largest sizes size comparison compare with the sun',
     go: showSizes,
+  },
+  {
+    id: 'trip',
+    title: 'How big space is',
+    detail:
+      'With the fastest vehicles past the planets, to the stars and to the edge of everything',
+    words:
+      'scale of space size distance distances fastest machine vehicle spacecraft speed how long travel trip journey empty void true to scale how far',
+    go: (simulation) => visitTrip(simulation),
   },
   {
     id: 'merger',

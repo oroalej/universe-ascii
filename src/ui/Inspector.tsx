@@ -55,6 +55,7 @@ import { MoonStoryInspector } from '@/ui/moonStoryFacts.tsx';
 import { SizeInspector } from '@/ui/sizeFacts.tsx';
 import { StarInspector, StarMapInspector } from '@/ui/starFacts.tsx';
 import { TideInspector } from '@/ui/tideFacts.tsx';
+import { TripInspector } from '@/ui/tripFacts.tsx';
 import { EruptionSection } from '@/ui/eruptionFacts.tsx';
 import { EclipseSection } from '@/ui/eclipseFacts.tsx';
 import { PlumeSection } from '@/ui/plumeFacts.tsx';
@@ -70,7 +71,7 @@ export function Inspector() {
   const simulation = useLive();
   const { galaxy, merger, kilonova, meeting, fall, life, moonStory, tide, birthday, reach } =
     useSettings();
-  const { star, size: sizeId, cosmos, seenFrom } = useSettings();
+  const { star, size: sizeId, cosmos, seenFrom, trip } = useSettings();
   if (merger) return <MergerInspector />;
   if (meeting) return <MeetingInspector />;
   if (kilonova) return <KilonovaInspector />;
@@ -87,6 +88,7 @@ export function Inspector() {
   if (moonStory) return <MoonStoryInspector />;
   if (tide) return <TideInspector />;
   if (birthday) return <BirthdayInspector />;
+  if (trip) return <TripInspector />;
   const place = star && starPlace(star);
   if (place) return <StarInspector place={place} />;
   // Zoomed out from the Sun as far as this, its neighbours are what is in view.

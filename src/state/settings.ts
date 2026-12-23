@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import type { FallViewId } from '@/app/FallTime.ts';
 import type { PointView } from '@/app/lagrange.ts';
+import type { MachineId } from '@/core/trip/machines.ts';
 import type { MotionFrameId } from '@/core/physics/solarMotion.ts';
 import type { TideId } from '@/core/tides/index.ts';
 
@@ -65,6 +66,8 @@ export interface Place {
   life: boolean;
   /** Shows the day somebody was born, and how far they have come since. */
   birthday: boolean;
+  /** Travels past the planets and on, to show how large space is, with this vehicle. */
+  trip: MachineId | null;
   /** Follows a flash of light, our radio waves, or what others see of us, from the Earth outwards. */
   reach: ReachId | null;
   /** Id of the star from which the camera looks back at the Earth, while it does. */
@@ -145,6 +148,7 @@ const START: Place = {
   fall: null,
   life: false,
   birthday: false,
+  trip: null,
   reach: null,
   seenFrom: null,
   moonStory: false,

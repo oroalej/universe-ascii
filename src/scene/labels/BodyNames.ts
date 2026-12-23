@@ -2,6 +2,7 @@ import type { BodyView } from '@/app/BodyViews.ts';
 import { namedBodies } from '@/app/birthday.ts';
 import { locateInGalaxy } from '@/app/galaxy.ts';
 import { isAside } from '@/app/lagrange.ts';
+import { namedInTrip } from '@/app/tripView.ts';
 import type { Simulation } from '@/app/Simulation.ts';
 import { isSatellite } from '@/core/bodies/index.ts';
 import { distance, dot, scale, sub } from '@/core/math/vec3.ts';
@@ -48,12 +49,13 @@ export class BodyNames extends NameGroup {
     if (outside || !settings.toggles.labels) return;
     const { focusId } = settings;
     const named = namedBodies(this.simulation);
+    const told = namedInTrip(this.simulation);
     const { views, rig } = this.simulation;
     const { board } = this;
     const ordered = [...views.list].sort((a, b) => priority(a, focusId) - priority(b, focusId));
     for (const view of ordered) {
       const { screen, body } = view;
-      if (!named(body) || !screen || view.presence * view.steady <= 0.5) continue;
+      if (!named(body) || !told(body) || !screen || view.presence * view.steady <= 0.5) continue;
       if (!isRelevant(view, focusId, rig.distance) || isAside(settings, body)) continue;
       if (this.isCovered(view)) continue;
       const offset = Math.min(view.pixels * board.markPx, board.width / 3) + 8;

@@ -17,6 +17,7 @@ import { MOON_PLACE, moonAxes, moonZoom } from '@/app/moonStory.ts';
 import { TIDE_PLACE, tideAxes, tideZoom } from '@/app/tides.ts';
 import { orbitalAxes } from '@/app/orbits.ts';
 import { bodyPose, cosmicPose, OVERVIEW, starPose } from '@/app/poses.ts';
+import { TRIP_PLACE } from '@/app/trip.ts';
 import { prefersReducedMotion } from '@/app/reducedMotion.ts';
 import { REACH_PLACE } from '@/app/reach.ts';
 import type { Simulation } from '@/app/Simulation.ts';
@@ -297,6 +298,15 @@ export class Navigator {
   ): void {
     const pose = { yaw: 0, pitch: 0, distance };
     this.leave({ id, axes, zoom, pose, pace: BIRTHDAY_FLIGHT, instant });
+  }
+
+  /**
+   * Hands the camera to the trip where it is, without moving it: the trip then takes it along by itself. Yaw
+   * and pitch are only what the user adds, as for a birthday.
+   */
+  standAtTrip(axes: Mat3, distance: number): void {
+    const zoom = { min: 0, max: Infinity };
+    this.leave({ id: TRIP_PLACE, axes, zoom, pose: { yaw: 0, pitch: 0, distance }, instant: true });
   }
 
   /** Flies to the place that our light and our radio waves left from. Yaw and pitch are on ecliptic axes. */

@@ -77,3 +77,5 @@ A story with named parts extends `StagedTime` instead and gets a slider with tho
 the other, `tellCourse` lets one number, such as a year or a distance, move smoothly through all of them (both in
 `src/core/stories`). Take camera distances from `smoothWay` or `wayThrough`, so that the camera does not stop at every point.
 A story may leave out layers that hide what it is about: see `src/app/sceneSettings.ts`.
+A story that shows dates of its own borrows the clock with `ClockLoan` and gives it back when it is left. One that puts the
+planets elsewhere sets `snapshot.arrangement`, as `src/core/trip/lineUp.ts` does.

@@ -48,6 +48,8 @@ Horizons has no stars or galaxies. The tests compare them with other published m
 | Distance at which Phobos breaks up                | Agrusa & Michel 2026                   | 2.14 radii instead of 2.09   |
 | Distance of the Moon 2.46 billion years ago       | Lantink et al. 2022                    | 0.2%                         |
 | When total solar eclipses begin to fail           | Meeus, 620 million years from now      | under 5%                     |
+| Top speed of Parker Solar Probe, 24 December 2024 | JPL Horizons, five moments             | 4 m/s of 190,800             |
+| New Horizons in the hours after its launch        | JPL Horizons, five moments             | 40 km, then 2 km             |
 
 Radiation belts and Lagrange points are compared with published values as well:
 
@@ -71,6 +73,7 @@ Radiation belts and Lagrange points are compared with published values as well:
 - Paths of telescopes and probes run from a day or so after launch to 2027 or later. After December 2026 they are JPL's forecast. SOHO's and TESS's forecasts end in January 2027, Solar Orbiter is shown from March 2025, Parker from December 2024, SOHO from 2024, TESS from 2026, and Herschel and Planck from the year they were switched off.
 - Only spacecraft that JPL Horizons tracks are included. It has no data for Fermi, IXPE, XRISM, Einstein Probe, CHEOPS and Hinode, among others.
 - Spacecraft are drawn as simple models. The stations, Hubble, James Webb, the Voyagers and Parker have their main parts in place; the others are generic shapes of the right size.
+- In the story of how big space is, the planets stand in one line that never happens, and vehicles hold a top speed that most of them reached once. [Solar system](solar-system.md#how-big-space-is) says what is real there.
 - The city lights are one map of 2016. They are the same for every date after 1882, and absent before.
 - Asteroids in the background cloud follow fixed ellipses, without planetary pulls.
 - Brightness is compressed so that Neptune is visible next to the Sun. Bodies too small to see are drawn larger, and the card says by how much; close up, every size is true.

@@ -49,6 +49,34 @@ Milky Way, and against the oldest light. The birthday stays in the browser. Only
 A birthday between 1800 and today works. The story takes the clock with it, and gives it back at the end
 (`src/app/BirthdayTime.ts`). [tools/birthday](../tools/birthday/README.md) builds the constellations and the cities.
 
+## How big space is
+
+"How big space is" under Stories goes out from the Earth with one of the fastest vehicles that people have built: past the
+Moon and all planets to the edge of the solar wind, and from there to the next star, the middle of the Milky Way and the
+oldest light. The numbers on top count how far it has got and how long that takes. There are 12 vehicles to choose from
+on the card, from Parker Solar Probe to a car (`src/core/trip/machines.ts`). A change of vehicle keeps the place in the
+film. It is not a race: each trip is about the way.
+
+- **Published:** the top speed of each vehicle, with its source on the card, and what it was measured against: the Sun,
+  the Earth, the ground or the air. The parts "The record" and "How far it got" show what each really did. Parker,
+  Voyager 1 and New Horizons fly on their paths from JPL, New Horizons from an hour after its launch.
+- **True to scale:** every size and distance. Between the Earth and the Moon, as many Earths are put next to each other
+  as really fit.
+- **An assumption:** that a vehicle holds its top speed all the way. Nothing pulls at it or brakes it, and no fuel runs
+  out. The card says for each whether it could really go there.
+- **Rearranged:** the planets glide into one line for the trip. Each stays on its real orbit, at a distance from the Sun
+  that it really has, but they never stand like that. The line points to where the edge of the solar wind is closest. The
+  road passes each planet at 3 to 5 times its radius.
+- **Drawn for motion only:** the two edges of the road and the lights on them. The film runs slowly next to a planet and
+  leaps across the gaps (`src/core/trip/pace.ts`).
+- **The last three pictures:** real distances of today. In the time that such a way takes, the stars would move on, and
+  space would grow. Nothing that leaves now could get to where the oldest light comes from.
+- **Models:** the vehicles are built from published measures and drawn after pictures (`src/scene/machines`). What is
+  not known, such as the height of ThrustSSC, is an estimate. Vehicles from the ground and the air are shown 1,500 km
+  above the place of their record, and on the road an extra light shines on them.
+- **Simplified:** flights over the ground are drawn as the shortest way between their ends.
+- **Will age:** the records, and where Voyager 1 is, were read in December 2026.
+
 ## Landing sites
 
 Pick the Moon, Mars or Venus and open the landing sites on its card, or type a name such as "Apollo" or

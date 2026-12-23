@@ -2,6 +2,7 @@ import { Group } from 'three';
 import { orbitStrength } from '@/app/birthday.ts';
 import { guestOf, isAside } from '@/app/lagrange.ts';
 import { journeyOf, loopOf, type ProbePath } from '@/app/ProbePath.ts';
+import { orbitInTrip, trackInTrip } from '@/app/tripView.ts';
 import type { Simulation } from '@/app/Simulation.ts';
 import { AU_KM } from '@/core/constants.ts';
 import { pathFragment } from '@/render/shaders/lines.ts';
@@ -30,9 +31,11 @@ export class ProbeLine extends SceneLayer {
     object.visible = false;
     if (!view || isAside(this.settings, view.body)) return;
     if (!view.available || !toggles.orbits || motion !== null || view.presence === 0) return;
-    if (orbitStrength(simulation, view.body.kind) === 0) return;
+    const told = orbitStrength(simulation, view.body.kind) * orbitInTrip(simulation, view.body);
+    if (told === 0) return;
     const looping = view.body.spacecraft?.lagrangePoint !== undefined;
-    const focused = id === focusId || id === guestOf(this.settings);
+    const focused =
+      id === focusId || id === guestOf(this.settings) || id === trackInTrip(simulation);
     const zoom = simulation.rig.distance;
     const { from, to } = JOURNEY_VIEW;
     const room =
@@ -52,7 +55,7 @@ export class ProbeLine extends SceneLayer {
     const { path, line } = this.drawn;
     path.update();
     line.geometry.send(path.count);
-    line.material.set({ uStrength: (focused ? 0.9 : 0.5) * room * view.presence });
+    line.material.set({ uStrength: (focused ? 0.9 : 0.5) * room * view.presence * told });
     object.visible = true;
   }
 }

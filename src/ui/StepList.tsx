@@ -34,7 +34,7 @@ export function StepList({ onClose }: { onClose: () => void }) {
 
 function Stories() {
   const simulation = useSimulation();
-  const { life, birthday, moonStory, merger, kilonova, meeting, fall, tide, reach, size } =
+  const { life, birthday, moonStory, merger, kilonova, meeting, fall, tide, reach, trip, size } =
     useSettings();
   const told = [
     life && 'life',
@@ -45,6 +45,7 @@ function Stories() {
     meeting && 'meeting',
     fall && 'fall',
     reach && 'reach',
+    trip && 'trip',
     tide && `torn-${tide}`,
     size && 'sizes',
   ];

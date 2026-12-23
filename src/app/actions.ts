@@ -7,6 +7,7 @@ export { visitFall } from '@/app/visits/fall.ts';
 export * from '@/app/visits/kilonova.ts';
 export * from '@/app/visits/paths.ts';
 export * from '@/app/visits/points.ts';
+export * from '@/app/visits/trip.ts';
 export * from '@/app/visits/reach.ts';
 export { applyView } from '@/app/visits/sharedView.ts';
 export { visitMoonStory } from '@/app/visits/moonStory.ts';
