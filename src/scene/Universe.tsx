@@ -12,6 +12,7 @@ import { BodyMesh } from '@/scene/BodyMesh.ts';
 import { CollisionScales } from '@/scene/collisions/CollisionScales.ts';
 import { CometCrash } from '@/scene/collisions/CometCrash.ts';
 import { DartCrash } from '@/scene/collisions/DartCrash.ts';
+import { CometJets } from '@/scene/CometJets.ts';
 import { CometTail } from '@/scene/CometTail.ts';
 import { CosmicWeb } from '@/scene/CosmicWeb.ts';
 import { DrapedFields } from '@/scene/DrapedFields.ts';
@@ -30,6 +31,11 @@ import { Merger } from '@/scene/Merger.ts';
 import { MeteorStreams } from '@/scene/MeteorStreams.ts';
 import { Meteors } from '@/scene/Meteors.ts';
 import { MoonPlumes } from '@/scene/MoonPlumes.ts';
+import { MissionAir } from '@/scene/MissionAir.ts';
+import { MissionHalo } from '@/scene/MissionHalo.ts';
+import { MissionCraft } from '@/scene/MissionCraft.ts';
+import { MissionSmoke } from '@/scene/MissionSmoke.ts';
+import { MissionPath } from '@/scene/MissionPath.ts';
 import { Layer } from '@/scene/parts/Layer.tsx';
 import { MotionTrails } from '@/scene/MotionTrails.ts';
 import { Nearby } from '@/scene/Nearby.tsx';
@@ -105,6 +111,12 @@ export function Universe({ onReady, onError }: UniverseProps) {
         {comets.map((id) => (
           <Layer key={id} of={CometTail} id={id} />
         ))}
+        <Layer of={CometJets} />
+        <Layer of={MissionPath} />
+        <Layer of={MissionAir} />
+        <Layer of={MissionHalo} />
+        <Layer of={MissionCraft} />
+        <Layer of={MissionSmoke} />
         <Layer of={AsteroidCloud} />
         <Layer of={MotionTrails} />
         <OneByOne atOnce={elsewhere}>

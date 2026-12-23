@@ -8,7 +8,7 @@ import { ApexName } from '@/scene/labels/ApexName.ts';
 import { ApophisNames } from '@/scene/labels/ApophisNames.ts';
 import { BeltNames } from '@/scene/labels/BeltNames.ts';
 import { BirthdayNames } from '@/scene/labels/BirthdayNames.ts';
-import { BodyNames, locateOnScreen, SunFromOutside } from '@/scene/labels/BodyNames.ts';
+import { BodyNames, locateOnScreen, MiddleName, SunFromOutside } from '@/scene/labels/BodyNames.ts';
 import { CollisionNames } from '@/scene/labels/CollisionNames.ts';
 import { CosmosNames } from '@/scene/labels/CosmosNames.ts';
 import { EclipseName, FlareName, WeatherName } from '@/scene/labels/EventNames.ts';
@@ -21,6 +21,7 @@ import { LandingNames } from '@/scene/labels/LandingNames.ts';
 import { LifeNames } from '@/scene/labels/LifeNames.ts';
 import { MeetingNames } from '@/scene/labels/MeetingNames.ts';
 import { MergerNames } from '@/scene/labels/MergerNames.ts';
+import { MissionNames, MissionPlaceNames } from '@/scene/labels/MissionNames.ts';
 import type { NameGroup, View } from '@/scene/labels/NameGroup.ts';
 import { CometNames, StreamNames, WindNames } from '@/scene/labels/PartNames.ts';
 import { PlumeNames } from '@/scene/labels/PlumeNames.ts';
@@ -34,6 +35,7 @@ import { TideNames } from '@/scene/labels/TideNames.ts';
 /** Those that come first get the room when two names would overlap. */
 const IN_ORDER = [
   // Before the names of satellites, which would take their place.
+  ...[MissionNames, MiddleName, MissionPlaceNames],
   ...[EclipseName, FlareName, WeatherName],
   ...[ReachNames, SunFromOutside, FallNames, SizeNames, LifeNames],
   ...[MoonStoryNames, KilonovaNames, TideNames, CollisionNames, BirthdayNames, ApophisNames],
@@ -61,14 +63,25 @@ export class Names {
   update(camera: Camera, size: { width: number; height: number }, pixelRatio: number): void {
     const { simulation, board } = this;
     const settings = sceneSettings(simulation);
-    const { toggles, motion, merger, moonStory, kilonova, meeting, fall, tide, birthday, earth } =
-      settings;
-    const { apophis } = settings;
+    const {
+      toggles,
+      motion,
+      merger,
+      moonStory,
+      kilonova,
+      meeting,
+      fall,
+      tide,
+      birthday,
+      apophis,
+      earth,
+      mission,
+    } = settings;
     const galaxy = galaxyParts(simulation);
     const story =
       merger || moonStory || kilonova || meeting || fall !== null || tide !== null || earth;
     const outside = settings.galaxy || story || !galaxy.home;
-    const dated = birthday || apophis || settings.collision !== null;
+    const dated = birthday || apophis || settings.collision !== null || mission !== null;
     const atRest = toggles.labels && motion === null && !dated && !outside;
     const view: View = { settings, outside, atRest, galaxy, cosmos: cosmosParts(simulation) };
     board.begin(camera, size, pixelRatio);

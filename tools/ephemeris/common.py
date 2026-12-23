@@ -125,3 +125,10 @@ def update_manifest(section, value):
     manifest = read_manifest()
     manifest[section] = value
     MANIFEST.write_text(json.dumps(manifest, indent=1) + "\n")
+
+
+def update_section(section, key, value):
+    """Replaces one entry, by its `id`, and keeps the order of the others."""
+    entries = {entry["id"]: entry for entry in read_manifest().get(section, [])}
+    entries[key] = value
+    update_manifest(section, list(entries.values()))

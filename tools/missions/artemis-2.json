@@ -1,0 +1,78 @@
+{
+  "about": "Published values of the flight of Artemis II, apart from the positions in states/artemis-2.csv. Times are UTC. Heights and distances are in km, speeds in km/s.",
+  "liftoff": "2026-04-01T22:35:12Z",
+  "pad": {
+    "lat": 28.627222,
+    "lon": -80.620833,
+    "middle": 0.0652,
+    "push": 0.0042,
+    "source": "Launch Complex 39B, Wikipedia. The middle of the rocket is as high above the ground as in the model of the app. It leaves with 4.2 m/s2, which is a little less than 8.8 million pounds of push can give 5.75 million pounds: SLS Reference Guide for Artemis II, NASA 2025."
+  },
+  "climb": [
+    {
+      "id": "boosters-off",
+      "after": 127.5,
+      "altitude": 45.2,
+      "gone": 30,
+      "level": 1.0,
+      "up": 0.96,
+      "source": "Time: IAC-26-111000. Height, and a speed of 1.39 km/s: SLS Reference Guide for Artemis II, NASA 2025. Way flown and direction are estimates that fit the next row."
+    },
+    {
+      "id": "tower-off",
+      "after": 198,
+      "altitude": 95,
+      "gone": 125,
+      "level": 2.12,
+      "up": 0.68,
+      "source": "Time: NASA press kit for Artemis II. 78 miles away at 5,000 miles an hour: Astronomy magazine, launch coverage. Height and direction are estimates."
+    }
+  ],
+  "orbit": {
+    "after": 481,
+    "speed": 8.29902,
+    "lowest": 27.9,
+    "highest": 2220.9,
+    "source": "IAC-26-111000: engines off after 8 minutes 1 second at 27,227.75 ft/s, in an orbit of 15.07 by 1,199.2 nautical miles."
+  },
+  "raiseLow": {
+    "after": 2940,
+    "seconds": 30,
+    "lowest": 185,
+    "source": "NASA press kit and SLS Reference Guide for Artemis II: burn after 49 minutes, to 1,381 by 115 miles."
+  },
+  "raiseHigh": {
+    "after": 6477,
+    "seconds": 1045,
+    "source": "NASA press kit for Artemis II: burn after 1 hour 47 minutes 57 seconds. NASA gives 15 and 20 minutes for its length. This one fits the orbit before it and the positions after it."
+  },
+  "exhaust": 4.565,
+  "atMoon": ["2026-04-06T06:00:00Z", "2026-04-07T16:00:00Z"],
+  "entry": {
+    "height": 121.92,
+    "lift": 0.27,
+    "load": 375,
+    "most": 3.9,
+    "source": "400,000 feet at 23:53 UTC on 10 April: NASA press kit. 3.9 g: Astronomy magazine, coverage of the splashdown. Lift against drag of 0.25 to 0.27: NTRS 20160011319. The load is an estimate: about 10,000 kg on a circle of 5.02 m with a drag coefficient of 1.35."
+  },
+  "drogues": {
+    "at": "2026-04-11T00:04:00Z",
+    "altitude": 6.7,
+    "source": "22,000 feet: Astronomy magazine, coverage of the splashdown."
+  },
+  "mains": {
+    "at": "2026-04-11T00:05:00Z",
+    "altitude": 1.83,
+    "sink": 0.067,
+    "opens": 10,
+    "open": 0.012,
+    "source": "6,000 feet, and 150 miles an hour before they open: Astronomy magazine, coverage of the splashdown. How long they take to open and the speed after that are estimates."
+  },
+  "splashdown": {
+    "at": "2026-04-11T00:07:27Z",
+    "lat": 32.3,
+    "lon": -117.8,
+    "sink": 0.0076,
+    "source": "Wikipedia, Artemis II. 17 miles an hour: NASA press kit."
+  }
+}

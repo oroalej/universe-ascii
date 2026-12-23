@@ -13,6 +13,7 @@ import { GALAXY_VIEWS, visitCosmicView, visitCosmos } from '@/app/visits/cosmos.
 import { showEarthPast } from '@/app/visits/earth.ts';
 import { showFall } from '@/app/visits/fall.ts';
 import { showKilonova } from '@/app/visits/kilonova.ts';
+import { showMission } from '@/app/visits/missions.ts';
 import { followPaths } from '@/app/visits/paths.ts';
 import { showMoonStory } from '@/app/visits/moonStory.ts';
 import { visitPoints } from '@/app/visits/points.ts';
@@ -25,6 +26,7 @@ import { visit } from '@/app/visits/visit.ts';
 import { weatherById } from '@/app/weather.ts';
 import { type OutcomeId, outcomes } from '@/core/galaxy/meeting.ts';
 import { landingById } from '@/core/landings/index.ts';
+import { type MissionId, missionById } from '@/core/missions/index.ts';
 import { sizeEntry } from '@/core/sizes/index.ts';
 import { starPlace } from '@/core/stars/catalogue.ts';
 import { lifeById } from '@/core/stars/lives.ts';
@@ -37,6 +39,7 @@ export function applyView(simulation: Simulation, view: SharedView): void {
   setTrueLength(view.trueLength);
   if (view.place) showPlace(simulation, view.place, poseOf(view));
   else if (view.galaxy) showGalaxy(simulation, view);
+  else if (view.mission) openMission(simulation, view, view.mission);
   else if (view.merger) showMerger(simulation, view);
   else if (view.meeting) showMeeting(simulation, view, view.meeting);
   else if (view.kilonova) showKilonova(simulation, view, poseOf(view));
@@ -96,6 +99,17 @@ function showMerger(simulation: Simulation, view: SharedView): void {
     fly: (navigator) => navigator.flyToMerger(pose, view.distance === null, true),
   });
   if (view.seconds !== null) simulation.mergerTime.set(view.seconds);
+}
+
+/** The replay waits at the moment of the link, with the camera of that stage. */
+function openMission(simulation: Simulation, view: SharedView, id: MissionId): void {
+  const story = missionById(id);
+  if (!story) return;
+  showMission(simulation, story);
+  const { mission, missionCamera } = simulation;
+  mission.setDate(view.tdb ?? story.launch);
+  mission.playing = false;
+  missionCamera.open(poseOf(view));
 }
 
 function showMeeting(simulation: Simulation, view: SharedView, outcome: OutcomeId): void {

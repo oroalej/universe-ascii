@@ -1,0 +1,24 @@
+{
+  "about": "Where and when Huygens and Philae were let go, and where they came down. Times are UTC on board.",
+  "huygens": {
+    "source": "ESA, Huygens Probe Separation and Coast Phase: released at about 0.35 m/s, and at 1,270 km above Titan at 09:06. The fall: Lebreton et al. 2005, Nature 438, 758: parachute at 155 km at 09:10:23, a smaller one at 09:25:21, 60 km at 32 minutes after 09:10:21, on the ground at 11:38:11. The height of 110 km for the smaller parachute is the plan, from Kazeminejad 2005, thesis, TU Wien.",
+    "released": "2004-12-25T02:00:00Z",
+    "arrived": "2005-01-14T09:06:00Z",
+    "altitude": 1270,
+    "fall": [
+      ["2005-01-14T09:10:23Z", 155],
+      ["2005-01-14T09:25:21Z", 110],
+      ["2005-01-14T09:42:21Z", 60],
+      ["2005-01-14T11:38:11Z", 0]
+    ]
+  },
+  "philae": {
+    "source": "Boehnhardt et al. 2017, Phil. Trans. R. Soc. A 375, 20160248: released at 0.1874 m/s. Distance of the first landing from the centre of the comet: ESA, Reconstructing Philae's trajectory.",
+    "released": "2014-11-12T08:35:00Z",
+    "arrived": "2014-11-12T15:34:04Z",
+    "lat": 12.04,
+    "lon": 335.69,
+    "fromCentre": 2.393,
+    "stopped": "2014-11-12T17:31:17Z"
+  }
+}

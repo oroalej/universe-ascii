@@ -8,10 +8,13 @@ export function layersInView(simulation: Simulation): ToggleId[] {
   const settings = useSettings.getState();
   const { life, moonStory, kilonova, tide, birthday, earth, fall, reach, merger, meeting } =
     settings;
-  const { collision } = settings;
+  const { collision, mission } = settings;
   const { motion, star, focusId } = settings;
   const step = stepOf(simulation);
+  const nearEarth = focusId === 'earth' || bodyById(focusId)?.parent === 'earth';
+  const clouds = nearEarth ? (['clouds'] as const) : [];
   if (life) return ['orbits', 'labels', 'solarWind', 'strongColors'];
+  if (mission) return ['orbits', 'labels', ...clouds, 'strongColors'];
   if (moonStory || kilonova || meeting || tide || reach || collision)
     return ['orbits', 'labels', 'strongColors'];
   if (earth) return ['clouds', 'labels', 'strongColors'];
@@ -33,12 +36,11 @@ export function layersInView(simulation: Simulation): ToggleId[] {
   }
   // On the way through space, trails take the place of the orbits, and only what moves is drawn.
   const still: ToggleId[] = ['solarWind', 'magnetism', 'skyLights'];
-  const nearEarth = focusId === 'earth' || bodyById(focusId)?.parent === 'earth';
   return [
     ...(motion !== null && focusId === 'sun' ? [] : (['orbits'] as const)),
     ...(['labels', 'asteroids', 'satellites'] as const),
     ...(motion === null ? still : []),
-    ...(nearEarth ? (['clouds'] as const) : []),
+    ...clouds,
     ...(['constellations', 'strongColors'] as const),
   ];
 }

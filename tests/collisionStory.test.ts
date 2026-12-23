@@ -7,6 +7,7 @@ import {
   visitBirthday,
   visitCollision,
   visitMerger,
+  visitMission,
   visitMoment,
   visitReach,
   visitTide,
@@ -203,6 +204,28 @@ describe('the stories of collisions', () => {
     await settled();
     visitOther();
     handedBack();
+  });
+
+  it('shares the clock with the replay of a mission', async () => {
+    const { clock, mission, missionCamera, collision } = simulation;
+    clock.playing = true;
+    const { rate } = clock;
+    visitMission(simulation);
+    missionCamera.advance(FRAME);
+    simulation.tick(FRAME);
+    expect(clock.tdb).toBeCloseTo(mission.tdb, 6);
+    visitCollision(simulation, 'comet');
+    expect(mission.active).toBe(false);
+    await settled();
+    expect(clock.tdb).toBeCloseTo(collision.tdb, 6);
+    visitMission(simulation);
+    expect(collision.active).toBe(false);
+    expect(useSettings.getState()).toMatchObject({ collision: null, mission: mission.story.id });
+    missionCamera.advance(FRAME);
+    simulation.tick(FRAME);
+    expect(clock.tdb).toBeCloseTo(mission.tdb, 6);
+    focusBody(simulation, 'mars');
+    expect(clock).toMatchObject({ playing: true, rate });
   });
 
   it('stays where it is until the story is loaded', async () => {

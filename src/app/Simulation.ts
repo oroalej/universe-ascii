@@ -27,6 +27,9 @@ import type { ReachView } from '@/app/reach.ts';
 import { ReachTime } from '@/app/ReachTime.ts';
 import { prefersReducedMotion } from '@/app/reducedMotion.ts';
 import { MergerTime } from '@/app/MergerTime.ts';
+import { MissionCamera } from '@/app/MissionCamera.ts';
+import { MissionFlight } from '@/app/MissionFlight.ts';
+import { MissionTime } from '@/app/MissionTime.ts';
 import type { LifeView } from '@/app/life.ts';
 import { LifeTime } from '@/app/LifeTime.ts';
 import { EARTH_PLACE, type EarthView, locateEarth } from '@/app/earthPast.ts';
@@ -41,9 +44,9 @@ import type { TimeControl } from '@/app/TimeControl.ts';
 import { locateSize, SizeTour, SizeViews } from '@/app/sizes.ts';
 import {
   DRIFT_SPEEDS,
+  LIFE_SPEEDS,
   FLASH_SPEEDS,
   GALAXY_SPEEDS,
-  LIFE_SPEEDS,
   MERGER_SPEEDS,
   type Speed,
   SPEEDS,
@@ -93,6 +96,12 @@ export class Simulation {
   readonly life = new LifeTime(!prefersReducedMotion());
   /** What that looks like from the camera. Kept current by the scene, and null outside the story. */
   lifeView: LifeView | null = null;
+  /** Places along the path of the mission that is replayed, relative to the camera, by their names. */
+  missionMarks: ReadonlyMap<string, Readonly<Vec3>> | null = null;
+  /** Where the replay of a space mission has got to, where its craft are, and who films them. */
+  readonly mission = new MissionTime(!prefersReducedMotion());
+  readonly flight = new MissionFlight(this);
+  readonly missionCamera = new MissionCamera(this);
   /** The story of somebody's birthday, and of the way since then. */
   readonly birthday: BirthdayTime;
   /** The story of the asteroid Apophis, which passes the Earth in 2029. */
@@ -162,13 +171,14 @@ export class Simulation {
   }
 
   /**
-   * What the time bar controls: the clock, the thousands of years on the map of stars, the millions of
-   * years in which the Galaxy turns, the billions that the Sun lives or that Andromeda takes to get here,
-   * the last second before two black holes collide, the story of two neutron stars, your fall into a black
-   * hole, the story of a birthday, of Apophis, of the Earth, of a collision or of something that is torn apart, or
-   * that of our light and our radio.
+   * What the time bar controls: the clock, the replay of a space mission, the thousands of years on the map of
+   * stars, the millions of years in which the Galaxy turns, the billions that the Sun lives or that Andromeda takes
+   * to get here, the last second before two black holes collide, the story of two neutron stars, your fall into a
+   * black hole, the story of a birthday, of Apophis, of the Earth, of a collision or of something that is torn
+   * apart, or that of our light and our radio.
    */
   get time(): { control: TimeControl; speeds: readonly Speed[] } {
+    if (this.mission.active) return { control: this.mission, speeds: LIFE_SPEEDS };
     if (this.life.active) return { control: this.life, speeds: LIFE_SPEEDS };
     if (this.moonTime.active) return { control: this.moonTime, speeds: LIFE_SPEEDS };
     if (this.meetingTime.active) return { control: this.meetingTime, speeds: LIFE_SPEEDS };
@@ -243,6 +253,7 @@ export class Simulation {
       copy(out, cosmic.position);
       return true;
     }
+    if (this.flight.locate(id, out)) return true;
     const view = this.views.get(id);
     if (!view?.available) return false;
     copy(out, view.position);
@@ -252,8 +263,10 @@ export class Simulation {
   /** One frame: time, then positions, then the camera. */
   tick(realSeconds: number): void {
     // A date whose data is still downloading holds the clock instead of losing every planet.
-    // The stories of a birthday, of Apophis and of the collisions set the clock by themselves.
-    const told = this.birthday.active || this.apophis.active || this.collision.active;
+    // The stories of a birthday, of Apophis and of the collisions, and the replay of a mission, set the clock by
+    // themselves.
+    const { birthday, apophis, collision, mission } = this;
+    const told = [birthday, apophis, collision, mission].some(({ active }) => active);
     if (this.store.hasPlanets(this.clock.tdb) && !told) this.clock.advance(realSeconds);
     this.store.prefetch(this.clock.tdb);
     // Have the next chunk ready about 20 real seconds before the clock gets there.
@@ -271,6 +284,7 @@ export class Simulation {
     if (!this.store.hasPlanets(this.clock.tdb)) return;
     this.snapshot.update(this.clock.tdb);
     this.views.updatePositions(this.snapshot);
+    this.flight.updatePositions();
   }
 
   /** The field of view is vertical, so a tall, narrow screen has to step back to fit the same width. */

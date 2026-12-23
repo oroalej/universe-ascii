@@ -21,6 +21,7 @@ export function stepOf({ rig, cosmos }: Simulation): StepId {
   const settings = useSettings.getState();
   const {
     life,
+    mission,
     birthday,
     apophis,
     moonStory,
@@ -36,7 +37,7 @@ export function stepOf({ rig, cosmos }: Simulation): StepId {
   } = settings;
   const farAway = merger || meeting || kilonova;
   const nearby = life || birthday || apophis || moonStory || fall || tide || earth || reach;
-  const story = nearby || collision || farAway || size;
+  const story = nearby || mission || collision || farAway || size;
   if (story) return 'stories';
   if (settings.star) return 'stars';
   const place = settings.cosmos && cosmos.place(settings.cosmos);

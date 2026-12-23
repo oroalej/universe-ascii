@@ -17,7 +17,9 @@ export class SunMesh extends SceneLayer {
     const { simulation, object: star } = this;
     const view = simulation.views.get('sun');
     if (!view) return;
-    star.visible = view.available && view.presence > 0.5;
+    // Drawn larger than it is, it would look out from behind the Moon when that hides it.
+    const seen = simulation.mission.active ? simulation.flight.sunSeen : 1;
+    star.visible = view.available && view.presence > 0.5 && seen > 0;
     star.show(view.local, view.drawRadius, elapsed);
     const { tdb } = simulation.snapshot;
     if (!Number.isNaN(tdb)) turnTo(star.disc, bodyAxes(view.body, tdb));

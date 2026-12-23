@@ -83,6 +83,22 @@ void main() {
 }
 `;
 
+/** Path of a craft in the replay of a mission: bright behind it, and dim where it has yet to go. */
+export const missionPathFragment = /* glsl */ `
+precision highp float;
+#include <common>
+#include <logdepthbuf_pars_fragment>
+uniform vec3 uColor;
+uniform float uStrength;
+uniform float uLasting;
+varying float vAge;
+void main() {
+  float light = vAge >= 0.0 ? uLasting + (1.0 - uLasting) * exp(-vAge) : 0.42 * uLasting;
+  gl_FragColor = vec4(uColor * uStrength * light, 1.0);
+  #include <logdepthbuf_fragment>
+}
+`;
+
 /** Lines with a colour for each end. The positions arrive relative to the camera. */
 export const strokeVertex = /* glsl */ `
 #include <common>

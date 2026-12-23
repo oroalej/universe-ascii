@@ -18,7 +18,7 @@ import {
   type Triple,
   tube,
   WHITE,
-} from '@/scene/spacecraftModels.ts';
+} from '@/scene/parts/craft.ts';
 
 /**
  * Models of the craft in the story of DART, in metres on their own axes. Sizes: Daly et al. 2023, Chabot et al. 2024 and

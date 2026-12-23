@@ -309,7 +309,11 @@ export const comets: readonly BodyDefinition[] = [
     parent: 'sun',
     gm: 6.662e-7,
     radius: { ...ellipsoid(2.17, 1.3, 1.06, 1.65), reach: 2.62 },
-    rotation: fixedPole(69.54, 64.11, 114.69, 696.543884683),
+    rotation: {
+      ...fixedPole(69.54, 64.11, 114.69, 696.543884683),
+      // Halfway through the change, on a date on which both agree. The angle puts Rosetta on the ground when it landed.
+      later: { from: 5742.81, w: [195.8, fromPeriodHours(12.055), 0] },
+    },
     albedo: 0.06,
     temperatureK: null,
     summary:
@@ -318,7 +322,7 @@ export const comets: readonly BodyDefinition[] = [
       color: [0.26, 0.25, 0.24],
       pattern: 'cratered',
       shape: { file: '67p.bin', step: 1e-3 },
-      note: 'The shape was measured by Rosetta, down to about 100 m. Its shadows follow from it. The fine speckles on the ground are made up.',
+      note: 'The shape was measured by Rosetta, down to about 100 m. Its shadows follow from it. The fine speckles on the ground are made up, and so are the places of the dust jets near the Sun.',
     },
     sources: [
       'GM: Patzold et al. 2016 (Rosetta)',
@@ -326,8 +330,10 @@ export const comets: readonly BodyDefinition[] = [
       'Widths: Jorda et al. 2016, Icarus 277, 257',
       'Shape: Gaskell et al. 2017, SPC SHAP5 plate model, ESA PSA and NASA PDS, RO-C-MULTI-5-67P-SHAPE-V2.0',
       SOURCE.rotation,
-      'Approximation: outgassing changes the period by minutes at each perihelion',
+      'Later rotation: 12.055 hours in September 2016 (ESA, “Comet rotation period”), and the place where Rosetta landed',
+      'Approximation: outgassing changes the period by minutes at each perihelion, here on a single day in September 2015',
       'Light curve: FG Kometen 2021, Snodgrass et al. 2017',
+      'Jets on the day side, dust at 8 m/s or more: MPS, OSIRIS team, 20 April 2015',
       TAILS,
     ],
   },

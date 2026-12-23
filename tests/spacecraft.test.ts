@@ -1,9 +1,11 @@
+import { json2satrec, sgp4 } from 'satellite.js';
 import { describe, expect, it } from 'vitest';
 import { BodyViews, type ViewSettings } from '@/app/BodyViews.ts';
 import { bodies, bodyById, isSatellite, moonsOf } from '@/core/bodies/index.ts';
 import { AU_KM, J2000_JD } from '@/core/constants.ts';
 import elements from '@/core/ephemeris/spacecraft/elements.json';
 import { measuredAt, spacecraftSources } from '@/core/ephemeris/spacecraft/index.ts';
+import { ResonanceSteps } from '@/core/ephemeris/spacecraft/ResonanceSteps.ts';
 import { createState } from '@/core/ephemeris/types.ts';
 import { distance, length, type Vec3 } from '@/core/math/vec3.ts';
 import { heightAbove, subPoint } from '@/core/orientation/index.ts';
@@ -111,6 +113,39 @@ describe('satellite orbits', () => {
       expect(Math.abs(point.lon - longitude), id).toBeLessThan(0.3);
       expect(Math.abs(point.lat), id).toBeLessThan(0.2);
     }
+  });
+
+  it('are the same as those of SGP4 on its own, whatever was asked for before', () => {
+    // Half a day is the length of its steps.
+    const days = [-4000, 0.2, -12, 900.5, -0.5, -4000.3, 3, -3999.5, 0, 0.5, -200.1, 1300];
+    const satellites = Object.entries(elements).map(([id, { epoch, ...own }]) => {
+      const record = () =>
+        json2satrec({
+          ...{ OBJECT_NAME: '', OBJECT_ID: '', NORAD_CAT_ID: 0, EPOCH: epoch.replace('Z', '') },
+          ...{ MEAN_MOTION: own.meanMotion, ECCENTRICITY: own.eccentricity },
+          ...{ INCLINATION: own.inclination, RA_OF_ASC_NODE: own.ascendingNode },
+          ...{ ARG_OF_PERICENTER: own.argumentOfPerigee, MEAN_ANOMALY: own.meanAnomaly },
+          ...{ BSTAR: 0, MEAN_MOTION_DOT: 0, MEAN_MOTION_DDOT: 0, EPHEMERIS_TYPE: 0 },
+          ...{ CLASSIFICATION_TYPE: 'U', ELEMENT_SET_NO: 999, REV_AT_EPOCH: 0 },
+        });
+      return { id, alone: record(), helped: record() };
+    });
+    let once = 0;
+    for (const { id, alone, helped } of satellites) {
+      if (alone.irez === 1) once++;
+      const steps = new ResonanceSteps(helped);
+      for (const day of days) {
+        const minutes = day * 1440;
+        steps.resume(minutes);
+        const [a, b] = [sgp4(alone, minutes), sgp4(helped, minutes)].map((it) => it?.position);
+        const what = `${id} after ${day} days`;
+        // Neither knows a place for an orbit that has become impossible.
+        if (!a || !b) expect(a, what).toBe(b);
+        else expect(Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z), what).toBeLessThan(1e-3);
+      }
+    }
+    // Those over a fixed longitude.
+    expect(once).toBe(7);
   });
 
   it('are left out of the moons', () => {
