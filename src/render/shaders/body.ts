@@ -39,6 +39,7 @@ attribute vec4 aHorizon1;
 attribute vec4 aHorizon2;
 attribute vec4 aHorizon3;
 varying float vSunrise;
+varying vec3 vNormalBody;
 
 /** 0 where other parts of the body stand in front of the Sun, 1 where it is well above them. */
 float aboveHorizon() {
@@ -68,6 +69,7 @@ void main() {
   #ifdef MEASURED_SHAPE
     vNormalWorld = normalize(rotation * normal);
     vSunrise = aboveHorizon();
+    vNormalBody = normal;
   #else
     vNormalWorld = normalize(rotation * (position / (uRadii * uRadii)));
   #endif
@@ -125,7 +127,7 @@ uniform float uCraters;
 uniform float uMoon;
 /** How much the map loses its colours, 0 to 1. */
 uniform float uPlain;
-/** 1 for a camera next to the ground of a measured shape, which is much coarser than that. */
+/** 1 for the ground of a comet, whose measured shape is much coarser than what is seen up close. */
 uniform float uRough;
 /** 1 for a camera close to the sea, which then has waves and mirrors the sky. Seconds that they have moved. */
 uniform float uSea;
@@ -140,6 +142,7 @@ varying vec3 vRelative;
 varying vec3 vToCamera;
 #ifdef MEASURED_SHAPE
 varying float vSunrise;
+varying vec3 vNormalBody;
 #endif
 ${noiseGlsl}
 ${shadowGlsl}
@@ -242,6 +245,83 @@ void craters(inout Ground ground, vec3 at, float size, float period, float key, 
     crater(ground, away.xy / radius, 0.07 + 0.36 * age * age * age, seen * smoothstep(1.0, 0.6, abs(away.z) / radius), sun, chance.z);
   }
 }
+
+#ifdef MEASURED_SHAPE
+/** One boulder with its shadow, like crater. tall is its height in its radii. */
+void boulder(inout Ground ground, vec2 at, float tall, float seen, vec3 sun, float own) {
+  float r = length(at);
+  if (r > 6.0) return;
+  vec2 away = at / max(r, 1e-6);
+  float edge = 0.72 + 0.56 * valueNoise(vec3(away * 1.8, own * 61.0));
+  float inside = (1.0 - smoothstep(0.92, 1.05, r / edge)) * seen;
+  vec2 way = sun.xy / max(length(sun.xy), 1e-4);
+  float along = -dot(at, way);
+  float aside = dot(at, vec2(-way.y, way.x));
+  float over = tall * (1.0 - aside * aside) - along * max(sun.z / max(length(sun.xy), 1e-4), 0.22);
+  float shadow = smoothstep(-0.05, 0.12, over) * smoothstep(0.0, 0.2, along) * (1.0 - inside);
+  ground.shadow = max(ground.shadow * (1.0 - inside), shadow * seen * smoothstep(1.0, 0.8, abs(aside)));
+  // Broken sides rather than a ball.
+  vec2 facet = vec2(valueNoise(vec3(at * 2.3, own * 31.0)), valueNoise(vec3(at * 2.3, own * 31.0 + 9.0))) - 0.5;
+  ground.slope = mix(ground.slope, -away * tall * 1.7 * smoothstep(0.25, 0.9, r) + 1.6 * facet, inside);
+  ground.pale = mix(ground.pale, 0.35 + 0.5 * (own - 0.5), inside);
+}
+
+/** Height of the rocky ground of a comet, km: ridges of all sizes between that of a sample and that of the view. */
+float ruggedness(vec3 at, float span, float dusty) {
+  float sum = 0.0;
+  float size = 0.62;
+  for (int i = 0; i < 13; i++) {
+    float seen = (1.0 - smoothstep(0.2, 0.5, span / size)) * smoothstep(0.0006, 0.002, span / size);
+    if (seen > 0.0) {
+      float level = valueNoise(at / size + float(i) * 13.7);
+      float ridge = 1.0 - abs(2.0 * level - 1.0);
+      sum += size * seen * mix(0.4 * ridge + 0.22 * level, 0.13 * level, dusty);
+    }
+    size *= 0.44;
+  }
+  return sum;
+}
+
+/**
+ * The ground of a comet: dust on level places, and rock with layers and ridges where it is steep, with boulders on both.
+ * All of it is made up, after the pictures of Rosetta. The numbers of boulders fall with their size as those that were
+ * counted.
+ */
+Ground cometGround(vec3 at, float level, mat3 axes, vec3 sun, float span, out float dusty) {
+  Ground ground = Ground(vec2(0.0), 0.0, 0.0);
+  dusty = smoothstep(0.72, 0.92, level) * smoothstep(0.38, 0.52, fractalNoise(at * 1.7 + 4.0));
+  float here = ruggedness(at, span, dusty);
+  float along = max(span, 1e-5);
+  ground.slope = vec2(ruggedness(at + axes[0] * along, span, dusty), ruggedness(at + axes[1] * along, span, dusty)) - here;
+  ground.slope /= along;
+  // Layers, as around the shells of an onion.
+  float warp = 0.09 * fractalNoise(at * 5.0);
+  float shell = (length(at) + warp) / 0.055;
+  float band = abs(fract(shell) - 0.5) * 2.0;
+  float bare = (1.0 - dusty) * (1.0 - smoothstep(0.1, 0.4, span / 0.055));
+  ground.pale = bare * (0.45 * smoothstep(0.55, 0.95, band) - 0.4 * smoothstep(0.4, 0.05, band)) + 0.25 * dusty;
+  float size = 0.4;
+  for (int i = 0; i < 11; i++) {
+    float seen = (1.0 - smoothstep(0.05, 0.14, span / size)) * smoothstep(0.0008, 0.0025, span / size);
+    if (seen > 0.0) {
+      vec3 cell = floor(at / size);
+      vec3 nearer = vec3(lessThan(fract(at / size), vec3(0.5)));
+      for (int k = 0; k < 8; k++) {
+        vec3 corner = cell + vec3(k & 1, (k >> 1) & 1, k >> 2) - nearer;
+        vec3 seed = corner + float(i) * 19.0 + 300.0;
+        vec3 chance = vec3(hash3(seed), hash3(seed + 40.0), hash3(seed + 80.0));
+        vec3 away = (at - (corner + 0.25 + 0.5 * chance) * size) * axes;
+        float radius = size * (0.045 + 0.11 * chance.x * chance.y);
+        // Those that touch the ground here.
+        if (abs(away.z) > radius * 1.6) continue;
+        boulder(ground, away.xy / radius, 0.55 + 0.7 * chance.y, seen, sun, chance.z);
+      }
+    }
+    size *= 0.45;
+  }
+  return ground;
+}
+#endif
 
 /** The craters around Eagle that were measured: middle, radius and depth, km. */
 const vec4 MEASURED[${measured.length}] = vec4[${measured.length}](${measured.map(({ place, radius, depth }) => `vec4(${[...place, radius, depth].map((metres) => (metres * 1e-3).toFixed(5)).join(', ')})`).join(', ')});
@@ -457,7 +537,17 @@ void main() {
   }
 #ifdef MEASURED_SHAPE
   if (uRough > 0.5) {
-    surface *= 0.55 + 0.5 * fractalNoise(vSurface * 9.0) + 0.45 * fractalNoise(vSurface * 160.0);
+    vec3 level = normalize(vNormalBody);
+    vec3 east = normalize(vec3(-level.y, level.x, 1e-6));
+    mat3 axes = mat3(east, cross(level, east), level);
+    vec3 from = sun * axes;
+    float dusty;
+    Ground ground = cometGround(vSurface, dot(level, p), axes, from, length(fwidth(vSurface)), dusty);
+    slopes -= dot(ground.slope, from.xy);
+    hidden = 0.9 * ground.shadow;
+    // Dust is a little paler and bluer than rock.
+    surface = uColor * (0.62 + 0.35 * fractalNoise(vSurface * 2.3) + 0.3 * fractalNoise(vSurface * 60.0));
+    surface *= (1.0 + 0.6 * ground.pale) * mix(vec3(1.03, 1.0, 0.96), vec3(0.98, 1.0, 1.04), dusty);
   }
 #endif
   float lit = sunHeight + slopes;

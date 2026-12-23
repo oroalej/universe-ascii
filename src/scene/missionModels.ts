@@ -6,6 +6,8 @@ import {
   SphereGeometry,
 } from 'three';
 import type { CraftLook, Mission } from '@/core/missions/index.ts';
+import type { Vec3 } from '@/core/math/vec3.ts';
+import { abydos, abydosRocks, sais, saisRocks } from '@/core/missions/cometSites.ts';
 import { COUNTDOWN_SECONDS } from '@/core/missions/launchPad.ts';
 import { walkers } from '@/core/missions/moonwalk.ts';
 import { astronaut } from '@/scene/astronautModel.ts';
@@ -22,7 +24,7 @@ import {
 import { recovery } from '@/scene/recoveryModel.ts';
 import { CABIN, landerBase, landerCabin } from '@/scene/eagleModel.ts';
 import { launchPad, towerArms } from '@/scene/launchPadModel.ts';
-import { moonRocks } from '@/scene/moonRocks.ts';
+import { cometRocks, moonRocks } from '@/scene/rockModels.ts';
 import { moonwalk } from '@/scene/moonwalkModels.ts';
 import {
   antenna,
@@ -454,6 +456,8 @@ export interface MissionModel {
   geometry: SpacecraftGeometry;
   /** Where the place of the craft is in the model, m along x. Looks of the same family measure x from the same end. */
   origin: number;
+  /** Level ground below it that shadows fall on, if that is not at right angles to the way up: m, on its own axes. */
+  ground?: { normal: Readonly<Vec3>; below: number };
   fires?: Fire[];
   loose?: LoosePart[];
 }
@@ -699,6 +703,11 @@ const LOOKS: Readonly<Record<CraftLook, () => MissionModel>> = {
   }),
   rosetta: () => ({ geometry: build(rosettaBody(), rosettaWings()), origin: 0 }),
   philae: () => ({ geometry: build(philaeBody([0, 0, 0], true)), origin: 0 }),
+  abydos: () => ({
+    geometry: build(cometRocks(abydos, abydosRocks)),
+    ...{ origin: 0, ground: abydos },
+  }),
+  sais: () => ({ geometry: build(cometRocks(sais, saisRocks)), origin: 0, ground: sais }),
 };
 
 const facingColumbia = (lander: BufferGeometry[]): BufferGeometry[] =>

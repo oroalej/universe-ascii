@@ -16,6 +16,7 @@ import {
   sub,
   type Vec3,
 } from '@/core/math/vec3.ts';
+import { abydos } from '@/core/missions/cometSites.ts';
 import { bodyAxes } from '@/core/orientation/index.ts';
 
 const NORTH: Readonly<Vec3> = [0, 0, 1];
@@ -139,7 +140,10 @@ export function attitude(simulation: Simulation, view: CraftView): Mat3 | null {
     case 'huygens-landed':
       return axesAlong(up, NORTH);
     case 'philae':
-      return axesAlong(up, NORTH);
+      return philaeAxes(simulation, view, up);
+    case 'abydos':
+    case 'sais':
+      return bodyAxes(bodyById(center)!, simulation.snapshot.tdb);
     case 'cassini':
     case 'cassini-huygens': {
       if (burning) return axesAlong(minus(own.velocity), up);
@@ -162,6 +166,16 @@ export function attitude(simulation: Simulation, view: CraftView): Mat3 | null {
       return axesAlong(ahead as Vec3, minus(sun.position));
     }
   }
+}
+
+/** Philae falls with its feet ahead. At Abydos it lies on its side, with its lid away from the cliff. */
+function philaeAxes({ snapshot }: Simulation, { craft }: CraftView, up: Readonly<Vec3>): Mat3 {
+  const comet = bodyById('churyumov-gerasimenko')!;
+  if (!craft.rest || snapshot.tdb < craft.rest.from) return axesAlong(up, NORTH);
+  const { normal, sun } = abydos;
+  const top = addScaled([0, 0, 0], scale([0, 0, 0], normal, 0.45 + dot(normal, sun)), sun, -1);
+  const axes = bodyAxes(comet, snapshot.tdb);
+  return axesAlong(apply(top, axes, top), apply([0, 0, 0], axes, normal));
 }
 
 /** Cassini turns the side with Huygens to where it lets it go, with the dish as near to the Earth as that allows. */

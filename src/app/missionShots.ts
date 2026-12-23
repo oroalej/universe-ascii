@@ -17,6 +17,8 @@ export interface Shot {
   pitch: number;
   /** Pitches by itself, so that the body that the craft passes stays in view behind it. */
   facing?: boolean;
+  /** Close to a comet it no longer looks down at it, but along the ground, at this angle. */
+  low?: number;
   distance: number;
   /** Where the distance gets to by the end. */
   to?: number;
@@ -200,10 +202,21 @@ const SHOTS: Readonly<Record<MissionId, Readonly<Record<string, Shot>>>> = {
     approach: lap(12, 10, 30),
     arrival: {
       ...{ of: 'churyumov-gerasimenko', axes: 'ecliptic', yaw: -10, fromSun: true, pitch: 20 },
-      ...{ distance: 420, to: 48, turn: 60, path: [12, 0] },
+      ...{ distance: 420, to: 12, turn: 80, path: [12, 0] },
+      // Around the two triangles, and then close to the comet.
+      via: [
+        [0.3, 260],
+        [0.62, 75],
+      ],
     },
     philae: past(0.06, { to: 0.09, path: [1, 1] }),
-    landing: past(0.0075, { to: 0.011, turn: 50, path: [1, 1] }),
+    landing: past(0.0075, {
+      ...{ axes: 'ground', yaw: -100, turn: 78, low: 24, to: 0.0085, path: [0.09, 0.002] },
+      via: [
+        [0.5, 0.0095],
+        [0.75, 0.012],
+      ],
+    }),
     perihelion: {
       ...{ of: 'churyumov-gerasimenko', axes: 'ecliptic', yaw: 10, fromSun: true, pitch: 24 },
       ...{ distance: 100, to: 1100, turn: 70, path: [30, 0] },
@@ -218,7 +231,9 @@ const SHOTS: Readonly<Record<MissionId, Readonly<Record<string, Shot>>>> = {
       ...{ of: 'churyumov-gerasimenko', axes: 'ecliptic', yaw: 0, fromSun: true, pitch: 24 },
       ...{ distance: 260, to: 45, turn: 60, path: [9, 0] },
     },
-    end: past(0.08, { to: 0.055, path: [1, 0.2] }),
+    end: past(0.08, {
+      ...{ axes: 'ground', yaw: 60, turn: -30, low: 20, to: 0.042, path: [0.12, 0] },
+    }),
   },
 };
 

@@ -9,6 +9,7 @@ import { DEG } from '@/core/constants.ts';
 import { apply, applyTranspose, identity, type Mat3 } from '@/core/math/mat3.ts';
 import { length, scale, sub, type Vec3 } from '@/core/math/vec3.ts';
 import { bodyAxes } from '@/core/orientation/index.ts';
+import { ramp } from '@/core/stories/stages.ts';
 import { useSettings } from '@/state/settings.ts';
 
 /** How close the camera can get to a craft and to a body, km and radii. */
@@ -17,7 +18,7 @@ const CLOSEST = { craft: 0.005, body: 1.15 };
 const TRIP = { least: 2.2, perFold: 0.16, most: 4.5 };
 
 /** The craft stays this far above the middle of a small body, or below the horizon of a large one, degrees. */
-const FACING = { below: 13, above: 13, soft: 8, odd: 46 };
+const FACING = { below: 13, above: 13, soft: 8, odd: 46, near: 1.5, far: 3.2 };
 
 /** Films a mission: every stage has a view of its own, and the camera moves on from one to the next. */
 export class MissionCamera {
@@ -189,7 +190,10 @@ export class MissionCamera {
     const apart = edge - FACING.above - FACING.below;
     // The larger of the two, without a kink where they change over.
     const fromBelow = FACING.below + (apart + Math.hypot(apart, FACING.soft)) / 2;
-    return 90 - fromBelow;
+    const { low } = shotOf(simulation.mission.story, simulation.mission.stage);
+    if (low === undefined) return 90 - fromBelow;
+    const near = 1 - ramp(length(own.position) / body.radius.mean, FACING.near, FACING.far);
+    return low * near + (90 - fromBelow) * (1 - near);
   }
 
   /** What yaw and pitch refer to. */

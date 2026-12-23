@@ -6,17 +6,17 @@ import {
   Group,
   Matrix4,
   Mesh,
+  MinEquation,
   OneFactor,
   OneMinusSrcAlphaFactor,
   Vector3,
-  ZeroFactor,
 } from 'three';
-import { type CraftView, relativeTo } from '@/app/MissionFlight.ts';
+import { type CraftView, relativeTo, ROCKS } from '@/app/MissionFlight.ts';
 import { followed } from '@/app/missionPath.ts';
 import type { Simulation } from '@/app/Simulation.ts';
 import { bodyById } from '@/core/bodies/index.ts';
 import { semiAxes } from '@/core/bodies/shape.ts';
-import { applyTranspose } from '@/core/math/mat3.ts';
+import { apply, applyTranspose } from '@/core/math/mat3.ts';
 import { bodyAxes } from '@/core/orientation/index.ts';
 import type { CraftLook } from '@/core/missions/index.ts';
 import { addScaled, dot, length, normalize, scale, sub, type Vec3 } from '@/core/math/vec3.ts';
@@ -26,7 +26,12 @@ import { shadowFragment, shadowVertex } from '@/render/shaders/spacecraft.ts';
 import { CraftModel } from '@/scene/CraftModel.ts';
 import { airLight } from '@/scene/MissionAir.ts';
 import { LandingDust } from '@/scene/LandingDust.ts';
-import { type LoosePart, missionModel, preparations } from '@/scene/missionModels.ts';
+import {
+  type LoosePart,
+  missionModel,
+  type MissionModel,
+  preparations,
+} from '@/scene/missionModels.ts';
 import { GlowMaterial, SceneMaterial } from '@/scene/parts/materials.ts';
 import { alwaysDrawn, handPlaced } from '@/scene/parts/placement.ts';
 import { type FrameState, SceneLayer } from '@/scene/parts/SceneLayer.ts';
@@ -42,17 +47,18 @@ const PARACHUTE_KM: Partial<Record<CraftLook, { craft: number; parachute: number
 };
 /** The air thins out over this height, km. */
 const AIR_KM = 16;
+/** A craft that comes to rest in the shade gets dark at this pace, per second. */
+const SHADES = 4;
 /** Seconds between two steps of making the models of a mission. */
 const PREPARES_EVERY = 0.15;
 /** Shadows are drawn this far from the ground, m, and in km. */
 const SHADOW = { above: 0.06, below: 0.4 };
+/** How bright the ground is in them. On a comet the dust around it sends some light there. */
+const DARK = { moon: 0.05, comet: 0.07 };
 /** How much dust the engines of Eagle raise. When it leaves, its lower half is in between. */
 const RAISES_DUST: Partial<Record<CraftLook, number>> = { eagle: 1, 'eagle-upper': 0.4 };
 /** The Moon and the comet throw back little light, and the sunlit Earth a lot. */
 const FILL = 0.2;
-
-/** What stands around the craft, which is no dot from afar. */
-const AROUND: ReadonlySet<CraftLook> = new Set<CraftLook>(['launch-tower', 'tranquility']);
 
 const fireGeometry = (() => {
   const tube = new CylinderGeometry(1, 1, 1, 28, 24, true).translate(0, 0.5, 0);
@@ -79,14 +85,13 @@ const createShadowMaterial = () =>
   new SceneMaterial({
     vertexShader: shadowVertex,
     fragmentShader: shadowFragment,
-    uniforms: { uGround: -1e9 },
+    uniforms: { uGround: -1e9, uUpward: new Vector3(1, 0, 0), uLeft: DARK.moon },
     transparent: true,
     depthWrite: false,
     side: DoubleSide,
-    // It takes away most of the light that is there.
+    // The darker of the two, so that shadows on top of each other are no darker than one.
     blending: CustomBlending,
-    blendSrc: ZeroFactor,
-    blendDst: OneMinusSrcAlphaFactor,
+    blendEquation: MinEquation,
   });
 /** For parts that move by themselves. */
 const shadowMaterial = createShadowMaterial();
@@ -102,10 +107,13 @@ class Figure {
   private readonly shadow: Mesh<BufferGeometry, ReturnType<typeof createShadowMaterial>>;
   private readonly flat = new Matrix4();
   private power = 0;
+  private shade = 1;
+  private readonly ground: MissionModel['ground'];
   private readonly dust: LandingDust | null;
 
   constructor(look: CraftLook) {
-    const { geometry, fires = [], loose = [] } = missionModel(look);
+    const { geometry, fires = [], loose = [], ground } = missionModel(look);
+    this.ground = ground;
     this.craft = new CraftModel(geometry, [1, 0.95, 0.85], FILL);
     this.loose = loose.map(({ geometry: part, move, casts, flat }) => {
       const mesh = this.craft.attach(part);
@@ -132,6 +140,7 @@ class Figure {
       },
     );
     this.shadow = handPlaced(new Mesh(geometry.hull, createShadowMaterial()), 1);
+    if (ground) this.shadow.material.set({ uLeft: DARK.comet });
     this.object.add(this.craft.object, this.shadow);
     this.dust = RAISES_DUST[look] ? new LandingDust(RAISES_DUST[look]) : null;
     if (this.dust) this.object.add(this.dust.object);
@@ -164,10 +173,14 @@ class Figure {
       const back = -shift * 1e-3 * enlargement;
       addScaled(local, local, [axes[0], axes[3], axes[6]], back);
     }
+    const { rest } = view.craft;
+    const shaded = rest?.shade !== undefined && simulation.snapshot.tdb >= rest.from;
+    this.shade += ((shaded ? rest.shade! : 1) - this.shade) * (1 - Math.exp(-SHADES * delta));
     const sunlight =
       near === sun
         ? 1
-        : sunlitFraction(
+        : this.shade *
+          sunlitFraction(
             ...([position, sun.position, sun.body.radius.mean] as const),
             // Whoever stands on the ground is not inside of it.
             ...([near.position, near.body.radius.mean * 0.99999] as const),
@@ -179,7 +192,10 @@ class Figure {
       ...{ local, enlargement, drawRadius, pixels, axes, toSun, up, sunlight },
       earthlight: glow,
       ...airLight(near.body.id, (away - 1) * near.body.radius.mean, dot(up, toSun)),
-      strength: pixels < 3 && AROUND.has(view.look) ? 0 : followed(simulation, view),
+      strength:
+        pixels < 3 && (ROCKS.has(view.look) || view.look === 'launch-tower')
+          ? 0
+          : followed(simulation, view),
     });
     for (const { mesh, move } of this.loose) mesh.visible = move(mesh, view.age, elapsed);
     const height = away * near.body.radius.mean - near.body.radius.mean;
@@ -214,16 +230,11 @@ class Figure {
     shadow.visible = false;
     dust?.hide();
     for (const part of loose) if (part.shadow) part.shadow.visible = false;
-    const { center } = simulation.mission.stage;
-    const body = bodyById(center);
-    const own = relativeTo(simulation, view, center);
-    if (!body || !own || body.appearance.shape || !craft.model.visible) return;
-    const away = length(own.position);
-    const height = away - body.radius.mean;
-    const up = scale([0, 0, 0], own.position, 1 / away);
+    const below = this.groundBelow(simulation, view);
+    if (!below || !craft.model.visible) return;
+    const { up, height, upward } = below;
     const slant = dot(up, toSun);
-    // Only the Moon is round enough for this.
-    if (center !== 'moon' || height > SHADOW.below || slant < 0.03 || sunlight === 0) return;
+    if (height > SHADOW.below || slant < 0.03 || sunlight === 0) return;
     const ground = addScaled([0, 0, 0], view.local, up, SHADOW.above * 1e-3 - height);
     dust?.show(ground, up, { height: height * 1e3, power, sunlight, delta });
     const level = dot(up, ground);
@@ -235,7 +246,7 @@ class Figure {
     shadow.matrix.multiplyMatrices(flat, craft.model.matrix);
     shadow.matrixWorldNeedsUpdate = true;
     shadow.visible = true;
-    shadow.material.set({ uGround: -height * 1e3 - 0.02 });
+    shadow.material.set({ uGround: -height * 1e3 - 0.02, uUpward: upward });
     for (const { mesh, shadow: own } of loose) {
       if (!own || !mesh.visible) continue;
       mesh.updateMatrix();
@@ -243,6 +254,26 @@ class Figure {
       own.matrixWorldNeedsUpdate = true;
       own.visible = true;
     }
+  }
+
+  /** Level ground below it: its way up, also on the axes of the craft, and how far it is down there, km. */
+  private groundBelow(
+    simulation: Simulation,
+    view: CraftView,
+  ): { up: Vec3; upward: Readonly<Vec3>; height: number } | null {
+    const { ground } = this;
+    if (ground && view.axes) {
+      const { normal, below } = ground;
+      return { up: apply([0, 0, 0], view.axes, normal), upward: normal, height: below * 1e-3 };
+    }
+    const { center } = simulation.mission.stage;
+    const moon = bodyById(center);
+    const own = relativeTo(simulation, view, center);
+    // Only the Moon is round enough for this.
+    if (center !== 'moon' || !moon || !own) return null;
+    const away = length(own.position);
+    const up = scale([0, 0, 0], own.position, 1 / away);
+    return { up, upward: [1, 0, 0], height: away - moon.radius.mean };
   }
 }
 

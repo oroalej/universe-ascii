@@ -85,13 +85,18 @@ const RADIUS: Readonly<Record<CraftLook, number>> = {
   'huygens-parachute': 0.012,
   'huygens-landed': 0.00065,
   philae: 0.0014,
+  abydos: 0.06,
+  sais: 0.095,
 };
 
 /** These turn exactly with the ground, however fast time goes. */
 const STANDING: ReadonlySet<CraftLook> = new Set<CraftLook>([
   ...(['launch-tower', 'eagle-landed', 'eagle-base', 'tranquility'] as const),
-  ...(['huygens-landed', 'afloat'] as const),
+  ...(['huygens-landed', 'afloat', 'abydos', 'sais'] as const),
 ]);
+
+/** Rocks around a craft. They have no name, and are no dots from afar. */
+export const ROCKS: ReadonlySet<CraftLook> = new Set<CraftLook>(['tranquility', 'abydos', 'sais']);
 
 /** Two craft this close are docking. */
 const DOCKING_KM = 0.05;
@@ -177,9 +182,7 @@ export class MissionFlight {
       view.name = phase.name;
       view.age = (tdb - phase.from) * SECONDS_PER_DAY;
       view.radius = RADIUS[phase.look];
-      const { lowers } = craft;
-      if (lowers?.look === phase.look)
-        this.lower(view, lowers.by * Math.min(1, view.age / lowers.over));
+      if (craft.lowers) this.lower(view, craft.lowers, tdb);
       if (craft.docks) this.dock(view, craft.docks, tdb);
       view.burning = GLOW[phase.look] ? this.glows(view) : burnAt(craft, tdb) !== undefined;
     }
@@ -196,7 +199,12 @@ export class MissionFlight {
     addScaled(view.position, other.position, way, wanted / away);
   }
 
-  private lower(view: CraftView, by: number): void {
+  private lower(view: CraftView, lowers: NonNullable<Craft['lowers']>, tdb: number): void {
+    const next = lowers.findIndex(([date]) => date > tdb);
+    if (next === 0) return;
+    const [from, before] = lowers.at(next === -1 ? -1 : next - 1)!;
+    const [to, after] = lowers.at(next)!;
+    const by = to > from ? before + ((after - before) * (tdb - from)) / (to - from) : after;
     const own = relativeTo(this.simulation, view, this.simulation.mission.stage.center);
     if (own) addScaled(view.position, view.position, own.position, -by / length(own.position));
   }

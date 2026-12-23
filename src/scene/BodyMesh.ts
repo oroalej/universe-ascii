@@ -26,8 +26,8 @@ const DETAIL_PIXELS = 3;
 const FIRST_CITY_LIGHTS = calendarToTdb(1882, 1, 1);
 /** Heights in radii at which a map begins to lose its colours, and over which it does. */
 const PLAIN = { from: 0.45, over: 0.35 };
-/** The ground of a measured shape gets made-up details below this height, radii. */
-const ROUGH_BELOW = 3;
+/** Radius on the screen from which the measured shape of a comet gets made-up details, marks. */
+const ROUGH_PIXELS = 6;
 /** Waves are drawn below this height, radii, and are gone at twice that. */
 const SEA_BELOW = 0.0004;
 /** How bright the edge of a body with air is. */
@@ -132,7 +132,7 @@ export class BodyMesh extends SceneLayer {
       uAtmosphereStrength: appearance.atmosphere ? AIR * (beside ? 1 - airStrength(height) : 1) : 0,
       // Waves are only as large as a sample from this low.
       uSea: beside ? Math.min(1, Math.max(0, 2 - height / SEA_BELOW)) : 0,
-      uRough: beside && appearance.shape && height < ROUGH_BELOW ? 1 : 0,
+      uRough: appearance.shape && view.body.kind === 'comet' && view.pixels > ROUGH_PIXELS ? 1 : 0,
     };
   }
 

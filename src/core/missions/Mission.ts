@@ -30,6 +30,8 @@ export type CraftLook =
       | 'rosetta-philae'
       | 'rosetta'
       | 'philae'
+      | 'abydos'
+      | 'sais'
     );
 
 /** From one moment on. All dates are TDB days since J2000. */
@@ -47,8 +49,11 @@ export interface Craft {
   phases: readonly Phase[];
   /** When its main engine ran: from, to. Only burns long enough to be seen in the replay. */
   burns: readonly (readonly [from: number, to: number])[];
-  /** Its path ends this far above the ground on which it came down, km. That is taken off while it looks like this. */
-  lowers?: { look: CraftLook; by: number; over: number };
+  /**
+   * Its path and the ground do not quite meet: so many km are taken off its height at these dates, in between a share of
+   * that, and nothing before the first of them.
+   */
+  lowers?: readonly (readonly [tdb: number, by: number])[];
   /**
    * Its path ends next to another craft. It comes closer over the last s, until their middles are this many km apart, as
    * they are when they have docked.
@@ -63,6 +68,8 @@ export interface Craft {
     at: number;
     /** Stays as high as that craft was, such as on a platform, and not on the ground itself. */
     aloft?: boolean;
+    /** How much of the sunlight gets past what stands there, 0 to 1. */
+    shade?: number;
   };
 }
 

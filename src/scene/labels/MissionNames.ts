@@ -1,4 +1,4 @@
-import type { CraftView } from '@/app/MissionFlight.ts';
+import { type CraftView, ROCKS } from '@/app/MissionFlight.ts';
 import { followed } from '@/app/missionPath.ts';
 import { apply } from '@/core/math/mat3.ts';
 import { add, addScaled, distance, dot, length, scale, type Vec3 } from '@/core/math/vec3.ts';
@@ -160,7 +160,7 @@ export class MissionNames extends NameGroup {
   ): { x: number; y: number } | null {
     const { board, simulation } = this;
     const at = board.project(...view.local);
-    if (!at || view.look === 'tranquility') return null;
+    if (!at || ROCKS.has(view.look)) return null;
     if (followed(simulation, view) < 0.5 || this.isBehind(view.local)) return null;
     if (view.look === 'launch-tower' && length(view.local) > NEAR_PAD_KM) return null;
     if (others.some(({ x, y }) => Math.hypot(x - at.x, y - at.y) < TOGETHER)) return null;

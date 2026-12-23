@@ -58,7 +58,10 @@ export const apollo11 = new Mission({
         [at('135:23:42.28'), at('135:26:13.69')],
       ],
       rest: { on: 'earth', of: 'apollo-11', at: MOVES, from: COUNTDOWN, to: MOVES, aloft: true },
-      lowers: { look: 'parachutes', by: 0.0296, over: 380 },
+      lowers: [
+        [at('195:12:06.9'), 0],
+        [at('195:18:27'), 0.0296],
+      ],
     },
     {
       id: 'columbia-afloat',

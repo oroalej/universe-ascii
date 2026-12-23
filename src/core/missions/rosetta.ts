@@ -32,7 +32,33 @@ export const rosetta = new Mission({
       burns: [],
       rest: {
         ...{ on: 'churyumov-gerasimenko', of: 'philae', at: STOPPED - 1e-6 },
-        ...{ from: STOPPED, to: at('2014-11-12T18:30:00') },
+        ...{ from: STOPPED, to: at('2014-11-12T18:30:00'), shade: 0.3 },
+      },
+      // The measured shape is coarser than the hills that it bounced off.
+      lowers: [
+        [at('2014-11-12T15:00:00'), 0],
+        [at('2014-11-12T15:34:05'), 0.0166],
+        [at('2014-11-12T16:20:00'), 0],
+        [at('2014-11-12T17:25:26'), 0.0196],
+        [STOPPED, 0],
+      ],
+    },
+    {
+      id: 'abydos',
+      phases: [{ from: at('2014-11-12T17:20:00'), look: 'abydos', name: 'Rocks' }],
+      burns: [],
+      rest: {
+        ...{ on: 'churyumov-gerasimenko', of: 'philae', at: STOPPED - 1e-6 },
+        ...{ from: at('2014-11-12T17:20:00'), to: at('2014-11-12T18:30:00') },
+      },
+    },
+    {
+      id: 'sais',
+      phases: [{ from: PATH_END - 0.02, look: 'sais', name: 'Rocks' }],
+      burns: [],
+      rest: {
+        ...{ on: 'churyumov-gerasimenko', of: 'rosetta', at: PATH_END - 1e-6 },
+        ...{ from: PATH_END - 0.02, to: Infinity },
       },
     },
   ],
@@ -167,7 +193,13 @@ export const rosetta = new Mission({
       id: 'end',
       name: 'The end',
       start: at('2016-09-29T20:50:00'),
-      seconds: 15,
+      seconds: 21,
+      // The last 1600 m, 270 m and 50 m.
+      beats: [
+        [10.5, PATH_END - 1800 / 86_400],
+        [15, PATH_END - 300 / 86_400],
+        [18.5, PATH_END - 60 / 86_400],
+      ],
       craft: 'rosetta',
       center: 'churyumov-gerasimenko',
       text: 'Soon there will be little power so far from the Sun. From about 19 km up, Rosetta lets itself fall on to the comet. The signal ends on the ground, and the news reaches the Earth at 11:19 UTC on 30 September 2016.',
