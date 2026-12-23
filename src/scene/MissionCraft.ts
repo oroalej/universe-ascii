@@ -51,6 +51,9 @@ const RAISES_DUST: Partial<Record<CraftLook, number>> = { eagle: 1, 'eagle-upper
 /** The Moon and the comet throw back little light, and the sunlit Earth a lot. */
 const FILL = 0.2;
 
+/** What stands around the craft, which is no dot from afar. */
+const AROUND: ReadonlySet<CraftLook> = new Set<CraftLook>(['launch-tower', 'tranquility']);
+
 const fireGeometry = (() => {
   const tube = new CylinderGeometry(1, 1, 1, 28, 24, true).translate(0, 0.5, 0);
   // From the axis y to x, as the shader wants it.
@@ -72,17 +75,21 @@ const createFireMaterial = () =>
     },
   });
 
-const shadowMaterial = new SceneMaterial({
-  vertexShader: shadowVertex,
-  fragmentShader: shadowFragment,
-  transparent: true,
-  depthWrite: false,
-  side: DoubleSide,
-  // It takes away most of the light that is there.
-  blending: CustomBlending,
-  blendSrc: ZeroFactor,
-  blendDst: OneMinusSrcAlphaFactor,
-});
+const createShadowMaterial = () =>
+  new SceneMaterial({
+    vertexShader: shadowVertex,
+    fragmentShader: shadowFragment,
+    uniforms: { uGround: -1e9 },
+    transparent: true,
+    depthWrite: false,
+    side: DoubleSide,
+    // It takes away most of the light that is there.
+    blending: CustomBlending,
+    blendSrc: ZeroFactor,
+    blendDst: OneMinusSrcAlphaFactor,
+  });
+/** For parts that move by themselves. */
+const shadowMaterial = createShadowMaterial();
 
 /** One look of a craft on the screen, with whatever comes off it. */
 class Figure {
@@ -92,7 +99,7 @@ class Figure {
   /** How wide each fire gets on the ground, and how much wider without air around it. */
   private readonly spreads: readonly (readonly [number, number])[];
   private readonly loose: readonly { mesh: Mesh; move: LoosePart['move']; shadow: Mesh | null }[];
-  private readonly shadow: Mesh;
+  private readonly shadow: Mesh<BufferGeometry, ReturnType<typeof createShadowMaterial>>;
   private readonly flat = new Matrix4();
   private power = 0;
   private readonly dust: LandingDust | null;
@@ -124,7 +131,7 @@ class Figure {
         return mesh;
       },
     );
-    this.shadow = handPlaced(new Mesh(geometry.hull, shadowMaterial), 1);
+    this.shadow = handPlaced(new Mesh(geometry.hull, createShadowMaterial()), 1);
     this.object.add(this.craft.object, this.shadow);
     this.dust = RAISES_DUST[look] ? new LandingDust(RAISES_DUST[look]) : null;
     if (this.dust) this.object.add(this.dust.object);
@@ -172,7 +179,7 @@ class Figure {
       ...{ local, enlargement, drawRadius, pixels, axes, toSun, up, sunlight },
       earthlight: glow,
       ...airLight(near.body.id, (away - 1) * near.body.radius.mean, dot(up, toSun)),
-      strength: pixels < 3 && view.look === 'launch-tower' ? 0 : followed(simulation, view),
+      strength: pixels < 3 && AROUND.has(view.look) ? 0 : followed(simulation, view),
     });
     for (const { mesh, move } of this.loose) mesh.visible = move(mesh, view.age, elapsed);
     const height = away * near.body.radius.mean - near.body.radius.mean;
@@ -228,6 +235,7 @@ class Figure {
     shadow.matrix.multiplyMatrices(flat, craft.model.matrix);
     shadow.matrixWorldNeedsUpdate = true;
     shadow.visible = true;
+    shadow.material.set({ uGround: -height * 1e3 - 0.02 });
     for (const { mesh, shadow: own } of loose) {
       if (!own || !mesh.visible) continue;
       mesh.updateMatrix();

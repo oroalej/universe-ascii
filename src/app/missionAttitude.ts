@@ -126,6 +126,7 @@ export function attitude(simulation: Simulation, view: CraftView): Mat3 | null {
     case 'eagle-upper':
       return facingWest(simulation, eagleAhead(simulation, view, own.position, own.velocity));
     case 'eagle-base':
+    case 'tranquility':
       return facingWest(simulation, up);
     case 'huygens': {
       const cassini = simulation.flight.get('cassini');

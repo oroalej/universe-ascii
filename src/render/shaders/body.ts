@@ -1,5 +1,6 @@
 import { HORIZON_DIRECTIONS } from '@/core/bodies/shapeModel.ts';
 import { crawlerway } from '@/core/missions/launchPad.ts';
+import { craters as measured, LEVEL } from '@/core/missions/tranquility.ts';
 import { noiseGlsl, shadowGlsl } from '@/render/shaders/common.ts';
 import { weatherGlsl } from '@/render/shaders/weather.ts';
 
@@ -120,6 +121,8 @@ uniform float uClose;
 /** A trace of light that keeps the night side readable against space. */
 uniform float uNightLight;
 uniform float uCraters;
+/** 1 for the Moon next to a craft, whose ground then gets craters that are smaller than those on the map. */
+uniform float uMoon;
 /** How much the map loses its colours, 0 to 1. */
 uniform float uPlain;
 /** 1 for a camera next to the ground of a measured shape, which is much coarser than that. */
@@ -181,37 +184,90 @@ float dayMean(vec3 p) {
   return max(0.0, (noonToSunset * along + across * sin(noonToSunset)) / 3.14159265359);
 }
 
+/** What hollows do to the ground: its slope to the east and north, how dark their shadows are, and how pale it is. */
+struct Ground {
+  vec2 slope;
+  float shadow;
+  float pale;
+};
+
 /**
- * Hollows and bumps of a size that no map shows, for a camera close to the ground. They are made up. Returns a slope on
- * the axes of the body. span is the width of a sample, km.
+ * One crater. at and depth are in its radii, at to the east and north from its middle. sun is east, north and up, and own
+ * a number from 0 to 1 that makes it look different from others.
  */
-vec3 closeSlope(vec3 at, float span) {
+void crater(inout Ground ground, vec2 at, float depth, float seen, vec3 sun, float own) {
+  float r = length(at);
+  if (r > 2.4) return;
+  vec2 away = at / max(r, 1e-6);
+  // No rim is a perfect circle, and close up it is a crumbling edge.
+  r *= 0.84 + 0.32 * valueNoise(vec3(away * 1.5, own * 97.0)) + 0.1 * (valueNoise(vec3(at * 6.0, own * 41.0)) - 0.5);
+  float inside = 1.0 - smoothstep(0.9, 1.05, r);
+  // The floor is level, then the wall gets steeper up to the rim, and outside it goes down again.
+  float wall = depth * 2.6 * smoothstep(0.1, 0.75, r) * r;
+  float steep = mix(-0.75 * depth * exp(-3.0 * (r - 1.0)) * (1.0 - smoothstep(1.5, 2.2, r)), wall, inside);
+  ground.slope += away * steep * seen;
+  float low = sun.z / max(length(sun.xy), 1e-4);
+  vec2 way = sun.xy / max(length(sun.xy), 1e-4);
+  // How far it is to the rim on the side of the Sun, and how high that stands above this place.
+  float along = r * dot(away, way);
+  float far = sqrt(max(along * along + 1.0 - r * r, 0.0)) - along;
+  float over = depth * 1.15 * (far + 2.0 * along) - max(low, 0.0);
+  ground.shadow = max(ground.shadow, smoothstep(-0.05, 0.05, over) * inside * seen);
+  // Those that are young are deep, and lie on paler ground that they threw out in rays.
+  float young = smoothstep(0.27, 0.4, depth);
+  float rays = 0.35 + 0.65 * smoothstep(0.35, 0.7, valueNoise(vec3(away * 4.0, own * 53.0)));
+  ground.pale += young * seen * (r < 1.0 ? 0.4 : rays * exp(-1.3 * (r - 1.0)) * (1.0 - smoothstep(1.6, 2.3, r)));
+}
+
+/**
+ * Craters of one size that no map shows. They are made up. at is a place on the axes of the body, where the pattern
+ * repeats after so many cells. span is the width of a sample, and all are in km.
+ */
+void craters(inout Ground ground, vec3 at, float size, float period, float key, float span, float dense, mat3 axes, vec3 sun) {
+  // Neither those that are smaller than a sample, nor those that are larger than the view.
+  float seen = (1.0 - smoothstep(0.1, 0.3, span / size)) * smoothstep(0.0012, 0.0035, span / size);
+  if (seen <= 0.0) return;
+  vec3 cell = floor(at / size);
+  vec3 nearer = step(fract(at / size), vec3(0.5));
+  for (int k = 0; k < 8; k++) {
+    vec3 corner = cell + vec3(k & 1, (k >> 1) & 1, k >> 2) - nearer;
+    vec3 seed = mod(corner, period) + key * 17.0;
+    vec3 chance = vec3(hash3(seed), hash3(seed + 40.0), hash3(seed + 80.0));
+    if (fract(chance.x * 7.31 + chance.z * 3.7) > dense) continue;
+    vec3 middle = (corner + 0.25 + 0.5 * chance) * size;
+    float radius = size * (0.1 + 0.27 * chance.x * chance.y);
+    vec3 away = (at - middle) * axes;
+    // Dust has filled up most of them.
+    float age = fract(chance.y * 5.13 + chance.z);
+    crater(ground, away.xy / radius, 0.07 + 0.36 * age * age * age, seen * smoothstep(1.0, 0.6, abs(away.z) / radius), sun, chance.z);
+  }
+}
+
+/** The craters around Eagle that were measured: middle, radius and depth, km. */
+const vec4 MEASURED[${measured.length}] = vec4[${measured.length}](${measured.map(({ place, radius, depth }) => `vec4(${[...place, radius, depth].map((metres) => (metres * 1e-3).toFixed(5)).join(', ')})`).join(', ')});
+
+/** The ground of the Moon next to a craft, down to a few decimetres. sun is east, north and up. */
+Ground moonGround(vec3 p, float dense, mat3 axes, vec3 sun, float span) {
+  Ground ground = Ground(vec2(0.0), 0.0, 0.0);
+  float sizes[7] = float[7](46.0, 26.0, 14.5, 8.1, 4.3, 2.3, 1.2);
+  vec3 at = p * uRadii;
+  for (int i = 0; i < 7; i++) craters(ground, at, sizes[i], 1e5, float(i), span, dense, axes, sun);
+  if (uClose < 0.5) return ground;
+  float away = length(vSite.xy);
   // How many of each size fit into the stretch after which the coordinates of the ground start again, and after how
   // many of them the pattern does. That way nothing changes where they do.
-  int fit[9] = int[9](10, 28, 78, 214, 640, 1920, 5120, 12800, 35840);
-  vec3 slope = vec3(0.0);
-  for (int i = 0; i < 9; i++) {
+  int fit[7] = int[7](150, 420, 1280, 3840, 11200, 32000, 90000);
+  for (int i = 0; i < 7; i++) {
     float size = ${GROUND_REPEATS}.0 / float(fit[i]);
-    float period = float(min(fit[i], 640));
-    // Neither those that are smaller than a sample, nor those that are larger than the view.
-    float seen = (1.0 - smoothstep(0.12, 0.35, span / size)) * smoothstep(0.0015, 0.004, span / size);
-    if (seen > 0.0) {
-      vec3 cell = floor(at / size);
-      for (int k = 0; k < 8; k++) {
-        vec3 corner = cell + vec3(k & 1, (k >> 1) & 1, k >> 2) - step(fract(at / size), vec3(0.5));
-        vec3 key = mod(corner, period) + float(i) * 17.0;
-        vec3 rim = vec3(hash3(key), hash3(key + 40.0), hash3(key + 80.0));
-        vec3 middle = (corner + 0.25 + 0.5 * rim) * size;
-        float radius = size * (0.1 + 0.3 * rim.x * rim.y);
-        vec3 away = at - middle;
-        float r = length(away) / radius;
-        // Down inside, and a little up just outside of the edge.
-        float steep = r < 1.0 ? 0.55 * r : -0.45 * exp(-5.0 * (r - 1.0));
-        slope += away / max(length(away), 1e-9) * steep * seen * step(r, 2.0);
-      }
-    }
+    // Eagle stands on level ground.
+    float level = size > 0.012 ? smoothstep(${(LEVEL * 1e-3).toFixed(3)}, ${(LEVEL * 2e-3).toFixed(3)}, away) : 1.0;
+    if (level > 0.0) craters(ground, vGround, size, float(min(fit[i], 640)), 7.0 + float(i), span, 0.35 + 0.55 * level, axes, sun);
   }
-  return slope;
+  for (int i = 0; i < ${measured.length}; i++) {
+    vec4 one = MEASURED[i];
+    crater(ground, (vSite.xy - one.xy) / one.z, one.w / one.z, 1.0, sun, float(i) * 0.137 + 0.05);
+  }
+  return ground;
 }
 
 /** Stains on the ground, so many per km. They too go on where its coordinates start again. */
@@ -375,19 +431,32 @@ void main() {
   if (uClose > 0.5) {
     float span = length(fwidth(vGround));
     if (uCraters > 0.5) {
-      vec3 near = closeSlope(vGround, span);
-      near -= p * dot(near, p);
-      slopes += 0.6 * dot(near, sun);
       surface *= 0.8 + 0.25 * stains(vGround, 3.0) + 0.15 * stains(vGround, 90.0);
+      // Clods in the dust.
+      float fine = 1.0 - smoothstep(0.00004, 0.00016, span);
+      if (fine > 0.0) surface *= 1.0 + fine * (0.75 * stains(vGround, 2600.0) - 0.35);
     } else {
       surface *= 0.8 + 0.25 * stains(vGround, 1.0) + 0.15 * stains(vGround, 14.0);
       if (uHasSiteMap) surface = launchSite(surface, span, water);
     }
   }
+  float hidden = 0.0;
+  if (uMoon > 0.5) {
+    vec3 east = normalize(vec3(-p.y, p.x, 1e-6));
+    mat3 axes = mat3(east, cross(p, east), p);
+    vec3 from = sun * axes;
+    // The dark plains are younger, and have fewer craters.
+    float dense = mix(0.4, 1.0, smoothstep(0.25, 0.5, dot(surface, vec3(0.3333))));
+    float span = uClose > 0.5 ? length(fwidth(vGround)) : length(fwidth(p * uRadii));
+    Ground ground = moonGround(p, dense, axes, from, span);
+    // A high Sun hides most of the relief, and the eye would still make it out.
+    slopes -= dot(ground.slope, from.xy) * (1.0 + 1.3 * max(from.z, 0.0));
+    if (uClose < 0.5) surface *= 0.74;
+    hidden = 0.93 * ground.shadow;
+    surface *= 1.0 + (uClose > 0.5 ? 0.5 : 0.75) * min(ground.pale, 1.0);
+  }
 #ifdef MEASURED_SHAPE
   if (uRough > 0.5) {
-    vec3 near = closeSlope(vSurface, length(fwidth(vSurface)));
-    slopes += 0.5 * dot(near - p * dot(near, p), sun);
     surface *= 0.55 + 0.5 * fractalNoise(vSurface * 9.0) + 0.45 * fractalNoise(vSurface * 160.0);
   }
 #endif
@@ -416,6 +485,7 @@ void main() {
 
   // The eye, or a camera, gets used to the low Sun of a landing site.
   if (uClose > 0.5 && uCraters > 0.5) light = pow(light, 0.55) * 2.1;
+  light *= 1.0 - hidden;
 
   // Eclipse geometry uses true sizes even when the body is drawn enlarged.
   vec3 truePoint = vRelative * uShadowScale;

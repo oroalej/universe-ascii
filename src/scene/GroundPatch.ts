@@ -1,7 +1,7 @@
 import { DEG } from '@/core/constants.ts';
 import { apply, applyTranspose, type Mat3 } from '@/core/math/mat3.ts';
 import { cross, normalize, scale, sub, type Vec3 } from '@/core/math/vec3.ts';
-import { PAD_HEIGHT } from '@/core/missions/launchPad.ts';
+import type { BodyAppearance } from '@/core/bodies/types.ts';
 import { ramp } from '@/core/stories/stages.ts';
 import { GROUND_REPEATS } from '@/render/shaders/body.ts';
 import { LiveGeometry } from '@/scene/parts/geometry.ts';
@@ -17,8 +17,8 @@ const BEYOND = 1.12;
 
 /** The map of the waves starts anew after this many km. */
 const WATER_REPEATS = 50;
-/** The launch pad is as high as the map says, and the land around it lower, km. Further away that no longer matters. */
-const LOWER = { by: PAD_HEIGHT * 1e-3, near: 20, far: 60 };
+/** Where the land around a place is lower than the map says, that ends between these distances, km. */
+const LOWER = { near: 20, far: 60 };
 
 /** East, north and up at a place on a ball, as columns. */
 export function uprightAt(latitude: number, longitude: number): Mat3 {
@@ -39,9 +39,10 @@ export class GroundPatch extends LiveGeometry<
   'position' | 'aLocal' | 'aGround' | 'aSite' | 'aWater'
 > {
   private readonly site: Mat3 | null;
+  private readonly lower: number;
 
-  /** @param site a place that has a map of its own */
-  constructor(radii: Readonly<Vec3>, site?: Readonly<{ latitude: number; longitude: number }>) {
+  /** @param site a place whose surroundings are known better */
+  constructor(radii: Readonly<Vec3>, site?: BodyAppearance['site']) {
     const corners: number[] = [];
     for (let ring = 0; ring < RINGS; ring++) {
       for (let i = 0; i < AROUND; i++) {
@@ -59,6 +60,7 @@ export class GroundPatch extends LiveGeometry<
     // Latitudes on maps follow the slope of the flattened ground, and those here do not.
     const latitude = site ? Math.atan((radii[2] / radii[0]) * Math.tan(site.latitude * DEG)) : 0;
     this.site = site ? uprightAt(latitude, site.longitude * DEG) : null;
+    this.lower = site?.lower ?? 0;
   }
 
   /** Whether the camera is close enough for it. `local` is the middle of the body, relative to the camera. */
@@ -112,7 +114,7 @@ export class GroundPatch extends LiveGeometry<
           applyTranspose(place, this.site, point);
           for (let k = 0; k < 3; k++) fromSite[at + k] = (place[k] - (k === 2 ? 1 : 0)) * radii[0];
           const far = Math.hypot(fromSite[at], fromSite[at + 1]);
-          const lower = LOWER.by * (1 - ramp(far, LOWER.near, LOWER.far));
+          const lower = this.lower * (1 - ramp(far, LOWER.near, LOWER.far));
           for (let k = 0; k < 3; k++) place[k] = point[k] * (radii[k] - lower);
         }
         sub(place, place, camera);

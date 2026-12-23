@@ -126,7 +126,8 @@ export class BodyMesh extends SceneLayer {
     return {
       // Over the night side there is not much else to see.
       uNightLight: beside ? 0.2 : 0.022,
-      uPlain: appearance.site ? 0 : 0.85 * plain,
+      uPlain: appearance.site?.texture ? 0 : 0.85 * plain,
+      uMoon: beside && view.body.id === 'moon' ? 1 : 0,
       // Close to a craft the air is drawn by itself.
       uAtmosphereStrength: appearance.atmosphere ? AIR * (beside ? 1 - airStrength(height) : 1) : 0,
       // Waves are only as large as a sample from this low.

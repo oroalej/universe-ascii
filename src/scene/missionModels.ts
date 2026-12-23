@@ -22,6 +22,7 @@ import {
 import { recovery } from '@/scene/recoveryModel.ts';
 import { CABIN, landerBase, landerCabin } from '@/scene/eagleModel.ts';
 import { launchPad, towerArms } from '@/scene/launchPadModel.ts';
+import { moonRocks } from '@/scene/moonRocks.ts';
 import { moonwalk } from '@/scene/moonwalkModels.ts';
 import {
   antenna,
@@ -654,6 +655,7 @@ const LOOKS: Readonly<Record<CraftLook, () => MissionModel>> = {
     origin: 0,
     loose: moonwalk(),
   }),
+  tranquility: () => ({ geometry: build(moonRocks()), origin: 0 }),
   'eagle-base': () => ({ geometry: build(landerBase('landed')), origin: 0, loose: moonwalk(true) }),
   'cassini-huygens': () => ({
     geometry: build([...cassiniBody(), ...huygensBody([0, 1.6, 0])]),

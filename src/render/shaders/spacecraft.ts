@@ -62,7 +62,9 @@ void main() {
 export const shadowVertex = /* glsl */ `
 #include <common>
 #include <logdepthbuf_pars_vertex>
+varying float vHigh;
 void main() {
+  vHigh = position.x;
   gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(position, 1.0);
   #include <logdepthbuf_vertex>
 }
@@ -72,7 +74,11 @@ export const shadowFragment = /* glsl */ `
 precision highp float;
 #include <common>
 #include <logdepthbuf_pars_fragment>
+/** Height of the ground on the axis of the craft that points up, m. What is below it, such as a probe, has no shadow. */
+uniform float uGround;
+varying float vHigh;
 void main() {
+  if (vHigh < uGround) discard;
   gl_FragColor = vec4(0.0, 0.0, 0.0, 0.85);
   #include <logdepthbuf_fragment>
 }

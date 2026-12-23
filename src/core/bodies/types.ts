@@ -62,7 +62,13 @@ export interface BodyAppearance {
   /** Night-side emission map (Earth's city lights). */
   nightTexture?: string;
   /** A place on the ground that is drawn sharper when the camera is close: see `tools/missions/build_coast.py`. */
-  site?: { texture: string; latitude: number; longitude: number };
+  site?: {
+    latitude: number;
+    longitude: number;
+    texture?: string;
+    /** The land around it is this much lower than the map says, km. */
+    lower?: number;
+  };
   /** Clouds and water: red = cloud cover, green = open water, which reflects the Sun. */
   cloudTexture?: string;
   /** Surface slopes, for shading mountains and craters: red = east, green = north, 0.5 = flat. */

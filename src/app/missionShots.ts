@@ -79,7 +79,7 @@ const SHOTS: Readonly<Record<MissionId, Readonly<Record<string, Shot>>>> = {
       ...{ turn: -20, path: [0.09, 0] },
     },
     landing: {
-      ...{ axes: 'ground', yaw: -50, pitch: 13, lift: 18, distance: 0.034, to: 0.026, turn: 25 },
+      ...{ axes: 'ground', yaw: -46, pitch: 13, lift: 18, distance: 0.034, to: 0.027, turn: 52 },
       path: [0.02, 0.01],
     },
     // From the north, where the ladder and the camera are to the right, and the experiments behind Eagle.

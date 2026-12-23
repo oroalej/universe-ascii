@@ -20,7 +20,7 @@ export type CraftLook =
       | 'parachutes'
       | 'afloat'
     )
-  | ('eagle' | 'eagle-landed' | 'eagle-upper' | 'eagle-base')
+  | ('eagle' | 'eagle-landed' | 'eagle-upper' | 'eagle-base' | 'tranquility')
   | (
       | 'cassini-huygens'
       | 'cassini'

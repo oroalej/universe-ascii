@@ -73,6 +73,8 @@ const RADIUS: Readonly<Record<CraftLook, number>> = {
   'eagle-landed': 0.0047,
   'eagle-upper': 0.0022,
   'eagle-base': 0.0047,
+  // As far as its rocks go.
+  tranquility: 0.8,
   'cassini-huygens': 0.0055,
   cassini: 0.0055,
   'rosetta-philae': 0.016,
@@ -85,7 +87,8 @@ const RADIUS: Readonly<Record<CraftLook, number>> = {
 
 /** These turn exactly with the ground, however fast time goes. */
 const STANDING: ReadonlySet<CraftLook> = new Set<CraftLook>([
-  ...(['launch-tower', 'eagle-landed', 'eagle-base', 'huygens-landed', 'afloat'] as const),
+  ...(['launch-tower', 'eagle-landed', 'eagle-base', 'tranquility'] as const),
+  ...(['huygens-landed', 'afloat'] as const),
 ]);
 
 /** Two craft this close are docking. */

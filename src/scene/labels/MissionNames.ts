@@ -6,10 +6,12 @@ import type { CraftLook } from '@/core/missions/index.ts';
 import { landmarks, PAD_HEIGHT } from '@/core/missions/launchPad.ts';
 import { LEAVES, paceAt, things, walkers } from '@/core/missions/moonwalk.ts';
 import { RECOVERY, seenAfloat } from '@/core/missions/recovery.ts';
+import { craters } from '@/core/missions/tranquility.ts';
 import { helicopterAt } from '@/scene/recoveryModel.ts';
 import {
   afloatMark,
   craftMark,
+  craterMark,
   landmarkMark,
   moonwalkMark,
   placeMark,
@@ -52,6 +54,7 @@ export class MissionNames extends NameGroup {
       if (view.available && view.pixels > MOONWALK_PIXELS) this.placeMoonwalk(view, at);
       if (view.available && view.look === 'launch-tower') this.placeLandmarks(view);
       if (view.available && view.look === 'afloat') this.placeAfloat(view);
+      if (view.available && view.look === 'tranquility') this.placeCraters(view);
     }
     for (const [label, place] of missionMarks ?? []) {
       const at = this.board.project(...place);
@@ -70,6 +73,19 @@ export class MissionNames extends NameGroup {
       ]);
       const at = this.board.project(...add(from, from, local));
       if (at) this.board.place(landmarkMark(id), at.x + 6, at.y - 10);
+    }
+  }
+
+  /** The craters around Eagle, as long as they are neither dots nor larger than the view. */
+  private placeCraters({ local, axes }: CraftView): void {
+    if (!axes) return;
+    for (const { name, place, radius } of craters) {
+      if (!name) continue;
+      const [east, north] = place;
+      const rim = apply([0, 0, 0], axes, [0, north * 1e-3, -(east - 0.6 * radius) * 1e-3]);
+      const away = length(add(rim, rim, local)) * 1e3;
+      const at = away < 45 * radius && away > 1.1 * radius ? this.board.project(...rim) : null;
+      if (at) this.board.place(craterMark(name), at.x, at.y);
     }
   }
 
@@ -144,7 +160,8 @@ export class MissionNames extends NameGroup {
   ): { x: number; y: number } | null {
     const { board, simulation } = this;
     const at = board.project(...view.local);
-    if (!at || followed(simulation, view) < 0.5 || this.isBehind(view.local)) return null;
+    if (!at || view.look === 'tranquility') return null;
+    if (followed(simulation, view) < 0.5 || this.isBehind(view.local)) return null;
     if (view.look === 'launch-tower' && length(view.local) > NEAR_PAD_KM) return null;
     if (others.some(({ x, y }) => Math.hypot(x - at.x, y - at.y) < TOGETHER)) return null;
     // Only the place where Columbia will come down.

@@ -98,6 +98,13 @@ export const apollo11 = new Mission({
       burns: [],
       rest: { ...LANDED, from: LIFTOFF, to: Infinity },
     },
+    {
+      // The rocks around it, for as long as Eagle is close.
+      id: 'tranquility',
+      phases: [{ from: at('102:41:00'), look: 'tranquility', name: 'Rocks' }],
+      burns: [],
+      rest: { ...LANDED, from: at('102:41:00'), to: at('124:25:00') },
+    },
   ],
   stages: [
     {

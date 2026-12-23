@@ -66,6 +66,7 @@ const uniformsFor = (appearance: BodyAppearance, umbra: Readonly<Vec3>) => ({
   uSea: 0,
   uTime: 0,
   uCraters: appearance.atmosphere ? 0 : 1,
+  uMoon: 0,
 });
 
 /** The ground, clouds and air of a planet, a moon or a smaller body. */
