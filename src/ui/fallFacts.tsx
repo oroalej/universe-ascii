@@ -45,6 +45,7 @@ const SOURCES = [
   'Gas around Sagittarius A*: Event Horizon Telescope Collaboration 2024, arXiv 2311.09478',
   'Orbits of the S stars: GRAVITY Collaboration 2022; Gillessen et al. 2017, ApJ 837, 30',
   'How the stars there are spread: Gallego-Cano et al. 2020, A&A 634, A71 (arXiv 2001.08182)',
+  'The spacesuit: NASA, Extravehicular Mobility Unit, nasa.gov/wp-content/uploads/2009/07/188963main_extravehicular_mobility_unit.pdf',
   'Inside of real, spinning black holes: Hamilton 2019, arXiv 1907.05292',
 ];
 
@@ -192,8 +193,9 @@ export function FallInspector() {
           date.
         </p>
         <p>
-          Made visible: differences in brightness are far larger in truth. The lamp in the distant
-          view is drawn enormous. Colours beyond violet and red are drawn as violet and red.
+          Made visible: differences in brightness are far larger in truth. A lamp next to the camera
+          lights your spacesuit, which is modelled on the one of the space station. The lamp in the
+          distant view is drawn enormous. Colours beyond violet and red are drawn as violet and red.
         </p>
         <Sources sources={SOURCES} />
       </Chapter>

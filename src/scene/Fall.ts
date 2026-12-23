@@ -1,6 +1,6 @@
 import {
   AddEquation,
-  type BufferGeometry,
+  BufferGeometry,
   CustomBlending,
   DataTexture,
   FloatType,
@@ -24,7 +24,7 @@ import { TABLE } from '@/core/gravity/bentLight.ts';
 import { centreStars } from '@/core/gravity/centreSky.ts';
 import { ECLIPTIC_TO_ICRF, GALACTIC_TO_ICRF } from '@/core/math/frames.ts';
 import { apply, type Mat3, multiply, transpose } from '@/core/math/mat3.ts';
-import { normalize, type Vec3 } from '@/core/math/vec3.ts';
+import { lerp, normalize, scale, type Vec3 } from '@/core/math/vec3.ts';
 import { noiseVolume } from '@/render/noiseVolume.ts';
 import {
   fallBodyFragment,
@@ -36,7 +36,8 @@ import {
   fallVertex,
 } from '@/render/shaders/fall.ts';
 import { starFragment } from '@/render/shaders/points.ts';
-import { createArrow, createAstronaut, createBeads, createHelmet, RING } from '@/scene/fallBody.ts';
+import { KEY_LIGHT } from '@/scene/astronaut.ts';
+import { createArrow, createBeads, createYou, RING } from '@/scene/fallBody.ts';
 import { besideYou, farLights, MOST_LIGHTS } from '@/scene/fallMarks.ts';
 import { SizedPoints } from '@/scene/GlowingPoints.ts';
 import { geometryOf, LiveGeometry } from '@/scene/parts/geometry.ts';
@@ -159,12 +160,17 @@ const createBody = (geometry: BufferGeometry, sky: SkyMaterial) =>
         uBody: new Vector2(1, 1),
         uAxes: new Matrix3(),
         uFromCamera: new Vector3(),
-        uGlow: new Vector3(0.5, 0.6, 0.9),
+        uGlow: new Vector3(...GAS_GLOW),
+        uKey: new Vector3(...KEY_LIGHT),
         // Each has its own.
         uStrength: 1,
       },
     }).borrow(sky),
   );
+
+/** What lights you up from below, besides your lamp: the gas outside, and inside the blue ring of the sky. */
+const GAS_GLOW: Vec3 = [1.1, 0.62, 0.22];
+const SKY_GLOW: Vec3 = [0.42, 0.55, 1.25];
 
 /** Out along the hole's direction, and in from both sides. As axes of an arrow, in those of the body. */
 const PULLS: readonly Mat3[] = [
@@ -185,8 +191,14 @@ export class Fall extends SceneLayer {
   private readonly stars = alwaysDrawn(createStars(centreStars(), this.sky.material), ORDER + 2);
   private readonly named = alwaysDrawn(createStars(namedStars(), this.sky.material), ORDER + 3);
   private readonly lights = alwaysDrawn(createLights(this.sky.material), ORDER + 4);
-  private readonly you = alwaysDrawn(createBody(createAstronaut(), this.sky.material), ORDER + 1);
-  private readonly helmet = alwaysDrawn(createBody(createHelmet(), this.sky.material), ORDER + 1);
+  private readonly you = alwaysDrawn(
+    createBody(new BufferGeometry(), this.sky.material),
+    ORDER + 1,
+  );
+  private readonly helmet = alwaysDrawn(
+    createBody(new BufferGeometry(), this.sky.material),
+    ORDER + 1,
+  );
   private readonly beads = alwaysDrawn(createBody(createBeads(), this.sky.material), ORDER + 1);
   private readonly pulls = PULLS.map(() =>
     alwaysDrawn(createBody(createArrow([1.5, 0.35, 0.2]), this.sky.material), ORDER + 1),
@@ -205,12 +217,14 @@ export class Fall extends SceneLayer {
   /** When the stars on orbits were placed last, TDB days. */
   private placed = Infinity;
   private table: FallPicture['sky'] | null = null;
+  private dressed = false;
 
   update({ camera }: FrameState): void {
     const { simulation, object, sky, beside, lights } = this;
     const picture = simulation.fallPicture;
     object.visible = picture !== null && picture.strength > 0;
     if (!picture || !object.visible) return;
+    if (!this.dressed) this.dress();
     const { material } = sky;
     const { watcher, view, strength, curtain } = picture;
     material.uniforms.uToWorld.value.setFromMatrix4(camera.matrixWorld);
@@ -243,6 +257,14 @@ export class Fall extends SceneLayer {
       });
       lights.geometry.send(count);
     }
+  }
+
+  /** Your suit has so many parts that it is only made once somebody falls. */
+  private dress(): void {
+    const { body, helmet } = createYou();
+    this.you.geometry = body;
+    this.helmet.geometry = helmet;
+    this.dressed = true;
   }
 
   private sendTable({ sky }: FallPicture): void {
@@ -289,6 +311,11 @@ export class Fall extends SceneLayer {
       pose(part, axes, at);
       part.material.set({ uBody: [body.wide, body.long] });
     }
+    const { r } = picture.watcher;
+    const inside = Math.min(1, Math.max(0, (6 - r) / 4));
+    const near = Math.min(1, 30 / r);
+    const glow = lerp([0, 0, 0], GAS_GLOW, SKY_GLOW, inside);
+    for (const part of [you, helmet]) part.material.set({ uGlow: scale(glow, glow, near) });
     const besides = picture.view === 'tides';
     for (const part of [helmet, ...pulls, ...squeezes]) part.visible = besides;
     pose(beads, axes, at, ringShown);

@@ -315,20 +315,30 @@ ${lensGlsl}
 attribute vec3 aColor;
 /** What the tide moves, while the bead or the body around it keeps its shape. */
 attribute vec3 aCenter;
+/** What it is made of: see MADE_OF in scene/astronaut.ts. */
+attribute float aStuff;
+/** How open it is to light from all around, and to the lamp. */
+attribute vec2 aShade;
 /** Across, and towards the hole. */
 uniform vec2 uTide;
 uniform vec2 uBody;
 uniform mat3 uAxes;
 uniform vec3 uFromCamera;
 varying vec3 vColor;
-varying vec3 vNormalWorld;
+varying vec3 vNormalBody;
+varying vec3 vBody;
 varying vec3 vAt;
+varying float vStuff;
+varying vec2 vShade;
 void main() {
   vec3 body = aCenter.x > 99.0 ? position * uBody.xxy : aCenter * uTide.xxy + position;
   vec3 world = uAxes * body + uFromCamera;
   vColor = aColor;
-  vNormalWorld = uAxes * normal;
+  vNormalBody = normal;
+  vBody = position;
   vAt = world;
+  vStuff = aStuff;
+  vShade = aShade;
   float away = length(world);
   vec3 place = ontoLens(mat3(viewMatrix) * (world / away));
   vec4 clip = projectionMatrix * vec4(place.xy, -1.0, 1.0);
@@ -337,20 +347,69 @@ void main() {
 `;
 export const fallBodyFragment = /* glsl */ `
 precision highp float;
-uniform vec3 uUpwards;
+${watcherGlsl}
+uniform mat3 uAxes;
+/** Where the lamp is, on the axes of the body. */
+uniform vec3 uKey;
+/** Light from around the hole, below. */
 uniform vec3 uGlow;
 uniform float uStrength;
 varying vec3 vColor;
-varying vec3 vNormalWorld;
+varying vec3 vNormalBody;
+varying vec3 vBody;
 varying vec3 vAt;
+varying float vStuff;
+varying vec2 vShade;
+
+/** Creases in thick cloth. */
+vec3 creased(vec3 normal, vec3 at) {
+  vec3 warp = at + 0.03 * sin(at.yzx * 23.0);
+  vec3 large = sin(warp.zxy * vec3(41.0, 37.0, 33.0) + 2.0 * sin(warp.yzx * 19.0));
+  vec3 small = sin(warp.yzx * vec3(97.0, 83.0, 91.0) + 1.7 * sin(warp.zxy * 47.0));
+  return normalize(normal + 0.27 * large + 0.12 * small);
+}
+
+/** What the gold mirrors: the dark below, the bright edge around it, and the stars above. */
+vec3 mirrored(vec3 toward) {
+  float angle = acos(clamp(dot(toward, uUpwards), -1.0, 1.0));
+  float past = angle - uEdge;
+  float edge = exp(-abs(past) * (past > 0.0 ? 40.0 : 5.0));
+  vec3 cell = floor(toward * 9.0);
+  float star = step(0.9, fract(sin(dot(cell, vec3(12.99, 78.23, 37.72))) * 43758.55));
+  return uGlow * 1.5 * edge + (past < 0.0 ? vec3(0.06 + 0.5 * star) : vec3(0.015));
+}
+
 void main() {
-  vec3 normal = normalize(vNormalWorld);
   vec3 toCamera = normalize(-vAt);
-  // A lamp at the camera, so that there is something to see, and the light of the sky from above and all around.
-  float lamp = max(dot(normal, toCamera), 0.0);
-  float rim = pow(1.0 - lamp, 3.0);
-  float above = 0.5 + 0.5 * dot(normal, uUpwards);
-  vec3 color = vColor * (0.16 + 0.78 * lamp * lamp + 0.25 * above) + uGlow * (0.55 * rim + 0.18 * above);
+  if (vStuff < 0.5) {
+    float facing = max(dot(normalize(uAxes * vNormalBody), toCamera), 0.0);
+    gl_FragColor = vec4(vColor * (0.28 + 0.72 * facing * facing) * uStrength, 1.0);
+    return;
+  }
+  if (vStuff > 3.5) {
+    gl_FragColor = vec4(vColor * uStrength, 1.0);
+    return;
+  }
+  bool cloth = vStuff < 1.5;
+  vec3 own = normalize(vNormalBody);
+  if (cloth) own = creased(own, vBody);
+  vec3 normal = normalize(uAxes * own);
+  vec3 key = normalize(uAxes * uKey);
+  float facing = max(dot(normal, toCamera), 0.0);
+  float shine = pow(max(dot(normal, normalize(key + toCamera)), 0.0), cloth ? 8.0 : vStuff > 2.5 ? 160.0 : 40.0);
+  float rim = pow(1.0 - facing, 3.0);
+  if (vStuff > 2.5) {
+    float soft = pow(max(dot(normal, normalize(key + toCamera)), 0.0), 14.0);
+    vec3 light = vColor * (0.05 + 1.5 * mirrored(reflect(-toCamera, normal)) + 0.55 * soft);
+    light += vec3(1.5, 1.35, 1.0) * shine + 0.35 * vColor * rim;
+    gl_FragColor = vec4(light * uStrength, 1.0);
+    return;
+  }
+  float lamp = pow(max(dot(normal, key), 0.0), 1.35) * vShade.y;
+  float below = 0.5 - 0.5 * dot(normal, uUpwards);
+  vec3 light = vec3(0.74, 0.72, 0.68) * lamp
+    + vShade.x * (vec3(0.05, 0.06, 0.095) + 0.07 * facing + uGlow * (0.3 * below * below + 0.4 * rim));
+  vec3 color = vColor * light + shine * vShade.y * (cloth ? 0.05 : 0.45);
   gl_FragColor = vec4(color * uStrength, 1.0);
 }
 `;

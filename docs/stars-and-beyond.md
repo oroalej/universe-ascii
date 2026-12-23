@@ -140,7 +140,8 @@ fast it runs: nearly an hour per second at first, millionths of a second at the 
   (`freeFall.ts`).
 - **Your eyes:** the dark disc is 84 degrees wide when you cross the horizon and never covers more than half of the sky.
   Stars show twice, get bluer ahead and redder behind you, and end up in one thin ring.
-- **Next to you:** beads that nothing holds together are drawn out and squeezed exactly as the tide does. The arrows grow
+- **Next to you:** a spacesuit modelled on the one of the space station, from NASA's description (`src/scene/astronaut.ts`).
+  Beads that nothing holds together are drawn out and squeezed exactly as the tide does. The arrows grow
   with the logarithm of the pull. It hurts 0.09 seconds before the end, for every black hole (Gott and Freedman 2003).
 - **From far away:** each flash of your lamp takes the way that its light would take, past the hole and once around the
   other side. You never seem to cross the horizon. Your light gets redder and fades, by a factor e every 85 seconds.

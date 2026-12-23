@@ -84,10 +84,10 @@ const GAZE = {
 
 /** Next to you, the camera backs off once the tide draws everything out. Metres, before the user zooms. */
 const ASIDE_METRES = glide([
-  [0, 3.4],
-  [mine('bent-light'), 2.9],
-  [mine('last-second') + 6, 3.1],
-  [mine('end') + 1, 5],
+  [0, 2.7],
+  [mine('bent-light'), 2.3],
+  [mine('last-second') + 6, 2.5],
+  [mine('end') + 1, 4.6],
   [yours.seconds, 9.5],
 ]);
 const ASIDE_HALF = 45;
@@ -108,7 +108,7 @@ const FAR_DISTANCE = glide([
 /** Where the camera of each view starts, on the axes of `axesFor`. For your eyes, and next to you, the distance only sets the zoom. */
 export const FALL_POSES: Readonly<Record<FallViewId, CameraPose>> = {
   eyes: { yaw: 0, pitch: 0, distance: START_RADIUS * GRAVITATIONAL_RADIUS_KM },
-  tides: { yaw: 0, pitch: 0.06, distance: START_RADIUS * GRAVITATIONAL_RADIUS_KM },
+  tides: { yaw: 0, pitch: 0.17, distance: START_RADIUS * GRAVITATIONAL_RADIUS_KM },
   far: { yaw: -1.35, pitch: 0.16, distance: START_RADIUS * GRAVITATIONAL_RADIUS_KM },
 };
 /** How much closer or further the user can go. */
