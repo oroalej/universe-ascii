@@ -1,0 +1,47 @@
+# Accuracy
+
+How far the app is from published values, and what it leaves out.
+
+## Compared with published values
+
+Differences from JPL's own values, measured when the data was built. The tests keep a sample of them fixed.
+
+| Body                                 | Source                       | Largest difference                                 |
+| ------------------------------------ | ---------------------------- | -------------------------------------------------- |
+| Sun, Moon, planets                   | JPL DE440, refitted          | 0.32 km from DE440                                 |
+| Moons other than ours                | Published theories and fits  | 0.4% of the orbit radius, checked 1950 to 2050     |
+| Main-belt and trans-Neptunian bodies | DE441 and n-body integration | under 300 km                                       |
+| Halley, Hale-Bopp, Apophis, Eros     | N-body integration           | 51 km                                              |
+| Encke                                | N-body integration           | about 1,600 km                                     |
+| 67P/Churyumov-Gerasimenko            | N-body integration           | 25 km in 2015, up to 270,000 km near 1984 and 2050 |
+| Telescopes beyond the Earth's orbits | Horizons states, integrated  | 7 km (SOHO) to 830 km (Herschel), except below     |
+| Kepler, Spitzer                      | Horizons states, integrated  | 3,400 km and 25,900 km                             |
+| Voyager 1, 2                         | Horizons states, integrated  | 23,000 km in 1983, 2,400 km                        |
+| Other probes                         | Horizons states, integrated  | under 740 km                                       |
+| Space stations, satellites           | SGP4, fitted to Horizons     | 1.2 km (Chandra 33 km) on 21 and 22 Dec 2026       |
+
+Horizons has no stars or galaxies. The tests compare them with other published measurements instead:
+
+| What                                              | Compared with                          | Largest difference           |
+| ------------------------------------------------- | -------------------------------------- | ---------------------------- |
+| Partners of Alpha Cen, Sirius, Procyon            | Measured angles and gaps, 1995 to 2019 | 0.03 arcseconds, 0.3 degrees |
+| Places and distances of six stars                 | Values quoted from Gaia                | 3 arcseconds, 1.5%           |
+| Transits of the seven TRAPPIST-1 planets          | Agol et al. 2021                       | 2.1 hours                    |
+| Directions of 12 galaxies and 6 nebulae           | Published galactic coordinates         | under 0.6 degrees            |
+| Age of the universe, distance of the oldest light | Planck 2020                            | 0.1%                         |
+
+## Known limits
+
+- Galaxies, nebulae and star clusters stand still: they are shown where they are today, on every date.
+- Stars move in straight lines across the sky, without their motion towards or away from us. Close companions of a star are counted on its card, but only the three pairs above are drawn as two stars.
+- The map of nearby stars and the view of the whole Milky Way are the exception to the two points above. They have a time scale of their own, on which everything moves.
+- Planets of other stars drift from their computed places over the years, as far as the measured period is uncertain. Some have no measured date at all, and the card says so.
+- Apophis is only shown for 1950 to 2060, Encke and 67P for 1980 to 2060. Their orbits are not predictable enough outside that.
+- Moons outside 1950 to 2050 are extrapolated and unchecked.
+- Orbits of satellites age quickly, because of air drag and engine burns. A week away from the measurement the six we checked were 1 to 162 km off. Months away, only the height and tilt of the orbit mean anything. They are shown from launch until 2031, and the card says how old the measurement is.
+- Paths of telescopes and probes run from a day or so after launch to 2027 or later. After December 2026 they are JPL's forecast. SOHO's and TESS's forecasts end in January 2027, Solar Orbiter is shown from March 2025, Parker from December 2024, SOHO from 2024, TESS from 2026, and Herschel and Planck from the year they were switched off.
+- Only spacecraft that JPL Horizons tracks are included. It has no data for Fermi, IXPE, XRISM, Einstein Probe, CHEOPS and Hinode, among others.
+- Spacecraft are drawn as simple models. The stations, Hubble, James Webb, the Voyagers and Parker have their main parts in place; the others are generic shapes of the right size.
+- The city lights are one map of 2016. They are the same for every date after 1882, and absent before.
+- Asteroids in the background cloud follow fixed ellipses, without planetary pulls.
+- Brightness is compressed so that Neptune is visible next to the Sun. Bodies too small to see are drawn larger, and the card says by how much; close up, every size is true.
