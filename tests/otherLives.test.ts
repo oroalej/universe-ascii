@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FARTHEST, shotDistance } from '@/app/life.ts';
+import { FARTHEST, shotDistance, swellingAt } from '@/app/life.ts';
 import { lives } from '@/core/stars/lives.ts';
 import {
   fireballStrength,
@@ -9,6 +9,7 @@ import {
 } from '@/core/stars/otherLives.ts';
 import { SUN_RADIUS_KM } from '@/core/stars/position.ts';
 import type { StarLife } from '@/core/stars/starLife.ts';
+import { sunLife } from '@/core/stars/sunLife.ts';
 import { momentIn } from '@/ui/lifeFacts.tsx';
 import published from './fixtures/star-lives.json';
 
@@ -24,7 +25,9 @@ describe('red dwarf', () => {
     const { end: hottest } = stage(redDwarfLife, 'blue');
     expect(hottest).toBeGreaterThan(burnsForMoreThan);
     expect(hottest).toBeLessThan(1.05 * burnsForMoreThan);
-    for (const { light, radius } of redDwarfLife.whole) {
+    for (const { age, light, radius } of redDwarfLife.whole) {
+      // While it still shrinks it is wide and bright.
+      if (age < stage(redDwarfLife, 'small-birth').end) continue;
       expect(light).toBeLessThanOrEqual(greatestLight);
       expect(radius).toBeLessThan(0.2);
     }
@@ -119,10 +122,53 @@ describe('every life', () => {
 
   it('tells ages as suits the star', () => {
     const collapse = heavyLife.collapse!;
-    expect(momentIn(heavyLife, 0)).toBe('newborn');
-    expect(momentIn(heavyLife, 5e6)).toBe('5.00 million years old');
+    expect(momentIn(heavyLife, heavyLife.firstAge)).toBe('the beginning');
+    expect(momentIn(heavyLife, 4.7e6)).toBe('5.00 million years old');
+    expect(momentIn(sunLife, sunLife.firstAge)).toBe('100,000 years before the star is born');
+    expect(momentIn(sunLife, -49e6)).toBe('1.00 million years after its birth');
     expect(momentIn(heavyLife, collapse - 18 * DAY)).toBe('18 days before the collapse');
     expect(momentIn(heavyLife, collapse + 1000)).toBe('1,000 years after the collapse');
     expect(momentIn(redDwarfLife, 3.05e12)).toBe('3.05 trillion years old');
+  });
+});
+
+describe('a star that swells or shrinks', () => {
+  /** Seconds in which the star changes its size, between two that lie in one stage or in neighbours. */
+  const change = (life: StarLife, id: string, from: number, to: number) => {
+    const start = life.stageStarts[life.stages.findIndex((stage) => stage.id === id)];
+    const at = (seconds: number) => ({
+      radius: life.stateAt(life.ageAt(start + seconds)).radius,
+      camera: shotDistance(life, start + seconds),
+    });
+    const [before, after] = [at(from), at(to)];
+    return { size: after.radius / before.radius, camera: after.camera / before.camera };
+  };
+
+  it.each([
+    ['the Sun, first', sunLife, 'giant', 5, 8.5, 1.8],
+    ['the Sun, up to its largest', sunLife, 'giant', 12, 26, 4],
+    ['the Sun, after the flash', sunLife, 'helium', 0, 4, 0.2],
+    ['the Sun, once more', sunLife, 'second-giant', 3, 8, 2.5],
+    ['15 Suns', heavyLife, 'heavy-swelling', 4, 10, 7],
+    ['40 Suns', heaviestLife, 'heaviest-swelling', 3.5, 9, 8],
+    ['40 Suns, bare at last', heaviestLife, 'bare-core', 0, 2.5, 0.5],
+  ] as const)('is watched by a camera that stands still: %s', (_, life, id, from, to, least) => {
+    const { size, camera } = change(life, id, from, to);
+    if (least > 1) expect(size).toBeGreaterThan(least);
+    else expect(size).toBeLessThan(least);
+    expect(Math.abs(camera - 1)).toBeLessThan(0.02);
+  });
+
+  it('is told apart from one at rest', () => {
+    const during = (life: StarLife, id: string, seconds: number) =>
+      swellingAt(
+        life,
+        life.stageStarts[life.stages.findIndex((stage) => stage.id === id)] + seconds,
+      );
+    expect(during(heavyLife, 'heavy-swelling', 5)).toBeGreaterThan(0.3);
+    expect(during(sunLife, 'helium', 2)).toBeLessThan(-0.3);
+    expect(Math.abs(during(heavyLife, 'supergiant', 5))).toBeLessThan(0.02);
+    // A neutron star is not a shrunken ball of fire.
+    expect(during(heavyLife, 'wreckage', 5)).toBe(0);
   });
 });
