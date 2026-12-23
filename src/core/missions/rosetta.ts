@@ -136,7 +136,7 @@ export const rosetta = new Mission({
     },
     {
       id: 'asteroids',
-      name: 'Past the Earth again',
+      name: 'Earth again',
       start: at('2008-09-05T18:46:00'),
       seconds: 8,
       craft: 'rosetta',

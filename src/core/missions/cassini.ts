@@ -58,7 +58,7 @@ export const cassini = new Mission({
     },
     {
       id: 'inwards',
-      name: 'Inward',
+      name: 'To Venus',
       start: at('1997-10-18T00:00:00'),
       seconds: 7,
       craft: 'cassini',
@@ -102,7 +102,7 @@ export const cassini = new Mission({
     },
     {
       id: 'outwards',
-      name: 'Outward',
+      name: 'Way out',
       start: at('1999-08-18T06:30:00'),
       seconds: 8,
       craft: 'cassini',
@@ -158,7 +158,7 @@ export const cassini = new Mission({
     },
     {
       id: 'coast',
-      name: 'Asleep',
+      name: 'Free fall',
       start: at('2004-12-25T02:05:00'),
       seconds: 7,
       craft: 'huygens',
@@ -216,7 +216,7 @@ export const cassini = new Mission({
     },
     {
       id: 'first-dive',
-      name: 'Between the rings',
+      name: 'Inside the rings',
       start: at('2017-04-26T07:40:00'),
       seconds: 15,
       beats: [

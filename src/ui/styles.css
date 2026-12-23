@@ -723,9 +723,9 @@ summary {
   text-align: right;
 }
 
-/* Up to 17 stages. */
+/* Up to 19 stages. */
 .time-bar-mission {
-  width: 1240px;
+  width: 1400px;
 }
 
 .time-bar-mission .date {

@@ -197,6 +197,22 @@ describe('the replay', () => {
     }
   });
 
+  it('has room for the names of the stages under the slider', () => {
+    // On a wide screen the slider is 1,350 px wide, and a letter 6.3 px.
+    for (const { seconds, stages } of missions) {
+      for (const { name, seconds: long } of stages) {
+        const room = Math.floor((1350 * long) / seconds / 6.3);
+        const lines = name.split(' ').reduce<string[]>((made, word) => {
+          const longer = `${made.at(-1)} ${word}`;
+          if (made.length > 0 && longer.length <= room) return [...made.slice(0, -1), longer];
+          return [...made, word];
+        }, []);
+        expect(lines.length, name).toBeLessThan(3);
+        expect(Math.max(...lines.map((line) => line.length)), name).toBeLessThanOrEqual(room);
+      }
+    }
+  });
+
   it('knows how every craft is turned and where the camera is, all the way', async () => {
     for (const story of missions) {
       for (let t = 0.01; t < story.seconds; t += 1.7) {
