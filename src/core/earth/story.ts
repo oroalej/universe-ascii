@@ -51,14 +51,14 @@ const chapters: readonly Chapter[] = [
     name: 'Magma ocean',
     also: 'hadean lava molten steam atmosphere',
     text: 'After the last giant crash, the Earth is covered by an ocean of molten rock. Dark crust forms on it, breaks and sinks again. The rock gives off steam, and that thick air keeps the heat in. In a model with steam the surface stays molten for about a million years. Then it rains, and the rain becomes the first ocean.',
-    stretches: [{ to: -4400 * MILLION, seconds: 16, dense: { at: 'start', floor: 20_000 } }],
+    stretches: [{ to: -4400 * MILLION, seconds: 18, dense: { at: 'start', floor: 20_000 } }],
   },
   {
     id: 'oceans',
     name: 'First oceans',
     also: 'hadean zircon heavy bombardment water',
     text: 'Tiny crystals from Australia, up to 4.4 billion years old, tell of a crust and of water. No map of this Earth exists: nothing is left of its surface but such grains. Now and then something hits it that is hundreds of kilometres wide, and boils a part of the sea away or all of it.',
-    stretches: [{ to: -4031 * MILLION, seconds: 14 }],
+    stretches: [{ to: -4031 * MILLION, seconds: 15 }],
   },
   {
     id: 'first-life',
@@ -68,8 +68,8 @@ const chapters: readonly Chapter[] = [
     stretches: [
       { to: -3265 * MILLION, seconds: 8 },
       { to: -3240 * MILLION, seconds: 4 },
-      { to: -2720 * MILLION, seconds: 5 },
-      { to: -2500 * MILLION, seconds: 6 },
+      { to: -2720 * MILLION, seconds: 7 },
+      { to: -2500 * MILLION, seconds: 10 },
     ],
   },
   {
@@ -78,11 +78,11 @@ const chapters: readonly Chapter[] = [
     also: 'great oxidation event cyanobacteria huronian vredefort',
     text: 'Microbes that live on sunlight give off oxygen, and it begins to stay in the air. The haze is gone, the sky turns blue, and iron rusts out of the sea. The first ice age that we know of on a global scale falls into the same time.',
     stretches: [
-      { to: -2470 * MILLION, seconds: 2 },
-      { to: -2415 * MILLION, seconds: 5 },
-      { to: -2040 * MILLION, seconds: 4 },
+      { to: -2470 * MILLION, seconds: 3 },
+      { to: -2415 * MILLION, seconds: 9 },
+      { to: -2040 * MILLION, seconds: 5 },
       { to: -2005 * MILLION, seconds: 3 },
-      { to: -1800 * MILLION, seconds: 2 },
+      { to: -1800 * MILLION, seconds: 3 },
     ],
   },
   {
@@ -90,21 +90,22 @@ const chapters: readonly Chapter[] = [
     name: 'Old continents',
     also: 'nuna columbia rodinia supercontinent boring billion',
     text: 'From here on there is a published model of how the continents drifted. They gather into Nuna, part again, and gather into Rodinia. The land is bare rock and dust. A day lasts about 19 and a half hours.',
-    stretches: [{ to: -718 * MILLION, seconds: 21 }],
+    stretches: [{ to: -721 * MILLION, seconds: 27 }],
   },
   {
     id: 'snowball',
     name: 'Snowball Earth',
     also: 'cryogenian sturtian marinoan frozen ice glaciation',
-    text: 'Twice, ice grows from the poles until it meets at the equator. White ice throws the sunlight back, so the frozen Earth stays cold. The first time lasts 57 million years. Volcanoes break through and fill the air with carbon dioxide until it is warm enough. Then the ice melts within a few thousand years.',
+    text: 'Lava floods the north of what is now Canada, near the equator. As it weathers it takes carbon dioxide out of the air, and that may be what tips the climate. Twice, ice grows from the poles until it meets at the equator. White ice throws the sunlight back, so the frozen Earth stays cold. The first time lasts 57 million years. Volcanoes break through and fill the air with carbon dioxide until it is warm enough. Then the ice melts within a few thousand years.',
     stretches: [
-      { to: -716.6 * MILLION, seconds: 6 },
-      { to: -659.6 * MILLION, seconds: 6 },
-      { to: -658.7 * MILLION, seconds: 4 },
-      { to: -645.4 * MILLION, seconds: 2.5 },
-      { to: -644.4 * MILLION, seconds: 2.5 },
-      { to: -635.6 * MILLION, seconds: 2.5 },
-      { to: -634.8 * MILLION, seconds: 3.5 },
+      { to: -717.9 * MILLION, seconds: 6 },
+      { to: -716.6 * MILLION, seconds: 7 },
+      { to: -659.6 * MILLION, seconds: 7 },
+      { to: -658.7 * MILLION, seconds: 6 },
+      { to: -645.4 * MILLION, seconds: 4 },
+      { to: -644.4 * MILLION, seconds: 5 },
+      { to: -635.6 * MILLION, seconds: 4 },
+      { to: -634.8 * MILLION, seconds: 6 },
     ],
   },
   {
@@ -114,7 +115,7 @@ const chapters: readonly Chapter[] = [
     text: 'The thaw leaves a warm Earth. In its seas live the first large animals, flat and soft, such as Dickinsonia. One more ice age, the Gaskiers, is over within 250,000 years.',
     stretches: [
       { to: -581.5 * MILLION, seconds: 5 },
-      { to: -578 * MILLION, seconds: 3 },
+      { to: -578 * MILLION, seconds: 5 },
       { to: -538.8 * MILLION, seconds: 5 },
     ],
   },
@@ -227,7 +228,7 @@ const chapters: readonly Chapter[] = [
 const pieces = chapters.flatMap(({ id, name, text, stretches }) =>
   stretches.map(({ to, seconds, dense }) => ({ id, name, text, end: to, seconds, dense })),
 );
-const told = tellStages<PacedStage>(pieces, FIRST);
+const told = tellStages<PacedStage>(pieces, FIRST, true);
 
 export const stages: readonly EarthStage[] = chapters.map(({ stretches, ...stage }, i) => ({
   ...stage,

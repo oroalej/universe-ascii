@@ -9,6 +9,7 @@ import {
   Mesh,
   OneFactor,
   OneMinusSrcAlphaFactor,
+  PlaneGeometry,
   Points,
   RedFormat,
   RepeatWrapping,
@@ -21,7 +22,7 @@ import {
 } from 'three';
 import { dataUrl, fetchBinary } from '@/app/data.ts';
 import { detailNow } from '@/app/detail.ts';
-import { EARTH_AXES, EARTH_KM, type EarthView, seenOnEarth } from '@/app/earthPast.ts';
+import { EARTH_AXES, EARTH_KM, type EarthView, FLIES, seenOnEarth } from '@/app/earthPast.ts';
 import type { Simulation } from '@/app/Simulation.ts';
 import { bodyById } from '@/core/bodies/index.ts';
 import {
@@ -33,10 +34,17 @@ import {
   IMPACTOR,
   WAVE_MAP,
 } from '@/core/earth/impact.ts';
-import { lavaAt, STRIKE_SECONDS } from '@/core/earth/look.ts';
+import { FLOODS_SHOWN, STRIKE_SECONDS } from '@/core/earth/look.ts';
 import { earthMaps, ICE_SHEET, mapsAt } from '@/core/earth/maps.ts';
 import { spotAt } from '@/core/earth/places.ts';
-import { apply, applyTranspose, identity, type Mat3 } from '@/core/math/mat3.ts';
+import {
+  apply,
+  applyTranspose,
+  identity,
+  type Mat3,
+  multiply,
+  rotationZ,
+} from '@/core/math/mat3.ts';
 import { addScaled, cross, length, normalize, scale, type Vec3 } from '@/core/math/vec3.ts';
 import { createRandom } from '@/core/math/noise.ts';
 import { ramp } from '@/core/stories/stages.ts';
@@ -53,8 +61,12 @@ import {
   MAX_HOT_SPOTS,
   rockFragment,
   rockVertex,
+  flashFragment,
+  flashVertex,
   streakFragment,
   swarmVertex,
+  trailFragment,
+  trailVertex,
 } from '@/render/shaders/earth.ts';
 import { geometryOf } from '@/scene/parts/geometry.ts';
 import { GlowMaterial, OverlayMaterial, SceneMaterial } from '@/scene/parts/materials.ts';
@@ -120,22 +132,33 @@ const createGlobe = () =>
     vertexShader: earthVertex,
     fragmentShader: earthFragment,
     uniforms: {
-      ...{ uOlder: null as Texture | null, uYounger: null as Texture | null, uShare: 0 },
-      ...{ uMapped: 0, uIslands: 0, uDrift: 0 },
+      ...{ uOlder: null as Texture | null, uYounger: null as Texture | null, uShare: 0, uMoves: 1 },
+      ...{ uRandom: randomVolume(), uMapped: 0, uIslands: 0, uDrift: 0 },
       ...{ uSunward: new Vector3(1, 0, 0), uSeconds: 0, uChroma: 1 },
       ...{ uMolten: 0, uSteam: 0, uHaze: 0, uWater: 1, uSea: new Vector3() },
       ...{ uAir: new Vector3(), uAirStrength: 0.7 },
       ...{ uIceTo: 95, uMapIce: 1, uAntarctica: 0 },
       ...{ uSheetMap: null as Texture | null, uSheets: 0, uSheet: 0 },
-      ...{ uPlants: 0, uForest: 0, uClouds: 0, uSeaLevel: 0, uDried: 0, uWarmer: 0, uSahara: 0 },
+      ...{
+        uPlants: 0,
+        uForest: 0,
+        uGrass: 0,
+        uClose: 0,
+        uClouds: 0,
+        uSeaLevel: 0,
+        uDried: 0,
+        uWarmer: 0,
+        uSahara: 0,
+      },
       ...{ uTodayMap: null as Texture | null, uNightMap: null as Texture | null },
       ...{ uCloudMap: null as Texture | null, uToday: 0, uTodayClouds: 0, uLights: 0 },
-      ...{ uFlood: new Vector4(), uFloodHeat: 0 },
+      uFlood: Array.from({ length: FLOODS_SHOWN }, () => new Vector4()),
+      uFloodState: Array.from({ length: FLOODS_SHOWN }, () => new Vector2()),
       uHotSpots: Array.from({ length: MAX_HOT_SPOTS }, () => new Vector4()),
       uHotSince: new Array<number>(MAX_HOT_SPOTS).fill(-1),
       ...{ uCrater: new Vector3(1, 0, 0), uDust: 0, uGlow: 0 },
       ...{ uWaveMap: null as Texture | null, uHours: 0, uWaveHeight: 0 },
-      ...{ uDark: 0, uFires: 0, uCraterHeat: 0, uFireball: 0 },
+      ...{ uDark: 0, uFires: 0, uCraterHeat: 0, uFireball: 0, uFlash: 0 },
     },
   });
 
@@ -174,7 +197,7 @@ const BUNDLES = 46;
 /** km^3/s^2, km/s */
 const EARTH_GM = 398_600.4;
 /** Steps along a line of sight through the fire, and where it ends, in units of how far it has got. */
-const BURST_STEPS = 44;
+const BURST_STEPS = 38;
 const BURST_EDGE = 1.35;
 /** By then the cloud over the great impact has thinned out, seconds. */
 const BURST_ENDS = 1800;
@@ -254,8 +277,32 @@ const createRock = () =>
     fragmentShader: rockFragment,
     uniforms: {
       ...{ uSunward: new Vector3(), uColor: new Vector3(), uSeconds: 0, uMolten: 0, uLumps: 0.5 },
+      ...{ uFlies: new Vector3(), uThrough: 0, uEarthlight: new Vector4() },
     },
   });
+
+const createTrail = () =>
+  new GlowMaterial({
+    vertexShader: trailVertex,
+    fragmentShader: trailFragment,
+    side: DoubleSide,
+    uniforms: {
+      ...{ uHead: new Vector3(), uTail: new Vector3(), uWide: new Vector2() },
+      ...{ uSeconds: 0, uThrough: 0, uGone: 0, uLong: 1 },
+    },
+  });
+const createFlash = () =>
+  new GlowMaterial({
+    vertexShader: flashVertex,
+    fragmentShader: flashFragment,
+    depthTest: false,
+    uniforms: { uStrength: 0, uSeconds: 0 },
+  });
+/** Half its width, km. */
+const FLASH_KM = 900;
+
+/** Half its width at the body and at its far end, km. */
+const TRAIL_WIDE = { head: 15, tail: 26 };
 
 type GrainMaterial = ReturnType<typeof createSwarm> | ReturnType<typeof createEjecta>;
 class Grains<M extends GrainMaterial> extends Points<ReturnType<typeof geometryOf>, M> {
@@ -264,16 +311,32 @@ class Grains<M extends GrainMaterial> extends Points<ReturnType<typeof geometryO
   }
 }
 
+interface Pair {
+  older: Texture;
+  younger: Texture;
+  share: number;
+}
+/** The map that a pair looks more like. */
+const closest = ({ older, younger, share }: Pair): Texture => (share < 0.5 ? older : younger);
+/** Seconds in which one map turns into another that does not follow it. */
+const TURNS = 1.6;
+
 /** The Earth from its birth to today. */
 export class EarthPast extends SceneLayer {
   private readonly earth = bodyById('earth')!;
   private readonly maps = new MapStore();
   /** The last pair of maps that was complete, for when the next one is late. */
-  private shown: { older: Texture; younger: Texture; share: number } | null = null;
+  private shown: Pair | null = null;
+  /** After a jump to another age, one map turns into the other: since when, in the time of the scene. */
+  private turning: { from: Texture; since: number } | null = null;
+  /** When the first map came, in the time of the scene. */
+  private arrived: number | null = null;
   private readonly crater = spotAt('chicxulub', -66e6);
   private readonly globe = handPlaced(new Mesh(unitSphere, createGlobe()));
   private readonly air = handPlaced(new Mesh(unitSphere, createAir()), 2);
   private readonly rock = handPlaced(new Mesh(unitSphere, createRock()));
+  private readonly trail = handPlaced(new Mesh(new PlaneGeometry(1, 2, 48, 8), createTrail()), 2);
+  private readonly flash = handPlaced(new Mesh(new PlaneGeometry(2, 2), createFlash()), 4);
   private readonly swarm = handPlaced(
     new Grains(
       geometryOf({
@@ -301,6 +364,8 @@ export class EarthPast extends SceneLayer {
       this.dust,
       this.ejecta,
       this.air,
+      this.trail,
+      this.flash,
       this.burst,
     );
   }
@@ -309,18 +374,19 @@ export class EarthPast extends SceneLayer {
     const view = this.simulation.earthView;
     this.object.visible = view !== null;
     if (!view) return;
-    this.updateMaps(view);
+    this.updateMaps(view, elapsed);
     this.updateGround(view, elapsed);
     this.updateStrikes(view);
-    this.updateImpact(view);
+    this.updateImpact(view, elapsed);
     this.updateBurst(view, elapsed);
     this.updateAir(view);
     this.updateSwarm(view, elapsed);
     this.updateRock(view, elapsed);
+    this.updateTrail(view, elapsed);
     place(this.globe, view.axes, view.radius, view.middle);
   }
 
-  private updateMaps({ moment, look }: EarthView): void {
+  private updateMaps({ moment, look }: EarthView, elapsed: number): void {
     const { globe, maps } = this;
     const { from, to, share } = mapsAt(moment);
     const file = (index: number) => earthMaps[Math.min(earthMaps.length - 1, index)].file;
@@ -329,16 +395,31 @@ export class EarthPast extends SceneLayer {
       const wanted = Array.from({ length: AHEAD + 1 }, (_, i) => file(from + i));
       maps.keep(this.settings.earth ? wanted : []);
       const [older, younger] = [maps.get(file(from)), maps.get(file(to))];
-      if (older && younger) this.shown = { older, younger, share };
+      if (older && younger) {
+        const { shown } = this;
+        const follows =
+          !shown || [shown.older, shown.younger].some((map) => map === older || map === younger);
+        if (!follows && shown.older !== shown.younger)
+          this.turning = { from: closest(shown), since: elapsed };
+        this.shown = { older, younger, share };
+        this.arrived ??= elapsed;
+      }
       // It stays at the end of the last pair until the next has loaded.
       else if (this.shown) this.shown.share = 1;
     }
-    const { shown } = this;
+    let { shown } = this;
+    const { turning } = this;
+    const turned = turning ? ramp(elapsed, turning.since, turning.since + TURNS) : 1;
+    if (turning && shown && turned < 1) {
+      const share = turned * turned * (3 - 2 * turned);
+      shown = { older: turning.from, younger: closest(shown), share };
+    } else this.turning = null;
     globe.material.set({
       uOlder: shown?.older ?? null,
       uYounger: shown?.younger ?? null,
       uShare: shown?.share ?? 0,
-      uMapped: shown ? look.mapped : 0,
+      uMoves: this.turning ? 0 : 1,
+      uMapped: look.mapped * this.mapsIn(elapsed),
     });
     if (look.sheets > 0 || moment > -8e6) {
       const sheets = maps.get(ICE_SHEET.file);
@@ -346,43 +427,56 @@ export class EarthPast extends SceneLayer {
     } else globe.material.set({ uSheets: 0 });
   }
 
-  private updateGround({ look, moment, seconds, sunward }: EarthView, elapsed: number): void {
+  /** How far the first map has come into view: its land rises out of the sea. */
+  private mapsIn(elapsed: number): number {
+    return this.arrived === null ? 0 : ramp(elapsed, this.arrived, this.arrived + TURNS);
+  }
+
+  private updateGround(
+    { look, lava, moment, seconds, sunward, middle }: EarthView,
+    elapsed: number,
+  ): void {
     const { globe, earth } = this;
     const { clouds, strongColors } = this.settings.toggles;
     const { appearance } = earth;
+    // Until its map is here, an age that has one shows no land rather than land that is made up.
+    const islands = look.islands * (1 - look.mapped * (1 - this.mapsIn(elapsed)));
+    const cover = clouds && look.water > 0 ? surfaceMap(appearance.cloudTexture!) : null;
+    globe.material.set({
+      uCloudMap: cover?.texture ?? null,
+      uTodayClouds: ramp(moment, -12_000, -2000),
+    });
     // The photographs of today, a little before they are needed.
     if (moment > -40e6) {
       const today = surfaceMap(appearance.texture!);
       const night = surfaceMap(appearance.nightTexture!);
-      const cover = surfaceMap(appearance.cloudTexture!);
       globe.material.set({
         uTodayMap: today?.texture ?? null,
         uNightMap: night?.texture ?? null,
-        uCloudMap: cover?.texture ?? null,
         uToday: today ? look.today : 0,
         uLights: night ? look.lights : 0,
-        uTodayClouds: cover ? ramp(moment, -12_000, -2000) : 0,
       });
-    } else globe.material.set({ uToday: 0, uLights: 0, uTodayClouds: 0 });
+    } else globe.material.set({ uToday: 0, uLights: 0 });
     globe.material.set({
       ...{ uSunward: sunward, uSeconds: elapsed, uChroma: strongColors ? 1.12 : 0.8 },
       ...{ uMolten: look.molten, uSteam: look.steam, uHaze: look.haze, uWater: look.water },
-      ...{ uSea: look.sea, uAir: look.air, uIslands: look.islands, uDrift: seconds * 0.012 },
+      ...{ uSea: look.sea, uAir: look.air, uIslands: islands, uDrift: seconds * 0.012 },
       ...{ uIceTo: look.iceTo, uMapIce: look.mapIce, uAntarctica: look.antarctica },
       ...{ uSheet: look.sheet, uPlants: look.plants, uForest: look.forest },
-      uClouds: clouds ? look.clouds * look.water : 0,
+      uGrass: look.grass,
+      uClouds: cover ? look.clouds * look.water : 0,
       ...{ uSeaLevel: look.seaLevel, uDried: look.dried, uWarmer: look.warmer },
       uSahara: look.sahara,
+      uClose: 1 - ramp(length(middle) / EARTH_KM, 1.15, 1.8),
       uAirStrength: 0.35 + 0.4 * look.water + 0.3 * look.haze,
     });
-    const flood = lavaAt(moment);
-    if (flood) {
+    const { uFlood, uFloodState } = globe.material.uniforms;
+    lava.forEach((flood, i) => {
+      uFloodState.value[i].set(flood?.heat ?? 0, flood?.bare ?? 0);
+      if (!flood) return;
       const [x, y, z] = spotAt(flood.spot, moment);
-      globe.material.set({
-        uFlood: [x, y, z, (flood.reach * flood.spread) / EARTH_KM / 0.8],
-        uFloodHeat: flood.heat,
-      });
-    } else globe.material.set({ uFlood: [0, 0, 1, 0] });
+      uFlood.value[i].set(x, y, z, (flood.reach * flood.spread) / EARTH_KM / 0.8);
+    });
   }
 
   private updateStrikes({ strikes }: EarthView): void {
@@ -394,18 +488,18 @@ export class EarthPast extends SceneLayer {
     }
   }
 
-  private updateImpact(view: EarthView): void {
+  private updateImpact(view: EarthView, elapsed: number): void {
     const { globe, ejecta, crater } = this;
-    const { sinceImpact } = view;
+    const { sinceImpact, trail } = view;
     const wave = this.waveMap(view);
-    const { fireball, glow, dark, fires, crater: heat } = aftermathAt(sinceImpact);
+    const { fireball, flash, glow, dark, fires, crater: heat } = aftermathAt(sinceImpact);
     globe.material.set({
       uCrater: crater,
       uDust: sinceImpact > 0 ? (1.03 * dustReach(sinceImpact)) / EARTH_KM + 0.05 : 0,
       ...{ uWaveMap: wave, uHours: sinceImpact / HOUR },
       // It is 4.5 km high near the crater and lower with every hour. Here it only fades.
       uWaveHeight:
-        (wave ? ramp(sinceImpact, 600, 3000) : 0) *
+        (wave ? ramp(sinceImpact, 90, 900) : 0) *
         (1 - 0.35 * ramp(sinceImpact, HOUR, DAY)) *
         (1 - ramp(sinceImpact, 1.7 * DAY, 2.2 * DAY)),
       ...{
@@ -414,8 +508,16 @@ export class EarthPast extends SceneLayer {
         uFires: fires,
         uCraterHeat: heat,
         uFireball: fireball,
+        uFlash: sinceImpact < 0 ? 0.45 * (trail?.through ?? 0) ** 2 : flash,
       },
     });
+    this.flash.visible = flash > 0.01;
+    if (this.flash.visible) {
+      const at = seenOnEarth(view, scale([0, 0, 0], crater, view.radius + 8));
+      const size = FLASH_KM * (0.35 + 0.65 * ramp(sinceImpact, 0, 6));
+      place(this.flash, identity(), size, at);
+      this.flash.material.set({ uStrength: 1.3 * flash, uSeconds: elapsed });
+    }
     ejecta.visible = sinceImpact > 1 && sinceImpact < 9 * HOUR;
     if (!ejecta.visible) return;
     place(ejecta, view.axes, view.radius, view.middle);
@@ -455,8 +557,9 @@ export class EarthPast extends SceneLayer {
       look = {
         way: crater,
         reach: burstReach(sinceImpact),
-        heat: 1.45 * Math.exp(-sinceImpact / 420),
-        strength: 1 - ramp(sinceImpact, 500, BURST_ENDS),
+        heat: 1.3 * Math.exp(-sinceImpact / 260) + 3 * Math.exp(-sinceImpact / 22),
+        // At first there is only light.
+        strength: ramp(sinceImpact, 4, 22) * (1 - ramp(sinceImpact, 500, BURST_ENDS)),
         age: ramp(sinceImpact, 40, 900),
       };
     } else if (strike) {
@@ -520,14 +623,23 @@ export class EarthPast extends SceneLayer {
   /** The asteroid, or an earlier body on its way down. */
   private updateRock(view: EarthView, elapsed: number): void {
     const { rock } = this;
-    const { asteroid, strikes, sunward, markAngle } = view;
+    const { asteroid, strikes, sunward, middle, markAngle, trail, seconds } = view;
     const coming = strikes.find(({ since }) => since < 0);
     rock.visible = asteroid !== null || coming !== undefined;
     if (!rock.visible) return;
     if (asteroid) {
       const least = 0.9 * markAngle * length(asteroid);
-      place(rock, TUMBLED, Math.max(IMPACTOR.width / 2, least), asteroid);
-      rock.material.set({ uColor: [0.3, 0.27, 0.25], uMolten: 0, uLumps: 0.42 });
+      // It tumbles slowly. How fast it really did is not known.
+      const axes = multiply(TUMBLED, rotationZ(0.16 * seconds));
+      place(rock, axes, Math.max(IMPACTOR.width / 2, least), asteroid);
+      const down = normalize([0, 0, 0], addScaled([0, 0, 0], middle, asteroid, -1));
+      const flies = normalize([0, 0, 0], apply([0, 0, 0], view.axes, FLIES));
+      const height = length(addScaled([0, 0, 0], middle, asteroid, -1)) - view.radius;
+      const shines = 0.3 * (view.radius / (view.radius + height)) ** 2;
+      rock.material.set({
+        ...{ uColor: [0.36, 0.33, 0.31], uMolten: 0, uLumps: 0.42 },
+        ...{ uFlies: flies, uThrough: trail?.through ?? 0, uEarthlight: [...down, shines] },
+      });
     } else if (coming) {
       const { way, since, size } = coming;
       // It falls faster and faster, from the side. How it really came is not known.
@@ -538,12 +650,26 @@ export class EarthPast extends SceneLayer {
       place(rock, TUMBLED, Math.max(size, 1.1 * markAngle * length(at)), at);
       const large = ramp(size, 100, 400);
       rock.material.set({
-        uColor: [0.5, 0.42, 0.36],
-        uMolten: 0.8 * large,
-        uLumps: 0.4 - 0.3 * large,
+        ...{ uColor: [0.5, 0.42, 0.36], uMolten: 0.8 * large, uLumps: 0.4 - 0.3 * large },
+        ...{ uThrough: 0, uEarthlight: [0, 0, 1, 0] },
       });
     }
     rock.material.set({ uSunward: sunward, uSeconds: elapsed });
+  }
+
+  /** The glowing air behind the asteroid, from where the air begins down to the ground. */
+  private updateTrail({ trail }: EarthView, elapsed: number): void {
+    const { trail: band } = this;
+    band.visible = trail !== null;
+    if (!trail) return;
+    const { head, tail, through, gone } = trail;
+    const long = length(addScaled([0, 0, 0], tail, head, -1));
+    const grown = 1 + 1.5 * gone;
+    const wide = [TRAIL_WIDE.head * grown, TRAIL_WIDE.tail * grown] as const;
+    band.material.set({
+      ...{ uHead: head, uTail: tail, uWide: wide, uSeconds: elapsed },
+      ...{ uThrough: through, uGone: gone, uLong: long / wide[1] },
+    });
   }
 }
 

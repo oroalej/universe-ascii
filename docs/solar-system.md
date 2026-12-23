@@ -204,20 +204,26 @@ the Sun.
 ## Earth through time
 
 "Earth through time" under Stories shows the Earth from space, from the first solid grains 4,567 million years ago to
-the lights of today, in 18 stages and six and a half minutes. The card has about 75 dated steps, each with its source,
+the lights of today, in 18 stages and seven and a half minutes. The card has about 95 dated steps, each with its source,
 and `src/core/earth/events.ts` holds them.
 
 - **Published maps, 540 million years ago to today:** heights of land and sea floor every five million years (Scotese and
-  Wright 2018), moved from one map to the next by a plate model. Temperatures are from Scotese et al. 2021, and the
-  ice of the last 80,000 years from Gowan et al. 2021.
+  Wright 2018), moved from one map to the next by a plate model. Rain and warmth come from a climate
+  model (Li et al. 2022), the mean temperature on the card from Scotese et al. 2021, and the ice of the last 80,000
+  years from Gowan et al. 2021.
 - **A published plate model, back to 1.8 billion years ago:** where the continents were (Cao et al. 2024). Their coasts,
   mountains and heights are made up before 690 million years ago, and rough up to 540.
 - **Made up:** everything older. No map can exist, because next to nothing is left of that ground.
 - **The impact, second by second:** an asteroid of 14 km at 12 km/s, and a wave that goes around the Earth in two days (Range et
   al. 2022). When the wave gets where is computed from the depth of the sea of that time. The rock that it throws up flies on real ellipses. When the cloud of dust closes follows Morgan et al. 2022.
-- **Estimated:** where it is green. Winds, latitude and temperature decide, not fossils.
-- **Sketched:** clouds, steam, haze, lava, fires, and the ice ages before 80,000 years ago, which look like the last one.
-  Before 700,000 years ago only their mean is shown.
+- **Computed from these:** where it is green or dry, by the rules of Köppen; how much water the rivers carry and where they
+  run; and the lakes along the ice of the last ice age. Ridges, small bays and valleys are added to the smooth maps. They
+  show what such land looks like, not where each valley lay.
+- **Flowing into each other:** what takes a blink in this story, such as the return of the ice, is spread over some
+  seconds around its date (`softLookAt`). A jump on the time bar dissolves from one Earth into the other.
+- **Sketched:** steam, haze, lava, fires, and the ice ages before 80,000 years ago, which look like the last one.
+  Before 700,000 years ago only their mean is shown. Clouds are those of today, moved by the winds. The asteroid's shape,
+  its trail, the flash and the cloud of fire are sketches, too.
 - **Left out:** the turning of the Earth, which would be a blur, the Moon, and the crash that made it, which "Story of the Moon" shows.
 
 Names move with the land they stand on. [tools/earth](../tools/earth/README.md) builds the maps.

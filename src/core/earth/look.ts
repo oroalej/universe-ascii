@@ -36,6 +36,8 @@ export interface EarthLook {
   /** Green on the ground, and how much of that is forest. */
   plants: number;
   forest: number;
+  /** Grass on open land, from which steppe and savanna get their colour. */
+  grass: number;
   clouds: number;
   /** Height of the sea against today, km, and how far the Mediterranean has dried out. */
   seaLevel: number;
@@ -73,8 +75,8 @@ function shadeAt(shades: readonly Shade[], moment: number): Vec3 {
 /** Millions of years ago, in the order of time. Before oxygen both colours are guesses. */
 const SEAS: readonly Shade[] = [
   [4400, [0.05, 0.16, 0.2]],
-  [3900, [0.05, 0.26, 0.17]],
-  [2500, [0.05, 0.3, 0.17]],
+  [3900, [0.05, 0.21, 0.16]],
+  [2500, [0.05, 0.24, 0.17]],
   [2250, [0.04, 0.16, 0.3]],
   [1800, [0.02, 0.09, 0.27]],
 ];
@@ -170,6 +172,7 @@ export function lookAt(moment: number, sinceImpact: number): EarthLook {
     sheet: iceMapAt(moment),
     plants: Math.max(0, plants),
     forest: from(moment, 392, 350),
+    grass: from(moment, 26, 8),
     clouds: 0.62 - 0.4 * frozen + 0.2 * (1 - from(moment, 4400, 3800)),
     seaLevel: seaLevelAt(moment),
     dried: smooth(from(moment, 5.97, 5.6)) * (1 - smooth(from(moment, 5.36, 5.3))),
@@ -183,44 +186,106 @@ export function lookAt(moment: number, sinceImpact: number): EarthLook {
   };
 }
 
+/** A mean of several looks, each with its weight. All weights together are 1. The first one names the map of the ice. */
+export function meanLook(
+  looks: readonly (readonly [look: EarthLook, weight: number])[],
+): EarthLook {
+  const mean = { ...looks[0][0] };
+  for (const key of Object.keys(mean) as (keyof EarthLook)[]) {
+    // The place on the sheet of the ice ages is no amount.
+    if (key === 'sheet') continue;
+    const sum = (of: (look: EarthLook) => number) =>
+      looks.reduce((all, [look, weight]) => all + weight * of(look), 0);
+    const value =
+      typeof mean[key] === 'number'
+        ? sum((look) => look[key] as number)
+        : mean[key].map((_, i) => sum((look) => (look[key] as Vec3)[i]));
+    Object.assign(mean, { [key]: value });
+  }
+  return mean;
+}
+
+/** Years from today, and seconds since the asteroid hit, at a second of the story. */
+type When = (seconds: number) => readonly [moment: number, sinceImpact: number];
+
+/**
+ * The Earth freezes, thaws or is covered by lava within a blink of this story. So that nothing jumps, a picture is a
+ * mean of what comes shortly before and after it: seconds of the story to both sides, and the weight of each.
+ */
+const SOFT_SECONDS = 1.8;
+const TO_EACH_SIDE = 8;
+const SOFTLY = Array.from({ length: 2 * TO_EACH_SIDE + 1 }, (_, i) => {
+  // From the middle outwards: 0, 1, -1, 2, -2 and so on.
+  const step = Math.ceil(i / 2) * (i % 2 ? 1 : -1);
+  const weight = Math.cos((step * Math.PI) / (2 * TO_EACH_SIDE + 2)) ** 2 / (TO_EACH_SIDE + 1);
+  return [(step / TO_EACH_SIDE) * SOFT_SECONDS, weight] as const;
+});
+
+export const softLookAt = (seconds: number, when: When): EarthLook =>
+  meanLook(SOFTLY.map(([aside, weight]) => [lookAt(...when(seconds + aside)), weight]));
+
 /** Lava that covers a part of a continent within a short time. */
 export interface LavaFlood {
   spot: SpotId;
   /** How far from there it reaches, km. */
   reach: number;
-  /** How much of it has flowed out, and how much of that still glows. */
+  /** How much of it has flowed out, how much of that still glows, and how much is not yet weathered and overgrown. */
   spread: number;
   heat: number;
+  bare: number;
 }
 
 /**
- * When lava flowed, millions of years ago: Burgess & Bowring 2015; Davies et al. 2017; Schoene et al. 2019. The reach
- * is that of a disc with about the area it covered. Where it lay exactly is a sketch.
+ * When lava flowed, millions of years ago: Pu et al. 2022; Huang et al. 2022; Burgess & Bowring 2015; Davies et al. 2017;
+ * Gaynor et al. 2022; Rocha et al. 2023; Schoene et al. 2019; Hofmann et al. 1997. The reach is that of a disc with
+ * about the area it covered. Where it lay exactly is a sketch, and so is how long it stays bare.
  */
 const FLOODS: readonly (readonly [
   spot: SpotId,
   reach: number,
   start: number,
   end: number,
-  dark: number,
+  gone: number,
 ])[] = [
-  ['siberian-traps', 1250, 252.25, 251.4, 248],
-  ['atlantic-traps', 1780, 201.68, 200.9, 197],
-  ['deccan', 560, 66.45, 65.6, 63.5],
+  ['franklin', 1260, 719.86, 718.6, 714],
+  ['emeishan', 310, 260.55, 259.1, 256],
+  ['siberian-traps', 1250, 252.25, 251.4, 243],
+  ['atlantic-traps', 1780, 201.68, 200.9, 190],
+  ['karoo', 400, 183.25, 182.9, 172],
+  ['parana', 540, 134.6, 133.6, 124],
+  ['deccan', 560, 66.45, 65.6, 60],
+  ['ethiopia', 440, 30.5, 29.5, 25],
 ];
+/** So many can be drawn at the same time: one after the other takes turns. */
+export const FLOODS_SHOWN = 2;
 
-export function lavaAt(moment: number): LavaFlood | null {
-  for (const [spot, reach, start, end, dark] of FLOODS) {
-    if (moment < -start * M || moment > -dark * M) continue;
-    const spread = Math.sqrt(from(moment, start, (start + end) / 2));
-    return {
-      spot,
-      reach,
-      spread,
-      heat: from(moment, start, start - 0.05) * (1 - from(moment, end, end - 0.6)),
-    };
+/** The lava of a moment, and which of the turns it takes. */
+export function lavaAt(moment: number): (LavaFlood & { turn: number }) | null {
+  const i = FLOODS.findIndex(([, , start, , gone]) => moment >= -start * M && moment <= -gone * M);
+  if (i < 0) return null;
+  const [spot, reach, start, end, gone] = FLOODS[i];
+  return {
+    ...{ spot, reach, turn: i % FLOODS_SHOWN },
+    spread: Math.sqrt(from(moment, start, (start + end) / 2)),
+    heat: from(moment, start, start - 0.05) * (1 - from(moment, end, end - 0.6)),
+    bare: 1 - smooth(from(moment, end, gone)),
+  };
+}
+
+/** The same at a second of the story, flowing out and fading softly. One entry for each turn. */
+export function softLavaAt(seconds: number, when: When): (LavaFlood | null)[] {
+  const shown: (LavaFlood | null)[] = Array.from({ length: FLOODS_SHOWN }, () => null);
+  for (const [aside, weight] of SOFTLY) {
+    const flood = lavaAt(when(seconds + aside)[0]);
+    if (!flood) continue;
+    const { turn, spot, reach, spread, heat, bare } = flood;
+    const sum = (shown[turn] ??= { spot, reach, spread: 0, heat: 0, bare: 0 });
+    // It is spread as wide as it gets: only its cover comes and goes.
+    sum.spread = Math.max(sum.spread, spread);
+    sum.heat += weight * heat;
+    sum.bare += weight * bare;
   }
-  return null;
+  return shown;
 }
 
 /** A body that hits the Earth before the one that ended the age of the dinosaurs. */

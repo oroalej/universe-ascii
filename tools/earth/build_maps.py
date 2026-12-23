@@ -2,8 +2,9 @@
 
     python tools/earth/build_maps.py <folder with the unpacked downloads>
 
-Each map is one grey picture: the elevation on top, and below it five small fields side by side (temperature, rain,
-ice, and how the ground moves until the next map, to the east and to the north).
+Each map is one grey picture. On top is the elevation. Below it lie five small fields side by side: temperature, how
+moist the land is, ice, and how the ground moves until the next map, to the east and to the north. Under them are the
+rivers and lakes, and beside these two more small fields: the warmest month and the rain.
 """
 
 import glob
@@ -22,18 +23,26 @@ from scipy.sparse import csr_matrix
 from scipy.sparse.csgraph import dijkstra
 from scipy.spatial import cKDTree
 
+from climate import Climate, runoff, thirst_of_air
+from land import ROUND, flood, rivers, roughen, width_of
+
 IN = Path(sys.argv[1])
 OUT = Path(__file__).parents[2] / "public/data/earth"
 CORE = Path(__file__).parents[2] / "src/core/earth"
 
 WIDE, HIGH = 1440, 720
 SMALL_W, SMALL_H = 288, 144
-QUALITY = 84
+RIVERS_W, RIVERS_H = 720, 360
+QUALITY = 74
 
 # Elevation, km: the square root spends most of the 256 steps near the coast.
 TALLEST = 6.5
 # Temperature, degrees C.
 COLDEST, HOTTEST = -60.0, 45.0
+# How much colder it gets with height, degrees C per km.
+LAPSE = 6.0
+# Rain, mm a year.
+WETTEST = 4000.0
 # Motion until the next map, degrees.
 FARTHEST = 16.0
 
@@ -44,6 +53,7 @@ OLDEST = 1800
 ATLAS = next(IN.glob("atlas/Scotese*"))
 MODEL = ATLAS / "PALEOMAP Global Plate Model"
 CAO = IN / "cao/1.8Ga_model_GSF"
+SIMULATIONS = IN / "climate/High_Resolution_Climate_Simulation_Dataset_540_Myr.nc"
 
 
 def grid(wide, high):
@@ -140,6 +150,21 @@ class Plates:
             out[mine] = self.points[mine] @ turn.T
         return out, there, turns
 
+    def home(self, age):
+        """Where the ground of each cell lies today, and how close the edge of a plate is, 0 to 1."""
+        points, there, turns = self.at(age)
+        index = np.flatnonzero(there)
+        coarse, _, _ = grid(WIDE // 2, HIGH // 2)
+        _, nearest = cKDTree(points[index]).query(coarse.reshape(-1, 3))
+        plates = self.plates[index[nearest]].reshape(HIGH // 2, WIDE // 2)
+        plates = plates.repeat(2, 0).repeat(2, 1)
+        out = BIG.copy()
+        for plate, turn in turns.items():
+            mine = plates == plate
+            out[mine] = out[mine] @ turn
+        edge = (plates != np.roll(plates, 1, 0)) | (plates != np.roll(plates, 1, 1))
+        return out, np.clip(3 * gaussian_filter(edge.astype(float), 1.5, mode=ROUND), 0, 1)
+
     def motion(self, older, younger, solid=None):
         """How the ground moves between two ages, degrees to the east and to the north."""
         middle = (older + younger) / 2
@@ -164,9 +189,8 @@ class Plates:
         weight = known.astype(float)
         total, amount = spread.copy(), weight.copy()
         for size in (2, 4, 8, 16, 32):
-            wrap = ("nearest", "wrap")
-            blurred = np.stack([gaussian_filter(spread[..., i], size, mode=wrap) for i in range(3)], -1)
-            share = gaussian_filter(weight, size, mode=wrap)
+            blurred = np.stack([gaussian_filter(spread[..., i], size, mode=ROUND) for i in range(3)], -1)
+            share = gaussian_filter(weight, size, mode=ROUND)
             total += blurred * 0.02 ** np.log2(size)
             amount += share * 0.02 ** np.log2(size)
         out = total / np.maximum(amount, 1e-30)[..., None]
@@ -190,8 +214,8 @@ def noise(points, seed, size, octaves=5):
     return out * 1.6 / total
 
 
-def rain(height_km, temperature):
-    """An estimate of how green a place could be, 0 to 1. Winds carry water from the sea over the land and lose it,
+def estimated_rain(height_km, temperature):
+    """How wet a place could be, 0 to 1, for ages before the first simulation. Winds carry water from the sea over the land and lose it,
     air rises at the equator and in the west winds, and a warm place needs more rain than a cold one. Warm air holds
     7% more water per degree, so in a warm age the rain gets further inland."""
     height = shrink(height_km, SMALL_W, SMALL_H)
@@ -221,10 +245,10 @@ def rain(height_km, temperature):
         share = np.clip((np.abs(lat) - 28) / 12, 0, 1)
         carried_in += here * (1 - share if west else share)
     # Summer monsoons reach the east coasts from the warm sea, and its damp air blows on towards the poles.
-    near = gaussian_filter(sea.astype(float), (3, 5), mode=("nearest", "wrap"))
+    near = gaussian_filter(sea.astype(float), (3, 5), mode=ROUND)
     to_the_east = np.roll(near, -7, 1)
     monsoon = 0.85 * to_the_east * np.exp(-(((np.abs(lat) - 28) / 13) ** 2))
-    wide = gaussian_filter(sea.astype(float), (2, 7), mode=("nearest", "wrap"))
+    wide = gaussian_filter(sea.astype(float), (2, 7), mode=ROUND)
     warm_side = np.where(lat > 0, np.roll(wide, -9, 0), np.roll(wide, 9, 0))
     gulf = np.clip(np.roll(wide, -9, 1) + warm_side - 0.55, 0, 1) * np.exp(-(((np.abs(lat) - 38) / 11) ** 2))
     belts = 1.1 * np.exp(-((lat / 16) ** 4)) + 0.75 * np.exp(-(((np.abs(lat) - 56) / 19) ** 4)) + 0.08
@@ -233,27 +257,89 @@ def rain(height_km, temperature):
     wet = carried_in * belts + monsoon + 0.6 * gulf
     wet *= vapour**0.5
     needs = 0.25 + 0.75 * np.clip((temperature + 5) / 30, 0, 1)
-    return np.clip(gaussian_filter(wet / needs, 1.0, mode=("nearest", "wrap")) * 0.75, 0, 1)
+    return np.clip(gaussian_filter(wet / needs, 1.0, mode=ROUND) * 0.75, 0, 1)
 
 
 def encode(height_km):
     return 127.5 + 127.5 * np.sign(height_km) * np.sqrt(np.minimum(1, np.abs(height_km) / TALLEST))
 
 
-def save(name, height, temperature, wet, ice, motion):
+def save(name, height, water, climate, motion):
     east, north = motion
+    # As if all land lay at the level of the sea, so that each ridge can be as cold as it is high.
+    lift = LAPSE * np.maximum(shrink(height, SMALL_W, SMALL_H), 0)
     fields = [
-        (temperature - COLDEST) / (HOTTEST - COLDEST) * 255,
-        wet * 255,
-        ice * 255,
+        (climate["warmth"] + lift - COLDEST) / (HOTTEST - COLDEST) * 255,
+        # Half of the steps for deserts and steppes.
+        np.sqrt(np.clip(climate["moisture"] / 4, 0, 1)) * 255,
+        climate["ice"] * 255,
         127.5 + 127.5 * east / FARTHEST,
         127.5 + 127.5 * north / FARTHEST,
     ]
-    picture = np.concatenate([encode(height), np.concatenate(fields, 1)], 0)
+    beside = np.zeros((RIVERS_H, WIDE - RIVERS_W))
+    more = [
+        (climate["warmest"] + lift - COLDEST) / (HOTTEST - COLDEST) * 255,
+        np.sqrt(np.clip(climate["rain"] / WETTEST, 0, 1)) * 255,
+    ]
+    beside[:SMALL_H, : 2 * SMALL_W] = np.concatenate(more, 1)
+    picture = np.concatenate([encode(height), np.concatenate(fields, 1), np.concatenate([water * 255, beside], 1)], 0)
     image = Image.fromarray(np.clip(np.round(picture), 0, 255).astype(np.uint8))
     file = OUT / f"{name}.webp"
     image.save(file, quality=QUALITY, method=6)
     return file.stat().st_size
+
+
+# --- Hills, bays and rivers --------------------------------------------------------------------------------------
+
+
+EASTWARD = np.stack([-np.sin(BIG_LON), np.cos(BIG_LON), 0 * BIG_LON], -1)
+NORTHWARD = np.cross(BIG, EASTWARD)
+SQUARE_KM = (40_030 / WIDE) ** 2 * np.cos(BIG_LAT)
+# How far bays and capes of our own shift the smooth coasts of the maps, degrees.
+BEND = 1.5
+
+
+def patterns():
+    """Hills, ridges and bends on the Earth of today. They move with their plates, so a ridge stays with its rock."""
+    points, _, _ = grid(2160, 1080)
+    first, second = (np.clip(1 - 1.7 * np.abs(noise(points, *how)), 0, 1) for how in ((33, 60, 3), (35, 120, 2)))
+    return noise(points, 31, 60, 3), 0.6 * first + 0.4 * second, noise(points, 32, 24, 5), noise(points, 36, 24, 5)
+
+
+def larger(field):
+    """A small field on the grid of the heights."""
+    wrapped = np.concatenate([field[:, -4:], field, field[:, :4]], 1).astype(np.float32)
+    times = WIDE // SMALL_W
+    high = np.asarray(Image.fromarray(wrapped).resize((wrapped.shape[1] * times, HIGH), Image.BICUBIC), float)
+    return high[:, 4 * times : -4 * times]
+
+
+def detailed(plates, age, height, pattern, bend=BEND):
+    """A map with ridges, hills and bays that belong to the plates, and the same with only the bays."""
+    home, seam = plates.home(age)
+    hills, ridges, east, north = (look_up(field, home) for field in pattern)
+    if bend:
+        aside = EASTWARD * east[..., None] + NORTHWARD * north[..., None]
+        asked = BIG + np.radians(bend) * (1 - seam)[..., None] * aside
+        height = look_up(height, asked / np.linalg.norm(asked, axis=-1, keepdims=True))
+    return roughen(height, hills, ridges, seam), height
+
+
+def water_on(height, climate, smooth=None):
+    """Rivers by how much water they carry, and lakes, 0 to 1. Also the flow in km3 a year."""
+    warmth, rain = larger(climate["warmth"]), np.maximum(larger(climate["rain"]), 0)
+    could = thirst_of_air(warmth)
+    # In dry air a river loses water on its way. That a fiftieth of its cells is water is our guess.
+    flow, deep = rivers(height, runoff(rain, could), 0.02 * np.maximum(could - rain, 0), SQUARE_KM)
+    drawn = width_of(flow)
+    line = np.where(drawn > 0, 0.3 + 0.7 * drawn, 0)
+    if smooth is not None:
+        # Lakes only in hollows of the published map, and where more water comes than goes.
+        _, hollow = rivers(smooth, 0 * rain, 0 * rain, SQUARE_KM)
+        wet = larger(climate["moisture"]) > 1
+        line = np.maximum(line, np.clip((hollow - 0.1) / 0.1, 0, 1) * wet)
+    line = gaussian_filter(line, 0.8, mode=ROUND) * 1.9
+    return shrink(np.clip(line, 0, 1), RIVERS_W, RIVERS_H), flow
 
 
 # --- 540 million years ago to today: Scotese & Wright 2018 ---------------------------------------------------------
@@ -317,7 +403,7 @@ def painted_ice(file):
     lat = np.abs(90 - (np.arange(360) + 0.5) / 2)[:, None]
     white &= lat > 30
     white = binary_opening(white, iterations=4)
-    ice = gaussian_filter(white.astype(float), 1.5, mode=("nearest", "wrap"))
+    ice = gaussian_filter(white.astype(float), 1.5, mode=ROUND)
     return shrink(ice, SMALL_W, SMALL_H)
 
 
@@ -336,26 +422,45 @@ def painted_height(file):
     height = np.where(sea, depth, land)
     # What lies below the painted ice is unknown: level land.
     height = np.where(white, 0.3, height)
-    return gaussian_filter(height, 1.6, mode=("nearest", "wrap"))
+    return gaussian_filter(height, 1.6, mode=ROUND)
 
 
-def carry(plates, field, start, age):
-    """Moves a map from one age to another with its plates."""
-    if start == age:
-        return field
+def carry(plates, field, start, age, places=BIG):
+    """Moves a map from one age to another with its plates. Also how far each cell is from any of them, degrees."""
     points, there, _ = plates.at(age)
     index = np.flatnonzero(there)
-    gap, nearest = cKDTree(points[index]).query(BIG.reshape(-1, 3))
+    flat = places.reshape(-1, 3)
+    gap, nearest = cKDTree(points[index]).query(flat)
     carrier = plates.plates[index[nearest]]
-    flat = BIG.reshape(-1, 3)
     source = flat.copy()
     for plate in np.unique(carrier):
         mine = carrier == plate
         source[mine] = flat[mine] @ (plates.turn(plate, age) @ plates.turn(plate, start).T)
-    moved = look_up(field, source.reshape(BIG.shape))
+    away = np.degrees(gap).reshape(places.shape[:2])
+    return [look_up(one, source.reshape(places.shape)) for one in field], away
+
+
+def carried_height(plates, height, start, age):
+    if start == age:
+        return height
+    (moved,), away = carry(plates, [height], start, age)
     # Far from any continent there is only deep sea.
-    far = np.clip((np.degrees(gap).reshape(BIG.shape[:2]) - 2) / 4, 0, 1)
+    far = np.clip((away - 2) / 4, 0, 1)
     return moved * (1 - far) + np.minimum(moved, -4) * far
+
+
+def simulated(model, plates, age):
+    """The climate of an age between two simulations: both move with the land, and are mixed by how close they are."""
+    ages = sorted({age // 10 * 10, -(-age // 10) * 10})
+    out = {name: 0 for name in Climate.FIELDS}
+    for one in ages:
+        share = 1 if len(ages) == 1 else 1 - abs(one - age) / 10
+        fields = [*model.at(one).values()]
+        if one != age:
+            fields, _ = carry(plates, fields, one, age, LITTLE)
+        for name, field in zip(Climate.FIELDS, fields):
+            out[name] = out[name] + share * field
+    return out
 
 
 # --- 1.8 billion to 690 million years ago: Cao et al. 2024 ----------------------------------------------------------
@@ -399,10 +504,17 @@ class MadeUpLand:
 
 
 def usual_climate(mean, contrast, height):
-    """Only by latitude and height, for ages without a published map."""
-    lat = LITTLE_LAT
+    """By latitude, height and winds, for ages without a simulation."""
     level = np.maximum(shrink(height, SMALL_W, SMALL_H), 0)
-    return mean + contrast * (1 / 3 - np.sin(lat) ** 2) - 6 * level
+    warmth = mean + contrast * (1 / 3 - np.sin(LITTLE_LAT) ** 2) - LAPSE * level
+    wet = estimated_rain(height, warmth)
+    return {
+        "warmth": warmth,
+        "warmest": warmth + 12 * np.abs(np.sin(LITTLE_LAT)),
+        "moisture": 3 * wet**1.5,
+        "rain": 2000 * wet * np.clip((warmth + 15) / 40, 0.05, 1),
+        "ice": 0 * warmth,
+    }
 
 
 def on_all_cores(work, jobs):
@@ -422,10 +534,10 @@ def main():
     for old in OUT.glob("*.*"):
         old.unlink()
 
+    pattern = patterns()
     scotese = Plates([MODEL / "PALEOMAP_PlateModel.rot"], [MODEL / "PALEOMAP_PlatePolygons.gpml"], 0.5)
     print("points of the younger model", len(scotese.points), flush=True)
     dems, warm, pictures = published(), temperatures(), painted()
-    small_warm = {age: shrink(t, SMALL_W, SMALL_H) for age, t in warm.items()}
     # Those of 1 and 66 show the last ice age and the winter after the impact, which the story draws itself.
     ice = {age: painted_ice(file) for age, file in pictures.items() if age not in (1, 66)}
     keys = {age: painted_height(pictures[age]) for age in (600, 690)}
@@ -435,19 +547,29 @@ def main():
     def young(pair):
         age, after = pair
         if age in dems:
-            height = elevation(dems[age])
-            temperature = between(small_warm, age)
+            smooth = elevation(dems[age])
+            climate = simulated(Climate(SIMULATIONS), scotese, age)
+            land = shrink(smooth, SMALL_W, SMALL_H) > 0
+            painted = between(ice, age)
+            # Snow that no summer melts is ice too, and the sea freezes for a part of the year.
+            snow = np.clip((1 - climate["warmest"]) / 3, 0, 1)
+            climate["ice"] = np.where(land, np.maximum(painted, snow), climate["frozen"])
         else:
             above = min(a for a in keys if a >= age)
             below = max(a for a in keys if a <= age)
             share = (age - below) / max(1, above - below)
-            height = carry(scotese, keys[below], below, age) * (1 - share)
-            height += carry(scotese, keys[above], above, age) * share
-            temperature = usual_climate(15, 34, height)
+            smooth = carried_height(scotese, keys[below], below, age) * (1 - share)
+            smooth += carried_height(scotese, keys[above], above, age) * share
+            climate = usual_climate(15, 34, smooth)
         still = np.zeros((SMALL_H, SMALL_W))
-        solid = shrink(height, SMALL_W, SMALL_H) > -1.6
+        solid = shrink(smooth, SMALL_W, SMALL_H) > -1.6
         motion = (still, still) if after is None else scotese.motion(age, after, solid)
-        return save(f"{age}", height, temperature, rain(height, temperature), between(ice, age), motion)
+        # The coasts of the last ages are known well.
+        height, smooth = detailed(scotese, age, smooth, pattern, BEND * min(1, age / 20))
+        water, flow = water_on(height, climate, smooth)
+        if age == 0:
+            today(flow)
+        return save(f"{age}", height, water, climate, motion)
 
     total = sum(on_all_cores(young, list(zip(ages, ages[1:] + [None]))))
     print("540 to today and before", total / 1e6, "MB", flush=True)
@@ -465,12 +587,13 @@ def main():
 
     def old(pair):
         age, after = pair
-        height = land.at(age)
+        height, _ = detailed(cao, age, land.at(age), pattern, 0)
         still = np.zeros((SMALL_H, SMALL_W))
         motion = (still, still) if after is None else cao.motion(age, after)
-        temperature = usual_climate(18, 30, height)
-        fields = temperature, rain(height, temperature), 0 * still
-        return save(f"old-{age}", roll(height), *map(roll, fields), tuple(map(roll, motion)))
+        climate = usual_climate(18, 30, height)
+        water, _ = water_on(height, climate)
+        climate = {name: roll(field) for name, field in climate.items()}
+        return save(f"old-{age}", roll(height), roll(water), climate, tuple(map(roll, motion)))
 
     total = sum(on_all_cores(old, list(zip(ages, ages[1:] + [None]))))
     print("older", total / 1e6, "MB", flush=True)
@@ -479,6 +602,17 @@ def main():
     mean_temperatures(warm)
     ice_ages()
     tsunami(elevation(dems[65]))
+
+
+def today(flow):
+    """The largest rivers of the map of today, to compare with measured ones."""
+    print("largest flows of today, km3 a year:")
+    left = flow.copy()
+    for _ in range(12):
+        row, column = np.unravel_index(np.argmax(left), left.shape)
+        lat, lon = np.degrees(BIG_LAT[row, column]), np.degrees(BIG_LON[row, column])
+        print(f"  {left[row, column]:6.0f} at {lat:.0f}, {lon:.0f}")
+        left[(np.abs(BIG_LAT - BIG_LAT[row, column]) < 0.12) & (np.abs(BIG_LON - BIG_LON[row, column]) < 0.16)] = 0
 
 
 def offset(one, other):
@@ -521,6 +655,27 @@ SPOTS = {
     "west-antarctica": (802, 802, -74, -107),
     "greenland": (102, 102, 72, -40),
     "arabia": (503, 503, 23, 46),
+    "appalachians": (101, 101, 37, -81),
+    "caledonides": (301, 302, 62, 9),
+    "zechstein": (315, 315, 54, 9),
+    "emeishan": (611, 6024, 27, 102),
+    "karoo": (701, 77030, -29.5, 28),
+    "ferrar": (802, 80121, -77, 162),
+    "parana": (201, 201, -26, -53),
+    "east-greenland": (102, 102, 70, -26),
+    "ethiopia": (716, 77521, 10, 39),
+    "columbia": (129, 1731, 46, -119),
+    "franklin": (101, 101, 72, -110),
+    "midcontinent-rift": (101, 101, 47.5, -88),
+    "grenville": (101, 10105, 46.5, -75),
+    "mozambique-belt": (709, 713, -5, 37),
+    "acraman": (801, 801, -32, 135.45),
+    "manicouagan": (101, 101, 51.4, -68.7),
+    "morokweng": (701, 77030, -26.5, 23.5),
+    "popigai": (401, 401, 71.7, 111.2),
+    "chesapeake": (109, 109, 37.3, -76),
+    "rockies": (133, 10101, 41, -108),
+    "andes": (201, 201, -20, -67),
 }
 
 
@@ -549,23 +704,38 @@ def mean_temperatures(warm):
 
 
 def ice_ages():
-    """Thickness of the ice on land, every 2,500 years for the last 80,000: PaleoMIST 1.0, on one sheet."""
+    """Ice on land, every 2,500 years for the last 80,000: PaleoMIST 1.0. One sheet, with its thickness above and the
+    lakes that it dams below."""
     data = netCDF4.Dataset(IN / "in/ice/reconstruction_1_degree.nc")
-    ice = np.asarray(data["ice_thickness"][:], float)
-    ice = np.nan_to_num(ice)
-    if data["lat"][0] < data["lat"][-1]:
-        ice = ice[:, ::-1]
-    if data["lon"][0] >= 0:
-        ice = np.roll(ice[..., :-1], 180, -1)
-    else:
-        ice = ice[..., :-1]
-    ice = (ice[:, :-1] + ice[:, 1:]) / 2
-    ice = (ice + np.roll(ice, -1, -1)) / 2
-    cells = np.cos(np.radians(90 - np.arange(180) - 0.5))[:, None] * (111.2**2)
-    print("ice, million km3:", [round(float((t * cells).sum() / 1e3 / 1e6), 1) for t in ice])
-    sheet = np.zeros((6 * 180, 6 * 360))
-    for i, slice_ in enumerate(ice):
-        sheet[i // 6 * 180 : i // 6 * 180 + 180, i % 6 * 360 : i % 6 * 360 + 360] = np.sqrt(np.clip(slice_ / 4000, 0, 1))
+
+    def cells(name):
+        """From the lines of the grid to the middles of cells, north on top."""
+        field = np.nan_to_num(np.asarray(data[name][:], float))
+        if data["lat"][0] < data["lat"][-1]:
+            field = field[:, ::-1]
+        field = np.roll(field[..., :-1], 180, -1) if data["lon"][0] >= 0 else field[..., :-1]
+        field = (field[:, :-1] + field[:, 1:]) / 2
+        return (field + np.roll(field, -1, -1)) / 2
+
+    ice, top, bare = cells("ice_thickness"), cells("paleo_topography"), cells("base_topography")
+    square_km = np.cos(np.radians(90 - np.arange(180) - 0.5))[:, None] * (111.2**2)
+    print("ice, million km3:", [round(float((t * square_km).sum() / 1e3 / 1e6), 1) for t in ice])
+
+    def dammed(top, bare, ice):
+        """How deep water would stand in front of the ice, m, in hollows that would drain without it."""
+        depth = flood(top, top < 0)[0] - top
+        without = flood(bare, bare < 0)[0] - bare
+        return np.where((ice < 10) & (top > 0) & (without < depth - 10), depth, 0)
+
+    lakes = [dammed(*of) for of in zip(top, bare, ice)]
+    print("lakes, 1000 km2:", [round(float(((lake > 15) * square_km).sum() / 1e3)) for lake in lakes])
+    shares = [np.sqrt(np.clip(ice / 4000, 0, 1)), np.clip(np.array(lakes) / 40, 0, 1)]
+    down, across = -(-len(ice) // 6), 6
+    sheet = np.zeros((2 * down * 180, across * 360))
+    for half, share in enumerate(shares):
+        for i, field in enumerate(share):
+            row, column = (half * down + i // across) * 180, i % across * 360
+            sheet[row : row + 180, column : column + 360] = field
     Image.fromarray(np.round(sheet * 255).astype(np.uint8)).save(OUT / "ice-ages.webp", quality=82, method=6)
     print("years", list(np.asarray(data["time"][:])[:3]), "ice sheet file", (OUT / "ice-ages.webp").stat().st_size)
 
@@ -616,7 +786,7 @@ def tsunami(height_km):
     filled = arrival.copy()
     filled[~known] = arrival[known][cKDTree(flat[known]).query(flat[~known])[1]]
     picture = filled.reshape(high, wide)
-    picture = np.where(sea, gaussian_filter(picture, 0.7, mode=("nearest", "wrap")), picture)
+    picture = np.where(sea, gaussian_filter(picture, 0.7, mode=ROUND), picture)
     # South first, as a graphics card counts rows.
     (OUT / "wave.bin").write_bytes(picture[::-1].astype("<f2").tobytes())
 

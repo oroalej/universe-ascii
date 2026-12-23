@@ -24,6 +24,9 @@ const BARNOSKY = 'Barnosky et al. 2011, Nature 471, 51';
 const MILLS = 'Mills et al. 2023, Annual Review of Earth and Planetary Sciences 51, 253';
 const MORGAN = 'Morgan et al. 2022, Nature Reviews Earth & Environment 3, 338';
 const RANGE = 'Range et al. 2022, AGU Advances 3, e2021AV000627';
+const ZHU =
+  'Zhu et al. 2022, Earth and Planetary Science Letters 580, 117391; Australian National University';
+const CRATERS = 'Earth Impact Database';
 const GOWAN = 'Gowan et al. 2021, Nature Communications 12, 1199';
 const LISIECKI = 'Lisiecki & Raymo 2005, Paleoceanography 20, PA1003';
 
@@ -131,6 +134,12 @@ export const earthEvents: readonly EarthEvent[] = [
     source: 'NASA Earth Observatory, Sudbury Impact Structure',
   },
   {
+    at: -1795 * M,
+    title: 'Mountains of a lost world',
+    text: 'Grains worn from their roots tell of mountains at least as high as the Himalaya, in ranges up to 8,000 km long. They rose between 2,000 and 1,800 million years ago, while Nuna came together. Where they stood in this story is made up.',
+    source: ZHU,
+  },
+  {
     at: -1600 * M,
     title: 'Nuna is complete',
     text: 'In the model that is shown here, this supercontinent exists from 1,600 to 1,460 million years ago. Where the land was is known roughly from the magnetism of old rocks, but not where its coasts were.',
@@ -143,6 +152,12 @@ export const earthEvents: readonly EarthEvent[] = [
     source: 'Wu et al. 2023, Science Advances 9, eadd2499',
   },
   {
+    at: -1105 * M,
+    title: 'North America nearly splits',
+    text: 'A rift opens through what is now its middle, and fills with some 2 million cubic kilometres of lava. After 25 million years it stops. From 1,090 million years ago on, continents collide along its east and push up the Grenville mountains.',
+    source: 'Swanson-Hysell et al. 2022, GSA Memoir, Laurentia: Evolution of a Continent',
+  },
+  {
     at: -900 * M,
     title: 'Rodinia is complete',
     text: 'It came together between 1,300 and 900 million years ago, around what is now North America.',
@@ -153,6 +168,12 @@ export const earthEvents: readonly EarthEvent[] = [
     title: 'Rodinia breaks up',
     text: 'Hot rock wells up from below. Rifts open between 825 and 740 million years ago, and the pieces drift apart.',
     source: LI,
+  },
+  {
+    at: -719.4 * M,
+    title: 'Lava before the ice',
+    text: 'The Franklin eruptions cover more than 5 million square kilometres of North America within about 1.3 million years. About a million years later the ice comes. Fresh lava that weathers in warm rain takes carbon dioxide out of the air.',
+    source: 'Pu et al. 2022, Science Advances 8, eadc9430',
   },
   {
     at: -717 * M,
@@ -183,6 +204,12 @@ export const earthEvents: readonly EarthEvent[] = [
     title: 'And thaws again',
     text: 'The second snowball ends between 636 and 634.7 million years ago.',
     source: HOFFMAN,
+  },
+  {
+    at: -625 * M,
+    title: 'Mountains across Gondwana',
+    text: 'Between 650 and 500 million years ago, the pieces of Gondwana collide. A second generation of giant mountains, at least as high as the Himalaya, is worn down into the sea, and may have fed life there.',
+    source: ZHU,
   },
   {
     at: -579.9 * M,
@@ -227,6 +254,13 @@ export const earthEvents: readonly EarthEvent[] = [
     source: 'Morris et al. 2018, PNAS 115, E2274',
   },
   {
+    at: -425 * M,
+    title: 'Laurentia hits Baltica',
+    text: 'The Iapetus Ocean has closed. Where Norway, Scotland and Greenland meet, the Caledonian mountains rise, about as large as the Himalaya. Their worn stumps are still there.',
+    source:
+      'Labrousse et al. 2010, Tectonics 29; Corfu et al. 2014, Geological Society Special Publication 390, 9',
+  },
+  {
     at: -390 * M,
     title: 'The oldest forest',
     text: 'In Somerset in England stand trees 2 to 4 m tall, like palms in shape. They hold the banks of rivers, and litter covers the ground.',
@@ -263,10 +297,29 @@ export const earthEvents: readonly EarthEvent[] = [
     source: 'Griffis et al. 2018, GSA Bulletin 130, 848',
   },
   {
+    at: -298 * M,
+    title: 'Mountains along the equator',
+    text: 'Where the continents ran into each other, a range crosses Pangaea. The Appalachians, the Atlas and the Massif Central are what is left of it. Old rain, locked up in rocks of France, shows that it was about as high there as the Alps are today.',
+    source:
+      'Dusséaux et al. 2019, Terra Nova, doi 10.1111/ter.12392; Wikipedia, Central Pangean Mountains',
+  },
+  {
     at: -275 * M,
     title: 'One continent, one ocean',
-    text: 'Nearly all land is part of Pangaea now. Winds from the sea bring little rain to its inside. Where it is green in this story is estimated from such winds.',
+    text: 'Nearly all land is part of Pangaea now. Winds from the sea bring little rain to its inside. The rain and the warmth on these maps come from a climate model.',
     source: 'Scotese & Wright 2018, PaleoDEM Resource',
+  },
+  {
+    at: -260 * M,
+    title: 'Lava in the south of China',
+    text: 'The Emeishan eruptions begin 260.55 million years ago. Most of the lava flows within 1.5 million years, over some 300,000 square kilometres. A wave of extinctions falls into the same time.',
+    source: 'Huang et al. 2022, Geology 50, 1083; Shellnutt 2015, Geoscience Canada 42, 169',
+  },
+  {
+    at: -257 * M,
+    title: 'A sea breaks in',
+    text: 'A dry basin in the middle of Europe lies well below the level of the sea. Water breaks in, probably all at once, and makes the Zechstein Sea. It dries out and fills again, over and over, and leaves up to 1.5 km of lime and salt.',
+    source: 'Journal of Palaeogeography 2020, doi 10.1186/s42501-020-00066-w',
   },
   {
     at: -252 * M,
@@ -293,10 +346,28 @@ export const earthEvents: readonly EarthEvent[] = [
     source: 'Griffin et al. 2022, Nature 609, 313',
   },
   {
+    at: -233 * M,
+    title: 'It rains and rains',
+    text: 'In four spells within some 1.5 million years, much more rain falls. A third of all genera in the sea are lost. Afterwards dinosaurs, crocodiles, turtles and mammals spread. Lava in what is now the west of Canada may be the cause.',
+    source: 'Dal Corso et al. 2020, Science Advances 6, eaba0099',
+  },
+  {
+    at: -214 * M,
+    title: 'The ring of Manicouagan',
+    text: 'An asteroid leaves a crater 85 km across in what is now Quebec. A lake in the shape of a ring still shows it from space.',
+    source: CRATERS,
+  },
+  {
     at: -201.6 * M,
     title: 'Fourth great extinction',
     text: 'Lava covers about 10 million square kilometres where North America, Africa and South America meet. About 80% of all species are lost. Dinosaurs come through.',
     source: `Davies et al. 2017, Nature Communications 8, 15596; ${BARNOSKY}`,
+  },
+  {
+    at: -183 * M,
+    title: 'Lava in southern Africa',
+    text: 'The Karoo eruptions push sheets of magma through more than half a million square kilometres of rock, within some 330,000 years. Soon after, the sea warms and loses oxygen.',
+    source: 'Gaynor et al. 2022, Earth and Planetary Science Letters, 117371',
   },
   {
     at: -175 * M,
@@ -309,6 +380,12 @@ export const earthEvents: readonly EarthEvent[] = [
     title: 'Archaeopteryx',
     text: 'It has feathers, wings, teeth and a long tail of bones, and lives on islands in what is now Germany.',
     source: 'Natural History Museum, London',
+  },
+  {
+    at: -134 * M,
+    title: 'Africa and South America part',
+    text: 'Where the South Atlantic will open, the Paraná and Etendeka eruptions leave lava that still covers some 917,000 square kilometres in Brazil and Namibia.',
+    source: 'Rocha et al. 2023, Results in Geochemistry 10, 100023',
   },
   {
     at: -130 * M,
@@ -427,8 +504,9 @@ export const earthEvents: readonly EarthEvent[] = [
   {
     at: -56 * M,
     title: 'A sudden hot spell',
-    text: 'Carbon enters the air within less than 20,000 years. The Earth warms by 5 to 8 degrees, and stays warm for about 200,000 years.',
-    source: 'McInerney & Wing 2011, Annual Review of Earth and Planetary Sciences 39, 489',
+    text: 'Carbon enters the air within less than 20,000 years. The Earth warms by 5 to 8 degrees, and stays warm for about 200,000 years. The eruptions that open the North Atlantic peak at the same time.',
+    source:
+      'McInerney & Wing 2011, Annual Review of Earth and Planetary Sciences 39, 489; Jones et al. 2023, Climate of the Past 19, 1623',
   },
   {
     at: -50 * M,
@@ -437,16 +515,53 @@ export const earthEvents: readonly EarthEvent[] = [
     source: 'U.S. Geological Survey, This Dynamic Earth',
   },
   {
+    at: -49 * M,
+    title: 'Ferns on the Arctic Ocean',
+    text: 'The Arctic Ocean is almost closed and at times fresh at its surface. The water fern Azolla grows on it again and again for about 800,000 years. The water has 10 degrees.',
+    source: 'Brinkhuis et al. 2006, Nature 441, 606',
+  },
+  {
+    at: -35.6 * M,
+    title: 'Two hits at almost the same time',
+    text: 'One leaves the crater Popigai in Siberia, 90 km across, the other a crater of at least 40 km below Chesapeake Bay in North America. Their dates are 200,000 years apart, less than the error of each.',
+    source: CRATERS,
+  },
+  {
     at: -33.9 * M,
     title: 'Antarctica freezes',
     text: 'Ice sheets of 70 to 110% of the size of today form on the south pole, within less than a million years. The sea falls by about 70 m.',
     source: 'Hutchinson et al. 2021, Climate of the Past 17, 269',
   },
   {
+    at: -30 * M,
+    title: 'Lava in Ethiopia',
+    text: 'Within a million years or less, lava floods the highlands of Ethiopia and Yemen, about 600,000 square kilometres. Later Arabia breaks away from Africa there.',
+    source:
+      'Hofmann et al. 1997, Nature 389, 838; Ukstins et al. 2002, Earth and Planetary Science Letters 198, 289',
+  },
+  {
     at: -20 * M,
     title: 'Colder and drier',
     text: 'Coasts and continents begin to look like those of today.',
     source: 'Scotese & Wright 2018, PaleoDEM Resource',
+  },
+  {
+    at: -16 * M,
+    title: 'Lava in North America',
+    text: 'The Columbia River basalts flood parts of Washington, Oregon and Idaho. More than 95% of them flow between 16.7 and 15.9 million years ago, in a time that is warmer than those before and after.',
+    source: 'Kasbohm & Schoene 2018, Science Advances 4, eaat8223',
+  },
+  {
+    at: -11 * M,
+    title: 'The largest lake',
+    text: 'A sea north of the Tethys has lost its way to the ocean. The Paratethys is now a lake of 2.8 million square kilometres, more than the Mediterranean. It shrinks several times, once by 70%. The Black Sea is one of the few parts that are left.',
+    source: 'Palcu et al. 2021, Scientific Reports 11, 11471',
+  },
+  {
+    at: -7.5 * M,
+    title: 'Grass takes over',
+    text: 'Between 8 and 3 million years ago, grasses that stand heat and drought spread in the warm parts of the Earth. Savannas take the place of woods.',
+    source: 'Edwards et al. 2010, Science 328, 587',
   },
   {
     at: -5.97 * M,
@@ -513,6 +628,12 @@ export const earthEvents: readonly EarthEvent[] = [
     title: 'The ice age ends',
     text: 'The Holocene begins. Around 11,000 years ago the sea covers the land bridge between Asia and America, and people begin to farm.',
     source: 'Jakobsson et al. 2017, Climate of the Past 13, 991; National Geographic Society',
+  },
+  {
+    at: -10_000,
+    title: 'Lakes at the edge of the ice',
+    text: 'Meltwater collects along the ice of North America. Lake Agassiz covers up to 440,000 square kilometres, more than all Great Lakes of today, and runs out for good around 8,200 years ago. The lakes here are computed from the shape of the ground and the ice.',
+    source: 'Fisher et al. 2002, Quaternary Science Reviews 21, 873',
   },
   {
     at: -9000,

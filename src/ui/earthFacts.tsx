@@ -200,7 +200,9 @@ export function EarthInspector() {
           <strong>The last 540 million years:</strong> published maps, one for every five million
           years. They give the height of the ground and the depth of the sea, and a model of the
           plates says how the land moves from one map to the next. The older a map is, the less sure
-          it is: no sea floor is left from before about 200 million years ago.
+          it is: no sea floor is left from before about 200 million years ago. The maps are smooth,
+          so ridges, small bays and river valleys are added by computation. They show what such land
+          looks like, not where each valley lay.
         </p>
         <p>
           <strong>1.8 billion to 540 million years ago:</strong> where the continents were follows
@@ -214,31 +216,42 @@ export function EarthInspector() {
           and so is where the large bodies hit.
         </p>
         <p>
-          <strong>Climate:</strong> temperatures come from published maps since the Cambrian. Where
-          it is green or dry is estimated here from winds, latitude and temperature. The ice sheets
-          of the last 80,000 years are computed ones, and those of earlier ice ages are drawn like
-          them. Older ice follows a painted atlas. Before 700,000 years ago, single ice ages are not
-          shown.
+          <strong>Climate:</strong> rain and warmth since 540 million years ago come from a
+          published climate model, one run for every ten million years. Deserts, steppes, forests
+          and the size of the rivers follow from them. The model tends to give the tropics two belts
+          of rain instead of one, and today’s rivers come out too large in some places. The ice
+          sheets of the last 80,000 years, and the lakes along their edge, are computed. Those of
+          earlier ice ages are drawn like them. Older ice follows a painted atlas. Before 700,000
+          years ago, single ice ages are not shown.
+        </p>
+        <p>
+          <strong>Snowball Earth:</strong> near the equator more ice turns to vapour than falls as
+          snow. In models this leaves bare, bluish ice there, dark with dust and ash, and dry land.
+          The lines between them are sketched.
         </p>
         <p>
           <strong>The impact:</strong> the asteroid and the way the rock flies that it throws up
           follow published numbers. When the wave gets where is computed here from the depth of the
           sea of that time, and fits the published computation in the first hour, after four and
           after 24. How high it was at each place is not shown: many coasts lay sheltered from it.
-          It is drawn on top of the dust, or it would be hidden. Fire, smoke, dust and the glow of
-          the sky are sketches of what the studies describe.
+          It is drawn on top of the dust, or it would be hidden. The shape of the asteroid and its
+          craters are an example: nobody has seen it. Its trail, the flash, fire, smoke, dust and
+          the glow of the sky are sketches of what the studies describe.
         </p>
         <p>
-          <strong>Sketches:</strong> clouds, steam, haze, lava and the colours of the first seas.
-          Lava is drawn over the area that it covered, but not in its exact shape. Between the first
-          rocks far more was going on than can be shown: a few large crashes stand for all of them.
+          <strong>Sketches:</strong> steam, haze, lava and the colours of the first seas. The clouds
+          are those of today from satellites, moved by the winds and thicker where the model has
+          rain. Lava is drawn over the area that it covered, but not in its exact shape. Between the
+          first rocks far more was going on than can be shown: a few large crashes stand for all of
+          them.
         </p>
         <p>
           <strong>Shown slower or not at all:</strong> the Earth turned once in 9 to 24 hours, which
           would be a blur here. Instead it turns so that you see the side where something happens.
-          The impacts of the first billions of years and the Gaskiers ice age are held for longer
-          than they lasted. The Moon is left out: its birth has a story of its own, "Story of the
-          Moon". The stars behind are those of today.
+          What took a blink, like the return of the ice, is spread over some seconds, a little
+          before and after its date. The impacts of the first billions of years and the Gaskiers ice
+          age are held for longer than they lasted. The Moon is left out: its birth has a story of
+          its own, "Story of the Moon". The stars behind are those of today.
         </p>
       </Chapter>
       <Sources
@@ -246,8 +259,10 @@ export function EarthInspector() {
           'Heights, coasts and plates since 540 million years ago: Scotese & Wright 2018, PaleoDEM Resource, and PALEOMAP PaleoAtlas, CC BY 4.0',
           'Plates back to 1.8 billion years ago: Cao et al. 2024, Geoscience Frontiers 15, 101922, CC BY 4.0',
           'Temperatures: Scotese et al. 2021, Earth-Science Reviews 215, 103503, CC BY 4.0',
+          'Rain and warmth on the maps: Li et al. 2022, Scientific Data 9, 371, CC BY 4.0. Deserts and forests by the limits of Köppen: Peel et al. 2007, Hydrology and Earth System Sciences 11, 1633. Rivers: Budyko 1974, Climate and Life',
           'Ice of the last 80,000 years: PaleoMIST 1.0, Gowan et al. 2021, Nature Communications 12, 1199, CC BY 4.0',
-          `The impact: ${IMPACTOR.width} km at ${IMPACTOR.speed} km/s, Range et al. 2022, AGU Advances 3, e2021AV000627; Collins et al. 2020, Nature Communications 11, 1480`,
+          `The impact: ${IMPACTOR.width} km at ${IMPACTOR.speed} km/s, Range et al. 2022, AGU Advances 3, e2021AV000627; Collins et al. 2020, Nature Communications 11, 1480. Cold: Brugger et al. 2017, Geophysical Research Letters 44, 419`,
+          'Snowball Earth: Hoffman et al. 2017, Science Advances 3, e1600983',
           'Length of the day: Wu et al. 2023, Science Advances 9, eadd2499; Lantink et al. 2022, PNAS 119, e2117146119',
           'Oxygen: Poulton et al. 2021, Nature 592, 232; Mills et al. 2023, Annual Review of Earth and Planetary Sciences 51, 253',
           'Carbon dioxide: Lüthi et al. 2008, Nature 453, 379; Hoffman et al. 2017, Science Advances 3, e1600983',

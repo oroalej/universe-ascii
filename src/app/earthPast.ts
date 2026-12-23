@@ -5,8 +5,16 @@ import { bodyById } from '@/core/bodies/index.ts';
 import { longestRadius } from '@/core/bodies/shape.ts';
 import { DEG } from '@/core/constants.ts';
 import { APPROACH, earthStory, startOf } from '@/core/earth/story.ts';
-import { FIRST_DAYS, HOUR, IMPACTOR } from '@/core/earth/impact.ts';
-import { type EarthLook, lookAt, STRIKE_SECONDS, strikes } from '@/core/earth/look.ts';
+import { burstReach, fallAt, FIRST_DAYS, HOUR, IMPACTOR, TRAIL_KM } from '@/core/earth/impact.ts';
+import {
+  type EarthLook,
+  type LavaFlood,
+  meanLook,
+  softLavaAt,
+  softLookAt,
+  STRIKE_SECONDS,
+  strikes,
+} from '@/core/earth/look.ts';
 import { directionTo, spotAt } from '@/core/earth/places.ts';
 import {
   apply,
@@ -18,6 +26,7 @@ import {
 } from '@/core/math/mat3.ts';
 import { add, addScaled, cross, length, normalize, scale, type Vec3 } from '@/core/math/vec3.ts';
 import { LIGHT_YEAR_KM } from '@/core/stars/position.ts';
+import { ramp } from '@/core/stories/stages.ts';
 import { smoothWay } from '@/core/stories/smoothWay.ts';
 
 /** The place that the camera circles there. */
@@ -78,8 +87,8 @@ const SHOTS: readonly ShotRow[] = [
   [when(1530), 3.3, -20, 12],
   [when(1250), 3.7, -60, 5],
   [when(900), 3.3, -122, -14],
-  [at('snowball') - 1, 3.6, -148, -5],
-  [at('snowball') + 5, 3.3, -152, 0],
+  [at('snowball') + 2, 3.2, -134, 4],
+  [when(717), 3.4, -146, 0],
   [when(660), 3.1, -158, -8],
   [when(645), 3.7, -150, -16],
   [when(634), 3.4, -130, -22],
@@ -105,14 +114,17 @@ const SHOTS: readonly ShotRow[] = [
   [when(82), 3.5, -4, 14],
   [when(66.5), 3.1, 24, -4],
   [when(66.38), 3, 18, -2],
-  [APPROACH - 2.4, 1.9, -40, 14, 1],
-  // Beside the asteroid, and then above the place where it falls.
-  [APPROACH + 0.6, 0.012, -58, 20, 1],
-  [APPROACH + 3, 0.02, -62, 21, 1],
-  [HIT - 0.2, 0.36, -64, 22, 1],
-  [HIT + 3, 0.5, -64, 23, 1],
-  [after(300), 0.95, -62, 22, 1],
-  [after(1500), 1.9, -62, 16, 1],
+  [APPROACH - 2.6, 2.4, -36, 2, 1],
+  // Beside the asteroid with the edge of the Earth behind it, and then low over the place where it falls.
+  [APPROACH + 1.8, 0.0085, -56, -32, 1],
+  [APPROACH + 6.5, 0.0062, -70, -44, 1],
+  [HIT - 3.4, 0.02, -72, -46, 1],
+  [HIT - 1.2, 0.055, -70, -44, 1],
+  [HIT + 0.6, 0.075, -68, -42, 1],
+  [HIT + 4, 0.12, -66, -39, 1],
+  [after(90), 0.32, -63, -32, 1],
+  [after(300), 0.8, -60, -18, 1],
+  [after(1500), 1.9, -61, 4, 1],
   [after(1.6 * HOUR), 3.5, -66, 8],
   [after(5 * HOUR), 3.6, -100, 0],
   [after(16 * HOUR), 3.7, -172, -6],
@@ -149,13 +161,29 @@ const longitudeWay = through(([, , longitude]) => longitude);
 const latitudeWay = through(([, , , latitude]) => latitude);
 const nearWay = through(([, , , , near]) => near ?? 0);
 
-/** The camera at a second of the story, before the user turns or zooms it. */
+/** The camera at a second of the story, before the user turns or zooms it, and before a jump dissolves. */
 export const earthShot = (seconds: number): Shot => ({
   distance: Math.exp(distanceWay(seconds)),
   longitude: longitudeWay(seconds),
   latitude: latitudeWay(seconds),
   near: nearWay(seconds),
 });
+
+/** The same after a jump: it glides from the one place to the other, the short way around. */
+export function shotNow({ seconds, seen }: EarthTime): Shot {
+  const shot = earthShot(seconds);
+  const { before, share } = seen;
+  if (share >= 1) return shot;
+  const old = earthShot(before);
+  const between = (a: number, b: number) => a + share * (b - a);
+  const turn = ((((shot.longitude - old.longitude) % 360) + 540) % 360) - 180;
+  return {
+    distance: Math.exp(between(Math.log(old.distance), Math.log(shot.distance))),
+    longitude: shot.longitude - (1 - share) * turn,
+    latitude: between(old.latitude, shot.latitude),
+    near: between(old.near, shot.near),
+  };
+}
 
 /** The axes of the Earth as columns, on those of the story. */
 export function facing(longitude: number, latitude: number): Mat3 {
@@ -185,6 +213,9 @@ const COMES_FROM: Readonly<Vec3> = (() => {
   return addScaled(way, way, north, Math.cos(steepness) * Math.cos(from));
 })();
 
+/** The way that it flies, on the axes of the Earth. */
+export const FLIES: Readonly<Vec3> = scale([0, 0, 0], COMES_FROM, -1);
+
 /** The asteroid, or the place where it hit, on the axes of the Earth, km. */
 function asteroidAt(sinceImpact: number): Vec3 {
   const place = scale([0, 0, 0], CRATER, EARTH_KM);
@@ -200,11 +231,15 @@ function asteroidAt(sinceImpact: number): Vec3 {
 const LOWERED = 0.09;
 
 /** What the camera circles, relative to the middle of the Earth, km on the axes of the story. */
-function focusAt({ seconds, sinceImpact }: EarthTime): Vec3 {
-  const { near, longitude, latitude, distance } = earthShot(seconds);
+function focusAt(time: EarthTime): Vec3 {
+  const { near, longitude, latitude, distance } = shotNow(time);
   const focus: Vec3 = [0, 0, -LOWERED * Math.min(4, distance) * EARTH_KM * 0.5 * (1 - near)];
   if (near <= 0) return focus;
-  const place = apply([0, 0, 0], facing(longitude, latitude), asteroidAt(sinceImpact));
+  // The cloud of the impact grows upwards, out of the lower part of the picture.
+  const { sinceImpact } = time;
+  const target = asteroidAt(sinceImpact);
+  if (sinceImpact > 0) addScaled(target, target, CRATER, 0.22 * burstReach(sinceImpact));
+  const place = apply([0, 0, 0], facing(longitude, latitude), target);
   return addScaled(focus, focus, place, near);
 }
 
@@ -212,19 +247,19 @@ export const locateEarth = (time: EarthTime, out: Vec3): Vec3 =>
   add(out, MIDDLE, apply([0, 0, 0], EARTH_AXES, focusAt(time)));
 
 /** Distance at which the story puts the camera, km. */
-const shotKm = (seconds: number): number => earthShot(seconds).distance * EARTH_KM;
+const shotKm = (time: EarthTime): number => shotNow(time).distance * EARTH_KM;
 
 /** How close the camera may come, km, and how far away it can go. */
-export function earthZoom({ seconds, shot }: EarthTime): { min: number; max: number } {
-  const { near } = earthShot(seconds);
-  const wanted = shotKm(seconds);
+export function earthZoom(time: EarthTime): { min: number; max: number } {
+  const { near } = shotNow(time);
+  const wanted = shotKm(time);
   const min = near > 0 ? 0.3 * wanted : 1.12 * EARTH_KM;
   // Never further than where the story puts the camera, or it would not find back to its own distance.
-  return { min: Math.min(min, 0.8 * wanted, 0.8 * shot), max: 120 * EARTH_KM };
+  return { min: Math.min(min, 0.8 * wanted, 0.8 * time.shot), max: 120 * EARTH_KM };
 }
 
 /** Seconds in which the camera makes up most of a jump to another part of the story. */
-const CATCH_UP = 0.4;
+const CATCH_UP = 0.15;
 
 /** Moves the story and the camera on by one frame. */
 export function advanceEarth(simulation: Simulation, seconds: number): void {
@@ -232,7 +267,7 @@ export function advanceEarth(simulation: Simulation, seconds: number): void {
   if (!earth.active) return;
   // The story waits for the camera.
   if (!rig.flying) earth.advance(seconds);
-  const wanted = shotKm(earth.seconds);
+  const wanted = shotKm(earth);
   const next = earth.shot * (wanted / earth.shot) ** (1 - Math.exp(-seconds / CATCH_UP));
   const factor = next / earth.shot;
   earth.shot = next;
@@ -241,7 +276,7 @@ export function advanceEarth(simulation: Simulation, seconds: number): void {
 
 /** Puts the camera to where the story has it, before a flight there. */
 export function aimAtEarth({ earth }: Simulation): number {
-  earth.shot = shotKm(earth.seconds);
+  earth.shot = shotKm(earth);
   return earth.shot;
 }
 
@@ -274,6 +309,7 @@ export interface EarthView {
   moment: number;
   sinceImpact: number;
   look: EarthLook;
+  lava: (LavaFlood | null)[];
   /** The axes of the Earth as columns, on ecliptic axes. */
   axes: Mat3;
   /** Its middle relative to the camera, km, and its radius. */
@@ -284,36 +320,70 @@ export interface EarthView {
   strikes: StrikeView[];
   /** The asteroid relative to the camera, km. Null once it has hit, and long before. */
   asteroid: Vec3 | null;
+  /** The glowing air behind it: both ends relative to the camera, how much of it there is, and how far it has faded. */
+  trail: { head: Vec3; tail: Vec3; through: number; gone: number } | null;
   /** Angle covered by one mark in the middle of the view, radians. */
   markAngle: number;
 }
 
 /** The asteroid is there before the camera arrives, seconds of the story. */
 const FOUND_BEFORE = 2.4;
+/** Seconds after the hit until its trail has faded. */
+const TRAIL_FADES = 45;
 /** From here on it is only a dot, km. */
 const LOST_KM = 0.6 * LIGHT_YEAR_KM;
+
+/** After a jump, the lava of the old time fades before that of the new one comes. */
+function lavaNow({ seconds, seen: { before, share }, whenAt }: EarthTime): (LavaFlood | null)[] {
+  const old = share < 0.5;
+  const shown = old ? 1 - 2 * share : 2 * share - 1;
+  return softLavaAt(old ? before : seconds, whenAt).map(
+    (flood) => flood && { ...flood, heat: flood.heat * shown, bare: flood.bare * shown },
+  );
+}
 
 export function earthView({ earth, rig }: Simulation, markAngle: number): EarthView | null {
   const offset = rig.offsetFrom(EARTH_PLACE);
   if (!offset || length(offset) > LOST_KM) return null;
   const { seconds, moment, sinceImpact } = earth;
-  const { longitude, latitude } = earthShot(seconds);
+  const { longitude, latitude } = shotNow(earth);
   const axes = multiply(EARTH_AXES, facing(longitude, latitude));
   const middle = add([0, 0, 0], offset, apply([0, 0, 0], EARTH_AXES, focusAt(earth)));
   scale(middle, middle, -1);
-  const look = lookAt(moment, sinceImpact);
+  const { before, share } = earth.seen;
+  const soft = softLookAt(seconds, earth.whenAt);
+  const look =
+    share < 1
+      ? meanLook([
+          [soft, share],
+          [softLookAt(before, earth.whenAt), 1 - share],
+        ])
+      : soft;
   const view: EarthView = {
     ...{ seconds, moment, sinceImpact, look, axes, middle, markAngle },
+    lava: lavaNow(earth),
     radius: look.radius * EARTH_KM,
     sunward: apply([0, 0, 0], EARTH_AXES, sunWay(seconds)),
     strikes: placed
       .map(({ seconds: hit, ...strike }) => ({ ...strike, since: seconds - hit }))
       .filter(({ since }) => since > -STRIKE_SECONDS.before && since < STRIKE_SECONDS.glows),
     asteroid: null,
+    trail: null,
   };
   // It waits where the camera will find it, and so comes into view as a dot.
-  if (sinceImpact < 0 && seconds > APPROACH - FOUND_BEFORE) {
-    view.asteroid = seenOnEarth(view, asteroidAt(sinceImpact));
+  if (seconds > APPROACH - FOUND_BEFORE) {
+    const { away, through } = fallAt(sinceImpact);
+    const at = asteroidAt(sinceImpact);
+    if (sinceImpact < 0) view.asteroid = seenOnEarth(view, at);
+    if (through > 0 && sinceImpact < TRAIL_FADES) {
+      const top = scale([0, 0, 0], CRATER, EARTH_KM);
+      view.trail = {
+        head: seenOnEarth(view, at),
+        tail: seenOnEarth(view, addScaled(top, top, COMES_FROM, Math.max(away, TRAIL_KM))),
+        through,
+        gone: ramp(sinceImpact, 2, TRAIL_FADES),
+      };
+    }
   }
   return view;
 }

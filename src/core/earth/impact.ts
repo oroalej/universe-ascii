@@ -30,29 +30,33 @@ export const DAY = 24 * HOUR;
 /** The story of the first two days, in real seconds of the story and in seconds of that time. */
 export const FIRST_DAYS = {
   /** From when on the asteroid is followed, and how long the story takes until it hits. */
-  approach: 300,
-  approachTakes: 5,
+  approach: 600,
+  approachTakes: 14,
   /** Until then the wave goes around. */
   until: 48 * HOUR,
-  takes: 34,
-  /** Time starts at about this many seconds per second of the story, and grows from there. */
-  floor: 20,
+  takes: 51,
+  /** Around the hit, time runs about as fast as it did. It gets faster with every second before that and after. */
+  floor: { before: 3, after: 8 },
 };
 const { approach, approachTakes, until, takes, floor } = FIRST_DAYS;
 
+/** Time that grows with each step, from nothing to a longest. */
+const growing = (share: number, longest: number, first: number): number =>
+  first * ((1 + longest / first) ** share - 1);
+const shareOf = (time: number, longest: number, first: number): number =>
+  Math.log1p(Math.min(time, longest) / first) / Math.log1p(longest / first);
+
 /** Seconds since the impact, from seconds of the story since the asteroid came into view. */
-export function sinceImpactAt(place: number): number {
-  if (place < approachTakes) return -approach * (1 - Math.max(0, place) / approachTakes);
-  const share = ramp(place, approachTakes, takes);
-  return floor * ((1 + until / floor) ** share - 1);
-}
+export const sinceImpactAt = (place: number): number =>
+  place < approachTakes
+    ? -growing(1 - ramp(place, 0, approachTakes), approach, floor.before)
+    : growing(ramp(place, approachTakes, takes), until, floor.after);
 
 /** The other way round. */
-export function placeAfterImpact(seconds: number): number {
-  if (seconds < 0) return approachTakes * Math.max(0, 1 + seconds / approach);
-  const share = Math.log1p(Math.min(seconds, until) / floor) / Math.log1p(until / floor);
-  return approachTakes + share * (takes - approachTakes);
-}
+export const placeAfterImpact = (seconds: number): number =>
+  seconds < 0
+    ? approachTakes * (1 - shareOf(-seconds, approach, floor.before))
+    : approachTakes + shareOf(seconds, until, floor.after) * (takes - approachTakes);
 
 export const inYears = (seconds: number): number => seconds / YEAR;
 export const inSeconds = (years: number): number => years * YEAR;
@@ -93,12 +97,23 @@ export function waveFrontAt(seconds: number): Vec3 {
 export const burstReach = (seconds: number): number =>
   seconds <= 0 ? 0 : 40 + 1500 * (1 - Math.exp((-4.8 * seconds) / 1500));
 
+/** Where the air begins to glow around it, km above the ground. */
+const AIR_GLOWS = 110;
+
+/** How far it still has to go, km, and how much of the way through the air it has behind it, 0 to 1. */
+export function fallAt(seconds: number): { away: number; through: number } {
+  const away = Math.max(0, -seconds) * IMPACTOR.speed;
+  return { away, through: ramp(away * Math.sin(IMPACTOR.steepness), AIR_GLOWS, 0) };
+}
+/** Length of its glowing trail once it is down, km. */
+export const TRAIL_KM = AIR_GLOWS / Math.sin(IMPACTOR.steepness);
+
 /** What the sky and the ground look like at a moment, each from 0 to 1. */
 export interface Aftermath {
   /** Glow of the fireball over the crater. */
   fireball: number;
-  /** The curtain of rock that is thrown up and falls back around the crater. */
-  curtain: number;
+  /** White light of the first seconds. */
+  flash: number;
   /** Heat of the beads that fall back into the air all around. */
   glow: number;
   /** Dust, soot and sulphur that dim the Sun. */
@@ -118,13 +133,13 @@ const later = (years: number, from: number, to: number): number =>
 /** @param seconds since the impact */
 export function aftermathAt(seconds: number): Aftermath {
   if (seconds < 0) {
-    return { fireball: 0, curtain: 0, glow: 0, dark: 0, fires: 0, cold: 0, crater: 0 };
+    return { fireball: 0, flash: 0, glow: 0, dark: 0, fires: 0, cold: 0, crater: 0 };
   }
   const hours = seconds / HOUR;
   const years = inYears(seconds);
   return {
     fireball: ramp(seconds, 0, 2) * (1 - ramp(seconds, 300, 1500)),
-    curtain: ramp(seconds, 5, 40) * (1 - ramp(seconds, 900, 3600)),
+    flash: ramp(seconds, 0, 0.4) * Math.exp(-seconds / 14),
     glow: ramp(hours, 0.1, 0.8) * (1 - ramp(hours, 7, 16)),
     dark: Math.max(0, 0.6 * ramp(hours, 0.5, 5) + 0.4 * ramp(hours, 5, 60) - later(years, 1.2, 9)),
     fires: ramp(hours, 1, 6) * (1 - ramp(years, 0.06, 0.35)),

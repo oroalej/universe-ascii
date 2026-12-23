@@ -18,10 +18,19 @@ import {
   WAVE_MAP,
   waveFrontAt,
 } from '@/core/earth/impact.ts';
-import { lavaAt, lookAt, START, strikes } from '@/core/earth/look.ts';
+import {
+  lavaAt,
+  lookAt,
+  meanLook,
+  softLavaAt,
+  softLookAt,
+  START,
+  strikes,
+} from '@/core/earth/look.ts';
 import { earthMaps, ICE_SHEET, JOIN, mapsAt, OLDEST_MAP } from '@/core/earth/maps.ts';
 import { directionTo, earthNames, nameAt, placeOf, spotAt } from '@/core/earth/places.ts';
 import { APPROACH, earthStory, startOf } from '@/core/earth/story.ts';
+import { EarthTime } from '@/app/EarthTime.ts';
 import { dot, length, type Vec3 } from '@/core/math/vec3.ts';
 import { earthMoment } from '@/ui/earthFacts.tsx';
 import published from './fixtures/earth.json';
@@ -89,6 +98,29 @@ describe('the story of the Earth', () => {
     expect(at(150)).toBe('3 minutes after the impact');
     expect(at(0)).toBe('the impact, 66 million years ago');
     expect(earthMoment({ moment: 0, sinceImpact: 2e15 })).toBe('today');
+  });
+});
+
+describe('the pace of the story', () => {
+  it('changes by less than five times in a tenth of a second', () => {
+    // The magma ocean begins with a stop, and the impact is told in seconds.
+    for (let at = startOf('oceans'); at < APPROACH - 1; at += 0.1) {
+      const [now, next] = [earthStory.perSecond(at), earthStory.perSecond(at + 0.1)];
+      const change = Math.abs(Math.log10(next / now));
+      expect(change, `${at.toFixed(1)} s`).toBeLessThan(0.7);
+    }
+  });
+
+  it('dissolves on a jump, but not while it plays', () => {
+    const time = new EarthTime(true);
+    time.active = true;
+    time.advance(0.016);
+    expect(time.seen.share).toBe(1);
+    time.seek(200);
+    expect(time.seen).toEqual({ before: expect.closeTo(0.016, 1), share: 0 });
+    time.playing = false;
+    for (let i = 0; i < 120; i++) time.advance(1 / 60);
+    expect(time.seen.share).toBe(1);
   });
 });
 
@@ -242,6 +274,54 @@ describe('the climate', () => {
 });
 
 describe('the look of the Earth', () => {
+  const when = (at: number) =>
+    [earthStory.momentAt(at), earthStory.sinceImpact(at)] as readonly [number, number];
+
+  it('flows from one stage into the next', () => {
+    const step = 0.1;
+    const most = { iceTo: 60, haze: 0.6, water: 0.6, molten: 0.6, antarctica: 0.6, warmer: 14 };
+    let last = softLookAt(0, when);
+    for (let at = step; at < earthStory.seconds; at += step) {
+      const next = softLookAt(at, when);
+      for (const [field, limit] of Object.entries(most) as [keyof typeof most, number][]) {
+        const pace = Math.abs(next[field] - last[field]) / step;
+        expect(pace, `${field} at ${at.toFixed(1)} s`).toBeLessThan(limit);
+      }
+      last = next;
+    }
+  });
+
+  it('still freezes all over, and thaws in between', () => {
+    const iceTo = (millionsAgo: number) =>
+      softLookAt(earthStory.secondsAt(-millionsAgo * M), when).iceTo;
+    for (const age of [690, 640]) expect(iceTo(age), `${age}`).toBeLessThan(1);
+    for (const age of [800, 652, 600]) expect(iceTo(age), `${age}`).toBeGreaterThan(90);
+  });
+
+  it('dissolves into another after a jump', () => {
+    const [old, now] = [look(-700 * M), look(-300 * M)];
+    const middle = meanLook([
+      [now, 0.25],
+      [old, 0.75],
+    ]);
+    expect(middle.iceTo).toBeCloseTo(0.25 * now.iceTo + 0.75 * old.iceTo, 6);
+    expect(middle.sea[2]).toBeCloseTo(0.25 * now.sea[2] + 0.75 * old.sea[2], 6);
+    expect(middle.sheet).toBe(now.sheet);
+  });
+
+  it('lets lava come and go softly', () => {
+    const step = 0.1;
+    let last = softLavaAt(0, when);
+    for (let at = step; at < earthStory.seconds; at += step) {
+      const next = softLavaAt(at, when);
+      next.forEach((flood, turn) => {
+        const change = Math.abs((flood?.bare ?? 0) - (last[turn]?.bare ?? 0));
+        expect(change, `turn ${turn} at ${at.toFixed(1)} s`).toBeLessThan(0.12);
+      });
+      last = next;
+    }
+  });
+
   it('changes without a jump', () => {
     const fields = ['radius', 'molten', 'steam', 'haze', 'water', 'islands', 'plants'] as const;
     let last = lookAt(START, -1e18);
@@ -263,6 +343,7 @@ describe('the look of the Earth', () => {
     expect(lavaAt(-251.9 * M)?.spot).toBe('siberian-traps');
     expect(lavaAt(-201.5 * M)?.spot).toBe('atlantic-traps');
     expect(lavaAt(-66.2 * M)?.spot).toBe('deccan');
+    expect(lavaAt(-719 * M)?.spot).toBe('franklin');
     expect(lavaAt(-150 * M)).toBeNull();
     for (const { moment } of strikes) expect(moment).toBeLessThan(-OLDEST_MAP * M);
   });

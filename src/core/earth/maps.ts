@@ -45,5 +45,12 @@ export function mapsAt(moment: number): MapPair {
   return { from: first + to - 1, to: first + to, share: (older - age) / (older - younger) };
 }
 
-/** The ice of the last 80,000 years: a sheet of maps, one for every 2,500 years. */
-export const ICE_SHEET = { file: 'ice-ages', across: 6, count: 33, step: 2500, since: 80_000 };
+/** The ice of the last 80,000 years: a sheet of maps, one for every 2,500 years. Below them, the lakes it dammed. */
+export const ICE_SHEET = {
+  file: 'ice-ages',
+  across: 6,
+  down: 6,
+  count: 33,
+  step: 2500,
+  since: 80_000,
+};

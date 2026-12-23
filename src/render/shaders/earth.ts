@@ -1,9 +1,29 @@
 import { noiseGlsl, quickNoiseGlsl } from '@/render/shaders/common.ts';
 import { ICE_SHEET } from '@/core/earth/maps.ts';
 
-/** Size of a map in public/data/earth: the heights on top, and five small fields side by side below them. */
-const MAP = { wide: 1440, high: 864, heights: 720, field: { wide: 288, high: 144 } };
-const { wide, high, heights, field } = MAP;
+/**
+ * A map in public/data/earth, in cells from its lower left corner: heights on top, five small fields side by side below
+ * them, and under these the rivers, with two more fields beside them.
+ */
+const MAP = {
+  wide: 1440,
+  high: 1224,
+  heights: { from: 504, high: 720 },
+  rivers: { wide: 720, high: 360 },
+  field: { wide: 288, high: 144 },
+};
+/** Where the small fields begin: across, and from below. */
+const FIELDS = {
+  warmth: [0, 360],
+  moisture: [288, 360],
+  ice: [576, 360],
+  eastward: [864, 360],
+  northward: [1152, 360],
+  warmest: [720, 216],
+  rain: [1008, 216],
+} as const;
+const corner = (name: keyof typeof FIELDS): string =>
+  `vec2(${FIELDS[name][0]}.0, ${FIELDS[name][1]}.0)`;
 /** How many places on the ground can glow at once. */
 export const MAX_HOT_SPOTS = 3;
 
@@ -13,6 +33,8 @@ uniform sampler2D uOlder;
 uniform sampler2D uYounger;
 /** How far from the older to the younger map. */
 uniform float uShare;
+/** 0 while the maps of two distant ages turn into each other: then the ground does not move. */
+uniform float uMoves;
 /** 0 = made-up land, 1 = the maps. */
 uniform float uMapped;
 uniform float uIslands;
@@ -26,23 +48,32 @@ vec3 eastOf(vec3 p) { return normalize(vec3(-p.y, p.x, 1e-6)); }
 /** km above the sea of today. */
 float heightOn(sampler2D map, vec3 p) {
   vec2 at = placeOn(p);
-  float row = ${field.high}.0 + clamp(at.y * ${heights}.0, 0.5, ${heights}.0 - 0.5);
-  float code = (textureLod(map, vec2(at.x, row / ${high}.0), 0.0).r * 255.0 - 127.5) / 127.5;
+  float row = ${MAP.heights.from}.0 + clamp(at.y * ${MAP.heights.high}.0, 0.5, ${MAP.heights.high}.0 - 0.5);
+  float code = (textureLod(map, vec2(at.x, row / ${MAP.high}.0), 0.0).r * 255.0 - 127.5) / 127.5;
   return sign(code) * code * code * 6.5;
 }
-float fieldOn(sampler2D map, float index, vec2 at) {
-  float x = at.x * ${field.wide}.0 - 0.5;
-  float column = floor(x);
-  float row = clamp(at.y * ${field.high}.0, 0.5, ${field.high}.0 - 0.5) / ${high}.0;
+/** One of the small fields, by the corner where it begins. */
+float fieldOn(sampler2D map, vec2 begins, vec2 at) {
+  const vec2 SIZE = vec2(${MAP.field.wide}.0, ${MAP.field.high}.0);
+  const vec2 ALL = vec2(${MAP.wide}.0, ${MAP.high}.0);
+  float x = fract(at.x) * SIZE.x;
+  float row = (begins.y + clamp(at.y * SIZE.y, 0.5, SIZE.y - 0.5)) / ALL.y;
+  float inside = textureLod(map, vec2((begins.x + clamp(x, 0.5, SIZE.x - 0.5)) / ALL.x, row), 0.0).r;
+  if (x > 0.5 && x < SIZE.x - 0.5) return inside;
   // They repeat around the Earth, but their neighbours on the picture are other fields.
-  float left = textureLod(map, vec2((index * ${field.wide}.0 + mod(column, ${field.wide}.0) + 0.5) / ${wide}.0, row), 0.0).r;
-  float right = textureLod(map, vec2((index * ${field.wide}.0 + mod(column + 1.0, ${field.wide}.0) + 0.5) / ${wide}.0, row), 0.0).r;
-  return mix(left, right, x - column);
+  float other = textureLod(map, vec2((begins.x + (x < 1.0 ? SIZE.x - 0.5 : 0.5)) / ALL.x, row), 0.0).r;
+  return mix(inside, other, x < 1.0 ? 0.5 - x : x - SIZE.x + 0.5);
+}
+/** Rivers and lakes, by how much water they carry. */
+float riverOn(sampler2D map, vec2 at) {
+  const vec2 SIZE = vec2(${MAP.rivers.wide}.0, ${MAP.rivers.high}.0);
+  vec2 cell = clamp(vec2(fract(at.x), at.y) * SIZE, vec2(0.5), SIZE - 0.5);
+  return textureLod(map, cell / vec2(${MAP.wide}.0, ${MAP.high}.0), 0.0).r;
 }
 /** How the ground at a place moves from the older to the younger map, radians. */
 vec3 motionAt(vec3 p) {
   vec2 at = placeOn(p);
-  vec2 way = (vec2(fieldOn(uOlder, 3.0, at), fieldOn(uOlder, 4.0, at)) * 255.0 - 127.5) / 127.5 * radians(16.0);
+  vec2 way = (vec2(fieldOn(uOlder, ${corner('eastward')}, at), fieldOn(uOlder, ${corner('northward')}, at)) * 255.0 - 127.5) / 127.5 * radians(16.0) * uMoves;
   vec3 east = eastOf(p);
   return east * way.x + cross(p, east) * way.y;
 }
@@ -128,6 +159,10 @@ uniform float uSheet;
 uniform float uPlants;
 uniform float uForest;
 uniform float uClouds;
+/** How much of the open land is grass. */
+uniform float uGrass;
+/** 1 when the camera is so close that finer grains of the ground can be seen. */
+uniform float uClose;
 uniform float uSeaLevel;
 uniform float uDried;
 uniform float uWarmer;
@@ -139,9 +174,10 @@ uniform float uToday;
 uniform float uTodayClouds;
 uniform float uLights;
 
-/** Lava over a part of a continent: its middle, and how far it reaches, radians. */
-uniform vec4 uFlood;
-uniform float uFloodHeat;
+/** Lava over parts of the continents: its middle, and how far it reaches, radians. */
+uniform vec4 uFlood[2];
+/** How much of it glows, and how much is not yet overgrown. */
+uniform vec2 uFloodState[2];
 /** Places that were hit: the way there and how far they glow, radians; then seconds since. */
 uniform vec4 uHotSpots[${MAX_HOT_SPOTS}];
 uniform float uHotSince[${MAX_HOT_SPOTS}];
@@ -158,17 +194,38 @@ uniform float uDark;
 uniform float uFires;
 uniform float uCraterHeat;
 uniform float uFireball;
+/** The white light of the first seconds, and of the air in front of it before. */
+uniform float uFlash;
 
-${noiseGlsl}
+${quickNoiseGlsl}
+#define valueNoise quickNoise
+#define fractalNoise quickFractalNoise
 ${mapsGlsl}
 ${lavaGlsl}
 
-/** Thickness of the ice on land, km. */
-float sheetAt(float index, vec2 at) {
-  vec2 tile = vec2(mod(index, ${ICE_SHEET.across}.0), ${ICE_SHEET.across - 1}.0 - floor(index / ${ICE_SHEET.across}.0));
+/** One of the maps of the ice ages: how thick the ice is in the upper half of the sheet, the lakes in the lower. */
+float onSheet(float index, vec2 at, float lakes) {
+  const vec2 TILES = vec2(${ICE_SHEET.across}.0, ${2 * ICE_SHEET.down}.0);
+  float row = ${ICE_SHEET.down}.0 * (2.0 - lakes) - 1.0 - floor(index / TILES.x);
   vec2 inside = clamp(at, vec2(0.5 / 360.0, 0.5 / 180.0), vec2(1.0 - 0.5 / 360.0, 1.0 - 0.5 / 180.0));
-  float code = textureLod(uSheetMap, (tile + inside) / ${ICE_SHEET.across}.0, 0.0).r;
+  return textureLod(uSheetMap, (vec2(mod(index, TILES.x), row) + inside) / TILES, 0.0).r;
+}
+/** Thickness of the ice on land at the moment, km. */
+float sheetNow(vec2 at) {
+  float slice = floor(uSheet);
+  float next = min(slice + 1.0, ${ICE_SHEET.count - 1}.0);
+  float code = mix(onSheet(slice, at, 0.0), onSheet(next, at, 0.0), uSheet - slice);
   return 4.0 * code * code;
+}
+
+/** Noise that stays with the ground while that drifts. */
+float groundNoise(vec3 before, vec3 after, float fine, float aside) {
+  return mix(fractalNoise(before * fine + aside), fractalNoise(after * fine + aside), uShare);
+}
+
+/** Clouds of today at a place whose longitude was moved by a part of a turn. */
+float cloudsMoved(vec2 at, float turn) {
+  return textureLod(uCloudMap, vec2(at.x + turn, at.y), 0.0).r;
 }
 
 /** 1 in the basin of the Mediterranean as it lies today. */
@@ -201,31 +258,51 @@ void main() {
   vec3 before = p;
   vec3 after = p;
   if (uMapped > 0.0) follow(p, before, after);
-  float rough = fractalNoise(p * 19.0);
+  // Nobody knows the patterns of the ground: they are made up, and drift with it.
+  float rough = groundNoise(before, after, 19.0, 0.0);
   float fine = valueNoise(p * 90.0);
+  float grains = 0.0;
+  if (uClose > 0.0) {
+    vec3 still = uMapped > 0.0 ? after : p;
+    grains = fractalNoise(still * 110.0) - 0.47;
+    rough += uClose * (0.9 * grains + 0.6 * (fractalNoise(still * 420.0) - 0.47));
+    fine = mix(fine, 0.5 + 2.2 * (fractalNoise(still * 900.0) - 0.47), 0.8 * uClose);
+  }
 
   // The lie of the land, and how its slopes face the Sun.
   float height = heightNow(p, before, after);
+  // From close by, coasts have more bays than the maps.
+  height += uClose * grains * (0.35 * exp(-height * height * 14.0) + 0.5 * smoothstep(0.4, 1.5, height));
   const float STEP = 0.0065;
   float up = heightNow(normalize(p + east * STEP), normalize(before + east * STEP), normalize(after + east * STEP));
   float across = heightNow(normalize(p + north * STEP), normalize(before + north * STEP), normalize(after + north * STEP));
   vec2 slope = vec2(max(up, -0.6) - max(height, -0.6), max(across, -0.6) - max(height, -0.6));
-  float relief = -dot(slope, vec2(dot(east, uSunward), dot(north, uSunward))) * 0.8 * smoothstep(-0.05, 0.3, sunHeight);
+  float relief = -dot(slope, vec2(dot(east, uSunward), dot(north, uSunward))) * 1.5 * smoothstep(-0.05, 0.3, sunHeight);
 
-  float warmth = 15.0 + 34.0 * (0.333 - p.z * p.z) - 6.0 * max(height, 0.0);
-  float wet = 0.35 + 0.8 * (rough - 0.47);
+  // The climate, as if all land lay at the level of the sea. Moisture is 1 where steppe turns into woods.
+  float warmth = 15.0 + 34.0 * (0.333 - p.z * p.z);
+  float warmest = warmth + 12.0 * abs(p.z);
+  float moist = 1.0 + 4.0 * (rough - 0.47);
+  float rain = 0.5;
   float ice = 0.0;
+  float river = 0.0;
   if (uMapped > 0.0) {
     vec2 a = placeOn(before);
     vec2 b = placeOn(after);
-    vec3 older = vec3(fieldOn(uOlder, 0.0, a), fieldOn(uOlder, 1.0, a), fieldOn(uOlder, 2.0, a));
-    vec3 younger = vec3(fieldOn(uYounger, 0.0, b), fieldOn(uYounger, 1.0, b), fieldOn(uYounger, 2.0, b));
-    vec3 fields = mix(older, younger, uShare);
+    vec4 older = vec4(fieldOn(uOlder, ${corner('warmth')}, a), fieldOn(uOlder, ${corner('moisture')}, a), fieldOn(uOlder, ${corner('ice')}, a), fieldOn(uOlder, ${corner('warmest')}, a));
+    vec4 younger = vec4(fieldOn(uYounger, ${corner('warmth')}, b), fieldOn(uYounger, ${corner('moisture')}, b), fieldOn(uYounger, ${corner('ice')}, b), fieldOn(uYounger, ${corner('warmest')}, b));
+    vec4 fields = mix(older, younger, uShare);
     warmth = mix(warmth, fields.x * 105.0 - 60.0, uMapped);
-    wet = mix(wet, fields.y, uMapped);
-    ice = smoothstep(0.36, 0.62, fields.z + 0.25 * (rough - 0.47)) * uMapIce;
+    warmest = mix(warmest, fields.w * 105.0 - 60.0, uMapped);
+    moist = mix(moist, 4.0 * fields.y * fields.y, uMapped);
+    ice = fields.z;
+    rain = mix(rain, mix(fieldOn(uOlder, ${corner('rain')}, a), fieldOn(uYounger, ${corner('rain')}, b), uShare), uMapped);
+    river = uMapped * mix(riverOn(uOlder, a), riverOn(uYounger, b), uShare);
   }
-  warmth += uWarmer;
+  // It gets colder with height.
+  float high = 6.0 * max(height, 0.0);
+  warmth += uWarmer - high;
+  warmest += uWarmer - high;
 
   float level = uSeaLevel;
   float basin = 0.0;
@@ -236,45 +313,76 @@ void main() {
   float depth = level - height;
   bool sea = depth > 0.0;
 
-  // The sea: pale and green over the shelves, dark over the deep.
-  vec3 shelf = uSea * 1.7 + vec3(0.03, 0.12, 0.09);
+  // The sea: pale over the shelves, turquoise in the tropics and dull in the cold, dark over the deep.
+  vec3 shelf = uSea * 1.7 + mix(vec3(0.05, 0.1, 0.08), vec3(0.02, 0.16, 0.13), smoothstep(12.0, 25.0, warmth));
   vec3 water = mix(shelf, uSea, smoothstep(0.0, 1.0, sqrt(max(depth, 0.0) / 1.1) + 0.5 * (rough - 0.47)));
   // The shallowest water shows its sand.
   water = mix(water, shelf * 1.35 + vec3(0.06, 0.05, 0.02), 1.0 - smoothstep(0.0, 0.05, depth));
   water *= 1.0 + 0.5 * (clamp(1.0 - depth / 5.0, 0.0, 1.0) - 0.3) + 0.25 * (rough - 0.47);
 
-  // The land: rock and dust, and from the Silurian on plants, first along the coasts.
-  float layers = fractalNoise(p * 7.0 + 60.0);
-  vec3 rock = mix(vec3(0.3, 0.22, 0.18), vec3(0.6, 0.45, 0.33), smoothstep(0.25, 0.7, rough + 0.4 * (fine - 0.5)));
-  rock = mix(rock, vec3(0.42, 0.41, 0.4) * (0.7 + 0.7 * rough), smoothstep(0.45, 0.62, layers));
-  rock = mix(rock, vec3(0.55, 0.29, 0.19) * (0.7 + 0.7 * rough), smoothstep(0.42, 0.3, layers));
-  rock = mix(vec3(0.17, 0.15, 0.14) * (0.7 + 0.7 * rough), rock, smoothstep(0.1, 0.8, uIslands));
-  // Deserts of several colours: pale sand, red beds, gravel.
-  float kind = fractalNoise(p * 4.3 + 31.0);
-  vec3 sand = mix(vec3(0.6, 0.37, 0.24), vec3(0.8, 0.64, 0.44), smoothstep(0.3, 0.52, kind));
-  sand = mix(sand, vec3(0.55, 0.49, 0.42), smoothstep(0.52, 0.68, kind));
-  sand *= 0.72 + 0.6 * rough;
-  float arid = smoothstep(0.42, 0.12, wet) * smoothstep(-6.0, 12.0, warmth);
+  // The land without plants: rock of several colours, and dust.
+  float layers = groundNoise(before, after, 7.0, 60.0);
+  float grain = 0.7 + 0.7 * rough;
+  vec3 rock = mix(vec3(0.3, 0.22, 0.18), vec3(0.6, 0.45, 0.33), smoothstep(0.25, 0.7, rough));
+  rock = mix(rock, vec3(0.45, 0.42, 0.39) * grain, 0.75 * smoothstep(0.45, 0.62, layers));
+  rock = mix(rock, vec3(0.55, 0.29, 0.19) * grain, smoothstep(0.42, 0.3, layers));
+  rock = mix(vec3(0.17, 0.15, 0.14) * grain, rock, smoothstep(0.1, 0.8, uIslands));
+  // Deserts: pale sand in the lowlands, red beds, gravel, and dark bare rock where it is steep or high.
+  float kind = groundNoise(before, after, 4.3, 31.0);
+  float above = height - level;
+  float steep = clamp(length(slope) * 2.2, 0.0, 1.0);
+  vec3 sand = mix(vec3(0.62, 0.35, 0.22), vec3(0.83, 0.65, 0.43), smoothstep(0.3, 0.5, kind));
+  sand = mix(sand, vec3(0.63, 0.52, 0.4), smoothstep(0.54, 0.68, kind));
+  sand = mix(sand, vec3(0.42, 0.31, 0.24), 0.75 * max(steep, smoothstep(0.9, 2.2, above)));
+  sand *= 0.78 + 0.48 * rough;
+  float unevenly = moist * (0.72 + 0.6 * rough);
+  float arid = smoothstep(0.95, 0.45, unevenly);
   vec3 land = mix(rock, sand, arid * (0.45 + 0.55 * uPlants));
-  float low = 1.0 - smoothstep(0.1, mix(0.25, 4.0, uPlants), height - level);
-  float green = smoothstep(0.17, 0.5, wet + 0.18 * (rough - 0.47)) * smoothstep(-9.0, 2.0, warmth);
-  green *= low * smoothstep(0.0, 0.35, uPlants) * min(1.0, 0.35 + uPlants);
-  vec3 meadow = mix(vec3(0.36, 0.4, 0.17), vec3(0.42, 0.45, 0.17), fine);
-  vec3 trees = mix(vec3(0.2, 0.29, 0.16), vec3(0.09, 0.27, 0.08), smoothstep(2.0, 23.0, warmth));
-  land = mix(land, mix(meadow, trees, uForest * smoothstep(0.3, 0.62, wet)), green);
-  land = mix(land, vec3(0.46, 0.4, 0.35), smoothstep(1.6, 4.0, height));
-  land *= 0.78 + 0.44 * fine;
+  // Plants, by the climate: steppe, open woods, forest. The first ones stay close to the coasts and rivers.
+  float reach = 1.0 - smoothstep(0.1, mix(0.25, 4.0, uPlants), above);
+  float grows = smoothstep(0.36, 1.0, unevenly) * smoothstep(1.0, 8.0, warmest);
+  // Along rivers it is green even in a desert.
+  grows = max(grows, smoothstep(0.08, 0.3, river) * smoothstep(3.0, 9.0, warmest));
+  grows *= max(reach, 0.8 * smoothstep(0.1, 0.3, river)) * smoothstep(0.0, 0.35, uPlants) * min(1.0, 0.35 + uPlants);
+  vec3 steppe = mix(vec3(0.43, 0.42, 0.24), vec3(0.62, 0.53, 0.25), uGrass) * (0.8 + 0.42 * rough);
+  vec3 woods = mix(vec3(0.33, 0.39, 0.16), vec3(0.4, 0.44, 0.17), uGrass) * (0.75 + 0.5 * rough);
+  // Dark in the cold belts, deep green in the wet tropics.
+  vec3 forest = mix(vec3(0.13, 0.24, 0.14), vec3(0.17, 0.33, 0.11), smoothstep(4.0, 15.0, warmth));
+  forest = mix(forest, vec3(0.05, 0.27, 0.07), smoothstep(19.0, 25.0, warmth) * smoothstep(1.2, 2.2, moist));
+  forest *= 0.72 + 0.6 * rough;
+  vec3 plants = mix(steppe, woods, smoothstep(0.6, 1.15, unevenly));
+  plants = mix(plants, forest, uForest * smoothstep(1.0, 1.7, unevenly));
+  // Beyond the last trees: moss, shrubs and stones.
+  vec3 tundra = mix(vec3(0.37, 0.33, 0.23), vec3(0.45, 0.4, 0.34), smoothstep(0.35, 0.6, rough));
+  plants = mix(tundra, plants, smoothstep(7.5, 11.5, warmest));
+  land = mix(land, plants, grows);
+  // Mountains rise above their plants.
+  vec3 stone = mix(vec3(0.4, 0.34, 0.3), vec3(0.55, 0.5, 0.45), rough);
+  land = mix(land, stone, smoothstep(1.7, 3.4, above) * (0.6 + 0.4 * steep));
+  land *= 0.85 + 0.3 * fine;
+  // Rivers and lakes. Before plants held their banks, rivers were wide and shallow, with bars of sand.
+  float rivers = smoothstep(0.16, 0.5, river) * (1.0 - uToday);
+  vec3 stream = mix(vec3(0.4, 0.38, 0.33), uSea * 1.5 + vec3(0.03, 0.09, 0.1), 0.35 + 0.65 * smoothstep(0.1, 0.6, uPlants));
+  land = mix(land, stream, 0.92 * rivers);
   // Dry sea floor, white with salt.
   if (height < 0.0) land = mix(vec3(0.5, 0.5, 0.36), vec3(0.9, 0.85, 0.74), basin * uDried);
+  relief *= 1.0 - 0.7 * rivers;
 
   vec3 surface = sea ? water : land;
   float city = 0.0;
+  float cooled = 0.0;
   if (uToday > 0.0) {
     vec3 photo = textureLod(uTodayMap, here, 0.0).rgb;
     float grey = dot(photo, vec3(0.3333));
     photo = max(mix(vec3(grey), photo, 1.25), 0.0) * 1.28 + 0.015;
     // Where the sea has fallen, the photograph still shows water.
     bool exposed = !sea && height < 0.0;
+    if (!sea && uSheets > 0.0) {
+      // In the ice ages, steppe and tundra took the place of many forests.
+      cooled = smoothstep(0.4, 2.6, -uWarmer);
+      vec3 cold = mix(tundra, steppe, smoothstep(8.0, 15.0, warmest)) * (0.65 + 1.1 * grey);
+      photo = mix(photo, cold, cooled * 0.85 * smoothstep(23.0, 15.0, warmest) * smoothstep(0.6, 0.3, grey));
+    }
     surface = mix(surface, photo, exposed ? 0.0 : uToday);
     city = textureLod(uNightMap, here, 0.0).r * uLights;
   }
@@ -289,36 +397,85 @@ void main() {
     surface = mix(surface, vec3(0.06, 0.2, 0.3), lakes * uSahara);
   }
 
-  // Ice: on mountains, over cold seas, and in the ice ages of all times.
-  float snow = smoothstep(-5.0, -13.0, warmth + 9.0 * (rough - 0.47)) * (1.0 - 0.75 * uToday);
-  if (sea) snow = smoothstep(-9.0, -15.0, warmth + 8.0 * (rough - 0.47)) * (1.0 - 0.75 * uToday);
+  // Ice: on mountains and cold land, on the sea by how long it is frozen each year, and in the ice ages of all times.
+  float snow = smoothstep(2.5, -1.5, warmest + 5.0 * (rough - 0.47)) * (1.0 - 0.75 * uToday);
+  float floes = 0.0;
+  if (sea) {
+    float crowded = ice + 1.5 * (rough - 0.47) + 0.35 * (fine - 0.5);
+    floes = smoothstep(0.32, 0.62, crowded) * step(0.02, ice);
+    // The sea holds its warmth: after the asteroid it cools by 15 degrees, while the land cools by almost 50.
+    float chill = warmth - uWarmer + max(1.5 * uWarmer, -15.0);
+    snow = max(floes * uMapIce, smoothstep(-1.0, -7.0, chill + 6.0 * (rough - 0.47)));
+    snow *= 1.0 - 0.75 * uToday;
+    ice = 0.0;
+  } else ice = smoothstep(0.4, 0.6, ice + 0.4 * (rough - 0.47)) * uMapIce;
   if (uToday > 0.0) ice *= 1.0 - uToday;
   if (uAntarctica > 0.0 && height > -0.35) {
     ice = max(ice, uAntarctica * smoothstep(-64.0, -68.0, latitude + 8.0 * (rough - 0.47)) * (1.0 - uToday));
   }
+  // The published sheets of the last ice ages rise to domes and break off steeply at their edges.
+  float melts = 0.0;
   if (uSheets > 0.0) {
-    float slice = floor(uSheet);
-    float thick = mix(sheetAt(slice, here), sheetAt(min(slice + 1.0, ${ICE_SHEET.count - 1}.0), here), uSheet - slice);
-    ice = max(ice, uSheets * smoothstep(0.05, 0.42, thick + 0.35 * (rough - 0.47)));
+    const float NEXT = 1.0;
+    float thick = sheetNow(here);
+    float toEast = sheetNow(vec2(fract(here.x + NEXT / 360.0), here.y)) - thick;
+    float toNorth = sheetNow(vec2(here.x, here.y + NEXT / 180.0)) - thick;
+    float covered = uSheets * smoothstep(0.05, 0.42, thick + 0.35 * (rough - 0.47));
+    ice = max(ice, covered);
+    vec2 falls = vec2(toEast / max(0.3, cos(radians(latitude))), toNorth);
+    float domes = -dot(falls, vec2(dot(east, uSunward), dot(north, uSunward))) * 1.1 * smoothstep(-0.05, 0.3, sunHeight);
+    relief = mix(relief, domes + 0.4 * relief, covered);
+    // Blue ice shows where it melts, close to the edge.
+    melts = covered * smoothstep(1.5, 0.5, thick);
+    if (!sea) {
+      float slice = floor(uSheet);
+      float lake = mix(onSheet(slice, here, 1.0), onSheet(min(slice + 1.0, ${ICE_SHEET.count - 1}.0), here, 1.0), uSheet - slice);
+      surface = mix(surface, vec3(0.1, 0.33, 0.45), uSheets * smoothstep(0.22, 0.5, lake + 0.2 * (rough - 0.47)));
+    }
   }
   float edge = (rough - 0.47) * 34.0 * smoothstep(0.0, 22.0, uIceTo) + 4.0 * (fine - 0.5);
   float frozen = uIceTo > 94.0 ? 0.0 : smoothstep(-2.5, 2.5, abs(latitude) + edge - uIceTo + 5.0 * (1.0 - smoothstep(0.0, 6.0, uIceTo)));
   float fissure = 0.0;
   float white = max(max(ice, snow), frozen);
   if (white > 0.0) {
-    // Cracks and drifts, and dust where rock is near.
-    float crack = pow(1.0 - abs(2.0 * valueNoise(p * 8.0 + 2.2 * rough) - 1.0), 9.0);
-    vec3 cold = mix(vec3(0.8, 0.88, 0.95), vec3(0.97, 0.98, 1.0), smoothstep(0.3, 0.65, rough));
-    cold = mix(cold, vec3(0.42, 0.66, 0.82), (sea ? 0.75 : 0.25) * crack);
-    if (!sea) cold = mix(cold, vec3(0.66, 0.6, 0.55), 0.4 * smoothstep(0.55, 0.8, rough) * frozen);
-    // Volcanoes break through, and their ash lies downwind of them.
-    float vent = valueNoise(p * 11.0 + 40.0);
-    float ash = smoothstep(0.8, 0.95, valueNoise((p + east * 0.02) * vec3(9.0, 9.0, 13.0) + 40.0));
-    cold = mix(cold, vec3(0.3, 0.27, 0.26), 0.75 * ash * frozen);
-    cold *= 0.86 + 0.3 * fine;
+    // Drifts of snow, and cracks.
+    float web = 1.0 - abs(2.0 * valueNoise(p * 9.0 + 2.2 * rough) - 1.0);
+    float crack = pow(web, 11.0);
+    vec3 cold = mix(vec3(0.8, 0.87, 0.94), vec3(0.97, 0.98, 1.0), smoothstep(0.3, 0.6, rough));
+    cold = mix(cold, vec3(0.45, 0.68, 0.82), (sea ? 0.6 : 0.2) * crack);
+    cold = mix(cold, vec3(0.5, 0.7, 0.8), 0.55 * melts * smoothstep(0.35, 0.6, rough));
+    if (frozen > 0.0) {
+      // 64 cells of noise fit around the Earth, so that nothing tears.
+      float away = abs(latitude);
+      float flows = valueNoise(vec3(here.x * 128.0, latitude * 0.12, 3.0)) * 0.6 + valueNoise(vec3(here.x * 256.0, latitude * 0.2, 9.0)) * 0.4;
+      float wavers = 16.0 * (fractalNoise(p * 4.0 + 80.0) - 0.47) + 7.0 * (flows - 0.5);
+      if (sea) {
+        // Thick ice creeps to the equator. There more of it turns to vapour than falls as snow, so it lies bare and
+        // blue, and the dust of the whole way gathers on it. Two narrow bare belts lie near 25 degrees.
+        float bare = 1.0 - smoothstep(6.0, 13.0, away + wavers);
+        float belt = 0.5 * exp(-pow((away + 0.7 * wavers - 25.0) / 2.6, 2.0));
+        vec3 blue = mix(vec3(0.3, 0.5, 0.62), vec3(0.5, 0.7, 0.79), smoothstep(0.3, 0.7, flows));
+        vec3 dirty = mix(blue, vec3(0.36, 0.33, 0.29), 0.85 * smoothstep(0.42, 0.6, fractalNoise(p * 11.0 + 50.0) + 0.25 * (flows - 0.5)));
+        cold = mix(cold, blue, max(belt, 0.35 * smoothstep(0.6, 0.8, flows)) * frozen);
+        cold = mix(cold, dirty, bare * frozen);
+        // It breaks where it is squeezed against a coast.
+        cold = mix(cold, vec3(0.24, 0.43, 0.56), 0.8 * frozen * crack * smoothstep(1.6, 0.1, depth));
+      } else {
+        // Cold desert without snow: at low latitudes some ground stays free of ice, and steep rock stands out of it.
+        float free_ = (1.0 - smoothstep(9.0, 17.0, away + 1.2 * wavers)) * smoothstep(0.38, 0.52, layers);
+        free_ = max(free_, smoothstep(0.35, 0.8, steep) * smoothstep(0.7, 1.6, height));
+        cold = mix(cold, vec3(0.47, 0.38, 0.31) * (0.6 + 0.85 * rough), 0.9 * free_ * frozen);
+        // Volcanoes break through, and winds carry their ash away.
+        vec3 nearby = p * 13.0 + 40.0;
+        fissure = smoothstep(0.93, 0.98, valueNoise(nearby)) * smoothstep(0.4, 0.55, rough) * frozen;
+      }
+      vec3 upwind = p + east * 0.05 * (away < 28.0 ? -1.0 : 1.0) * valueNoise(p * 5.0);
+      float ash = smoothstep(0.72, 0.95, valueNoise(upwind * 13.0 + 40.0)) * smoothstep(0.35, 0.65, fractalNoise(p * vec3(12.0, 12.0, 40.0)));
+      cold = mix(cold, vec3(0.33, 0.3, 0.28), 0.6 * ash * frozen);
+    }
+    cold *= 0.9 + 0.2 * fine;
     surface = mix(surface, cold, white);
-    fissure = smoothstep(0.93, 0.98, vent) * frozen * (sea ? 0.0 : 1.0);
-    relief *= 1.0 - 0.45 * white;
+    relief *= 1.0 - 0.3 * white;
   }
   if (sea) relief *= 0.35;
 
@@ -346,35 +503,57 @@ void main() {
     shine += glowOf(level * (0.75 + 0.2 * uMolten)) * solid;
     liquid *= 1.0 - solid;
   }
-  if (uFlood.w > 0.0) {
-    float away = acos(clamp(dot(p, uFlood.xyz), -1.0, 1.0));
-    float covered = 1.0 - smoothstep(0.72, 0.86, away / uFlood.w + 1.5 * (rough - 0.47));
-    if (sea && height < -0.5) covered = 0.0;
+  for (int i = 0; i < 2; i++) {
+    vec4 flood = uFlood[i];
+    float bare = uFloodState[i].y;
+    if (bare <= 0.0 || (sea && height < -0.5)) continue;
+    float away = acos(clamp(dot(p, flood.xyz), -1.0, 1.0)) / flood.w;
+    if (away > 1.7) continue;
+    float ragged = away + 1.5 * (rough - 0.47);
+    // It comes and goes in patches: first along its middle, and plants grow back from its edge.
+    float covered = 1.0 - smoothstep(0.86 * bare - 0.14, 0.86 * bare, ragged + 0.25 * (fine - 0.5));
+    if (covered <= 0.0) continue;
     float web = cracks(p * 2.4, uSeconds * 2.0);
-    float front = smoothstep(0.35, 0.8, away / uFlood.w + 1.5 * (rough - 0.47));
+    float front = smoothstep(0.35, 0.8, ragged / max(bare, 0.2));
     surface = mix(surface, vec3(0.14, 0.12, 0.12), covered * 0.94);
-    shine += glowOf((web * 1.15 + 0.35 * front) * uFloodHeat) * covered;
+    shine += glowOf((web * 1.15 + 0.35 * front) * uFloodState[i].x) * covered;
     relief *= 1.0 - 0.5 * covered;
   }
 
-  // Clouds move with the winds: to the west near the equator, to the east further out. Only a sketch.
+  // The clouds of today, as satellites saw them, for all times: no one knows the others. The winds carry them to the
+  // west near the equator and to the east further out, and every place gets as many as its rain asks for.
   float cloud = 0.0;
   if (uClouds > 0.0) {
-    float wind = (abs(latitude) < 30.0 ? -1.0 : 1.0) * smoothstep(0.0, 14.0, abs(abs(latitude) - 30.0));
-    float turn = uSeconds * 0.006 * wind;
-    vec3 moved = vec3(p.x * cos(turn) - p.y * sin(turn), p.x * sin(turn) + p.y * cos(turn), p.z * 1.5);
-    vec3 swirl = vec3(valueNoise(moved * 4.0), valueNoise(moved * 4.0 + 7.0), valueNoise(moved * 4.0 + 13.0));
-    float wisps = fractalNoise(moved * 5.0 + 1.5 * swirl + vec3(0.0, 0.0, uSeconds * 0.01));
-    // More rain at the equator and in the west winds, less over the deserts between them.
-    float belt = 0.13 * exp(-pow(latitude / 9.0, 2.0)) + 0.1 * exp(-pow((abs(latitude) - 55.0) / 14.0, 2.0)) - 0.1 * exp(-pow((abs(latitude) - 25.0) / 9.0, 2.0));
-    float streaks = 0.16 * (valueNoise(vec3(moved.xy * 11.0, moved.z * 26.0) + 3.0 * swirl) - 0.5);
-    float drawn = smoothstep(0.8 - 0.5 * uClouds, 1.12 - 0.5 * uClouds, wisps + belt + streaks) * min(1.0, 1.3 * uClouds + 0.1);
+    const float LASTS = 64.0;
+    float wind = 0.006 * (abs(latitude) < 28.0 ? -0.6 : 1.0) * smoothstep(0.0, 12.0, abs(abs(latitude) - 28.0));
+    float seen = 0.0;
+    float shaded = 0.0;
+    // Two rounds that take turns, so that the winds never draw them out too far.
+    for (int i = 0; i < 2; i++) {
+      float round_ = uSeconds / LASTS + 0.5 * float(i);
+      float share = fract(round_);
+      float turn = 0.37 * floor(round_) + 0.21 * float(i) + wind * LASTS * (0.5 - share) / 6.28;
+      vec2 bent = here + 0.006 * vec2(valueNoise(p * 7.0 + uSeconds * 0.05) - 0.5, valueNoise(p * 7.0 + 30.0) - 0.5);
+      float weight = 1.0 - abs(2.0 * share - 1.0);
+      weight = weight * weight * (3.0 - 2.0 * weight);
+      seen += weight * cloudsMoved(bent, turn);
+      vec2 sunSide = vec2(dot(east, uSunward), dot(north, uSunward)) * vec2(0.5, 1.0);
+      shaded += weight * cloudsMoved(bent + 0.004 * sunSide, turn);
+    }
+    // Their own edges are finer than the picture that they come from.
+    vec3 grown = p + 0.004 * uSeconds * wind * east;
+    seen += (0.16 + 0.1 * uClose) * (fractalNoise(grown * 42.0) - 0.47) * smoothstep(0.08, 0.35, seen);
+    if (uClose > 0.0) seen += 0.3 * uClose * (fractalNoise(grown * 260.0) - 0.47) * smoothstep(0.1, 0.4, seen);
+    float asked = mix(0.62, 0.3, smoothstep(0.25, 0.8, rain)) + 0.55 * (0.62 - uClouds);
+    float drawn = smoothstep(asked - 0.16, asked + 0.42, seen);
     if (uTodayClouds > 0.0) {
-      float seen = smoothstep(0.12, 0.85, textureLod(uCloudMap, here, 0.0).r) * 0.85;
-      drawn = mix(drawn, seen, uTodayClouds);
+      float now = smoothstep(0.12, 0.85, textureLod(uCloudMap, here, 0.0).r) * 0.85;
+      drawn = mix(drawn, now, uTodayClouds);
     }
     cloud = drawn * 0.92;
-    surface = mix(surface, vec3(0.93, 0.94, 0.96), cloud);
+    // Thick clouds throw shadows on each other.
+    vec3 top = vec3(0.93, 0.94, 0.96) * (1.0 + 0.9 * clamp(seen - shaded, -0.25, 0.12) * (1.0 - uTodayClouds));
+    surface = mix(surface, top, cloud);
     shine *= 1.0 - 0.75 * cloud;
     relief *= 1.0 - cloud;
     liquid *= 1.0 - cloud;
@@ -421,7 +600,7 @@ void main() {
   }
 
   // The first days after the great impact.
-  if (uDust > 0.0 || uCraterHeat > 0.0 || uDark > 0.0) {
+  if (uDust > 0.0 || uCraterHeat > 0.0 || uDark > 0.0 || uFlash > 0.0) {
     float away = acos(clamp(dot(p, uCrater), -1.0, 1.0));
     // Rock flies out in rays.
     float rays = raysFrom(uCrater, p, away, 5.0, 0.8, 0.0);
@@ -433,7 +612,7 @@ void main() {
     // While the sky glows, land and sea still show through it.
     float veil = inside * max(uDark * (1.0 - 0.45 * uGlow), 0.4 * uGlow) * (0.6 + 0.75 * smoke);
     float burning = 0.0;
-    if (!sea) burning = uFires * inside * smoothstep(0.62, 0.85, valueNoise(p * 75.0 + vec3(0.0, 0.0, uSeconds * 0.4)) * (0.55 + valueNoise(p * 9.0))) * smoothstep(0.2, 0.5, wet + 0.1);
+    if (!sea) burning = uFires * inside * smoothstep(0.62, 0.85, valueNoise(p * 75.0 + vec3(0.0, 0.0, uSeconds * 0.4)) * (0.55 + valueNoise(p * 9.0))) * smoothstep(0.5, 1.1, moist);
     surface = mix(surface, vec3(0.25, 0.19, 0.145) * (0.62 + 0.9 * smoke), clamp(veil, 0.0, 0.97));
     liquid *= 1.0 - inside;
     shine *= 1.0 - 0.8 * inside;
@@ -462,25 +641,35 @@ void main() {
       surface = mix(surface, vec3(0.5, 0.82, 0.95), min(0.9, crest));
       shine += vec3(0.05, 0.16, 0.2) * crest;
     }
-    // The crater: rock that still glows in its cracks, and light of the fire above it on the land around.
-    float bowl = 1.0 - smoothstep(0.009, 0.026, away * (0.6 + 0.8 * rays) + 0.02 * (fine - 0.5));
-    shine += glowOf((0.35 + 1.3 * cracks(p * 9.0, uSeconds)) * bowl * uCraterHeat);
-    shine += surface * vec3(1.0, 0.5, 0.2) * uFireball * 1.6 * exp(-away / 0.1);
+    // The crater: a hot floor with a ring of peaks inside its rim, and rock thrown out over the land around in rays.
+    float wide = away / 0.0155 + 0.35 * (fine - 0.5) + 0.5 * (rough - 0.47);
+    float bowl = 1.0 - smoothstep(0.8, 1.05, wide);
+    float ringed = exp(-pow((wide - 1.05) / 0.16, 2.0)) + 0.8 * exp(-pow((wide - 0.45) / 0.13, 2.0));
+    float blanket = smoothstep(3.6, 1.1, wide * (0.75 + 0.5 * rays)) * (1.0 - bowl);
+    surface = mix(surface, vec3(0.36, 0.3, 0.26) * (0.6 + 0.8 * rough), 0.8 * max(bowl, blanket) * uCraterHeat);
+    surface += vec3(0.3, 0.24, 0.2) * ringed * uCraterHeat * (1.0 - veil);
+    shine += glowOf((0.3 + 1.2 * cracks(p * 9.0, uSeconds)) * bowl * uCraterHeat * uCraterHeat);
+    shine += surface * vec3(1.0, 0.5, 0.2) * uFireball * 1.1 * exp(-away / 0.07);
+    shine += (surface + 0.1) * vec3(1.0, 0.93, 0.82) * uFlash * 2.2 * exp(-away / 0.014);
   }
 
   float grey = dot(surface, vec3(0.299, 0.587, 0.114));
   surface = max(mix(vec3(grey), surface, uChroma), 0.0);
 
-  float light = smoothstep(-0.02, 0.06, sunHeight) * pow(max(sunHeight + clamp(relief, -0.5, 0.6), 0.0), 0.8);
+  float light = smoothstep(-0.02, 0.06, sunHeight) * pow(max(sunHeight + clamp(relief, -0.55, 0.65), 0.0), 0.8);
   vec3 color = surface * (light * 1.14 + 0.024);
   float mirror = max(dot(reflect(-uSunward, normal), toCamera), 0.0);
-  color += vec3(1.0, 0.92, 0.75) * liquid * pow(mirror, 38.0) * 0.55 * light;
+  // The Sun on the water: a wide, soft patch, for waves tilt the surface, and uneven, for the wind does not blow evenly.
+  float waves = 0.35 + 1.3 * smoothstep(0.3, 0.7, fractalNoise(p * vec3(6.0, 6.0, 11.0) + 90.0)) * (0.7 + 0.6 * fine);
+  color += vec3(1.0, 0.92, 0.75) * liquid * (0.17 * pow(mirror, 7.0) + 0.16 * pow(mirror, 40.0)) * waves * light;
   float night = 1.0 - smoothstep(-0.12, 0.05, sunHeight);
   color += surface * vec3(0.045, 0.07, 0.13) * night;
   color += shine * mix(0.72, 1.0, facing);
   color += mix(vec3(1.0, 0.6, 0.24), vec3(1.0, 0.93, 0.76), smoothstep(0.15, 0.6, city)) * city * 2.3 * night * (1.0 - 0.5 * cloud);
   float limb = pow(1.0 - facing, 3.0);
   color += uAir * limb * uAirStrength * smoothstep(-0.25, 0.35, sunHeight);
+  // Next to such a light, everything else looks dark.
+  color *= 1.0 - 0.8 * uFlash * smoothstep(0.004, 0.05, acos(clamp(dot(p, uCrater), -1.0, 1.0)));
   gl_FragColor = vec4(color, 1.0);
   #include <logdepthbuf_fragment>
 }
@@ -743,29 +932,56 @@ vec3 fire(float heat) {
   vec3 bright = vec3(0.6, 0.42, 0.05) * smoothstep(0.4, 0.95, heat);
   return dim + bright + vec3(0.2, 0.45, 0.6) * smoothstep(1.0, 1.7, heat);
 }
-/** How dense it is at a place, and how hot. */
-vec2 billows(vec3 p, float high) {
+/** How dense it is at a place, how hot, and how far out of the clefts, which is where sunlight gets to. */
+vec3 billows(vec3 p, float high) {
   vec3 level = p - uUp * dot(p, uUp);
   float away = length(level);
   vec3 way = level / max(away, 1e-4);
-  vec3 q = p * 3.0 + vec3(5.0, 9.0, 2.0) - uUp * uSeconds * 0.12;
+  // In jets of different length.
+  float jets = quickNoise(way * 2.6 + 3.0) * 0.6 + quickNoise(way * 7.0 + p * 2.0 + 8.0) * 0.4 - 0.5;
+  float wide = mix(0.2, 0.34, uAge) + mix(0.22, 0.5, uAge) * smoothstep(0.12, 0.85, high) + 0.2 * jets;
+  float top = 0.98 + 0.35 * jets;
+  float foot = 0.34 + 0.12 * uAge;
+  float lean = away - foot - 0.8 * high - 0.3 * jets;
+  // Most places are empty, whatever the finer noise adds there: up to 0.4 for a knot, and 0.18 for a ray.
+  float most = 0.42 * (0.35 + 0.5 * high);
+  bool inColumn = min(wide + 0.28 * uAge - away, 0.8 * (top - high)) + most > 0.0;
+  bool inCurtain = uAge < 0.85 && high < 0.74 && abs(lean) < 0.38;
+  bool inSurge = high < 0.16 && away < 1.7;
+  if (!inColumn && !inCurtain && !inSurge) return vec3(0.0);
+
+  vec3 q = p * 3.4 + vec3(5.0, 9.0, 2.0) - uUp * uSeconds * 0.16;
   vec3 bend = vec3(quickNoise(q * 0.7), quickNoise(q * 0.7 + 11.0), quickNoise(q * 0.7 + 23.0));
-  float knots = quickFractalNoise(q + 1.7 * bend);
-  // Some sides get further than others, in jets of different length.
-  float jets = quickNoise(way * 2.6 + 3.0) * 0.65 + quickNoise(way * 7.0 + p * 2.0 + 8.0) * 0.35;
-  float far = length(vec2(away, high * mix(0.95, 1.5, uAge)));
-  float deep = 0.5 + 0.34 * jets + 1.5 * (knots - 0.47) - far;
-  float hollow = mix(1.0, smoothstep(0.0, 0.55, far + 0.6 * (knots - 0.3)), uAge);
-  float dense = smoothstep(0.0, 0.14, deep) * hollow;
-  // The curtain of rock leans outwards around it, in rays.
-  float lean = away - 0.5 - 0.75 * high;
-  float rays = smoothstep(0.42, 0.72, 0.6 * quickNoise(way * 11.0 + high * 0.7) + 0.4 * quickNoise(way * 29.0 + 5.0));
-  float curtain = exp(-lean * lean * 60.0) * rays * smoothstep(0.75, 0.1, high) * (0.35 + 0.9 * knots);
+  // Billows are round heads with narrow clefts between them.
+  vec3 heads = q * 1.5 + 1.2 * bend;
+  float puffs = 0.6 * abs(2.0 * quickNoise(heads) - 1.0) + 0.3 * abs(2.0 * quickNoise(heads * 2.3 + 7.0) - 1.0)
+    + 0.18 * abs(2.0 * quickNoise(heads * 5.1 + 13.0) - 1.0);
+  float knots = 0.6 * (quickFractalNoise(q + 1.7 * bend) - 0.47) + 0.55 * (puffs - 0.42);
+  // A column of vapour and fire that rises and opens out at the top. Later its edge is frayed.
+  if (uAge > 0.0) wide += 0.5 * uAge * (0.5 * quickNoise(way * 5.0 + 17.0) + 0.5 * quickNoise(way * 15.0 + 4.0) - 0.45);
+  float column = min(wide - away, 0.8 * (top - high)) + 1.05 * knots * (0.35 + 0.5 * high);
+  // It thins out as it grows old.
+  float dense = smoothstep(0.0, 0.13 + 0.4 * uAge, column);
+  // Around it the curtain of rock: a cone that leans outwards, drawn out into rays, and falls back at its foot.
+  float rays = 0.62 * quickNoise(way * 9.0 + 2.0) + 0.38 * quickNoise(way * 27.0 + high * 1.5 + 5.0);
+  lean -= 0.35 * (rays - 0.5) + 0.12 * knots;
+  float tall = 0.24 + 0.5 * smoothstep(0.35, 0.75, rays);
+  float curtain = exp(-lean * lean * 200.0) * smoothstep(tall, 0.55 * tall, high) * (0.35 + 1.0 * smoothstep(0.32, 0.6, rays));
+  curtain *= 1.0 - smoothstep(0.35, 0.85, uAge);
+  // Dust that rolls outwards along the ground.
+  float surge = smoothstep(0.0, 0.2, 0.16 + 0.1 * uAge - abs(away - 0.72 - 0.1 * jets) * 0.5 + 0.55 * knots - 3.2 * high) * 0.4;
+  float all = max(dense, max(0.9 * curtain, surge));
+  if (all < 0.004) return vec3(0.0);
   // Hot gas wells up between cooler billows.
   float veins = 1.0 - abs(2.0 * quickNoise(q * 1.9 + 3.0 * bend + 31.0) - 1.0);
-  float soot = quickFractalNoise(q * 2.3 + 2.0 * bend + 47.0);
-  float hot = 0.8 * max(deep, 0.0) + 5.0 * (soot - 0.44) + 1.1 * veins * veins * veins - 0.1;
-  return vec2(max(dense, 0.55 * curtain), hot);
+  float soot = quickFractalNoise(q * 3.1 + 2.0 * bend + 47.0);
+  // The clefts let the heat inside be seen, while the heads have cooled and are dark with soot.
+  float hot = 0.7 * max(column - 0.05, 0.0) + 3.2 * (0.36 - puffs) + 4.0 * (soot - 0.5) + 0.9 * veins * veins * veins
+    + 0.35 * (1.0 - high);
+  // The curtain is molten at its foot and dark above it.
+  float glows = mix(hot, 0.85 - 2.6 * high + 1.8 * (rays - 0.5), smoothstep(0.0, 0.3, 0.9 * curtain - dense));
+  glows = mix(glows, 0.12, smoothstep(0.0, 0.2, surge - max(dense, 0.9 * curtain)));
+  return vec3(all, glows, puffs + 0.5 * (rays - 0.5));
 }
 
 void main() {
@@ -788,20 +1004,46 @@ void main() {
   for (int i = 0; i < uSteps; i++) {
     vec3 p = ray * t - uFrom;
     float high = max(length(ray * t - uMiddle) - uGround, 0.0);
-    vec2 here = billows(p, high);
+    vec3 here = billows(p, high);
     if (here.x > 0.004) {
-      const float ASIDE = 0.13;
-      float sunward = billows(p + ASIDE * uSunward, max(high + ASIDE * dot(uUp, uSunward), 0.0)).x;
-      float lit = clamp((here.x - sunward) * 1.6 + 0.3, 0.05, 1.3);
-      vec3 smoke = mix(vec3(0.3, 0.22, 0.16), vec3(0.4, 0.34, 0.29), uAge) * lit;
+      // The side of the cloud that faces the Sun is lit, and on it the heads more than the clefts.
+      vec3 outwards = normalize(p - uUp * 0.3 + 1e-4);
+      float lit = 0.62 + 0.45 * dot(outwards, uSunward);
+      lit = clamp(lit * mix(2.6 * (here.z - 0.12), 0.9, 0.45 * uAge), 0.05, 1.15);
+      vec3 smoke = mix(vec3(0.3, 0.2, 0.14), vec3(0.42, 0.35, 0.29), uAge) * lit;
       float lets = exp(-here.x * uStrength * 9.0 * stride);
-      light += open * (1.0 - lets) * (smoke + 1.3 * fire(uHeat * here.y));
+      light += open * (1.0 - lets) * (smoke + fire(uHeat * here.y));
       open *= lets;
-      if (open < 0.02) break;
+      if (open < 0.03) break;
     }
     t += stride;
   }
   gl_FragColor = vec4(light, 1.0 - open);
+}
+`;
+
+/** The rough shape of a small body, and the pits in it. Expects p on a sphere. */
+const bodyGlsl = /* glsl */ `
+uniform float uLumps;
+float lumps(vec3 p) {
+  return uLumps * (fractalNoise(p * 1.7 + 3.0) - 0.47) * 1.5 + 0.3 * uLumps * (fractalNoise(p * 5.0) - 0.47);
+}
+/** Craters of about one size: a bowl and a raised rim around it. */
+float pits(vec3 p, float fine, float seed) {
+  vec3 q = p * fine;
+  vec3 corner = floor(q - 0.5);
+  float height = 0.0;
+  for (int i = 0; i < 8; i++) {
+    vec3 cell = corner + vec3(i & 1, (i >> 1) & 1, i >> 2);
+    float luck = hash3(cell + seed);
+    if (luck > 0.62) continue;
+    vec3 middle = cell + 0.5 + 0.7 * (vec3(luck / 0.62, hash3(cell + seed + 7.0), hash3(cell + seed + 13.0)) - 0.5);
+    float size = 0.2 + 0.3 * hash3(cell + seed + 29.0);
+    float away = length(q - middle) / size;
+    float fresh = 0.5 + 0.5 * hash3(cell + seed + 41.0);
+    if (away < 1.6) height += size * fresh * (away < 1.0 ? 0.75 * (away * away - 1.0) + 0.2 : 0.2 * exp(-7.0 * (away - 1.0) * (away - 1.0) - 2.0 * (away - 1.0)));
+  }
+  return height / fine;
 }
 `;
 
@@ -812,20 +1054,24 @@ export const rockVertex = /* glsl */ `
 varying vec3 vSurface;
 varying vec3 vNormalWorld;
 varying vec3 vToCamera;
+varying mat3 vTurned;
 ${noiseGlsl}
-uniform float uLumps;
-float lumps(vec3 p) { return uLumps * (fractalNoise(p * 1.7 + 3.0) - 0.47) * 1.3 + 0.25 * uLumps * (fractalNoise(p * 5.0) - 0.47); }
+${bodyGlsl}
+/** Longer than wide, as small bodies are. */
+const vec3 SHAPE = vec3(1.16, 0.96, 0.86);
 void main() {
   vec3 p = normalize(position);
   vec3 a = normalize(cross(p, vec3(0.3, 0.2, 0.9)));
   vec3 b = cross(p, a);
   const float STEP = 0.07;
-  vec3 here = p * (1.0 + lumps(p));
+  vec3 stretched = mix(vec3(1.0), SHAPE, smoothstep(0.1, 0.35, uLumps));
+  vec3 here = p * (1.0 + lumps(p)) * stretched;
   vec3 one = normalize(p + a * STEP);
   vec3 two = normalize(p + b * STEP);
-  vec3 bent = cross(one * (1.0 + lumps(one)) - here, two * (1.0 + lumps(two)) - here);
+  vec3 bent = cross(one * (1.0 + lumps(one)) * stretched - here, two * (1.0 + lumps(two)) * stretched - here);
   vSurface = p;
-  vNormalWorld = normalize(mat3(modelMatrix) * bent) * sign(dot(bent, p));
+  vTurned = mat3(modelMatrix) / length(modelMatrix[0].xyz);
+  vNormalWorld = normalize(vTurned * bent) * sign(dot(bent, p));
   vec4 world = modelMatrix * vec4(here, 1.0);
   vToCamera = -world.xyz;
   gl_Position = projectionMatrix * viewMatrix * world;
@@ -840,21 +1086,129 @@ precision highp float;
 varying vec3 vSurface;
 varying vec3 vNormalWorld;
 varying vec3 vToCamera;
+varying mat3 vTurned;
 uniform vec3 uSunward;
 uniform vec3 uColor;
 uniform float uSeconds;
 uniform float uMolten;
+/** The way that it flies, how much of the air it has behind it, and the light of the Earth: from where, how much. */
+uniform vec3 uFlies;
+uniform float uThrough;
+uniform vec4 uEarthlight;
 ${noiseGlsl}
 ${lavaGlsl}
+${bodyGlsl}
+float relief(vec3 p) {
+  float height = pits(p, 2.1, 3.0) + 0.9 * pits(p, 4.7, 11.0) + 0.8 * pits(p, 10.0, 23.0);
+  // Boulders on a field of rubble.
+  return height + 0.012 * smoothstep(0.62, 0.85, valueNoise(p * 26.0)) + 0.05 * (fractalNoise(p * 6.0) - 0.47);
+}
 void main() {
-  vec3 normal = normalize(vNormalWorld);
-  float light = pow(max(dot(normal, uSunward), 0.0), 0.8);
-  float rough = fractalNoise(vSurface * 4.0);
-  // Craters: round pits of a few sizes.
-  float pits = smoothstep(0.62, 0.78, valueNoise(vSurface * 5.0)) + 0.6 * smoothstep(0.66, 0.8, valueNoise(vSurface * 11.0));
-  vec3 color = uColor * (0.55 + 0.95 * rough) * (1.0 - 0.45 * pits) * (light * 1.15 + 0.035);
-  color += glowOf(cracks(vSurface, uSeconds) * uMolten);
+  vec3 p = normalize(vSurface);
+  vec3 a = normalize(cross(p, vec3(0.3, 0.2, 0.9)));
+  vec3 b = cross(p, a);
+  const float STEP = 0.012;
+  float here = relief(p);
+  vec2 slope = vec2(relief(normalize(p + a * STEP)) - here, relief(normalize(p + b * STEP)) - here) / STEP;
+  vec3 normal = normalize(normalize(vNormalWorld) - 1.25 * (vTurned * (a * slope.x + b * slope.y)));
+  float light = pow(max(dot(normal, uSunward), 0.0), 0.85);
+  float rough = fractalNoise(p * 4.0);
+  float dusty = smoothstep(0.38, 0.6, fractalNoise(p * 2.2 + 20.0));
+  vec3 color = uColor * mix(vec3(0.85, 0.9, 1.0), vec3(1.2, 1.02, 0.86), dusty) * (0.6 + 0.85 * rough);
+  // Dust collects in the pits, and the rims are bare.
+  color *= 1.0 + clamp(5.0 * here, -0.3, 0.5);
+  color *= light * 1.7 + 0.03 + uEarthlight.w * vec3(0.4, 0.6, 1.0) * max(dot(normal, uEarthlight.xyz), 0.0);
+  color += glowOf(cracks(p, uSeconds) * uMolten);
+  // In front the air is squeezed until it is hotter than the surface of the Sun.
+  float front = 0.5 + 0.5 * dot(normal, uFlies);
+  float hot = uThrough * (0.25 + 2.3 * pow(front, 2.5)) * (0.75 + 0.5 * valueNoise(p * 7.0 + uSeconds * 3.0));
+  color += vec3(1.0, 0.62, 0.3) * hot + vec3(0.25, 0.4, 0.55) * hot * hot * 0.5;
   gl_FragColor = vec4(color, 1.0);
+  #include <logdepthbuf_fragment>
+}
+`;
+
+/** Air that glows behind a body on its way down: a band that always faces the camera, from the body to the rear. */
+export const trailVertex = /* glsl */ `
+#include <common>
+#include <logdepthbuf_pars_vertex>
+/** Both ends relative to the camera, km, and half its width there. */
+uniform vec3 uHead;
+uniform vec3 uTail;
+uniform vec2 uWide;
+varying vec2 vPlace;
+void main() {
+  // From a little ahead of the body on.
+  float along = position.x + 0.5;
+  vec3 way = normalize(uTail - uHead);
+  vec3 at = mix(uHead - way * uWide.x, uTail, along);
+  vec3 aside = normalize(cross(way, at));
+  float wide = mix(uWide.x, uWide.y, sqrt(along));
+  vPlace = vec2(along, position.y);
+  gl_Position = projectionMatrix * viewMatrix * vec4(at + aside * position.y * wide, 1.0);
+  #include <logdepthbuf_vertex>
+}
+`;
+
+/** The blinding light of the hit itself: a square that faces the camera. */
+export const flashVertex = /* glsl */ `
+varying vec2 vPlace;
+void main() {
+  vec4 middle = viewMatrix * vec4(modelMatrix[3].xyz, 1.0);
+  vPlace = position.xy;
+  middle.xy += position.xy * length(modelMatrix[0].xyz);
+  // In front of the ground, which it lights up.
+  gl_Position = projectionMatrix * middle;
+}
+`;
+export const flashFragment = /* glsl */ `
+precision highp float;
+varying vec2 vPlace;
+uniform float uStrength;
+uniform float uSeconds;
+${noiseGlsl}
+void main() {
+  float away = length(vPlace);
+  if (away > 1.0) discard;
+  vec2 way = vPlace / max(away, 1e-4);
+  float rays = 0.6 + 0.8 * valueNoise(vec3(way * 5.0, uSeconds * 0.7));
+  float ends = pow(1.0 - away, 2.0);
+  float core = exp(-pow(away / (0.09 + 0.03 * rays), 2.0)) * 3.0;
+  float halo = 0.55 * exp(-away / (0.07 * rays + 0.02));
+  // Thin beams, as in every lens.
+  float beams = 0.5 * exp(-abs(vPlace.y) / 0.012) * exp(-abs(vPlace.x) / 0.3);
+  vec3 color = vec3(1.0, 0.97, 0.9) * (core + beams) + vec3(1.0, 0.6, 0.26) * halo;
+  gl_FragColor = vec4(color * ends * uStrength, 1.0);
+}
+`;
+
+export const trailFragment = /* glsl */ `
+precision highp float;
+#include <logdepthbuf_pars_fragment>
+varying vec2 vPlace;
+uniform float uSeconds;
+uniform float uThrough;
+/** How far it has faded, 0 to 1. */
+uniform float uGone;
+/** Its length in units of its width. */
+uniform float uLong;
+${noiseGlsl}
+void main() {
+  float along = vPlace.x;
+  // Gusts tear it apart, the more the older it is.
+  vec3 q = vec3(along * uLong * 1.3 - uSeconds * 2.2 * (1.0 - uGone), vPlace.y * 1.5, uSeconds * 0.25);
+  float torn = fractalNoise(q) - 0.47;
+  float side = vPlace.y + (0.5 * along + 0.8 * uGone) * torn * 1.8;
+  float nose = smoothstep(0.0, 0.5 / max(uLong, 1.0), along);
+  float core = exp(-side * side * mix(26.0, 9.0, along)) * nose;
+  float hull = exp(-side * side * 4.5) * nose * (0.55 + 1.5 * torn + 0.4);
+  float ends = 1.0 - smoothstep(0.75, 1.0, along);
+  float young = exp(-2.2 * along) * (1.0 - uGone);
+  vec3 color = vec3(1.0, 0.95, 0.85) * core * (0.35 + 1.3 * young);
+  color += vec3(1.0, 0.45, 0.13) * hull * (0.3 + 0.7 * young);
+  color += vec3(0.5, 0.2, 0.1) * hull * uGone;
+  float fades = 1.0 - uGone;
+  gl_FragColor = vec4(color * ends * fades * fades * uThrough, 1.0);
   #include <logdepthbuf_fragment>
 }
 `;
