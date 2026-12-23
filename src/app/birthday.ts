@@ -5,7 +5,6 @@ import { BEATS, type BirthdayStory, smooth } from '@/core/birthday/story.ts';
 import { AU_KM } from '@/core/constants.ts';
 import { createState } from '@/core/ephemeris/types.ts';
 import { ICRF_TO_ECLIPTIC } from '@/core/math/frames.ts';
-import { glide } from '@/core/math/glide.ts';
 import { apply, type Mat3 } from '@/core/math/mat3.ts';
 import {
   add,
@@ -20,6 +19,7 @@ import {
   type Vec3,
 } from '@/core/math/vec3.ts';
 import { bodyAxes, groundPoint } from '@/core/orientation/index.ts';
+import { smoothWay } from '@/core/stories/smoothWay.ts';
 import { ramp } from '@/core/stories/stages.ts';
 
 /** The point between the planets that the camera circles while the journeys are told. */
@@ -187,6 +187,13 @@ const VIEW = {
 /** How steeply the way through the Milky Way rises on the screen, radians. */
 const SLOPE = 0.5;
 
+/** @param points seconds into the story, and a value there */
+const course = (points: readonly (readonly [seconds: number, value: number])[]) =>
+  smoothWay(
+    points.map(([seconds]) => seconds),
+    points.map(([, value]) => value),
+  );
+
 const known = new WeakMap<BirthdayStory, Angles>();
 /** The course of the camera from the planets on, through all journeys. */
 function anglesOf(story: BirthdayStory): Angles {
@@ -199,7 +206,7 @@ function anglesOf(story: BirthdayStory): Angles {
   const back = scale([0, 0, 0], BACKGROUND, -1);
   const level = rollFor(back, VIEW.late.yaw, VIEW.late.pitch, 0);
   angles = {
-    yaw: glide([
+    yaw: course([
       [planets, VIEW.planets.yaw],
       [orbit, VIEW.orbit.yaw - 0.25],
       [galaxy, VIEW.orbit.yaw],
@@ -208,7 +215,7 @@ function anglesOf(story: BirthdayStory): Angles {
       [background + BEATS.background.swing, VIEW.late.yaw],
       [story.seconds, VIEW.late.yaw],
     ]),
-    pitch: glide([
+    pitch: course([
       [planets, VIEW.planets.pitch],
       [planets + 12, 0.8],
       [orbit, 0.62],
@@ -216,7 +223,7 @@ function anglesOf(story: BirthdayStory): Angles {
       [galaxy + BEATS.galaxy.stretch, VIEW.galaxy.pitch],
       [story.seconds, VIEW.late.pitch],
     ]),
-    roll: glide([
+    roll: course([
       [planets, 0],
       [galaxy, 0],
       [galaxy + BEATS.galaxy.stretch, steep],
@@ -224,7 +231,7 @@ function anglesOf(story: BirthdayStory): Angles {
       [background + BEATS.background.swing, level],
       [straight, level],
     ]),
-    distance: glide([
+    distance: course([
       [planets, Math.log(4.4 * AU_KM)],
       [planets + 4, Math.log(4.7 * AU_KM)],
       [planets + 12, Math.log(76 * AU_KM)],
