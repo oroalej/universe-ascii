@@ -7,6 +7,7 @@ import { bodies } from '@/core/bodies/index.ts';
 import { landingSites } from '@/core/landings/index.ts';
 import { sizes } from '@/core/sizes/index.ts';
 import { beltMarks } from '@/scene/beltMarks.ts';
+import { apophisMarks } from '@/scene/apophisMarks.ts';
 import { birthdayMarks, COUNTER } from '@/scene/birthdayMarks.ts';
 import { cometMarks } from '@/scene/cometMarks.ts';
 import { cosmicLabels, MILKY_WAY_LABEL, VISITED_LABEL } from '@/scene/cosmicMarks.ts';
@@ -140,6 +141,9 @@ export const Labels = memo(function Labels() {
         <span key={id} ref={register(id)} hidden className="label label-hole">
           {label}
         </span>
+      ))}
+      {apophisMarks.map(({ id }) => (
+        <span key={id} ref={register(id)} hidden className="label label-apophis" />
       ))}
       {birthdayMarks.map(({ id }) => (
         <span

@@ -1,3 +1,4 @@
+import { FLYBY } from '@/core/apophis/flyby.ts';
 import type { BodyDefinition } from '@/core/bodies/types.ts';
 import {
   ellipsoid,
@@ -6,6 +7,7 @@ import {
   SOURCE,
   sphere,
 } from '@/core/bodies/catalog/helpers.ts';
+import { J2000_JD } from '@/core/constants.ts';
 
 const TAILS = 'Tails: see “Tails of comets” in the credits';
 const DE440_GM = 'GM: JPL DE440 (NAIF gm_de440.tpc)';
@@ -105,18 +107,33 @@ export const asteroids: readonly BodyDefinition[] = [
     kind: 'asteroid',
     parent: 'sun',
     gm: null,
-    radius: ellipsoid(0.225, 0.148, 0.148, 0.17),
-    // Tumbles about two axes at once, which a pole and prime meridian cannot describe.
-    rotation: null,
-    albedo: 0.35,
+    radius: { ...ellipsoid(0.273, 0.216, 0.179, 0.2085), reach: 0.3 },
+    // Model A of Durech et al. 2026. They give a tilt of 19.9 degrees; with this one, both of its published
+    // periods come out, 27.3743 and 262.17 hours.
+    rotation: {
+      model: 'tumbling',
+      inertia: [0.607, 0.9724, 1],
+      momentum: [246.8, -87.2],
+      angles: [133, 19.846, 21],
+      epoch: 2456300.555 - J2000_JD,
+      hours: 27.3743,
+      flyby: FLYBY,
+    },
+    albedo: 0.24,
     temperatureK: null,
     summary:
-      'On 13 April 2029 Apophis will pass about 32,000 km above the surface of Earth, closer than geostationary satellites.',
-    appearance: { color: [0.56, 0.48, 0.4], pattern: 'cratered' },
+      'On 13 April 2029 Apophis will pass 31,600 km above the ground, closer than TV satellites. An asteroid this large gets so close about once in 4,700 years.',
+    appearance: {
+      color: [0.5, 0.45, 0.39],
+      pattern: 'rubble',
+      shape: { file: 'apophis.bin', step: 1e-5 },
+      note: 'The shape was worked out from how its light changes, which shows no hollows. Its boulders, craters and lumps are made up, sized like those on Itokawa, an asteroid of the same kind. No spacecraft has seen it up close yet.',
+    },
     sources: [
-      'Albedo, length of 450 m and mean size of 340 m: Brozovic et al. 2018',
-      'Approximation: the other two widths are chosen to give that mean size',
-      'Tumbling rotation: Pravec et al. 2014; mass not measured',
+      'Size of 420 m, give or take 14 m, from stars that it hid in 2021, and one such pass in about 4,700 years: Brož et al. 2026, A&A 708, A162',
+      'Shape and tumbling: Ďurech et al. 2026, A&A 709, A278, and the DAMIT database',
+      'Albedo: worked out from that size and the absolute magnitude of 19.09 at JPL',
+      'Flyby: JPL Horizons, orbit 220; mass not measured',
     ],
   },
   {
@@ -300,7 +317,7 @@ export const comets: readonly BodyDefinition[] = [
     appearance: {
       color: [0.26, 0.25, 0.24],
       pattern: 'cratered',
-      shape: '67p.bin',
+      shape: { file: '67p.bin', step: 1e-3 },
       note: 'The shape was measured by Rosetta, down to about 100 m. Its shadows follow from it. The fine speckles on the ground are made up.',
     },
     sources: [

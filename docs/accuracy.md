@@ -21,6 +21,9 @@ Differences from JPL's own values, measured when the data was built. The tests k
 | Craft at L1 (ACE, Wind, DSCOVR, IMAP), Lucy | Horizons states, integrated  | 20 km (Lucy) to 330 km (IMAP)                      |
 | Space stations, satellites                  | SGP4, fitted to Horizons     | 1.2 km (Chandra 33 km) on 21 and 22 Dec 2026       |
 
+Apophis passes the Earth in 2029 within 1 km of where Horizons has it (`tests/fixtures/horizons-apophis-flyby.json`), and its
+brightness is within 0.05 magnitudes.
+
 The paths of the solar eclipses of 2026 and 2027 lie within about 2 km of NASA's tables.
 
 On a birthday, the Sun, the Moon and the planets lie within 0.001 degrees of Horizons as seen from the Earth, and within
@@ -49,6 +52,7 @@ Horizons has no stars or galaxies. The tests compare them with other published m
 | Latitude of West Antarctica 90 million years ago  | Klages et al. 2020                     | 2.6 degrees                  |
 | Distance of the Moon 2.46 billion years ago       | Lantink et al. 2022                    | 0.2%                         |
 | When total solar eclipses begin to fail           | Meeus, 620 million years from now      | under 5%                     |
+| How Apophis tumbles after 2029, one swing         | Ďurech et al. 2026, 24.5 to 27.5 hours | 25.2 hours, within that      |
 
 Radiation belts and Lagrange points are compared with published values as well:
 

@@ -7,8 +7,12 @@ import { bodyToIcrf } from '@/core/orientation/index.ts';
 /** Earth's sidereal rotation period in days, IERS Conventions 2010. */
 const EARTH_ROTATION_DAYS = 0.99726966323716;
 
-/** Sidereal rotation period in days; negative for a spin opposite to the IAU north pole's sense. */
+/**
+ * Sidereal rotation period in days; negative for a spin opposite to the IAU north pole's sense. For a body that
+ * tumbles, the time in which its axis goes around once.
+ */
 export function rotationPeriodDays(rotation: RotationModel): number {
+  if (rotation.model === 'tumbling') return rotation.hours / 24;
   return rotation.model === 'earth' ? EARTH_ROTATION_DAYS : 360 / rotation.w[1];
 }
 

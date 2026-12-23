@@ -176,6 +176,7 @@ button {
 }
 
 .label-apex,
+.label-apophis,
 .label-birthday,
 .label-hole {
   pointer-events: none;
@@ -1210,6 +1211,20 @@ summary {
 .tide-chart .tide-limit {
   stroke: var(--muted);
   stroke-dasharray: 4 4;
+}
+
+/* The chance of an impact. */
+.apophis-odds rect {
+  fill: #ff5a3c;
+  opacity: 0.55;
+}
+
+.apophis-odds text {
+  font-size: 10px;
+}
+
+.apophis-odds .is-now {
+  opacity: 1;
 }
 
 .tide-gas {
