@@ -33,6 +33,7 @@ import { unitSphere } from '@/scene/spheres.ts';
 import { flatness, Star } from '@/scene/Star.ts';
 import { starColors } from '@/scene/starMaterials.ts';
 import { StarInside } from '@/scene/StarInside.ts';
+import { restlessness, StarMantle } from '@/scene/starMantle.ts';
 import { StarNursery } from '@/scene/StarNursery.ts';
 import { StarPlasma } from '@/scene/starPlasma.ts';
 
@@ -44,8 +45,16 @@ const DOOMED: Readonly<Vec3> = [1, 0.25, 0.08];
  * its width (Paladini et al. 2018, Nature 553, 310). A white dwarf shows none.
  */
 const grainOf = (radius: number): number => Math.min(1, Math.max(0.2, radius ** -0.33));
+/** Height of the bulges on a large giant, in radii. Huge cells and shocks leave none of them round. */
+const ROUGH = 0.06;
+/**
+ * Large giants pulse, about once a year (Freytag, Liljegren & Höfner 2017). Here it takes seconds, and how far they
+ * go is an example.
+ */
+const PULSE = { depth: 0.025, seconds: 5.5 };
 /** How far a star outshines what is around it. Any brighter, and its plasma could not be seen. */
-const haloOf = (radius: number): number => (radius < 0.5 ? 0.3 : 0.42);
+const haloOf = (radius: number): number =>
+  radius < 0.5 ? 0.3 : 0.42 - 0.22 * ramp(Math.log10(radius), 0.5, 2);
 const smoothnessOf = (radius: number): number => Math.min(1, Math.max(0, (0.06 - radius) / 0.03));
 
 /** A star whose looks change with its age. */
@@ -66,14 +75,16 @@ class AgingStar extends Star {
       corona: { cool: dimmed(corona.cool), hot: dimmed(corona.hot) },
     });
     const burning = kind === 'fireball';
+    const huge =
+      kind === 'star' ? ramp(Math.log10(radius), 0.9, 1.7) * ramp(7000 - kelvin, 0, 1200) : 0;
     this.corona.material.set({ uStrength: burning ? 0.8 : haloOf(radius) });
     this.disc.material.set({
       uGrain: burning ? 0.6 : grainOf(radius),
       uSmooth: burning ? 0.15 : smoothnessOf(radius),
       // Hot stars have no spots, and only cool giants have such cells.
       uSpots: kind === 'star' ? spots : 0,
-      uCells:
-        kind === 'star' ? ramp(Math.log10(radius), 0.9, 1.7) * ramp(7000 - kelvin, 0, 1200) : 0,
+      uCells: huge,
+      uRough: ROUGH * huge * ramp(Math.log10(radius), 1, 2.3),
     });
   }
 }
@@ -204,6 +215,7 @@ export class StarLife extends SceneLayer {
     phobos: new World('phobos'),
   };
   private readonly plasma = new StarPlasma();
+  private readonly mantle = new StarMantle();
   private readonly beams = new Beams();
   private readonly nursery = new StarNursery();
   private readonly inside = new StarInside();
@@ -228,6 +240,7 @@ export class StarLife extends SceneLayer {
       today,
       ...Object.values(worlds),
       plasma,
+      this.mantle,
       beams,
       nursery,
       inside,
@@ -253,10 +266,12 @@ export class StarLife extends SceneLayer {
   }
 
   private showStar(view: LifeView, zoom: number, seconds: number): void {
-    const { star, plasma, hole, beams, inside } = this;
+    const { star, plasma, mantle, hole, beams, inside } = this;
     const { state, kind, strength, local, pixels } = view;
     const at = scale([0, 0, 0], local, zoom);
-    const size = view.drawRadius * zoom;
+    const pulse = kind === 'star' ? restlessness(state.radius, state.temperature) : 0;
+    const beat = Math.sin((2 * Math.PI * seconds) / PULSE.seconds);
+    const size = view.drawRadius * zoom * (1 + PULSE.depth * pulse * beat);
     const dark = kind === 'black-hole';
     star.visible = !dark && strength > 0;
     const flash = kind === 'neutron-star' ? flashOf(local, seconds) * ramp(8 - pixels, 0, 5) : 0;
@@ -273,15 +288,14 @@ export class StarLife extends SceneLayer {
     );
     star.disc.visible = !view.inside;
     if (view.inside) star.corona.material.set({ uStrength: 0.3 * haloOf(state.radius) });
-    plasma.update(
-      view.plasma,
-      {
-        ...{ local: at, size, pixels, radius: state.radius, light: state.light },
-        tint: starColors(state.temperature).corona.hot,
-      },
-      this.settings.toggles.solarWind && !view.inside,
-      seconds,
-    );
+    const place = {
+      ...{ local: at, size, pixels, radius: state.radius, light: state.light },
+      tint: starColors(state.temperature).corona.hot,
+    };
+    const streaming = this.settings.toggles.solarWind && !view.inside;
+    plasma.update(view.plasma, place, streaming, seconds);
+    const change = { swelling: view.swelling, kelvin: state.temperature };
+    mantle.update(place, change, streaming && kind === 'star', seconds);
     hole.visible = dark;
     hole.position.set(...at);
     hole.scale.setScalar(size);
@@ -310,7 +324,8 @@ export class StarLife extends SceneLayer {
     }
   }
 
-  private showOrbits({ orbits, borrowed, local, drawRadius }: LifeView, zoom: number): void {
+  private showOrbits(view: LifeView, zoom: number): void {
+    const { orbits, borrowed, local, drawRadius, nursery } = view;
     const { rings, plunges, object } = this;
     for (const ring of rings.values()) ring.visible = false;
     for (const plunge of plunges.values()) plunge.visible = false;
@@ -334,12 +349,14 @@ export class StarLife extends SceneLayer {
         object.add(ring);
       }
       ring.visible = strength > 0;
+      // Dust would hide what is drawn before it.
+      ring.renderOrder = nursery ? 5 : 1;
       ring.material.set({
         uBody: near(add([0, 0, 0], center, major)),
         uMajor: near(major),
         uMinor: near(minor),
         uColor: doomed ? DOOMED : color,
-        uStrength: (borrowed ? 0.5 : 0.85) * strength,
+        uStrength: (borrowed || nursery ? 0.5 : 0.85) * strength,
       });
     }
   }

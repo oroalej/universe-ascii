@@ -232,6 +232,11 @@ function insideHeavy({ age }: StarState, stage: string): Inside | null {
     case 'bubble':
     case 'blue-star':
       return HEAVY_YOUNG(ramp(age, 0, heavy.giant));
+    case 'heavy-swelling':
+      return giant(
+        layer('Hydrogen burns', 0.36, 'burning', 'hydrogen'),
+        layer('Helium', 0.31, 'quiet', 'helium'),
+      );
     case 'supergiant':
       return giant(
         layer('Hydrogen burns', 0.36, 'burning', 'hydrogen'),
@@ -275,6 +280,11 @@ function insideHeaviest({ age }: StarState, stage: string): Inside | null {
       const { layers } = HEAVY_YOUNG(ramp(age, 0, heaviest.giant));
       return sketch(layers[0], { ...layers[1], edge: 1.4 * layers[1].edge });
     }
+    case 'heaviest-swelling':
+      return giant(
+        layer('Hydrogen burns', 0.42, 'burning', 'hydrogen'),
+        layer('Helium', 0.37, 'quiet', 'helium'),
+      );
     case 'losing-layers':
       return giant(
         layer('Hydrogen burns', 0.42, 'burning', 'hydrogen'),
@@ -400,6 +410,9 @@ const DEEP: Readonly<Record<string, Deep>> = {
     heat: 'about 35 million K',
     dense: '6 g/cm³',
   },
+  'heavy-swelling': {
+    text: 'Inside and outside go opposite ways. The core of helium shrinks and heats up, until it is hot enough to burn. Around it hydrogen burns in a thin shell, and the layers above swell. The cut shows the core far too large.',
+  },
   supergiant: {
     text: 'A core of more than three Suns burns helium into carbon and oxygen. It is about half as wide as the Sun, over a thousand times smaller than the star around it. The cut shows it far too large.',
   },
@@ -424,6 +437,9 @@ const DEEP: Readonly<Record<string, Deep>> = {
   'heaviest-bubble': NEWBORN_HEAVY,
   'blue-giant': {
     text: 'The heavier the star, the more of it is stirred: here about two thirds of the mass at first. So more of its hydrogen gets burnt, but it goes so fast that it lasts for less than five million years.',
+  },
+  'heaviest-swelling': {
+    text: 'Inside and outside go opposite ways. The core of helium shrinks and heats up, until it is hot enough to burn. Around it hydrogen burns in a thin shell, and the layers above swell. The cut shows the core far too large.',
   },
   'losing-layers': {
     text: 'A core of more than 11 Suns burns helium. It is about as wide as the Sun, while the star around it is 1,800 times wider. The cut shows it far too large.',

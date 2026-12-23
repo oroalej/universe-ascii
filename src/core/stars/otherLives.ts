@@ -130,6 +130,12 @@ const FLASH = 0.25;
 export const breakoutFlash = (age: number): number =>
   age < heavy.breakout ? 0 : Math.exp(-(age - heavy.breakout) / DAY / FLASH);
 
+/** When a star has become a giant and swells no further: the next entry of its record. */
+const swollen = ({ track, giant }: { track: number[][]; giant: number }): number =>
+  track.find(([age]) => age > giant + 1)![0];
+const SWOLLEN = swollen(heavy);
+const HEAVIEST_SWOLLEN = swollen(heaviest);
+
 /** The first age at which the record holds the neutron star, and no longer the ball of gas. */
 const LEFT_OVER = heavy.track.find(([age]) => age > heavy.clear)![0];
 
@@ -179,15 +185,25 @@ export const heavyLife = tellLife({
       dense: { at: 'start', floor: 0.5e6 },
     },
     {
+      id: 'heavy-swelling',
+      name: 'Swells up',
+      also: 'expands expansion hertzsprung gap',
+      text: 'The hydrogen in the core runs out. The core shrinks and heats up, hydrogen goes on burning in a shell around it, and the outside swells. In some 25,000 years the star gets fifty times as wide and cools from blue over white and yellow to red. That is quick: only a five-hundredth of its life.',
+      plasma:
+        'As the surface cools, the fast wind dies down. A thicker and much slower one takes its place.',
+      end: SWOLLEN,
+      seconds: 10,
+    },
+    {
       id: 'supergiant',
       name: 'Red supergiant',
       also: 'betelgeuse',
-      text: 'The hydrogen in the core runs out. Within some 25,000 years the star swells to 700 times the width of the Sun, past where Mars would be. Betelgeuse in Orion is a star like this. In the core, helium burns for another million years.',
+      text: 'The star is now 700 times as wide as the Sun and would reach past Mars. Betelgeuse in Orion is a star like this. In the core, helium burns for another million years.',
       plasma:
         'No hot corona like the Sun’s has been found on such a star. A slow, cool wind flows out, and now and then the surface throws out a huge cloud. Betelgeuse did in 2019, and then grew dark for months, most likely because the cloud cooled into dust.',
       end: heavy.fuels,
-      seconds: 15,
-      dense: { at: 'start', floor: 15_000 },
+      seconds: 12,
+      dense: { at: 'start', floor: 40_000 },
     },
     {
       id: 'last-fuels',
@@ -299,13 +315,23 @@ export const heaviestLife = tellLife({
       dense: { at: 'start', floor: 0.3e6 },
     },
     {
+      id: 'heaviest-swelling',
+      name: 'Swells up',
+      also: 'expands expansion hertzsprung gap',
+      text: 'The hydrogen in the core runs out. The core shrinks, and the outside swells to almost sixty times its width in this model. For a star this heavy that takes only some 6,500 years.',
+      plasma:
+        'As the surface cools, the fast wind dies down. A thicker and much slower one takes its place.',
+      end: HEAVIEST_SWOLLEN,
+      seconds: 9,
+    },
+    {
       id: 'losing-layers',
       name: 'Red supergiant',
-      text: 'In this model the star swells to 1,800 times the width of the Sun, well past where Jupiter would be, and blows away 20 Suns of gas in 260,000 years. Real stars this heavy may lose their gas before they swell: hardly any red supergiant this bright is known.',
+      text: 'In this model the star is now 1,800 times as wide as the Sun. That is well past where Jupiter would be. It blows away 20 Suns of gas in 260,000 years. Real stars this heavy may lose their gas before they swell: hardly any red supergiant this bright is known.',
       plasma:
         'The outer layers stream away as a slow, cool wind, and the surface throws out huge clouds. Around the star VY Canis Majoris such clouds can be seen.',
       end: heaviest.bare - SHEDDING,
-      seconds: 14,
+      seconds: 12,
       dense: { at: 'start', floor: 15_000 },
     },
     {
@@ -316,7 +342,7 @@ export const heaviestLife = tellLife({
       plasma:
         'The light drives a wind so thick that it hides the surface of the star. It blows at about 1,800 kilometres per second.',
       end: heaviest.fuels,
-      seconds: 22,
+      seconds: 24,
       dense: { at: 'start', floor: 6000 },
     },
     {

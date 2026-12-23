@@ -116,6 +116,12 @@ export const lifeEvents: Readonly<Record<LifeId, readonly LifeEvent[]>> = {
       source: 'ESO press release 1436, 2014; ALMA Partnership 2015, ApJL 808, L3',
     },
     {
+      age: sun.birth + 2e6,
+      title: 'Ice outside, bare rock inside',
+      text: 'Far from the star water is ice, and there is up to four times as much solid matter to build planets from. In the disc of the Sun this began at about 2.7 au, as asteroids still show. Within about 0.1 au it is so hot that even dust evaporates, and only thin gas is left.',
+      source: 'Lecar et al. 2006, ApJ 640, 1115; Dullemond & Monnier 2010, ARA&A 48, 205',
+    },
+    {
       age: sun.birth + 3.5e6,
       title: 'Jupiter gets heavy',
       text: 'Meteorites come in two kinds that were kept apart for some two to three million years. The likely reason is Jupiter: it had about 20 times the mass of the Earth within the first million years, and 50 times after three to four.',
@@ -186,6 +192,12 @@ export const lifeEvents: Readonly<Record<LifeId, readonly LifeEvent[]>> = {
       title: 'Small again',
       text: 'The flash has loosened up the core, and the Sun shrinks to some ten times its size of today. It now burns helium into carbon and oxygen.',
       source: HURLEY,
+    },
+    {
+      age: sun.helium + 1.9e6,
+      title: 'The core settles',
+      text: 'The first flash was only the beginning. In one model five follow each other within some two million years, each deeper inside, until helium burns in the very middle. After the first one, the width of the star hardly changes any more.',
+      source: 'Bildsten et al. 2012, ApJL 744, L6',
     },
     {
       age: sun.secondClimb,
@@ -485,6 +497,12 @@ export const likenesses: Readonly<Partial<Record<string, readonly Likeness[]>>> 
       name: 'Aldebaran',
       text: 'In the line-up of sizes, next to the Sun.',
       place: 'size-aldebaran',
+    },
+  ],
+  'second-giant': [
+    {
+      name: 'R Doradus',
+      text: 'About as heavy as the Sun, but some 350 times as wide. In 2023 bubbles of hot gas were seen on it, each 75 times as wide as the Sun. They rise, cool and sink again within about a month.',
     },
   ],
   pulses: [{ name: 'R Sculptoris', text: 'A shell from its last pulse is still moving outwards.' }],

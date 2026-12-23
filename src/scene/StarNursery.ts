@@ -30,6 +30,11 @@ const STEPS = 26;
  */
 const EDGE = 5;
 
+/** Around a young star as bright as the Sun, dust evaporates at 1,500 K, near 0.1 au: Dullemond & Monnier 2010, ARA&A 48, 205. */
+const DUST_MELTS = 0.1 * AU_KM;
+/** Water froze from about 2.7 au on, as asteroids show: Lecar et al. 2006, ApJ 640, 1115. */
+const SNOW_LINE = 2.7 * AU_KM;
+
 const createMaterial = () =>
   new OverlayMaterial({
     vertexShader: shellVertex,
@@ -49,6 +54,8 @@ const createMaterial = () =>
       uOpened: 0,
       uDisc: 1,
       uEdge: 0,
+      uRim: 0,
+      uSnow: 1,
       uGas: 0,
       uGaps: 0,
       uReach: 1,
@@ -76,6 +83,8 @@ export class StarNursery extends Mesh<SphereGeometry, ReturnType<typeof createMa
     this.scale.setScalar(0.5 * deepest);
     const born = state.light > 0 ? 1 : 0;
     const radius = born * state.radius * SUN_RADIUS_KM;
+    /** Light thins out with the square of the distance. */
+    const warmth = Math.sqrt(state.light);
     this.material.set({
       uCenter: scale([0, 0, 0], local, 1 / UNIT),
       uStar: born * (drawRadius / UNIT),
@@ -86,6 +95,9 @@ export class StarNursery extends Mesh<SphereGeometry, ReturnType<typeof createMa
       uOpened: 0.95 * ramp(jets.length / cloud.radius, 0.02, 3),
       uDisc: disc.radius / UNIT,
       uEdge: (disc.inner ?? EDGE * radius) / UNIT,
+      // A disc of crumbs has neither.
+      uRim: disc.inner ? 0 : (DUST_MELTS * warmth) / UNIT,
+      uSnow: disc.inner ? 1e6 : (SNOW_LINE * warmth) / UNIT,
       uGas: disc.strength,
       uGaps: disc.gaps,
       uReach: Math.max(jets.length / UNIT, 1e-3),

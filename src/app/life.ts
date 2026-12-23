@@ -37,14 +37,10 @@ const startIn =
   (id: string): number =>
     stageStarts[stages.findIndex((stage) => stage.id === id)];
 
-const radiusAt = ({ stateAt, ageAt }: StarLife, seconds: number): number =>
-  stateAt(ageAt(seconds)).radius * SUN_RADIUS_KM;
-
 /** Where the story opens when it comes from elsewhere, and the usual view of a star like today's. */
 export const CLOSE = 10 * SUN_RADIUS_KM;
 /** How far one can zoom out: enough for a whole cloud of wreckage before it fades. */
 export const FARTHEST = 600 * LIGHT_YEAR_KM;
-const GIANT = 4.4 * AU_KM;
 const BEYOND_SHELL = 6 * LIGHT_YEAR_KM;
 const DWARF_VIEW = 8 * 9470;
 
@@ -67,25 +63,27 @@ const SHOTS: Readonly<Record<LifeId, readonly Shot[]>> = {
     [sun('planets') + 5, 250 * AU_KM],
     // Down to where the gas falls onto the star.
     [sun('planets') + 10.5, 2.6 * CLOSE],
-    [sun('young') + 1, 2.1 * CLOSE],
-    [sun('steady'), 0.62 * CLOSE],
+    // From here on the camera stands still whenever the star swells or shrinks: only then can that be seen.
+    [sun('young') + 1, 0.85 * CLOSE],
+    [sun('steady'), 0.85 * CLOSE],
+    [sun('steady') + 3, 0.62 * CLOSE],
     // Out to the planets, while the zone of liquid water leaves the Earth.
     [sun('steady') + 11.5, 0.62 * CLOSE],
     [sun('steady') + 15, 3.6 * AU_KM],
     [sun('steady') + 20, 3.6 * AU_KM],
-    [sun('swelling') - 0.5, 0.75 * CLOSE],
-    [sun('giant'), 2 * CLOSE],
-    // By then the orbit of Mercury comes into view.
-    [sun('giant') + 9, 0.55 * AU_KM],
-    [sun('giant') + 16, 2.4 * AU_KM],
-    [sun('giant') + 21, GIANT],
-    [sun('helium') + 0.8, GIANT],
-    [sun('helium') + 5, 0.42 * AU_KM],
-    [sun('second-giant'), 0.5 * AU_KM],
-    [sun('second-giant') + 6, 3 * AU_KM],
-    [sun('shell') + 0.5, 3 * AU_KM],
+    [sun('swelling') - 0.5, 0.046 * AU_KM],
+    [sun('giant') + 2, 0.046 * AU_KM],
+    [sun('giant') + 4, 0.3 * AU_KM],
+    [sun('giant') + 9.2, 0.3 * AU_KM],
+    // Mercury, Venus and the Earth are in view before the giant gets to them.
+    [sun('giant') + 11.5, 3.5 * AU_KM],
+    [sun('helium') + 4.5, 3.5 * AU_KM],
+    [sun('helium') + 8, 0.23 * AU_KM],
+    [sun('second-giant') - 0.5, 0.23 * AU_KM],
+    [sun('second-giant') + 2.5, 2.7 * AU_KM],
+    [sun('shell') + 2, 2.7 * AU_KM],
     // The gas needs a few thousand years to get anywhere.
-    [sun('shell') + 7, BEYOND_SHELL],
+    [sun('shell') + 8.5, BEYOND_SHELL],
     [sun('dwarf') + 0.8, BEYOND_SHELL],
     [sun('dwarf') + 7, DWARF_VIEW],
     // The disc of dust is a hundred times as wide as what is left of the Sun.
@@ -97,22 +95,22 @@ const SHOTS: Readonly<Record<LifeId, readonly Shot[]>> = {
   'red-dwarf': [
     [0, 110 * AU_KM],
     [2.5, 90 * AU_KM],
-    // Closer and closer, while the star shrinks.
-    ...[6, 8, 10, 12, 14].map((at): Shot => [at, 9.2 * radiusAt(redDwarfLife, at)]),
-    [small('helium-dwarf') + 1, 0.11 * CLOSE],
-    [small('helium-dwarf') + 5, 0.028 * CLOSE],
+    [6, 0.09 * CLOSE],
+    [small('helium-dwarf') + 3.5, 0.09 * CLOSE],
+    [small('helium-dwarf') + 7, 0.028 * CLOSE],
   ],
   heavy: [
     [0, 5200 * AU_KM],
     [heavy('bubble') - 1, 2000 * AU_KM],
     [heavy('bubble') + 3.5, 12 * LIGHT_YEAR_KM],
     [heavy('blue-star') - 1, 38 * LIGHT_YEAR_KM],
-    [heavy('blue-star') + 4, 5 * CLOSE],
-    [heavy('supergiant') + 0.5, 9 * CLOSE],
-    [heavy('supergiant') + 3.3, 16 * AU_KM],
-    [heavy('last-fuels') + 6, 22 * AU_KM],
+    [heavy('blue-star') + 4, 5.2 * CLOSE],
+    [heavy('heavy-swelling') + 0.8, 5.2 * CLOSE],
+    [heavy('heavy-swelling') + 3.6, 12 * AU_KM],
+    [heavy('last-fuels') + 1, 12 * AU_KM],
+    [heavy('last-fuels') + 9, 20 * AU_KM],
     // The blast breaks through 3.8 seconds in.
-    [heavy('supernova') + 3.5, 22 * AU_KM],
+    [heavy('supernova') + 3.5, 20 * AU_KM],
     [heavy('supernova') + 7.5, 190 * AU_KM],
     [heavy('supernova') + 11, 330 * AU_KM],
     [heavy('supernova') + 14.5, 440 * AU_KM],
@@ -128,16 +126,16 @@ const SHOTS: Readonly<Record<LifeId, readonly Shot[]>> = {
     [heaviest('heaviest-bubble') - 1, 2000 * AU_KM],
     [heaviest('heaviest-bubble') + 3.5, 12 * LIGHT_YEAR_KM],
     [heaviest('blue-giant') - 1, 38 * LIGHT_YEAR_KM],
-    [heaviest('blue-giant') + 4, 9 * CLOSE],
-    [heaviest('losing-layers') - 1, 20 * CLOSE],
-    [heaviest('losing-layers') + 2, 44 * AU_KM],
-    [heaviest('bare-core') + 0.8, 44 * AU_KM],
-    [heaviest('bare-core') + 4.5, 0.8 * CLOSE],
-    [heaviest('bare-core') + 7.5, 0.8 * CLOSE],
+    [heaviest('blue-giant') + 4, 10 * CLOSE],
+    [heaviest('heaviest-swelling') - 0.4, 10 * CLOSE],
+    [heaviest('heaviest-swelling') + 2.8, 28 * AU_KM],
+    [heaviest('bare-core') + 2.7, 28 * AU_KM],
+    [heaviest('bare-core') + 6, 0.8 * CLOSE],
+    [heaviest('bare-core') + 9, 0.8 * CLOSE],
     // Out to the gas that the star had lost before, and back.
-    [heaviest('bare-core') + 12, 38 * LIGHT_YEAR_KM],
-    [heaviest('bare-core') + 14.5, 66 * LIGHT_YEAR_KM],
-    [heaviest('bare-core') + 19.5, 0.8 * CLOSE],
+    [heaviest('bare-core') + 13, 38 * LIGHT_YEAR_KM],
+    [heaviest('bare-core') + 15.5, 62 * LIGHT_YEAR_KM],
+    [heaviest('bare-core') + 21, 0.8 * CLOSE],
     [heaviest('black-hole') + 2.5, 0.8 * CLOSE],
     [heaviest('black-hole') + 7.5, 850],
   ],
@@ -236,6 +234,8 @@ export interface LifeView {
   mild: { from: number; to: number; strength: number } | null;
   /** What it is born in, while there is any of that. */
   nursery: Nursery | null;
+  /** How fast it swells, or shrinks if negative: change of the logarithm of its radius per second of the story. */
+  swelling: number;
   /** The star, relative to the camera, km on ecliptic axes. */
   local: Vec3;
   /** km. Larger than in reality when it would vanish otherwise. */
@@ -338,6 +338,19 @@ function mildZone(state: StarState, distance: number): LifeView['mild'] {
   return { from, to, strength: ringStrength(from / distance) };
 }
 
+/** Seconds of the story over which the change in size is taken. */
+const SWELL_STEP = 0.2;
+
+export function swellingAt(story: StarLife, seconds: number): number {
+  const from = Math.max(0, seconds - SWELL_STEP / 2);
+  const to = Math.min(story.seconds, from + SWELL_STEP);
+  // One thing does not grow into another: a ball of gas into a neutron star, say.
+  if (story.kindAt(story.ageAt(from)) !== 'star' || story.kindAt(story.ageAt(to)) !== 'star')
+    return 0;
+  const size = (at: number) => Math.log(story.stateAt(story.ageAt(at)).radius);
+  return (size(to) - size(from)) / (to - from);
+}
+
 /** @param markAngle angle covered by one mark at the centre of the view, radians */
 export function lifeView(simulation: Simulation, markAngle: number): LifeView | null {
   const { life, rig } = simulation;
@@ -366,6 +379,7 @@ export function lifeView(simulation: Simulation, markAngle: number): LifeView | 
     inside: layers && cutOpen(layers, local, drawRadius, rig),
     mild: story === sunLife ? mildZone(state, rig.distance) : null,
     nursery: story.nursery(age),
+    swelling: swellingAt(story, life.seconds),
     local,
     drawRadius,
     pixels: drawRadius / mark,
@@ -419,23 +433,20 @@ function orbitView(
   if (!orbit) return [];
   const { story, seconds } = simulation.life;
   const own = story === sunLife;
-  const growth = own ? orbitGrowth(state) : 1;
+  // On the disc that the planets come from, their orbits of today are only a measure.
+  const growth = own && state.age > 0 ? orbitGrowth(state) : 1;
   const toView = (icrf: Readonly<Vec3>): Vec3 => {
     const place = apply([0, 0, 0], ICRF_TO_ECLIPTIC, icrf);
     return scale(place, place, growth);
   };
   const end = own ? swallowedAt(body.id) : Infinity;
-  // Planets come out of the disc.
-  const birth = story.nursery(state.age);
-  const born = birth ? 1 - Math.max(birth.cloud.strength, birth.disc.strength) : 1;
-  if (born === 0) return [];
   const since = state.age > end ? seconds - story.secondsAt(end) : 0;
   const left = Math.max(0, 1 - since / FADE_SECONDS);
   const until = state.age > end ? 0 : end === Infinity ? Infinity : story.secondsAt(end) - seconds;
   const falls = (since - until + FALL.before) / (FALL.before + FALL.after);
   if (left === 0) return [];
   const size = (orbit.semiMajorAxis * growth) / simulation.rig.distance;
-  const strength = ringStrength(size);
+  const strength = ringStrength(size) * (1 - (story.nursery(state.age)?.cloud.strength ?? 0));
   return [
     {
       id: body.id,
@@ -444,7 +455,7 @@ function orbitView(
       center: add([0, 0, 0], sun, toView(orbit.center)),
       major: toView(orbit.major),
       minor: toView(orbit.minor),
-      strength: strength * left * born,
+      strength: strength * left,
       doomed: since > 0,
       fall: falls > 0 && falls < 1 ? falls : null,
     },

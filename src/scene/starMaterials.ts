@@ -1,8 +1,7 @@
 import { PlaneGeometry, type Texture, Vector3 } from 'three';
 import { heatColor } from '@/core/math/starColor.ts';
 import type { Vec3 } from '@/core/math/vec3.ts';
-import { bodyVertex } from '@/render/shaders/body.ts';
-import { coronaFragment, coronaVertex, sunFragment } from '@/render/shaders/sun.ts';
+import { coronaFragment, coronaVertex, starVertex, sunFragment } from '@/render/shaders/sun.ts';
 import { GlowMaterial, SceneMaterial } from '@/scene/parts/materials.ts';
 
 export const coronaQuad = new PlaneGeometry(2, 2);
@@ -25,11 +24,10 @@ export const SUN_COLORS: StarColors = {
 
 export const createDiscMaterial = (colors: StarColors) =>
   new SceneMaterial({
-    vertexShader: bodyVertex,
+    vertexShader: starVertex,
     fragmentShader: sunFragment,
     uniforms: {
       uTime: 0,
-      uRadii: new Vector3(1, 1, 1),
       uMap: null as Texture | null,
       uHasMap: false,
       uMapLod: 0,
@@ -38,6 +36,7 @@ export const createDiscMaterial = (colors: StarColors) =>
       uSmooth: 0,
       uSpots: 0,
       uCells: 0,
+      uRough: 0,
       ...tones(colors.disc),
     },
   });

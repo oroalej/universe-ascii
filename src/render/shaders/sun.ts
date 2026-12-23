@@ -29,12 +29,28 @@ vec2 nearest(vec3 p) {
 }
 
 /** Rising gas is bright in the middle of a cell, and sinks in the dark lanes around it. */
+float cellsOf(vec3 p, float fine) {
+  vec3 bent = p + 0.34 * (vec3(valueNoise(p * 2.6), valueNoise(p * 2.6 + 9.0), valueNoise(p * 2.6 + 21.0)) - 0.5);
+  bent += 0.1 * (vec3(valueNoise(p * 9.0 + 4.0), valueNoise(p * 9.0 + 33.0), valueNoise(p * 9.0 + 61.0)) - 0.5);
+  vec2 near = nearest(bent * fine + 5.0);
+  // Some lanes are deep and wide, others hardly there, and no two cells are equally hot.
+  float deep = valueNoise(p * 3.7 + 71.0);
+  float lane = mix(1.0, smoothstep(-0.03, 0.12 + 0.4 * deep, near.y - near.x), 0.35 + 0.65 * smoothstep(0.2, 0.6, deep));
+  float own = (1.0 - 0.45 * near.x) * (0.72 + 0.5 * valueNoise(p * 1.9 + vec3(uTime * 0.05, 15.0, 2.0)));
+  // Thinner and fainter lanes split up each cell.
+  float ridge = abs(valueNoise(bent * fine * 3.4 + vec3(0.0, 0.0, uTime * 0.09)) - 0.5);
+  return lane * own * (0.74 + 0.26 * smoothstep(0.0, 0.11, ridge));
+}
+
+/** The larger a giant, the fewer the cells. As it swells, one pattern gives way to the next with cells twice as wide. */
 float hugeCells(vec3 p) {
-  vec3 bent = p + 0.22 * (vec3(valueNoise(p * 3.0), valueNoise(p * 3.0 + 9.0), valueNoise(p * 3.0 + 21.0)) - 0.5);
-  vec2 near = nearest(bent * 2.1 + 5.0);
-  float lane = smoothstep(0.02, 0.34, near.y - near.x);
-  float own = 1.0 - 0.45 * near.x;
-  return lane * own;
+  float finer = clamp(log2(uGrain / 0.2), 0.0, 2.0);
+  float level = floor(finer);
+  float next = smoothstep(0.25, 0.75, finer - level);
+  float fine = 2.1 * exp2(level);
+  if (next <= 0.0) return cellsOf(p, fine);
+  if (next >= 1.0) return cellsOf(p, 2.0 * fine);
+  return mix(cellsOf(p, fine), cellsOf(p, 2.0 * fine), next);
 }
 
 /** Dark spots in groups, in two belts beside the equator. On very active stars they get everywhere. */
@@ -61,6 +77,32 @@ vec4 starSurface(vec3 p, float facing) {
 }
 `;
 
+/** The sphere of a star, whose outline can be uneven. */
+export const starVertex = /* glsl */ `
+#include <common>
+#include <logdepthbuf_pars_vertex>
+uniform float uTime;
+/** Height of its bulges in radii, 0 for a perfect ball. */
+uniform float uRough;
+varying vec3 vSurface;
+varying vec3 vNormalWorld;
+varying vec3 vToCamera;
+${noiseGlsl}
+void main() {
+  vSurface = position;
+  vec3 place = position;
+  if (uRough > 0.0) {
+    float bulge = 0.7 * valueNoise(position * 1.6 + vec3(uTime * 0.07, 3.0, 8.0)) + 0.3 * valueNoise(position * 4.2 + vec3(5.0, uTime * 0.12, 1.0));
+    place *= 1.0 + uRough * 2.0 * (bulge - 0.5);
+  }
+  vec4 world = modelMatrix * vec4(place, 1.0);
+  vNormalWorld = normalize(mat3(modelMatrix) * position);
+  vToCamera = -world.xyz;
+  gl_Position = projectionMatrix * viewMatrix * world;
+  #include <logdepthbuf_vertex>
+}
+`;
+
 export const sunFragment = /* glsl */ `
 precision highp float;
 #include <common>
@@ -71,7 +113,6 @@ uniform float uMapLod;
 uniform float uFlat;
 varying vec3 vSurface;
 varying vec3 vNormalWorld;
-varying vec3 vRelative;
 varying vec3 vToCamera;
 ${noiseGlsl}
 ${starSurfaceGlsl}

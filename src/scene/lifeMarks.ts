@@ -44,7 +44,7 @@ export function locateLifeMarks(simulation: Simulation, shown: boolean): Map<str
   const found = new Map<string, LifeMark>();
   const { lifeView, rig } = simulation;
   if (!shown || !lifeView) return found;
-  const { companion, orbits, local, drawRadius, borrowed, inside, mild } = lifeView;
+  const { companion, orbits, local, drawRadius, borrowed, inside, mild, nursery } = lifeView;
   if (inside) {
     inside.layers.forEach(({ name }, i) => {
       found.set(layerMark(i), { at: inside.marks[i].to, text: name, ends: true });
@@ -80,7 +80,13 @@ export function locateLifeMarks(simulation: Simulation, shown: boolean): Map<str
     if (!doomed && distance(at, local) < drawRadius) continue;
     found.set(orbitMark(id), {
       at,
-      text: doomed ? `${name} is gone` : borrowed ? `${name}’s orbit` : name,
+      text: doomed
+        ? `${name} is gone`
+        : borrowed
+          ? `${name}’s orbit`
+          : nursery
+            ? `${name}’s orbit today`
+            : name,
     });
   }
   return found;

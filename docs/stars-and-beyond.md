@@ -49,10 +49,13 @@ and the card a button for each stage.
   moment it swallows the Earth was not put in, and comes out right.
 - **To scale:** everything. The Sun of today stands next to the older one, and the Earth next to the white dwarf. Orbits
   widen as the Sun loses mass.
+- **The camera stands still** while a star swells or shrinks, so that the orbits keep their size and only the star changes.
+  In the disc of planets the orbits of today serve as a measure, and the edge of the dust and of the ice are where they were.
 - **Time slows down** where a lot happens, from 400 million years per second to a few thousand. The time bar says how fast it goes.
 - **Disputed:** how large the giant gets, 170 to 256 Suns, and with it whether the Earth survives. Here it does not.
 - **Not known:** where a planet is on its orbit billions of years ahead, so only the orbits are drawn.
-- **Sketched:** the pattern on the surface, the clouds of gas and dust, the last pulses, how planets spiral into the giant, and
+- **Sketched:** the pattern on the surface, the gas that rises from a swelling star and sinks onto a shrinking one
+  (`src/scene/starMantle.ts`), the pulsing of giants, the clouds of gas and dust, the last pulses, how planets spiral into the giant, and
   the disc of dust around the white dwarf.
 
 Plasma above the surface follows the age of the star (`src/core/stars/plasma.ts`): magnetic arcs and flares on young

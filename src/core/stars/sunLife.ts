@@ -195,8 +195,8 @@ export const sunLife = tellLife({
       plasma:
         'The Sun is still too wide to hold a steady corona. The wind goes on, but thinner than before.',
       end: record.secondClimb,
-      seconds: 10,
-      dense: { at: 'start', floor: 0.15e6 },
+      seconds: 14,
+      dense: { at: 'start', floor: 0.015e6 },
     },
     {
       id: 'second-giant',

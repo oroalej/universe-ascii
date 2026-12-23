@@ -32,6 +32,7 @@ const BIRTH_SOURCES = {
     'Growing stars: Kunitomo et al. 2017, A&A 599, A49; Hosokawa & Omukai 2009, ApJ 691, 823',
     'Jets: Frank et al. 2014, Protostars and Planets VI; HH 211: NASA, 14 September 2023',
     'Disc: ALMA Partnership 2015, ApJL 808, L3; its end: Wang et al. 2017, Science 355, 623. Gas that falls along the field: Bouvier et al. 2007, Protostars and Planets V, 479',
+    'Where dust evaporates: Dullemond & Monnier 2010, ARA&A 48, 205. Where ice begins: Lecar et al. 2006, ApJ 640, 1115',
     'Jupiter: Kruijer et al. 2017, PNAS 114, 6712. Moon: Barboni et al. 2017, Science Advances 3, e1602365',
     'Spots on young stars: Fang et al. 2016, MNRAS 463, 2494',
   ],
@@ -42,6 +43,13 @@ const BIRTH_SOURCES = {
 };
 const HEAVY_BIRTH_NOTE =
   'The birth is an estimate: nobody can see into such clouds well. The bubble grows as wide and as fast as the one called RCW 120. Its shape is a sketch.';
+/** For stars that become giants. */
+const GIANT_NOTE =
+  'While a star swells or shrinks, the camera stands still and the orbits keep their size, so that only the star changes. The gas that rises from it, the fronts that run ahead and the streams that sink back are sketches: they show which way the gas goes, thicker and much faster than in reality. Large giants also pulse, about once a year. Here a beat takes seconds, and how far it goes is an example.';
+const GIANT_SOURCES = [
+  'Cells, shocks and falling gas on giants: Freytag, Liljegren & Höfner 2017, A&A 600, A137. Bubbles on R Doradus: Vlemmings et al. 2024, Nature 633, 323; ESO press release 2412',
+  'Cells on a giant star: Paladini et al. 2018, Nature 553, 310',
+];
 const PLASMA_SOURCES = {
   corona:
     'Where a hot corona gives way to a cool wind: Suzuki 2007, ApJ 659, 1592; Linsky & Haisch 1979, ApJL 229, L27. Coronae and flares of all kinds of stars: Güdel 2004, A&A Review 12, 71',
@@ -63,13 +71,16 @@ export const lifeNotes: Readonly<Record<LifeId, LifeNotes>> = {
           The birth follows counts of young stars and models of single ones. How long each part
           takes is known only roughly, and no two births are alike. The dust is drawn much thinner
           than it is, or it would hide the star and the disc. Its colours are made up, the rings are
-          placed as in the disc of HL Tauri, and the two planets in them are examples.
+          placed as in the disc of HL Tauri, and the two planets in them are examples. The orbits of
+          today are drawn on the disc as a measure. Where dust evaporates and where ice begins is to
+          scale, for a star as bright as this one at that age.
         </p>
         <p>
           Models disagree about how large the first giant gets, from 166 to 256 times the Sun today,
           because nobody knows exactly how much mass it loses. In some of them the Earth just
           escapes. Here it does not, as in the model for the largest giant.
         </p>
+        <p>{GIANT_NOTE}</p>
         <p>
           Not known: the pattern on the surface, the shape of the last pulses and of the shell of
           gas. They are sketches. Where a planet will be on its orbit cannot be worked out so far
@@ -93,12 +104,13 @@ export const lifeNotes: Readonly<Record<LifeId, LifeNotes>> = {
       ...BIRTH_SOURCES.sun,
       INSIDE_SOURCES.sun,
       INSIDE_SOURCES.flash,
+      'Smaller flashes after the first: Bildsten et al. 2012, ApJL 744, L6',
       'Dust around white dwarfs: Malamud 2024, arXiv 2403.07427. A planet that was swallowed: NASA, 10 April 2025',
       'Knots in shells of gas: Wesson et al. 2024, MNRAS 528, 3392',
       'Young Sun: D’Antona & Mazzitelli 1994, as quoted by Wuchterl & Tscharnuter 2003, A&A 398, 1081',
       'Shell of gas: Gesicki, Zijlstra & Miller Bertolami 2018, Nature Astronomy 2, 580',
       'Doubts about the Earth: arXiv 2304.07808. Planets on new orbits: Laskar & Gastineau 2009, Nature 459, 817',
-      'Cells on a giant star: Paladini et al. 2018, Nature 553, 310',
+      ...GIANT_SOURCES,
       'How X-rays and ultraviolet light fall with age: Ribas et al. 2005, ApJ 622, 680',
       'Flares of young stars: Namekata et al. 2024, ApJ 961, 23; Favata et al. 2005, ApJS 160, 469',
       PLASMA_SOURCES.corona,
@@ -156,6 +168,7 @@ export const lifeNotes: Readonly<Record<LifeId, LifeNotes>> = {
           silicon and sulphur orange and pink, iron violet, and the front of the blast blue. Lines
           of the magnetic field of the neutron star are those of a simple magnet.
         </p>
+        <p>{GIANT_NOTE}</p>
         <p>
           Sketched: the pattern on the star, the first hours after the blast breaks through, and the
           threads in the wreckage, which look like those of the Crab Nebula. How far the wreckage
@@ -184,6 +197,7 @@ export const lifeNotes: Readonly<Record<LifeId, LifeNotes>> = {
       'Size of a neutron star: Raaijmakers et al. 2021, ApJL 918, L29',
       PLASMA_SOURCES.hot,
       PLASMA_SOURCES.giants,
+      ...GIANT_SOURCES,
       'Ring and jets around the neutron star, after the Crab Nebula: Weisskopf et al. 2000, ApJL 536, L81; Chandra X-ray Center 2002',
       'How it cools: Potekhin et al. 2020, MNRAS 496, 5052; Potekhin 2010, Physics-Uspekhi 53, 1235',
     ],
@@ -199,6 +213,7 @@ export const lifeNotes: Readonly<Record<LifeId, LifeNotes>> = {
           about 300,000 Suns.
         </p>
         <p>{HEAVY_BIRTH_NOTE}</p>
+        <p>{GIANT_NOTE}</p>
         <p>
           The cloud around the bare core is modelled on the Crescent Nebula: as fast, and longer
           than wide.
@@ -228,6 +243,7 @@ export const lifeNotes: Readonly<Record<LifeId, LifeNotes>> = {
       'How bright red supergiants get: Davies, Crowther & Beasor 2018, MNRAS 478, 3138',
       PLASMA_SOURCES.hot,
       PLASMA_SOURCES.giants,
+      ...GIANT_SOURCES,
       'Wind of a bare core: Gräfener et al. 2017, A&A 608, A34',
       'Size of the dark disc: Synge 1966, MNRAS 131, 463',
     ],

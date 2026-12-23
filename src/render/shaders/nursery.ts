@@ -20,6 +20,9 @@ uniform float uOpened;
 /** Radius of the disc and of the hole in its middle, how much of it is left, and how deep its gaps are. */
 uniform float uDisc;
 uniform float uEdge;
+/** Where dust evaporates, 0 for nowhere, and where water freezes. */
+uniform float uRim;
+uniform float uSnow;
 uniform float uGas;
 uniform float uGaps;
 /** Length and strength of the jets. */
@@ -71,15 +74,30 @@ vec4 disc(vec3 p, float slant) {
   body *= gap(share, 0.13, 0.022) * gap(share, 0.32, 0.045) * gap(share, 0.64, 0.045) * gap(share, 0.74, 0.03);
   // Fine rings between them.
   body *= 1.0 - 0.35 * uGaps * (0.5 + 0.5 * sin(share * 95.0));
-  // Hot and yellow near the star, dull red far out.
-  float heat = clamp(-log(max(share, 1e-5)) / 5.5, 0.0, 1.0);
+  float dust = uRim > 0.0 ? smoothstep(0.93, 1.05, wide / uRim) : 1.0;
+  float ice = smoothstep(0.94, 1.05, wide / uSnow);
+  // Hot and yellow near the star, dull red far out. Its colour goes with the distance, so that one can tell how close one is.
+  float heat = uRim > 0.0
+    ? 0.42 * clamp(log(uDisc / wide) / log(uDisc / uSnow), 0.0, 1.0) + 0.58 * clamp(log(uSnow / wide) / log(uSnow / uRim), 0.0, 1.0)
+    : clamp(-log(max(share, 1e-5)) / 5.5, 0.0, 1.0);
   vec3 tone = mix(vec3(0.86, 0.2, 0.09), vec3(1.0, 0.5, 0.14), smoothstep(0.0, 0.35, heat));
   tone = mix(tone, vec3(1.0, 0.66, 0.27), smoothstep(0.35, 1.0, heat));
   float cover = 1.0 - exp(-uGas * body * 1.5 / max(slant, 0.18));
-  // Close to the star the gas is torn into streaks, or it would only be a bright plate from there.
-  float close = smoothstep(0.55, 0.9, heat);
-  float streaks = ringNoise(angle * 1.0 + 1.3 * log(wide), wide, 26.0);
-  float shade = mix(0.5 + 0.45 * heat + 0.35 * lumps, 0.06 + 0.88 * smoothstep(0.3, 0.75, streaks), close);
+  float shade = 0.5 + 0.45 * heat + 0.35 * lumps;
+  if (uRim > 0.0) {
+    // Ice makes up most of the solid matter, so there is less to see where it is gone.
+    shade *= mix(0.66, 1.0, ice);
+    // The edge of the dust gets the full light of the star, and stands up a little.
+    float bright = exp(-pow((wide / uRim - 1.07) / 0.09, 2.0));
+    shade += 0.75 * bright * (0.7 + 0.6 * lumps);
+    tone = mix(tone, vec3(1.0, 0.86, 0.62), 0.85 * bright);
+    // Further in there is only thin gas, in streaks.
+    float streaks = ringNoise(angle + 1.3 * log(wide), wide, 26.0);
+    float thin = 0.05 + 0.5 * smoothstep(0.42, 0.78, streaks);
+    shade = mix(thin, shade, dust);
+    tone = mix(vec3(1.0, 0.5, 0.34), tone, dust);
+    cover *= mix(0.45, 1.0, dust);
+  }
   return vec4(tone * cover * shade, cover * 0.92);
 }
 
