@@ -1,6 +1,7 @@
 import { HORIZON_DIRECTIONS } from '@/core/bodies/shapeModel.ts';
 import { crawlerway } from '@/core/missions/launchPad.ts';
 import { craters as measured, LEVEL } from '@/core/missions/tranquility.ts';
+import { RIVER_MAP, shoreGlsl } from '@/core/missions/titanGround.ts';
 import { noiseGlsl, shadowGlsl } from '@/render/shaders/common.ts';
 import { weatherGlsl } from '@/render/shaders/weather.ts';
 
@@ -417,6 +418,43 @@ vec3 launchSite(vec3 surface, float span, inout float water) {
   return mix(surface, mix(sea, land, smoothstep(-0.04, 0.04, inland)), known);
 }
 
+#ifdef SITE_RIVERS
+/** The land around Huygens. Returns its colour, and its slope to the east and north. */
+vec3 riverLand(vec3 surface, float span, out vec2 slope) {
+  slope = vec2(0.0);
+  vec2 at = vSite.xy;
+  float known = (1.0 - smoothstep(45.0, 90.0, length(at))) * (1.0 - smoothstep(25.0, 65.0, length(vToCamera)));
+  if (known <= 0.0) return surface;
+  float east = at.x;
+  float rough = fractalNoise(vec3(at * 1.3, 2.0));
+  float fine = fractalNoise(vec3(at * 9.0, 5.0));
+  float hills = at.y - ${shoreGlsl} + 0.7 * (rough - 0.5) + 0.12 * (fine - 0.5);
+  float bright = smoothstep(-0.06, 0.16, hills);
+  // Islands of the same bright ground in the plain, drawn out by what once flowed around them.
+  float islands = smoothstep(0.6, 0.68, fractalNoise(vec3(at * vec2(0.45, 1.5) + 0.3 * rough, 9.0))) * smoothstep(1.2, 2.6, length(at));
+  bright = max(bright, 0.8 * islands);
+  float bed = texture2D(uSiteMap, at / ${RIVER_MAP.across.toFixed(1)} + 0.5).r * step(max(abs(at.x), abs(at.y)), ${(RIVER_MAP.across / 2 - 0.05).toFixed(2)});
+  vec3 dark = vec3(0.36, 0.235, 0.115) * (0.72 + 0.4 * rough + 0.25 * fine);
+  dark *= 0.88 + 0.24 * fractalNoise(vec3(at * vec2(0.8, 5.0), 1.0));
+  vec3 pale = vec3(0.92, 0.66, 0.36) * (0.62 + 0.45 * rough + 0.25 * fine);
+  vec3 land = mix(dark, pale, bright);
+  land = mix(land, dark * 0.62, bed * mix(0.35, 1.0, bright));
+  // Long dunes, further to the north.
+  float dune = smoothstep(0.72, 0.9, 1.0 - abs(2.0 * fract((at.y + 0.6 * sin(at.x * 0.3)) / 2.8) - 1.0)) * smoothstep(26.0, 29.0, at.y) * (1.0 - smoothstep(33.0, 36.0, at.y));
+  land = mix(land, dark * 0.7, 0.8 * dune);
+  // Ridges of 100 to 200 m between the rivers.
+  float along = max(span, 0.01);
+  vec3 place = vec3(at * 1.9, 4.0);
+  float here = fractalNoise(place);
+  vec2 rise = vec2(fractalNoise(place + vec3(along * 1.9, 0.0, 0.0)), fractalNoise(place + vec3(0.0, along * 1.9, 0.0))) - here;
+  slope = rise / along * 0.5 * bright * known;
+  // Sand and small stones, close up.
+  float near = 1.0 - smoothstep(0.00004, 0.0002, span);
+  if (near > 0.0) land *= 1.0 + near * (0.9 * stains(vGround, 1500.0) - 0.42);
+  return mix(surface, land, known);
+}
+#endif
+
 /** Slope of the waves at a place: a swell, and smaller ones on top of it, down to the width of a sample. */
 vec2 waves(vec2 at, float span) {
   vec2 slope = vec2(0.0);
@@ -517,7 +555,16 @@ void main() {
       if (fine > 0.0) surface *= 1.0 + fine * (0.75 * stains(vGround, 2600.0) - 0.35);
     } else {
       surface *= 0.8 + 0.25 * stains(vGround, 1.0) + 0.15 * stains(vGround, 14.0);
+#ifdef SITE_RIVERS
+      vec2 rise;
+      if (uHasSiteMap) {
+        surface = riverLand(surface, span, rise);
+        vec3 east = normalize(vec3(-p.y, p.x, 1e-6));
+        slopes -= 0.7 * dot(rise, vec2(dot(sun, east), dot(sun, cross(p, east))));
+      }
+#else
       if (uHasSiteMap) surface = launchSite(surface, span, water);
+#endif
     }
   }
   float hidden = 0.0;

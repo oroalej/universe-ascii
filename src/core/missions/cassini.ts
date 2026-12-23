@@ -165,12 +165,14 @@ export const cassini = new Mission({
       id: 'titan',
       name: 'Down to Titan',
       start: at('2005-01-14T08:50:00'),
-      seconds: 23,
+      seconds: 29,
       beats: [
         [4, at('2005-01-14T09:06:30')],
         [8.5, at('2005-01-14T09:10:50')],
-        [11.5, at('2005-01-14T09:26:00')],
-        [18, LANDED],
+        [11, at('2005-01-14T09:26:00')],
+        // About 30 km up, from where the ground can be seen.
+        [14, at('2005-01-14T10:20:00')],
+        [24, LANDED],
       ],
       craft: 'huygens',
       center: 'titan',

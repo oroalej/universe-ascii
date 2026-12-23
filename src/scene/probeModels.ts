@@ -346,11 +346,11 @@ const PEBBLE: Triple = [0.62, 0.47, 0.3];
 export function huygensLanded(): BufferGeometry[] {
   const ground = -0.35;
   const golden = Math.PI * (3 - Math.sqrt(5));
-  const pebbles = Array.from({ length: 240 }, (_, k) => {
+  const pebbles = Array.from({ length: 520 }, (_, k) => {
     const chance = (k * 0.7548776662) % 1;
-    const away = 0.95 + 11 * (k / 240) ** 1.25 + 0.5 * chance;
+    const away = 0.95 + 11 * (k / 520) ** 1.1 + 0.5 * chance;
     const a = k * golden + 2 * chance;
-    const size = 0.04 + 0.11 * ((k * 0.569840291) % 1) ** 2;
+    const size = 0.05 + 0.12 * ((k * 0.569840291) % 1) ** 2;
     const shade = 0.75 + 0.5 * chance;
     return paint(
       new SphereGeometry(size / 2, 7, 5).scale(0.7, 1.1, 0.9),

@@ -149,6 +149,7 @@ export class BodyMesh extends SceneLayer {
     if (near) {
       this.patch ??= new GroundPatch(semiAxes(radius), appearance.site);
       material.show('site', appearance.site?.texture);
+      if (appearance.site?.rivers) material.showRivers();
       this.patch.follow(view.local, this.axes, semiAxes(radius));
       ground.geometry = this.patch;
     } else if (!shape) ground.geometry = sphereFor(samples);

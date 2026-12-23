@@ -66,6 +66,8 @@ export interface BodyAppearance {
     latitude: number;
     longitude: number;
     texture?: string;
+    /** Hills with river beds that are drawn by the app: see `core/missions/titanGround.ts`. */
+    rivers?: true;
     /** The land around it is this much lower than the map says, km. */
     lower?: number;
   };

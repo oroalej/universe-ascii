@@ -1,7 +1,7 @@
 import type { CameraPose } from '@/app/CameraRig.ts';
 import { type CraftView, craftPlace, relativeTo } from '@/app/MissionFlight.ts';
 import { axesAlong } from '@/app/missionAttitude.ts';
-import { shotAim, shotDistance, shotOf } from '@/app/missionShots.ts';
+import { type Shot, shotAim, shotDistance, shotOf, shotTilt } from '@/app/missionShots.ts';
 import type { Simulation } from '@/app/Simulation.ts';
 import { bodyById } from '@/core/bodies/index.ts';
 import { longestRadius } from '@/core/bodies/shape.ts';
@@ -99,7 +99,7 @@ export class MissionCamera {
     this.shown = this.key;
     this.share = this.progress;
     this.distance = this.distanceAt(this.share);
-    this.pitch = shot.facing ? this.facingPitch : shot.pitch;
+    this.pitch = this.pitchOf(shot);
     const body = bodyById(place);
     const least = body ? longestRadius(body.radius) * CLOSEST.body : CLOSEST.craft;
     this.leaving = rig.focusId !== place;
@@ -144,9 +144,10 @@ export class MissionCamera {
     const { progress } = this;
     const distance = this.distanceAt(progress);
     rig.carry(distance / this.distance, rig.minDistance);
-    const { turn = 0, lift = 0, facing } = shotOf(mission.story, mission.stage);
+    const shot = shotOf(mission.story, mission.stage);
+    const { turn = 0, lift = 0 } = shot;
     const step = progress - this.share;
-    const pitch = facing ? this.facingPitch : this.pitch;
+    const pitch = this.pitchOf(shot);
     rig.turn(step * turn * DEG, (step * lift + pitch - this.pitch) * DEG);
     this.pitch = pitch;
     this.distance = distance;
@@ -174,6 +175,10 @@ export class MissionCamera {
   private distanceAt(progress: number): number {
     const { mission } = this.simulation;
     return shotDistance(shotOf(mission.story, mission.stage), progress);
+  }
+
+  private pitchOf(shot: Shot): number {
+    return (shot.facing ? this.facingPitch : shot.pitch) + shotTilt(shot, this.progress);
   }
 
   /** Looks so far down at the body that it is just below the craft, or that its horizon is just above, degrees. */

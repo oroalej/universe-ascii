@@ -33,6 +33,8 @@ export interface Shot {
   turn?: number;
   /** How far it rises over the craft, or sinks. */
   lift?: number;
+  /** The same for a view that does so and comes back, by the place in the stage: degrees on top of the pitch. */
+  tilts?: readonly (readonly [at: number, degrees: number])[];
   /** Days of the path to show behind the craft and ahead of it. All of it without this. */
   path?: readonly [behind: number, ahead: number];
 }
@@ -168,13 +170,20 @@ const SHOTS: Readonly<Record<MissionId, Readonly<Record<string, Shot>>>> = {
       ...{ distance: 1.3e7, to: 6e6, turn: 20, path: [60, 60] },
     },
     titan: past(0.02, {
-      ...{ yaw: 60, turn: 50, to: 0.0062, path: [0.5, 0.5] },
+      ...{ axes: 'ground', yaw: -150, turn: 62, to: 0.0062, path: [0.5, 0.5] },
       // Back for the parachute, and close to what stands on the ground.
       via: [
-        [0.36, 0.027],
-        [0.55, 0.045],
-        [0.68, 0.045],
-        [0.88, 0.0062],
+        [0.3, 0.027],
+        [0.45, 0.045],
+        [0.78, 0.045],
+        [0.91, 0.0062],
+      ],
+      // Down at the hills with their rivers, once the haze gets thin enough to see them.
+      tilts: [
+        [0.36, 0],
+        [0.52, 26],
+        [0.7, 22],
+        [0.88, 0],
       ],
     }),
     tour: {
@@ -251,6 +260,15 @@ export function shotAim({ aims }: Shot, at: number): Vec3 {
   const [[start, from], [end, to]] = [aims[next - 1], aims[next]];
   const share = eased(at, start, end);
   return from.map((value, i) => value + (to[i] - value) * share) as Vec3;
+}
+
+/** How much further it looks down at a place in a stage from 0 to 1, degrees. */
+export function shotTilt({ tilts = [] }: Shot, at: number): number {
+  const next = tilts.findIndex(([place]) => at < place);
+  if (next === -1) return tilts.at(-1)?.[1] ?? 0;
+  if (next === 0) return tilts[0][1];
+  const [[start, from], [end, to]] = [tilts[next - 1], tilts[next]];
+  return from + (to - from) * eased(at, start, end);
 }
 
 /** Distance of the camera at a place in a stage from 0 to 1, km. It changes at an even rate for the eye. */

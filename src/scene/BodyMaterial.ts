@@ -1,6 +1,16 @@
-import { type Texture, Vector2, Vector3, Vector4 } from 'three';
+import {
+  DataTexture,
+  LinearFilter,
+  LinearMipmapLinearFilter,
+  RedFormat,
+  type Texture,
+  Vector2,
+  Vector3,
+  Vector4,
+} from 'three';
 import type { BodyAppearance } from '@/core/bodies/types.ts';
 import type { Vec3 } from '@/core/math/vec3.ts';
+import { drawRivers, RIVER_MAP } from '@/core/missions/titanGround.ts';
 import { bodyFragment, bodyVertex, MAX_OCCLUDERS } from '@/render/shaders/body.ts';
 import { SceneMaterial } from '@/scene/parts/materials.ts';
 import { levelOf, surfaceMap } from '@/scene/textures.ts';
@@ -81,7 +91,10 @@ export class BodyMaterial extends SceneMaterial<ReturnType<typeof uniformsFor>> 
     weather: Weather | null = null,
   ) {
     super({
-      defines: weather ? { [weather.define]: 1 } : {},
+      defines: {
+        ...(weather && { [weather.define]: 1 }),
+        ...(appearance.site?.rivers && { SITE_RIVERS: 1 }),
+      },
       vertexShader: bodyVertex,
       fragmentShader: bodyFragment,
       uniforms: uniformsFor(appearance, umbra),
@@ -111,6 +124,20 @@ export class BodyMaterial extends SceneMaterial<ReturnType<typeof uniformsFor>> 
   /** Shows the shadow of a ring that was not loaded from a file. Its radii are in the unit of the body. */
   shadeWith(ring: Texture, radii: readonly [number, number]): void {
     this.set({ uRingMap: ring, uHasRingMap: true, uRingRadii: radii });
+  }
+
+  /** Shows the river beds around a place, which are drawn when they are first needed. */
+  showRivers(): void {
+    const { uSiteMap, uHasSiteMap } = this.uniforms;
+    if (uHasSiteMap.value) return;
+    const { size } = RIVER_MAP;
+    const map = new DataTexture(drawRivers(), size, size, RedFormat);
+    map.minFilter = LinearMipmapLinearFilter;
+    map.magFilter = LinearFilter;
+    map.generateMipmaps = true;
+    map.needsUpdate = true;
+    uSiteMap.value = map;
+    uHasSiteMap.value = true;
   }
 
   /** Shows another map, once it has loaded. Returns whether it is there. */
