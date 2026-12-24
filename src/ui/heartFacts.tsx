@@ -77,8 +77,8 @@ export function CentralGas() {
           within the clouds and all single stars.
         </p>
         <p>
-          The northern bubble is disputed: since 2024 several studies say that most of its light
-          comes from a cloud much closer to us, 6,500 light-years away.
+          The northern bubble is disputed: studies since 2024 say that the bright lobe seen there is
+          a cloud much closer to us, 6,500 light-years away.
         </p>
         <p>
           The ring turns at its measured speed. In truth the clouds are torn apart and formed again

@@ -94,8 +94,15 @@ const USUAL_WIDTH = 0.1;
 const TWICE = ['Cetus', 'Svol'];
 /** Faster than anything the Galaxy can hold: the measured speeds do not fit together. */
 const TOO_FAST = 600;
-const GALAXIES = ['Sagittarius', 'Orphan-Chenab', 'Cetus-Palca', 'Cetus-New', 'LMS-1'];
-const CLUSTERS = /^(M\d|NGC|OmegaCen|Pal)/;
+/**
+ * What they were torn from. Stars of a dwarf galaxy differ in how much iron they hold, those of a cluster
+ * do not: Li et al. 2022, ApJ 928, 30, section 3.2. LMS-1: Malhan et al. 2021, ApJ 920, 51.
+ */
+const GALAXIES = [
+  ...['Sagittarius', 'Orphan-Chenab', 'Cetus-Palca', 'Cetus-New', 'LMS-1'],
+  ...['Elqui', 'Indus', 'Jhelum', 'Turranburra'],
+];
+const CLUSTERS = /^(M\d|NGC|OmegaCen|Pal|300S|AAU|Jet|Phoenix)/;
 
 export const starStreams: readonly StarStream[] = streams
   .filter(({ name }) => !TWICE.includes(name))

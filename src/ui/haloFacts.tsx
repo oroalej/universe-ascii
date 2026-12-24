@@ -67,6 +67,7 @@ export function GasBubbles() {
 
 const STREAM_SOURCES = [
   'Paths of the streams: galstreams, Mateu 2023, MNRAS 520, 5225, with the papers listed there; many from Ibata et al. 2021, ApJ 914, 123',
+  'Where they come from: Li et al. 2022, ApJ 928, 30, and Malhan et al. 2021, arXiv 2104.09523',
   'Sagittarius stream: Hernitschek et al. 2017, ApJ 850, 96, and Ramos et al. 2020, A&A 638, A104',
 ];
 
@@ -98,6 +99,10 @@ export function StarStreams() {
         <p>
           Measured: the path of every stream in three dimensions, and which way its stars move.
           Streams with a distance for only one place are left out: more than 140 are known.
+        </p>
+        <p>
+          Their origins are the likely ones: stars of a small galaxy differ in how much iron they
+          hold, and those of a cluster hardly do.
         </p>
         <p>
           Every single star is an example. The stars move along their stream at its average speed,
