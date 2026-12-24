@@ -15,7 +15,8 @@ import sys
 from pathlib import Path
 
 OUT = Path(__file__).resolve().parents[2] / 'src/core/galaxy/starStreams.json'
-SUN_KPC = 8.178
+# Distance of the Sun from the centre: src/core/physics/galacticOrbit.ts.
+SUN_KPC = 8.275
 # The Sun's own way through the Galaxy, km/s: src/core/physics/solarMotion.ts.
 SUN_SPEED = (11.1, 245.8, 7.8)
 KMS_PER_MOTION = 4.740470463
@@ -36,7 +37,7 @@ OWN = {'Sagittarius-A20'}
 
 # The main stream of the Sagittarius dwarf galaxy, from its RR Lyrae stars: distance [kpc] at each
 # angle along it [degrees, Belokurov et al. 2014]. Hernitschek et al. 2017, ApJ 850, 96, tables 4 and
-# 5; from 275 to 355 degrees Ramos et al. 2020, A&A 638, A104.
+# 5; from 275 to 355 degrees Ramos et al. 2020, A&A 638, A104. Its places are given for a Sun at `sun`.
 SAGITTARIUS = json.loads((Path(__file__).parent / 'sagittarius_stream.json').read_text())
 
 
@@ -127,6 +128,8 @@ def main(folder: Path) -> None:
             }
         )
     streams.sort(key=lambda stream: stream['name'].lower())
+    shift = SAGITTARIUS.pop('sun') - SUN_KPC
+    SAGITTARIUS['places'] = [[round(x + shift, 2), y, z] for x, y, z in SAGITTARIUS['places']]
     streams.insert(0, SAGITTARIUS)
     rows = ',\n'.join('  ' + json.dumps(stream) for stream in streams)
     OUT.write_text(f'[\n{rows}\n]\n')

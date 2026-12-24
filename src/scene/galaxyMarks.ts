@@ -13,8 +13,8 @@ import {
 import { onStream, starStreams } from '@/core/galaxy/halo.ts';
 import { armPaths, GAS_DISC, SHELL } from '@/core/galaxy/miniSpiral.ts';
 import { LOCAL_BUBBLE, nearClouds, radcliffeWave } from '@/core/galaxy/nearGas.ts';
-import { TURNING } from '@/core/galaxy/rotation.ts';
-import { armRadius, arms, placeAt, warpAt } from '@/core/galaxy/structure.ts';
+import { LIFETIMES, orbitRate, TURNING, turned } from '@/core/galaxy/rotation.ts';
+import { armRadius, arms, namedRegions, placeAt, warpAt } from '@/core/galaxy/structure.ts';
 import { add, addScaled, cross, lerp, normalize, scale, type Vec3 } from '@/core/math/vec3.ts';
 import {
   SUN_GALACTIC_RADIUS_KPC,
@@ -72,6 +72,8 @@ export interface GalaxyMark {
   part: 'disc' | 'core' | 'inner' | 'stars' | 'bubbles' | 'streams';
   /** Only helps when seen from above, or from the side. */
   only?: 'above' | 'side';
+  /** Only named while the camera is closer to the centre than this, kpc. */
+  within?: number;
   /** Km from where the Sun is today, on ecliptic axes. Null while there is nothing to name. */
   position: (moment: GalaxyMoment) => Vec3 | null;
 }
@@ -106,6 +108,7 @@ const NAMED_AT: Record<string, number> = {
   norma: -95,
   scutum: 88,
   sagittarius: -70,
+  outer: 24,
   local: -999,
   perseus: 62,
 };
@@ -120,6 +123,19 @@ const armMarks: readonly GalaxyMark[] = arms
     };
     return { id: `galaxy-arm-${arm.id}`, label: arm.name, part: 'disc', only: 'above', position };
   });
+
+/** Regions where stars form, until they fade. They go around with the stars, faster than the arms. */
+const regionMarks = namedRegions.map(({ name, place: [x, y, z] }): GalaxyMark => {
+  const rate = orbitRate(Math.hypot(x, y));
+  return {
+    ...{ id: `galaxy-region-${name.replace(/\W/g, '')}`, label: `${name}, star nursery` },
+    ...{ part: 'disc', only: 'above', within: 22 },
+    position: ({ myr }) =>
+      Math.abs(myr) < LIFETIMES.nebula / 4
+        ? locateInGalaxy([...turned(x, y, rate * myr), z])
+        : null,
+  };
+});
 
 /** The highest point of the path, where the up and down can be named. */
 const crest = sunPath.reduce((a, b) => (b.position[2] > a.position[2] ? b : a));
@@ -286,6 +302,7 @@ export const galaxyMarks: readonly GalaxyMark[] = [
     },
   },
   ...armMarks,
+  ...regionMarks,
   ...clusterMarks,
   {
     ...{ id: 'galaxy-center-core', label: 'Sagittarius A*, the black hole', part: 'core' },

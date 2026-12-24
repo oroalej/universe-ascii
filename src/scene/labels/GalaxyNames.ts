@@ -1,4 +1,6 @@
-import { sub } from '@/core/math/vec3.ts';
+import { GALAXY_POSITION } from '@/app/galaxy.ts';
+import { distance, sub } from '@/core/math/vec3.ts';
+import { KPC_KM } from '@/core/physics/galacticOrbit.ts';
 import { galaxyMarks, galaxyMoment, nearMarks } from '@/scene/galaxyMarks.ts';
 import { NameGroup, type View } from '@/scene/labels/NameGroup.ts';
 
@@ -21,16 +23,17 @@ export class GalaxyNames extends NameGroup {
     const { simulation, board } = this;
     const { rig } = simulation;
     const moment = galaxyMoment(simulation);
+    const away = distance(rig.position, GALAXY_POSITION) / KPC_KM;
     const seenFrom = Math.abs(rig.pitch) > SIDE_VIEW ? 'above' : 'side';
-    for (const { id, part, only = seenFrom, labelAt, position } of galaxyMarks) {
-      if (galaxy[part] < 0.6 || only !== seenFrom) continue;
+    for (const { id, part, only = seenFrom, within = Infinity, ...mark } of galaxyMarks) {
+      if (galaxy[part] < 0.6 || only !== seenFrom || away > within) continue;
       // Close to the black hole, its surroundings take the place of what is further out.
       if (part === 'core' && galaxy.inner > 0.5) continue;
-      if (around && part === 'disc' && id !== 'galaxy-center') continue;
-      const place = position(moment);
+      if (part === 'disc' && (galaxy.streams > 0.5 || (around && id !== 'galaxy-center'))) continue;
+      const place = mark.position(moment);
       const at = place && board.project(...sub([0, 0, 0], place, rig.position));
       if (!at) continue;
-      const text = labelAt?.(moment.myr);
+      const text = mark.labelAt?.(moment.myr);
       if (text) board.write(id, text);
       const offset = id.startsWith('galaxy-center') ? OFFSET.center : OFFSET.usual;
       board.place(id, at.x < board.width ? board.slideIn(id, at.x + offset) : at.x, at.y);

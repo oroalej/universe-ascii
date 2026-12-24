@@ -1,5 +1,4 @@
 import { fermiBubbles, starStreams, streamLength, xRayBubbles } from '@/core/galaxy/halo.ts';
-import { lightYears } from '@/scene/galaxyMarks.ts';
 import { Chapter } from '@/ui/Card.tsx';
 import { FactList, Sources } from '@/ui/Facts.tsx';
 
@@ -25,8 +24,8 @@ export function GasBubbles() {
       </p>
       <FactList
         facts={[
-          ['Inner pair reaches', about(top(fermiBubbles[0]))],
-          ['Outer pair reaches', about(top(xRayBubbles[0]))],
+          ['Inner, up to', about(top(fermiBubbles[0]))],
+          ['Outer, up to', about(top(xRayBubbles[0]))],
           ['Found', '2010 and 2020'],
         ]}
       />
@@ -72,7 +71,7 @@ export function StarStreams() {
       <FactList
         facts={[
           ['Streams shown', String(starStreams.length)],
-          ['The longest', `${lightYears(longest)} light-years`],
+          ['The longest', `${(longest * 3.26156e-3).toFixed(1)} million light-years`],
           ['Blue', 'from a small galaxy'],
           ['Gold', 'from a star cluster'],
           ['Violet', 'not known'],

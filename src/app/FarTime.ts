@@ -19,10 +19,10 @@ const NEARBY_STARS: Range = { usualRate: 1000, limit: DRIFT_LIMIT, near: 20 };
 const GALAXY: Range = { usualRate: 5e6, limit: 450e6, near: 1e5 };
 
 /**
- * Four fifths of a turn of the gas around the centre in ten seconds. Clouds there last for one to four
+ * One turn of the gas around the centre in 26 seconds. Clouds there last for one to four
  * million years: Jeffreson et al. 2018, MNRAS 478, 3380.
  */
-const CORE: Range = { usualRate: 2e5, limit: 3e6, near: 1e3 };
+const CORE: Range = { usualRate: 1e5, limit: 3e6, near: 1e3 };
 
 /**
  * The gas next to the black hole takes 45,000 to 76,000 years for its orbits, which are only known well

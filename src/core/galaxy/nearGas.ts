@@ -2,7 +2,7 @@ import { TAU } from '@/core/constants.ts';
 import cloudData from '@/core/galaxy/nearClouds.json';
 import waveData from '@/core/galaxy/radcliffeWave.json';
 import { chanceAt, clouds, threads } from '@/core/math/noise.ts';
-import type { Vec3 } from '@/core/math/vec3.ts';
+import { distance, type Vec3 } from '@/core/math/vec3.ts';
 
 /**
  * Gas and dust around the Sun: parsecs from the Sun on galactic axes, with x towards the centre of the
@@ -22,6 +22,11 @@ export const nearClouds: readonly NearCloud[] = cloudData.map((row) => {
 
 /** The middle of the Radcliffe Wave: the model of Alves et al. 2020, Nature 578, 237. */
 export const radcliffeWave = waveData as unknown as readonly Readonly<Vec3>[];
+
+/** How long it is, pc. */
+export const radcliffeWaveLength = radcliffeWave
+  .slice(1)
+  .reduce((long, place, i) => long + distance(radcliffeWave[i], place), 0);
 
 /**
  * The hollow around the Sun that exploding stars have cleared, pc: Zucker et al. 2022, Nature 601, 334.

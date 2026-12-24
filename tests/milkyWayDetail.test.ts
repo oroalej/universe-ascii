@@ -33,6 +33,7 @@ import {
 } from '@/core/galaxy/miniSpiral.ts';
 import { drawNearGas, NEAR_CELLS, nearClouds, radcliffeWave } from '@/core/galaxy/nearGas.ts';
 import { BLACK_HOLE } from '@/core/galaxy/sagittariusA.ts';
+import { armRadius, arms, armSpan, armWidth } from '@/core/galaxy/structure.ts';
 import { direction, GALACTIC_TO_ICRF } from '@/core/math/frames.ts';
 import { applyTranspose } from '@/core/math/mat3.ts';
 import { distance, dot, length, scale, sub, type Vec3 } from '@/core/math/vec3.ts';
@@ -77,10 +78,10 @@ describe('the gas next to the black hole', () => {
     }
     misses.sort((a, b) => a - b);
     // An arcsecond is an eighth of a light-year there. The arms are some six wide.
-    expect(misses[Math.floor(misses.length / 2)]).toBeLessThan(2);
-    expect(misses.at(-1)).toBeLessThan(6);
+    expect(misses[Math.floor(misses.length / 2)]).toBeLessThan(0.5);
+    expect(misses.at(-1)).toBeLessThan(1.5);
     const typical = slips.map(Math.abs).sort((a, b) => a - b)[Math.floor(slips.length / 2)];
-    expect(typical).toBeLessThan(45);
+    expect(typical).toBeLessThan(30);
   });
 
   it('takes tens of thousands of years for a lap', () => {
@@ -172,6 +173,26 @@ describe('the ring of gas around the centre', () => {
   });
 });
 
+describe('the Outer Arm', () => {
+  const [norma, outer] = ['norma', 'outer'].map((id) => arms.find((arm) => arm.id === id)!);
+
+  it('lies where its star-forming regions are', () => {
+    // Reid et al. 2019, table 2: 12.24 kpc at 18 degrees, with the Sun at 8.15.
+    expect(armRadius(outer, 18)).toBeCloseTo((12.24 * SUN_GALACTIC_RADIUS_KPC) / 8.15, 2);
+    expect(armRadius(outer, 71)).toBeCloseTo((10.5 * SUN_GALACTIC_RADIUS_KPC) / 8.15, 1);
+  });
+
+  it('takes over from the Norma Arm after one lap', () => {
+    const [from] = armSpan(norma);
+    const [, to] = armSpan(outer);
+    expect(to).toBeCloseTo(norma.from + 360, 0);
+    for (let at = Math.ceil(from); at <= norma.from; at += 5) {
+      expect(armRadius(outer, at + 360)).toBeCloseTo(armRadius(norma, at), 1);
+    }
+    expect(armWidth(outer, armRadius(outer, to))).toBeCloseTo(norma.width, 1);
+  });
+});
+
 describe('the bubbles above and below', () => {
   /** Whether a line of sight from the Sun [kpc] meets a bubble. */
   const meets = ({ center, axis, long, wide }: GasBubble, l: number, b: number): boolean => {
@@ -199,7 +220,7 @@ describe('the bubbles above and below', () => {
     });
     offs.sort((a, b) => a - b);
     expect(offs[Math.floor(offs.length / 2)]).toBeLessThan(3);
-    expect(offs.at(-1)).toBeLessThan(9);
+    expect(offs.at(-1)).toBeLessThan(5);
   });
 
   it('stand on the centre, the outer ones around the inner ones', () => {

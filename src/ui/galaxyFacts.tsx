@@ -34,6 +34,7 @@ const GALAXY_SOURCES = [
   'Turning of the bar and speeds of the stars: Khalil et al. 2025, arXiv 2411.12800; their swings: Robin et al. 2022, A&A 667, A98',
   'Lives of massive stars: Crowther 2013, MNRAS 428, 1927',
   'Bar and bulge: Sormani et al. 2022, MNRAS 514, L1',
+  'Dust lanes along the bar: Su et al. 2025, arXiv 2503.12313; Sormani & Barnes 2019, MNRAS 484, 1213',
   'Warp of the disc: 2,815 Cepheids, arXiv 2507.06494',
   'Discs of stars: Bland-Hawthorn & Gerhard 2016, ARA&A 54, 529. Dust: Li et al. 2018, ApJ 858, 75',
   'The Sun’s path: gravity from Khalil et al. 2025, arXiv 2411.12800, fitted to Gaia',
@@ -162,10 +163,14 @@ function MilkyWay() {
           fits to star counts.
         </p>
         <p>
+          Two dark lanes run along the bar, one on each side. In them gas falls towards the centre.
+          Their length and where they end are measured, but not how they bend.
+        </p>
+        <p>
           Not known: most of the far side is hidden by dust. The arms are continued there by their
-          shape, through the one region that was measured. All other single stars and small clouds
-          are examples, and the colours are stretched to show faint arms and the bright middle
-          together.
+          shape, through the one region that was measured. All other single stars, the small clouds
+          and the dark branches of the arms are examples, and the colours are stretched to show
+          faint arms and the bright middle together.
         </p>
         <p>
           The further from today, the more it is an example. New regions take the place of the

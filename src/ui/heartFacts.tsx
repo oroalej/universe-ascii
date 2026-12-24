@@ -17,7 +17,7 @@ const thousands = (years: number): string =>
 const CORE_SOURCES = [
   'Shape and speed of the ring: Walker et al. 2025, arXiv 2410.17320',
   'Clouds, their masses and sizes: Battersby et al. 2025, arXiv 2410.17332; which side they are on: Lipman et al. 2026, arXiv 2603.23327',
-  'Radio threads: Yusef-Zadeh et al. 2022, ApJL 925, L18; Nord et al. 2004, AJ 128, 1646; Law et al. 2008, ApJS 177, 255',
+  'Radio threads: Yusef-Zadeh et al. 2022, MNRAS 515, 3059; Nord et al. 2004, AJ 128, 1646; Law et al. 2008, ApJS 177, 255',
   'Radio bubbles: Heywood et al. 2019, Nature 573, 235',
   'Old stars: Feldmeier-Krause et al. 2025',
 ];
@@ -35,7 +35,7 @@ export function CentralGas() {
         facts={[
           ['Ring of gas', `${wide(2 * RING.long)} × ${wide(2 * RING.short)} light-years`],
           ['One lap', `${(TAU / RING_TURN).toFixed(1)} million years`],
-          ['Radio bubbles', `${wide(WIND_LOBES.north + WIND_LOBES.south)} light-years tall`],
+          ['Radio bubbles', `${wide(WIND_LOBES.north + WIND_LOBES.south)} light-years`],
         ]}
       />
       <Chapter title="What there is to see">
@@ -94,12 +94,12 @@ export function MiniSpiralGas() {
       <FactList
         facts={[
           [
-            'One lap of a stream',
-            `${thousands(Math.min(...laps))} to ${thousands(Math.max(...laps))} years`,
+            'Lap of the gas',
+            `${thousands(Math.min(...laps))}–${thousands(Math.max(...laps))} years`,
           ],
-          ['Disc starts', `${(GAS_DISC.inner * LIGHT_YEARS).toFixed(1)} light-years out`],
-          ['One lap of the disc', `${thousands(TAU / DISC_TURN)} years`],
-          ['Young stars', `up to ${(YOUNG.outer * LIGHT_YEARS).toFixed(1)} light-years out`],
+          ['Lap of the disc', `${thousands(TAU / DISC_TURN)} years`],
+          ['Disc, from', `${(GAS_DISC.inner * LIGHT_YEARS).toFixed(1)} light-years out`],
+          ['Young stars, to', `${(YOUNG.outer * LIGHT_YEARS).toFixed(1)} light-years`],
         ]}
       />
       <Chapter title="What there is to see">

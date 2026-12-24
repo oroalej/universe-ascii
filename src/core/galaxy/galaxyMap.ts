@@ -1,5 +1,13 @@
 import { DEG, TAU } from '@/core/constants.ts';
-import { armRadius, arms, armSpan, DISC, starFormingRegions } from '@/core/galaxy/structure.ts';
+import {
+  type Arm,
+  armRadius,
+  arms,
+  armSpan,
+  armWidth,
+  DISC,
+  starFormingRegions,
+} from '@/core/galaxy/structure.ts';
 import { chanceAt, createRandom } from '@/core/math/noise.ts';
 import { SUN_GALACTIC_RADIUS_KPC } from '@/core/physics/galacticOrbit.ts';
 
@@ -127,9 +135,7 @@ export function* drawGalaxyMap(size: number, reach = 17.5): Generator<void, Gala
         ) {
           const i = Math.floor(turn - first);
           const middle = radii[i] + (radii[i + 1] - radii[i]) * (turn - first - i);
-          // Arms get wider on their way out: Reid et al. 2019, section 4.
-          const width = arm.width + 0.036 * Math.max(0, middle - arm.radius);
-          const off = (radius - middle + bend) / width;
+          const off = (radius - middle + bend) / armWidth(arm, middle);
           if (off < -5 || off > 8) continue;
           const ends = Math.min(1, (turn - first) / 25, (last - turn) / 25);
           young += ends * bell(off / 1.1) * (0.6 + 0.4 * arm.old);
@@ -179,7 +185,7 @@ export function* drawGalaxyMap(size: number, reach = 17.5): Generator<void, Gala
 
 /** Clouds around newborn stars: those that were measured, and examples in the arms. */
 function* glowingClouds(
-  tracks: readonly { first: number; last: number; radii: Float64Array; arm: { width: number } }[],
+  tracks: readonly { first: number; last: number; radii: Float64Array; arm: Arm }[],
 ): Generator<void, Spot[], void> {
   const random = createRandom(6174);
   const spots: Spot[] = starFormingRegions.map(([x, y]) => ({
@@ -195,7 +201,7 @@ function* glowingClouds(
       const at = random() * (radii.length - 1);
       const middle = radii[Math.floor(at)];
       const angle = (first + at) * DEG;
-      const off = arm.width * (0.2 + 0.9 * (random() + random() - 1));
+      const off = armWidth(arm, middle) * (0.2 + 0.9 * (random() + random() - 1));
       const bright = random() ** 3;
       const radius = 0.03 + 0.09 * bright;
       const from = middle + off;

@@ -19,6 +19,7 @@ import { type Landmark, quasars, superclusterList } from '@/core/cosmos/landmark
 import type { Nebula } from '@/core/cosmos/nebulae.ts';
 import { pictures } from '@/core/cosmos/pictures.ts';
 import { type CosmicPlace, fixedPlaces, type StarCluster } from '@/core/cosmos/places.ts';
+import { nearClouds, radcliffeWaveLength } from '@/core/galaxy/nearGas.ts';
 import { yearsSeen } from '@/core/reach/lookBack.ts';
 import { whenText } from '@/core/reach/words.ts';
 import { length } from '@/core/math/vec3.ts';
@@ -352,6 +353,13 @@ export function wideView(simulation: Simulation): WideView | undefined {
 const amount = (kind: CosmicPlace['kind']): number =>
   fixedPlaces.filter((place) => place.kind === kind).length;
 
+const LIGHT_YEARS_PER_PC = 3.26156;
+const NEAR_GAS_SOURCES = [
+  'Distances of the clouds: Zucker et al. 2020, A&A 633, A51',
+  'Radcliffe Wave: Alves et al. 2020, Nature 578, 237',
+  'Local Bubble: Zucker et al. 2022, Nature 601, 334',
+];
+
 function NebulaMap() {
   return (
     <>
@@ -367,13 +375,30 @@ function NebulaMap() {
           ['Orion Nebula', format.farAway(388.5e-6 * MPC_KM)],
         ]}
       />
+      <Chapter title="The gas around us">
+        <p>
+          The orange threads are {nearClouds.length} clouds of cold gas and dust, in which stars are
+          born or will be. Many of them stand in a row that goes up and down: the Radcliffe Wave
+          (red), {format.rough(radcliffeWaveLength * LIGHT_YEARS_PER_PC)} light-years long. It was
+          found in 2020.
+        </p>
+        <p>
+          The Sun is inside a hollow, the Local Bubble (blue). Stars that exploded over the last 14
+          million years swept the gas out of it. Now new stars are born on its shell.
+        </p>
+      </Chapter>
       <Chapter title="What is real here">
         <p>
           Every dot stands at its measured place, but is drawn larger than it is. Star clusters
           (blue) line the arms, because they were born there. The map ends where dust hides the
           rest.
         </p>
-        <Sources sources={[CATALOGUE, 'Nebulae: see the card of each one']} />
+        <p>
+          The distance of each cloud is measured, by how it dims the stars behind it. Its size and
+          its shape are examples, and so is how wide the wave is. The hollow is drawn smooth, and is
+          ragged in truth.
+        </p>
+        <Sources sources={[CATALOGUE, 'Nebulae: see the card of each one', ...NEAR_GAS_SOURCES]} />
       </Chapter>
     </>
   );

@@ -266,8 +266,9 @@ that star, on the date when the light left.
 
 ## Milky Way
 
-"Milky Way" at the top shows the Galaxy from above and from the side, the stars around its black hole, and the
-black hole itself. You can also zoom all the way in from one to the other.
+"Milky Way" at the top shows the Galaxy from above and from the side, the gas bubbles and the star streams around it, and
+four steps into its centre: the ring of gas, the mini spiral, the stars around the black hole, and the black hole itself.
+You can also zoom all the way in from one to the other.
 
 - **Measured, each at its own place:** 198 regions where stars form (Reid et al. 2019), 166 globular star clusters with
   their speeds (Vasiliev & Baumgardt 2021), and 39 stars that orbit Sagittarius A\* (GRAVITY 2022, Gillessen et al.
@@ -291,7 +292,25 @@ black hole itself. You can also zoom all the way in from one to the other.
   that was measured. The tilt and the clumps of the gas around the black hole are assumed. All other single stars and
   small clouds are examples, and the brightness is stretched so that faint arms and the bright middle show together.
 
-[tools/galaxy](../tools/galaxy/README.md) builds the table of gravity and explains the lists.
+### Around and inside the Galaxy
+
+- **Gas bubbles:** two pairs above and below the centre, seen in gamma rays (Fermi) and in X-rays (eROSITA). Their depth is
+  a model of ellipsoids that fit the edges on our sky (`src/core/galaxy/halo.ts`). The gas in them rises at the measured
+  speed of cold clouds there, 330 km/s.
+- **Star streams:** 59 of them from the package galstreams, each along its measured path, and the Sagittarius stream from two
+  studies of RR Lyrae stars. Only streams with distances along their length are shown. The stars in them are examples.
+- **Ring of gas:** an ellipse with 29 measured clouds, 59 groups of radio threads and two radio bubbles
+  (`src/core/galaxy/core.ts`). The gas in the volume adds up to 39 million Suns, within the measured 30 to 50. How far
+  each cloud is in front of the black hole or behind it is a model. Time runs at 100,000 years per second there.
+- **Mini spiral:** three streams of hot gas on measured orbits around the black hole, a disc of cooler gas, the wreck of an
+  exploded star behind it, and a disc of young stars (`src/core/galaxy/miniSpiral.ts`). Time runs at 4,000 years per
+  second.
+- **Gas around the Sun,** in the view of the nebulae: 95 clouds at their measured distances, the Radcliffe Wave and the
+  Local Bubble (`src/core/galaxy/nearGas.ts`). Sizes and shapes of the clouds are examples.
+- **Gas is a volume of its own** in each view, filled on a second thread (`coreGas`, `miniSpiral` and `nearGas` in
+  `src/core/background/jobs.ts`). Wisps smaller than its cells come from noise, and are examples.
+
+[tools/galaxy](../tools/galaxy/README.md) builds the table of gravity and the star streams, and explains the lists.
 
 ## Nebulae, galaxies and the edge of the universe
 

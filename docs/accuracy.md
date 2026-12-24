@@ -55,6 +55,9 @@ Horizons has no stars or galaxies. The tests compare them with other published m
 | When five stars see the Earth cross the Sun       | Kaltenegger & Faherty 2021             | 6 years, or 3%               |
 | Dark disc for eyes that fall into a black hole    | Riazuelo 2019, arXiv 1911.02190        | 0.06 degrees                 |
 | When the tide of a black hole starts to hurt      | Gott & Freedman 2003                   | 0.2 thousandths of a second  |
+| Gas streams at Sagittarius A*, 51 points          | Zhao et al. 2009                       | 1.1 arcseconds, 69 km/s      |
+| Edges of the Fermi bubbles, 30 points             | Su et al. 2010                         | 4.6 degrees                  |
+| Middles of six star streams                       | galstreams, Mateu 2023                 | 0.1 kpc                      |
 | Odds that the Milky Way and Andromeda merge       | Sawala et al. 2025, Wu et al. 2026     | 3 percentage points          |
 | Light of the torn star AT2019qiz, all of it       | Nicholl et al. 2020                    | 7%                           |
 | Share of its gas that the star loses              | Fit by Nicholl et al. 2020             | 89% instead of 75%           |
