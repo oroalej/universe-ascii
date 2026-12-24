@@ -1,4 +1,5 @@
 import {
+  CLOUDS_LAST,
   coldClouds,
   fermiBubbles,
   starStreams,
@@ -52,10 +53,11 @@ export function GasBubbles() {
           as high, and the brightest arc of the northern one may partly be much closer to us.
         </p>
         <p>
-          The {coldClouds.length} small green clouds in the northern inner bubble are real, and how
-          they fly away is an example. The threads in the gas are examples too, and rise as fast as
-          such clouds were measured. The bubbles keep today’s size while time passes, because how
-          they grew is not known well.
+          The {coldClouds.length} small green clouds in the northern inner bubble are real. How they
+          fly away and fade within {CLOUDS_LAST} million years is an example; “Now” brings them
+          back. The threads in the gas are examples too, and rise as fast as such clouds were
+          measured. The bubbles keep today’s size while time passes, because how they grew is not
+          known well.
         </p>
         <Sources sources={BUBBLE_SOURCES} />
       </Chapter>

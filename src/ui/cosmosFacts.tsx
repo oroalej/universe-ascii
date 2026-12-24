@@ -19,7 +19,7 @@ import { type Landmark, quasars, superclusterList } from '@/core/cosmos/landmark
 import type { Nebula } from '@/core/cosmos/nebulae.ts';
 import { pictures } from '@/core/cosmos/pictures.ts';
 import { type CosmicPlace, fixedPlaces, type StarCluster } from '@/core/cosmos/places.ts';
-import { nearClouds, radcliffeWaveLength } from '@/core/galaxy/nearGas.ts';
+import { nearClouds } from '@/core/galaxy/nearGas.ts';
 import { yearsSeen } from '@/core/reach/lookBack.ts';
 import { whenText } from '@/core/reach/words.ts';
 import { length } from '@/core/math/vec3.ts';
@@ -353,7 +353,6 @@ export function wideView(simulation: Simulation): WideView | undefined {
 const amount = (kind: CosmicPlace['kind']): number =>
   fixedPlaces.filter((place) => place.kind === kind).length;
 
-const LIGHT_YEARS_PER_PC = 3.26156;
 const NEAR_GAS_SOURCES = [
   'Distances of the clouds: Zucker et al. 2020, A&A 633, A51',
   'Radcliffe Wave: Alves et al. 2020, Nature 578, 237',
@@ -379,8 +378,7 @@ function NebulaMap() {
         <p>
           The orange threads are {nearClouds.length} clouds of cold gas and dust, in which stars are
           born or will be. Many of them stand in a row that goes up and down: the Radcliffe Wave
-          (red), {format.rough(radcliffeWaveLength * LIGHT_YEARS_PER_PC)} light-years long. It was
-          found in 2020.
+          (red), almost 9,000 light-years long. It was found in 2020.
         </p>
         <p>
           The Sun is inside a hollow, the Local Bubble (blue). Some 15 stars that exploded over the
