@@ -56,6 +56,8 @@ Horizons has no stars or galaxies. The tests compare them with other published m
 | Dark disc for eyes that fall into a black hole    | Riazuelo 2019, arXiv 1911.02190        | 0.06 degrees                 |
 | When the tide of a black hole starts to hurt      | Gott & Freedman 2003                   | 0.2 thousandths of a second  |
 | Gas streams at Sagittarius A*, 51 points          | Zhao et al. 2009                       | 1.1 arcseconds, 69 km/s      |
+| Four young stars next to it, place on the sky     | arXiv 2606.05521                       | 0.03 arcseconds              |
+| Arms behind the centre, seven regions             | Lin et al. 2026                        | 1.2 times their error        |
 | Edges of the Fermi bubbles, 30 points             | Su et al. 2010                         | 4.6 degrees                  |
 | Middles of six star streams                       | galstreams, Mateu 2023                 | 0.1 kpc                      |
 | Odds that the Milky Way and Andromeda merge       | Sawala et al. 2025, Wu et al. 2026     | 3 percentage points          |

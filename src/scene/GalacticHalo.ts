@@ -15,8 +15,12 @@ import {
 import { GALACTIC_TO_ECLIPTIC, GALAXY_POSITION, galaxyParts } from '@/app/galaxy.ts';
 import type { Simulation } from '@/app/Simulation.ts';
 import {
+  CLOUDS_LAST,
+  coldClouds,
   evenPlaces,
   fermiBubbles,
+  RISE,
+  risen,
   type StarStream,
   starStreams,
   streamLength,
@@ -30,14 +34,13 @@ import { KPC_KM } from '@/core/physics/galacticOrbit.ts';
 import { grainVolume } from '@/render/noiseVolume.ts';
 import { galaxyFragment } from '@/render/shaders/galaxy.ts';
 import { bubbleFragment, bubbleVertex, streamVertex } from '@/render/shaders/galacticHalo.ts';
+import { dotVertex } from '@/render/shaders/blackHole.ts';
 import { SizedPoints } from '@/scene/GlowingPoints.ts';
-import { geometryOf } from '@/scene/parts/geometry.ts';
+import { geometryOf, LiveGeometry } from '@/scene/parts/geometry.ts';
 import { OverlayMaterial } from '@/scene/parts/materials.ts';
 import { handPlaced, place } from '@/scene/parts/placement.ts';
 import { type FrameState, SceneLayer } from '@/scene/parts/SceneLayer.ts';
 
-/** Clouds in the wind above the centre rise by 330 km/s: Di Teodoro et al. 2018, ApJ 855, 33. */
-const RISE = 330 / 977.79;
 /** Half the box around the bubbles, kpc. */
 const BUBBLE_REACH: Readonly<Vec3> = [7.6, 7.6, 15];
 
@@ -53,6 +56,24 @@ const createBubbles = () =>
       }),
     ),
     16,
+  );
+
+/** The measured cold clouds that the wind carries. */
+const createClouds = () =>
+  handPlaced(
+    new SizedPoints(
+      new LiveGeometry({
+        position: [new Float32Array(coldClouds.length * 3), 3],
+        aColor: [coldClouds.flatMap(() => [0.8, 1.5, 1.05]), 3],
+        aSize: [coldClouds.map(() => 2), 1],
+      }),
+      new OverlayMaterial({
+        vertexShader: dotVertex,
+        fragmentShader: galaxyFragment,
+        uniforms: { uStrength: 0, uLarger: 1 },
+      }),
+    ),
+    17,
   );
 
 /** Places kept along each stream. */
@@ -110,8 +131,9 @@ const FADE = 0.9;
 /** What is above, below and around the disc of the Milky Way: bubbles of hot gas, or streams of stars. */
 export class GalacticHalo extends SceneLayer {
   private readonly bubbles = createBubbles();
+  private readonly clouds = createClouds();
   private readonly streams = createStreams();
-  readonly object = handPlaced(new Group().add(this.bubbles, this.streams));
+  readonly object = handPlaced(new Group().add(this.bubbles, this.clouds, this.streams));
   private readonly shown = { bubbles: 0, streams: 0 };
 
   constructor(simulation: Simulation) {
@@ -120,7 +142,7 @@ export class GalacticHalo extends SceneLayer {
   }
 
   update({ delta }: FrameState): void {
-    const { simulation, object, bubbles, streams, shown } = this;
+    const { simulation, object, bubbles, clouds, streams, shown } = this;
     const parts = galaxyParts(simulation);
     for (const part of ['bubbles', 'streams'] as const) {
       const step = delta / FADE;
@@ -136,6 +158,14 @@ export class GalacticHalo extends SceneLayer {
     const myr = simulation.galaxyTime.years / 1e6;
     const eye = applyTranspose([0, 0, 0], GALACTIC_TO_ECLIPTIC, local);
     bubbles.material.set({ uEye: scale(eye, eye, -1), uRisen: RISE * myr });
+    const left = Math.max(0, 1 - Math.abs(myr) / CLOUDS_LAST);
+    clouds.visible = bubbles.visible && left > 0;
+    if (clouds.visible) {
+      const { position } = clouds.geometry.attributes;
+      coldClouds.forEach((at, i) => position.setXYZ(i, ...risen(at, myr)));
+      position.needsUpdate = true;
+      clouds.material.set({ uStrength: shown.bubbles * Math.sqrt(left) });
+    }
     streams.material.set({ uMyr: myr });
   }
 }

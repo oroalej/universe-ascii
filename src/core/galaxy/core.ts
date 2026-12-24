@@ -110,26 +110,33 @@ export const STAR_LAYERS = [
 ] as const;
 
 /**
- * Two lobes of hot gas that something in the centre blew out some million years ago, seen in radio
- * light: Heywood et al. 2019, Nature 573, 235. Heights and radius, pc.
+ * Two bubbles that something in the centre blew up a few million years ago, seen in radio light: Heywood
+ * et al. 2019, Nature 573, 235. They reach from 1.6 degrees below the plane to 1.3 above it and cross it
+ * between longitudes of -0.6 and 0.2 degrees. Heights from the black hole, radius, and where the middle is, pc.
  */
-export const WIND_LOBES = { north: 230, south: 200, radius: 70 } as const;
+export const WIND_LOBES = {
+  north: inCore(0, 1.3)[2],
+  south: -inCore(0, -1.6)[2],
+  radius: 70,
+  middle: inCore(-0.2, 0)[1],
+} as const;
 
 /** A cluster of young, heavy stars. */
 export interface YoungCluster {
   name: string;
   place: Vec3;
-  /** Millions of years. */
-  age: number;
-  /** In 10,000 Suns. */
-  mass: number;
   /** Half of its stars are within this distance from its middle, pc. */
   radius: number;
 }
 
+/**
+ * Places on our sky: Hosek et al. 2022, ApJ 939, 68, table 6. Their orbits put them in front of the black
+ * hole, but how far is not known. Half-light radii: Hosek et al. 2015, arXiv 1509.04716, and Rui et al.
+ * 2019, arXiv 1904.02395.
+ */
 export const youngClusters: readonly YoungCluster[] = [
-  { name: 'Arches Cluster', place: inCore(0.121, 0.017, -10), age: 3, mass: 3, radius: 0.5 },
-  { name: 'Quintuplet Cluster', place: inCore(0.165, -0.067, -20), age: 4, mass: 1.5, radius: 1 },
+  { name: 'Arches Cluster', place: inCore(0.123, 0.0175, -10), radius: 0.48 },
+  { name: 'Quintuplet Cluster', place: inCore(0.164, -0.0602, -20), radius: 1.05 },
 ];
 
 /** Gas that hot young stars make glow: place and radius, pc. */

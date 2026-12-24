@@ -10,7 +10,7 @@ import {
   WIND_LOBES,
   youngClusters,
 } from '@/core/galaxy/core.ts';
-import { onStream, starStreams } from '@/core/galaxy/halo.ts';
+import { CLOUDS_LAST, coldClouds, onStream, risen, starStreams } from '@/core/galaxy/halo.ts';
 import { armPaths, GAS_DISC, SHELL } from '@/core/galaxy/miniSpiral.ts';
 import { LOCAL_BUBBLE, nearClouds, radcliffeWave } from '@/core/galaxy/nearGas.ts';
 import { LIFETIMES, orbitRate, TURNING, turned } from '@/core/galaxy/rotation.ts';
@@ -176,7 +176,7 @@ const threadMark = (name: string, label = name): GalaxyMark => {
   const up = 0.4 * length;
   return coreMark(label, [x, y + up * Math.sin(lean), z + up * Math.cos(lean)]);
 };
-/** What is around the black hole, up to the ring of gas and the lobes. */
+/** What is around the black hole, up to the ring of gas and the bubbles. */
 const coreMarks: readonly GalaxyMark[] = [
   ...coreClouds
     .filter(({ name }) => name === 'Sagittarius B2' || name === 'The Brick')
@@ -187,7 +187,7 @@ const coreMarks: readonly GalaxyMark[] = [
     .filter(({ name, mass }) => name.startsWith('Sag') && mass < 100)
     .map(({ name, place }) => coreMark(name, place, true)),
   ...['Harp', 'Snake', 'Pelican'].map((name) => threadMark(name, `The ${name}`)),
-  coreMark('Lobe of hot gas', [0, 0, 0.8 * WIND_LOBES.north]),
+  coreMark('Radio bubble', [0, WIND_LOBES.middle, 0.8 * WIND_LOBES.north]),
   ...coreClouds
     .filter(({ name }) => name.endsWith('km/s Cloud'))
     .map(({ name, place }) => coreMark(name, place, true)),
@@ -250,6 +250,11 @@ const NAMED_STREAMS: readonly (readonly [name: string, label: string, share: num
   ['Phlegethon', 'Phlegethon stream', 0.9],
 ];
 const aroundMarks: readonly GalaxyMark[] = [
+  {
+    ...{ id: 'galaxy-bubbles-clouds', label: 'Cold clouds in the wind', part: 'bubbles' },
+    position: ({ myr }) =>
+      Math.abs(myr) < 0.8 * CLOUDS_LAST ? locateInGalaxy(risen(coldClouds[1], myr)) : null,
+  },
   aroundMark('bubbles', 'eROSITA bubble, X-rays', [0, -3.5, 13]),
   aroundMark('bubbles', 'Fermi bubble, gamma rays', [0, -0.6, 7.4]),
   aroundMark('bubbles', 'Southern eROSITA bubble', [0, -3.5, -13]),

@@ -111,8 +111,11 @@ function createYoungStars() {
   return new SizedPoints(
     new LiveGeometry({
       position: [new Float32Array(youngDisc.length * 3), 3],
-      aColor: [youngDisc.flatMap(({ light }) => blue.map((part) => part * light)), 3],
-      aSize: [youngDisc.map(({ light }) => (light > 1.1 ? 2 : 1)), 1],
+      aColor: [
+        youngDisc.flatMap(({ measured }) => blue.map((part) => (measured ? 0.9 : 1.3) * part)),
+        3,
+      ],
+      aSize: [youngDisc.map(({ measured }) => (measured ? 1 : 2)), 1],
     }),
     new OverlayMaterial({
       vertexShader: dotVertex,

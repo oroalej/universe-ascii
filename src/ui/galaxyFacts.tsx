@@ -28,7 +28,7 @@ import * as format from '@/ui/format.ts';
 import { useLive } from '@/ui/useLive.ts';
 
 const GALAXY_SOURCES = [
-  'Arms and star-forming regions: Reid et al. 2019, ApJ 885, 131; Sanna et al. 2017, Science 358, 227 for the far side',
+  'Arms and star-forming regions: Reid et al. 2019, ApJ 885, 131; for the far side Sun et al. 2024, arXiv 2411.11220, and Lin et al. 2026, arXiv 2609.34219; two arms or four: Xu et al. 2023, arXiv 2304.10690',
   'Star clusters and their speeds: H. Baumgardt’s database, after Vasiliev & Baumgardt 2021, MNRAS 505, 5978; orbits in the gravity of Irrgang et al. 2013, A&A 549, A137',
   'Turning of the arms: Dias et al. 2019, MNRAS 486, 5726; doubts: Castro-Ginard et al. 2021, A&A 652, A162',
   'Turning of the bar and speeds of the stars: Khalil et al. 2025, arXiv 2411.12800; their swings: Robin et al. 2022, A&A 667, A98',
@@ -168,9 +168,12 @@ function MilkyWay() {
         </p>
         <p>
           Not known: most of the far side is hidden by dust. The arms are continued there by their
-          shape, through the one region that was measured. All other single stars, the small clouds
-          and the dark branches of the arms are examples, and the colours are stretched to show
-          faint arms and the bright middle together.
+          shape, past the few regions and the long arm of gas that were measured. Even the number of
+          arms is debated: some studies count two in the inner disc instead of four.
+        </p>
+        <p>
+          All other single stars, the small clouds and the dark branches of the arms are examples,
+          and the colours are stretched to show faint arms and the bright middle together.
         </p>
         <p>
           The further from today, the more it is an example. New regions take the place of the

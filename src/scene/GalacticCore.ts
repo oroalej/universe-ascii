@@ -57,7 +57,7 @@ import { SceneLayer } from '@/scene/parts/SceneLayer.ts';
 
 const PC_KM = KPC_KM / 1000;
 /** Everything is in here, pc from the centre to each side. */
-const REACH: Readonly<Vec3> = [GAS_REACH[0], GAS_REACH[1], WIND_LOBES.north];
+const REACH: Readonly<Vec3> = [GAS_REACH[0], GAS_REACH[1], WIND_LOBES.south];
 
 function createGas(values: Uint8Array<ArrayBuffer>) {
   const volume = new Data3DTexture(values, ...GAS_CELLS);

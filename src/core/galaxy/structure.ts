@@ -62,8 +62,8 @@ export interface Arm {
 /**
  * Fits of Reid et al. 2019, table 2, to the regions above. Dust hides most of the far side, so the
  * arms go on there as spirals that meet what is known: the Outer Arm is taken to be the Norma Arm one
- * lap further out, which needs 9.5 degrees, and Scutum-Centaurus passes through G007.47+00.05, the one
- * region measured on the far side (Sanna et al. 2017, Science 358, 227), which takes 13.6 degrees.
+ * lap further out, which needs 9.5 degrees, and Scutum-Centaurus the long arm of gas behind the centre
+ * that Sun et al. 2024, arXiv 2411.11220, table 1, followed from 14 to 20 kpc away: that takes 11 degrees.
  * Which arms hold more old stars: Churchwell et al. 2009, PASP 121, 213.
  */
 const MEASURED_ARMS: readonly Arm[] = [
@@ -77,7 +77,7 @@ const MEASURED_ARMS: readonly Arm[] = [
   },
   {
     ...{ id: 'scutum', name: 'Scutum-Centaurus Arm', from: 0, to: 104, kink: 23, radius: 4.91 },
-    ...{ pitch: [14.1, 12.1], width: 0.23, goesOn: [13.6, 10], old: 1 },
+    ...{ pitch: [14.1, 12.1], width: 0.23, goesOn: [11, 10], old: 1 },
   },
   {
     ...{ id: 'sagittarius', name: 'Sagittarius-Carina Arm', from: 2, to: 97, kink: 24 },

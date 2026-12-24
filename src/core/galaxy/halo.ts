@@ -1,7 +1,9 @@
 import streams from '@/core/galaxy/starStreams.json';
 import { DEG } from '@/core/constants.ts';
 import { createRandom } from '@/core/math/noise.ts';
-import { lerp, type Vec3 } from '@/core/math/vec3.ts';
+import { direction } from '@/core/math/frames.ts';
+import { length, lerp, scale, type Vec3 } from '@/core/math/vec3.ts';
+import { SUN_GALACTIC_RADIUS_KPC } from '@/core/physics/galacticOrbit.ts';
 
 /** A round shell of hot gas, on galactic axes around the centre, kpc. */
 export interface GasBubble {
@@ -26,15 +28,51 @@ const fermi = (side: 1 | -1): GasBubble => {
  */
 export const fermiBubbles: readonly GasBubble[] = [fermi(1), fermi(-1)];
 
-const erosita = (radius: number, side: 1 | -1): GasBubble => ({
-  ...{ center: [0, 0, side * radius], axis: [0, 0, side] },
+const erosita = (radius: number, side: 1 | -1, aside = 0): GasBubble => ({
+  ...{ center: [0, aside, side * radius], axis: [0, 0, side] },
   ...{ long: radius, wide: radius, wall: 0.16 },
 });
 /**
- * The larger ones around them that shine in X-rays. North: Predehl et al. 2020, Nature 588, 227.
- * South: Churazov et al. 2026.
+ * The larger ones around them that shine in X-rays. North: Predehl et al. 2020, Nature 588, 227, who
+ * say that it stands a little aside, but not by how much: 1.2 kpc fits its edges best (own fit). South:
+ * Churazov et al. 2026, arXiv 2603.20740.
  */
-export const xRayBubbles: readonly GasBubble[] = [erosita(7, 1), erosita(7.4, -1)];
+export const xRayBubbles: readonly GasBubble[] = [erosita(7, 1, -1.2), erosita(7.4, -1)];
+
+/** Clouds in the wind above the centre rise by 330 km/s: Di Teodoro et al. 2018, ApJ 855, 33. Kpc in a million years. */
+export const RISE = 330 / 977.79;
+/**
+ * Cold clouds high in the northern gamma-ray bubble: galactic longitude and latitude, Bordoloi, Fox &
+ * Lockman 2025, arXiv 2504.21091. Like them, we take them to be 7.5 kpc from the Sun.
+ */
+const COLD_CLOUDS = [
+  ...([
+    [3.59, 28.49],
+    [4.06, 30.34],
+    [5.12, 27.24],
+    [2.66, 25.81],
+    [3.21, 25.84],
+  ] as const),
+  ...([
+    [3.69, 25.53],
+    [2.79, 26.38],
+    [4.75, 27.94],
+    [3.46, 27.83],
+    [2.67, 29.43],
+  ] as const),
+  [4.27, 24.79],
+] as const;
+const CLOUD_DISTANCE = 7.5;
+export const coldClouds: readonly Readonly<Vec3>[] = COLD_CLOUDS.map(([longitude, latitude]) => {
+  const [x, y, z] = scale([0, 0, 0], direction(longitude, latitude), CLOUD_DISTANCE);
+  return [x - SUN_GALACTIC_RADIUS_KPC, y, z];
+});
+/** They do not last long in the hot gas: they fade within so many millions of years. An example. */
+export const CLOUDS_LAST = 8;
+/** Where a cloud is some millions of years from today: it flies away from the centre. */
+export function risen(place: Readonly<Vec3>, myr: number): Vec3 {
+  return scale([0, 0, 0], place, 1 + (RISE * myr) / length(place));
+}
 
 /** The stars that a dwarf galaxy or a star cluster has lost along its orbit. */
 export interface StarStream {

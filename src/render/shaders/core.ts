@@ -61,6 +61,7 @@ vec3 onRing(vec3 p) {
 
 // Walls of the lobes that rise from the centre: 1 in the middle of the wall.
 float lobes(vec3 p) {
+  p.y -= ${f(WIND_LOBES.middle)};
   float up = p.z > 0.0 ? 1.0 : 0.0;
   float share = abs(p.z) / mix(${f(WIND_LOBES.south)}, ${f(WIND_LOBES.north)}, up);
   if (share >= 1.0) return 0.0;

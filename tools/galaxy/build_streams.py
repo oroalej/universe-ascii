@@ -30,8 +30,19 @@ DEGREES_PER_PLACE = 4
 
 # Tracks without one that the package prefers, or whose preferred one has no distances along it.
 INSTEAD = {'Jhelum-I21', 'M5-I21', 'NGC6101-I21'}
-# The distances of these come from a model of the orbit, or are one value for the whole arc.
-MODELS = {'M5-G19', '20.0-1-M18', 'Corvus-M18'}
+# In the place of a track that takes one over the parallax as the distance, and swings from 3 to 6 kpc.
+INSTEAD |= {'Gjoll-I21', 'NGC3201-I21'}
+ROUGH = {'NGC3201-P21'}
+# The distances of these come from a model of their orbit or speed, or are one value for the whole arc.
+MODELS = {'M5-G19', '20.0-1-M18', 'Corvus-M18', 'Aquarius-W11'}
+# One distance for the whole arc in the package. Measured since, at the first and the last place [kpc]:
+# Phoenix from Li et al. 2022, ApJ 928, 30, table 1; the others from RR Lyrae stars, arXiv 2604.10844.
+DISTANCES = {
+    'Elqui-S19': (45.74, 57.46),
+    'Indus-S19': (15.12, 13.62),
+    'Phoenix-S19': (18.31, 17.54),
+    'Turranburra-S19': (23.63, 30.37),
+}
 # Drawn from the table below.
 OWN = {'Sagittarius-A20'}
 
@@ -101,11 +112,15 @@ def main(folder: Path) -> None:
         if not line.strip() or line.strip().startswith('#'):
             continue
         kind, preferred, track, name, reference, _, _, _, width, *_ = line.split()
-        if track in MODELS | OWN or not (int(preferred) or track in INSTEAD):
+        if track in MODELS | ROUGH | OWN or not (int(preferred) or track in INSTEAD):
             continue
         path = folder / f'tracks/track.{kind}.{name}.{reference}'
         summary = table(Path(f'{path}.summary.ecsv'))[0]
         rows = table(Path(f'{path}.ecsv'))
+        if track in DISTANCES:
+            start, end = DISTANCES[track]
+            for i, row in enumerate(rows):
+                row['distance'] = str(start + (end - start) * i / (len(rows) - 1))
         if len({round(float(row['distance']), 3) for row in rows}) == 1:
             continue
         flags = summary['InfoFlags']

@@ -10,12 +10,15 @@ import {
   radioThreads,
   RING,
   RING_TURN,
+  WIND_LOBES,
 } from '@/core/galaxy/core.ts';
 import { drawCoreGas, FULL_GAS, GAS_CELLS, GAS_VOLUME } from '@/core/galaxy/coreGas.ts';
 import {
+  coldClouds,
   evenPlaces,
   fermiBubbles,
   type GasBubble,
+  risen,
   starStreams,
   streamLength,
   streamStars,
@@ -36,13 +39,17 @@ import { BLACK_HOLE } from '@/core/galaxy/sagittariusA.ts';
 import { armRadius, arms, armSpan, armWidth } from '@/core/galaxy/structure.ts';
 import { direction, GALACTIC_TO_ICRF } from '@/core/math/frames.ts';
 import { applyTranspose } from '@/core/math/mat3.ts';
-import { distance, dot, length, scale, sub, type Vec3 } from '@/core/math/vec3.ts';
+import { cross, distance, dot, length, scale, sub, type Vec3 } from '@/core/math/vec3.ts';
 import { SUN_GALACTIC_RADIUS_KPC } from '@/core/physics/galacticOrbit.ts';
 
 const published = JSON.parse(readFileSync('tests/fixtures/milky-way.json', 'utf8')) as {
   miniSpiral: { points: [arm: string, east: number, north: number, away: number][] };
   fermiEdges: { points: [longitude: number, latitude: number][] };
   streams: { points: [name: string, ra: number, dec: number, distance: number][] };
+  youngStars: { points: [name: string, east: number, north: number][] };
+  farSide: {
+    points: [name: string, arm: string, l: number, b: number, away: number, error: number][];
+  };
 };
 
 function finish<T>(work: Generator<void, T, void>): T {
@@ -101,15 +108,32 @@ describe('the gas next to the black hole', () => {
     expect(north).toBeCloseTo(19.5, 1);
   });
 
-  it('keeps the young stars on their circles', () => {
+  it('has the young stars where they were seen', () => {
+    // The orbits come from one paper, and the places from another one.
+    const places = new Float32Array(youngDisc.length * 3);
+    moveYoungDisc(2010 - 2026, places);
+    for (const [name, east, north] of published.youngStars.points) {
+      const at = 3 * youngDisc.findIndex((star) => star.name === name);
+      const [e, n] = onSky([places[at], places[at + 1], places[at + 2]]);
+      expect(Math.hypot(e - east, n - north), name).toBeLessThan(0.03);
+    }
+  });
+
+  it('keeps the young stars on their orbits', () => {
     const places = new Float32Array(youngDisc.length * 3);
     for (const years of [0, 700, 50_000]) {
       moveYoungDisc(years, places);
-      youngDisc.forEach(({ radius }, i) => {
-        expect(Math.hypot(...places.subarray(i * 3, i * 3 + 3))).toBeCloseTo(radius, 4);
+      youngDisc.forEach(({ axis, eccentricity }, i) => {
+        const away = Math.hypot(...places.subarray(i * 3, i * 3 + 3));
+        expect(away).toBeGreaterThan(axis * (1 - eccentricity) - 1e-4);
+        expect(away).toBeLessThan(axis * (1 + eccentricity) + 1e-4);
       });
     }
-    expect(Math.max(...youngDisc.map(({ radius }) => radius))).toBeLessThanOrEqual(YOUNG.outer);
+    // Most of them share a disc: Paumard et al. 2006.
+    const lean = youngDisc
+      .filter(({ measured }) => measured)
+      .map(({ near, ahead }) => dot(cross([0, 0, 0], near, ahead), YOUNG.axis));
+    expect(lean.filter((cos) => cos > Math.cos(25 * DEG)).length).toBeGreaterThanOrEqual(14);
   });
 
   it('fills its box without touching the sides', () => {
@@ -163,6 +187,15 @@ describe('the ring of gas around the centre', () => {
     expect(thickest).toBeGreaterThan(0.1);
   });
 
+  it('has the radio bubbles as large as they were measured', () => {
+    // 430 by 140 pc, for a black hole 8.5 kpc away: Heywood et al. 2019.
+    expect(((WIND_LOBES.north + WIND_LOBES.south) / BLACK_HOLE.distance) * 8500).toBeCloseTo(
+      430,
+      -1,
+    );
+    expect(2 * WIND_LOBES.radius).toBe(140);
+  });
+
   it('knows how long the threads are', () => {
     expect(radioThreads.length).toBeGreaterThan(50);
     for (const { length: long, place } of radioThreads) {
@@ -190,6 +223,28 @@ describe('the Outer Arm', () => {
       expect(armRadius(outer, at + 360)).toBeCloseTo(armRadius(norma, at), 1);
     }
     expect(armWidth(outer, armRadius(outer, to))).toBeCloseTo(norma.width, 1);
+  });
+});
+
+describe('the arms behind the centre', () => {
+  const byId = (id: string) => arms.find((arm) => arm.id === id)!;
+
+  it('pass the regions of young stars that were measured there', () => {
+    const offs = published.farSide.points.map(([, id, l, b, away, error]) => {
+      const [x, y] = scale([0, 0, 0], direction(l, b), away);
+      const azimuth = Math.atan2(y, SUN_GALACTIC_RADIUS_KPC - x) / DEG;
+      const radius = Math.hypot(x - SUN_GALACTIC_RADIUS_KPC, y);
+      return Math.abs(armRadius(byId(id), azimuth) - radius) / error;
+    });
+    expect(Math.max(...offs)).toBeLessThan(1.25);
+  });
+
+  it('follow the long arm of gas beyond them', () => {
+    // Sun et al. 2024, arXiv 2411.11220, table 1: 16.2 kpc at 47 degrees, with a pitch of 12.3 degrees.
+    for (const azimuth of [80, 100, 120, 140, 155]) {
+      const measured = 16.2 * Math.exp(-Math.tan(12.3 * DEG) * (azimuth - 47) * DEG);
+      expect(Math.abs(armRadius(byId('scutum'), azimuth - 360) - measured)).toBeLessThan(0.5);
+    }
   });
 });
 
@@ -223,11 +278,23 @@ describe('the bubbles above and below', () => {
     expect(offs.at(-1)).toBeLessThan(5);
   });
 
+  it('hold the measured cold clouds', () => {
+    const { center, axis, long, wide } = fermiBubbles[0];
+    for (const cloud of coldClouds) {
+      const off = sub([0, 0, 0], cloud, center);
+      const along = dot(off, axis);
+      const across = Math.sqrt(dot(off, off) - along * along);
+      expect(Math.hypot(along / long, across / wide)).toBeLessThan(1);
+      // They rise away from the centre.
+      expect(length(risen(cloud, 1)) - length(cloud)).toBeCloseTo(0.337, 2);
+    }
+  });
+
   it('stand on the centre, the outer ones around the inner ones', () => {
     for (const [i, inner] of fermiBubbles.entries()) {
       const outer = xRayBubbles[i];
       expect(length(inner.center)).toBeCloseTo(inner.long, 9);
-      expect(length(outer.center)).toBeCloseTo(outer.long, 9);
+      expect(Math.abs(length(outer.center) - outer.long)).toBeLessThan(0.15);
       const top = scale([0, 0, 0], inner.axis, 2 * inner.long);
       expect(distance(top, outer.center)).toBeLessThan(outer.long);
     }

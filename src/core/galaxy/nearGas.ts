@@ -29,12 +29,12 @@ export const radcliffeWaveLength = radcliffeWave
   .reduce((long, place, i) => long + distance(radcliffeWave[i], place), 0);
 
 /**
- * The hollow around the Sun that exploding stars have cleared, pc: Zucker et al. 2022, Nature 601, 334.
- * Its true shape is ragged.
+ * The hollow around the Sun that exploding stars have cleared: Zucker et al. 2022, Nature 601, 334, give
+ * it a radius of 165 ± 6 pc. Its true shape is ragged, and it is not known where its middle is now.
  */
 export const LOCAL_BUBBLE = {
   ...{ center: [0, 0, 0] as Vec3, axis: [0, 0, 1] as Vec3 },
-  ...{ long: 190, wide: 165, wall: 0.14 },
+  ...{ long: 165, wide: 165, wall: 0.14 },
 };
 
 /** Half the box around it, pc, and its cells. */

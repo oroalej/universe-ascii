@@ -1,10 +1,20 @@
-import { DISC_TURN, armPaths, GAS_DISC, SHELL, YOUNG } from '@/core/galaxy/miniSpiral.ts';
+import {
+  DISC_TURN,
+  armPaths,
+  GAS_DISC,
+  SHELL,
+  YOUNG,
+  youngDisc,
+} from '@/core/galaxy/miniSpiral.ts';
 import { coreClouds, radioThreads, RING, RING_TURN, WIND_LOBES } from '@/core/galaxy/core.ts';
 import { TAU } from '@/core/constants.ts';
 import { Chapter } from '@/ui/Card.tsx';
 import { FactList, Sources } from '@/ui/Facts.tsx';
 
 const LIGHT_YEARS = 3.26156;
+/** How many of the young stars have a measured orbit, or have none. */
+const ofYoung = (measured: boolean): number =>
+  youngDisc.filter((star) => star.measured === measured).length;
 /** Parsecs as light-years, with two digits. */
 const wide = (pc: number): string => {
   const value = pc * LIGHT_YEARS;
@@ -18,8 +28,9 @@ const CORE_SOURCES = [
   'Shape and speed of the ring: Walker et al. 2025, arXiv 2410.17320',
   'Clouds, their masses and sizes: Battersby et al. 2025, arXiv 2410.17332; which side they are on: Lipman et al. 2026, arXiv 2603.23327',
   'Radio threads: Yusef-Zadeh et al. 2022, MNRAS 515, 3059; Nord et al. 2004, AJ 128, 1646; Law et al. 2008, ApJS 177, 255',
-  'Radio bubbles: Heywood et al. 2019, Nature 573, 235',
-  'Old stars: Feldmeier-Krause et al. 2025',
+  'Radio bubbles: Heywood et al. 2019, Nature 573, 235; the northern one as a near cloud: Anderson et al. 2024, arXiv 2405.11054, and Kreckel et al. 2026, A&A 710, A205',
+  'How few stars form: Henshaw et al. 2023, arXiv 2203.11223; Sagittarius B2: arXiv 2509.11771',
+  'Young clusters: Hosek et al. 2022, ApJ 939, 68; old stars: Feldmeier-Krause et al. 2025, arXiv 2506.06014',
 ];
 
 /** The ring of gas around the centre, with what is in and around it. */
@@ -40,18 +51,18 @@ export function CentralGas() {
       />
       <Chapter title="What there is to see">
         <p>
-          The ring is the thickest gas of the whole Galaxy, and still few stars form in it.
-          Sagittarius B2 is its heaviest cloud, and a busy place for new stars. The Brick next to it
-          is as dark as its name: 100,000 Suns of gas with hardly a star.
+          The ring holds some of the densest and heaviest clouds of the Galaxy, but makes far fewer
+          stars than so much gas should. Almost half of them are born in one cloud, Sagittarius B2,
+          with 1.1 million Suns of gas. The Brick has 100,000 Suns of gas, and hardly any new stars.
         </p>
         <p>
-          The Arches and the Quintuplet are clusters of hot young stars. The light blue threads
-          follow the magnetic field, where electrons race almost as fast as light. How they came to
-          be is not known.
+          The Arches and the Quintuplet are clusters of hot young stars, only a few million years
+          old. The light blue threads follow the magnetic field, where electrons race almost as fast
+          as light. How they came to be is not known.
         </p>
         <p>
-          The two bubbles of hot gas were found with the MeerKAT telescopes in 2019. Something
-          violent blew them up a few million years ago.
+          The two bubbles were found in radio waves with the MeerKAT telescopes in 2019. An outburst
+          of the black hole or many young stars may have blown them up a few million years ago.
         </p>
       </Chapter>
       <Chapter title="What is real here">
@@ -66,6 +77,10 @@ export function CentralGas() {
           within the clouds and all single stars.
         </p>
         <p>
+          The northern bubble is disputed: since 2024 several studies say that most of its light
+          comes from a cloud much closer to us, 6,500 light-years away.
+        </p>
+        <p>
           The ring turns at its measured speed. In truth the clouds are torn apart and formed again
           within one or two laps, and what moves here keeps its shape.
         </p>
@@ -77,9 +92,9 @@ export function CentralGas() {
 
 const SPIRAL_SOURCES = [
   'Orbits of the three arms: Zhao et al. 2009, ApJ 699, 186',
-  'Disc of gas: Lau et al. 2013, ApJ 775, 37; how it lies: Tanaka et al. 2026',
-  'Sagittarius A East: Zhao et al. 2016, ApJ 817, 171',
-  'Disc of young stars: Paumard et al. 2006, ApJ 643, 1011',
+  'Disc of gas: Lau et al. 2013, ApJ 775, 37; how it lies and turns: Tanaka et al. 2026, arXiv 2602.09251',
+  'Sagittarius A East: Zhao et al. 2016, ApJ 817, 171; in front: Mills et al. 2026, arXiv 2603.02211',
+  'Young stars: orbits from von Fellenberg et al. 2022, ApJL 932, L6; places from arXiv 2606.05521; their disc: Paumard et al. 2006, ApJ 643, 1011',
 ];
 
 /** The gas that streams past the black hole. */
@@ -105,13 +120,11 @@ export function MiniSpiralGas() {
       <Chapter title="What there is to see">
         <p>
           The arms are not like those of the whole Galaxy. Each is a stream of gas on a long orbit,
-          pulled apart by the black hole and lit up by about a hundred massive young stars next to
-          it.
+          pulled apart by the black hole and lit up by the massive young stars next to it.
         </p>
         <p>
           The pale blue shell is Sagittarius A East, what is left of a star that exploded. It is
-          about {Math.round(2 * SHELL.long * LIGHT_YEARS)} light-years long, and most of it lies
-          behind the black hole.
+          about {Math.round(2 * SHELL.long * LIGHT_YEARS)} light-years long.
         </p>
       </Chapter>
       <Chapter title="What is real here">
@@ -121,9 +134,15 @@ export function MiniSpiralGas() {
           on our sky.
         </p>
         <p>
-          Examples: the wisps in all of it, how thick the disc is, and each single star. How far the
-          shell is behind the black hole is a model. All gas is drawn as it is seen in radio waves
-          and infrared light, with made-up colours.
+          The young stars are real: {ofYoung(true)} on their measured orbits, and {ofYoung(false)}{' '}
+          Wolf-Rayet stars where they are on our sky. How deep those lie is not known, so they are
+          put on the disc in which many of the young stars go around.
+        </p>
+        <p>
+          Not known: whether the shell is behind the black hole, as here and in older studies, or in
+          front of it, as one of 2026 says. Examples: the wisps in all of it and how thick the disc
+          is. All gas is drawn as it is seen in radio waves and infrared light, with made-up
+          colours.
         </p>
         <Sources sources={SPIRAL_SOURCES} />
       </Chapter>

@@ -1,7 +1,8 @@
 import { AU_KM, DEG, SECONDS_PER_DAY, TAU } from '@/core/constants.ts';
 import { BLACK_HOLE } from '@/core/galaxy/sagittariusA.ts';
+import youngData from '@/core/galaxy/youngStars.json';
 import { createRandom } from '@/core/math/noise.ts';
-import { cross, normalize, scale, type Vec3 } from '@/core/math/vec3.ts';
+import { cross, length, scale, type Vec3 } from '@/core/math/vec3.ts';
 
 /**
  * The last 20 light-years before the black hole: parsecs around it on galactic axes, with x away from
@@ -119,13 +120,13 @@ export function axisOf(inclination: number, node: number): Vec3 {
 
 /**
  * The disc of gas and warm dust around the arms, pc: Lau et al. 2013, ApJ 775, 37 for its sharp inner edge.
- * How it lies: Tanaka et al. 2026.
+ * How it lies, and its speed in its thickest ring, 2 pc out: Tanaka et al. 2026, arXiv 2602.09251.
  */
 export const GAS_DISC = {
   axis: axisOf(72.7, 27.3),
   ...{ inner: 1.4, outer: 5.5 },
   /** Km/s: it turns at about the same speed at every distance. */
-  speed: 110,
+  speed: 125,
 } as const;
 /** Angle that its bright part goes around in a year, radians. */
 export const DISC_TURN = (GAS_DISC.speed * KMS) / 2;
@@ -143,44 +144,68 @@ export const SHELL = {
 } as const;
 
 /**
- * Example stars of the disc of young stars: Paumard et al. 2006, ApJ 643, 1011 for its size, its axis and
- * its spread.
+ * The disc in which many of the massive young stars circle: Paumard et al. 2006, ApJ 643, 1011. Its axis,
+ * and how far from the black hole it ends, pc.
  */
-const DISC_STARS = { count: 110, from: 1, to: 13, axis: axisOf(127, 99), spread: 0.24 };
-/** Where the disc of young stars ends, pc. */
-export const YOUNG = { outer: DISC_STARS.to * PER_ARCSECOND } as const;
-interface YoungStar {
-  radius: number;
-  /** Where it is today, and a quarter of an orbit later. */
-  start: Vec3;
+export const YOUNG = { axis: axisOf(127, 99), outer: 13 * PER_ARCSECOND } as const;
+
+/** A young star next to the black hole, on an ellipse around it. */
+export interface YoungStar {
+  name: string;
+  /** Half the length of the orbit, pc. */
+  axis: number;
+  eccentricity: number;
+  /** Unit vectors from the black hole to the closest point, and to where the star is a quarter later. */
+  near: Vec3;
   ahead: Vec3;
-  light: number;
+  /** Share of the orbit since the closest point today. */
+  start: number;
+  period: number;
+  /** Whether the orbit was measured, and not only the place on our sky. */
+  measured: boolean;
 }
-export const youngDisc: readonly YoungStar[] = (() => {
-  const random = createRandom(2006);
-  return Array.from({ length: DISC_STARS.count }, () => {
-    const radius = PER_ARCSECOND * DISC_STARS.from * (DISC_STARS.to / DISC_STARS.from) ** random();
-    const tilt = () => DISC_STARS.spread * (random() + random() - 1);
-    const pole = normalize([0, 0, 0], DISC_STARS.axis.map((part) => part + tilt()) as Vec3);
-    const side = normalize([0, 0, 0], cross([0, 0, 0], pole, [0, 0, 1]));
-    const front = cross([0, 0, 0], pole, side);
-    const turn = TAU * random();
-    const [cos, sin] = [Math.cos(turn), Math.sin(turn)];
-    const start = side.map((part, i) => cos * part + sin * front[i]) as Vec3;
-    return {
-      ...{ radius, start: scale([0, 0, 0], start, radius) },
-      ahead: scale([0, 0, 0], cross([0, 0, 0], pole, start), radius),
-      light: 0.6 + 0.9 * random() ** 2,
-    };
-  });
-})();
+
+/** The year that counts as today. */
+const TODAY = 2026;
+/** Orbits of 18 stars: von Fellenberg et al. 2022, ApJL 932, L6, table 4. Closer ones are too quick to follow. */
+const measuredOrbits = youngData.orbits.map((row): YoungStar => {
+  const [name, axis, eccentricity, ...rest] = row as [string, ...number[]];
+  const [i, node, closest] = rest.map((angle) => angle * DEG);
+  const toNode: Vec3 = [Math.sin(node), Math.cos(node), 0];
+  const up: Vec3 = [Math.cos(node) * Math.cos(i), -Math.sin(node) * Math.cos(i), Math.sin(i)];
+  const [cos, sin] = [Math.cos(closest), Math.sin(closest)];
+  const period = periodAt(axis * PER_ARCSECOND);
+  return {
+    ...{ name, axis: axis * PER_ARCSECOND, eccentricity, period, measured: true },
+    near: fromSky(toNode.map((part, k) => cos * part + sin * up[k]) as Vec3),
+    ahead: fromSky(toNode.map((part, k) => cos * up[k] - sin * part) as Vec3),
+    start: (TODAY - rest[3]) / period,
+  };
+});
+/**
+ * 33 more stars that blow off their outer layers, called Wolf-Rayet stars: arXiv 2606.05521, table 1, seconds of arc east and north
+ * of the black hole. How far in front or behind they are is not known. They are put on the disc.
+ */
+const placedOnDisc = youngData.wolfRayet.map((row): YoungStar => {
+  const [name, east, north] = row as [string, number, number];
+  const place = fromSky([east * PER_ARCSECOND, north * PER_ARCSECOND, 0]);
+  place[0] = -(place[1] * YOUNG.axis[1] + place[2] * YOUNG.axis[2]) / YOUNG.axis[0];
+  const axis = length(place);
+  const near = scale([0, 0, 0], place, 1 / axis);
+  return {
+    ...{ name, axis, near, ahead: cross([0, 0, 0], YOUNG.axis, near) },
+    ...{ eccentricity: 0, start: 0, period: periodAt(axis), measured: false },
+  };
+});
+export const youngDisc: readonly YoungStar[] = [...measuredOrbits, ...placedOnDisc];
 
 /** Writes where the young stars are after some years, pc. */
 export function moveYoungDisc(years: number, out: Float32Array): void {
-  youngDisc.forEach(({ radius, start, ahead }, i) => {
-    const turn = (TAU * years) / periodAt(radius);
-    const [cos, sin] = [Math.cos(turn), Math.sin(turn)];
-    for (let k = 0; k < 3; k++) out[i * 3 + k] = cos * start[k] + sin * ahead[k];
+  youngDisc.forEach(({ axis, eccentricity: e, near, ahead, start, period }, i) => {
+    const angle = eccentricAt(start + years / period, e);
+    const along = axis * (Math.cos(angle) - e);
+    const across = axis * Math.sqrt(1 - e * e) * Math.sin(angle);
+    for (let k = 0; k < 3; k++) out[i * 3 + k] = along * near[k] + across * ahead[k];
   });
 }
 

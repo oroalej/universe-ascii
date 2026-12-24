@@ -28,7 +28,7 @@ const CORE: Range = { usualRate: 1e5, limit: 3e6, near: 1e3 };
  * The gas next to the black hole takes 45,000 to 76,000 years for its orbits, which are only known well
  * enough for a few laps.
  */
-const SPIRAL: Range = { usualRate: 4000, limit: 2e5, near: 50 };
+const SPIRAL: Range = { usualRate: 2000, limit: 2e5, near: 50 };
 
 /** Share of the way back to today that is left after a second, once the view is left. */
 const LEFT_AFTER_SECOND = 0.002;

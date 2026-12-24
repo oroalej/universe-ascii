@@ -383,8 +383,9 @@ function NebulaMap() {
           found in 2020.
         </p>
         <p>
-          The Sun is inside a hollow, the Local Bubble (blue). Stars that exploded over the last 14
-          million years swept the gas out of it. Now new stars are born on its shell.
+          The Sun is inside a hollow, the Local Bubble (blue). Some 15 stars that exploded over the
+          last 14 million years swept the gas out of it. Now new stars are born on its shell. The
+          Sun is only passing through: it came in about 5 million years ago.
         </p>
       </Chapter>
       <Chapter title="What is real here">

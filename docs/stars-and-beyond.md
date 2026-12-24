@@ -288,23 +288,27 @@ You can also zoom all the way in from one to the other.
 - **The black hole:** light is traced through the bent space around a mass of 4.3 million Suns that does not spin
   (`src/render/shaders/blackHole.ts`). Its shadow comes out 53 millionths of an arcsecond wide; the Event Horizon
   Telescope measured a ring of 51.8 ± 2.3.
-- **Not known:** most of the far side is hidden by dust. The arms go on there by their shape, through the one region
-  that was measured. The tilt and the clumps of the gas around the black hole are assumed. All other single stars and
+- **Not known:** most of the far side is hidden by dust. The arms go on there by their shape. They pass seven
+  regions of young stars that were measured behind the centre in 2026 to within about their errors, and the long arm of gas
+  beyond them to 1,600 light-years. Some studies count two arms in the inner disc instead of four. The tilt and the clumps of the gas around the black hole are assumed. All other single stars and
   small clouds are examples, and the brightness is stretched so that faint arms and the bright middle show together.
 
 ### Around and inside the Galaxy
 
 - **Gas bubbles:** two pairs above and below the centre, seen in gamma rays (Fermi) and in X-rays (eROSITA). Their depth is
-  a model of ellipsoids that fit the edges on our sky (`src/core/galaxy/halo.ts`). The gas in them rises at the measured
-  speed of cold clouds there, 330 km/s.
-- **Star streams:** 59 of them from the package galstreams, each along its measured path, and the Sagittarius stream from two
+  a model of ellipsoids that fit the edges on our sky (`src/core/galaxy/halo.ts`). The height of the X-ray pair is poorly
+  known: published values go from 14 to 30 kpc. The gas in them rises at the measured speed of cold clouds there, 330 km/s.
+  Eleven such clouds are measured ones.
+- **Star streams:** 63 of them from the package galstreams, each along its measured path, and the Sagittarius stream from two
   studies of RR Lyrae stars. Only streams with distances along their length are shown. The stars in them are examples.
 - **Ring of gas:** an ellipse with 29 measured clouds, 59 groups of radio threads and two radio bubbles
   (`src/core/galaxy/core.ts`). The gas in the volume adds up to 39 million Suns, within the measured 30 to 50. How far
   each cloud is in front of the black hole or behind it is a model. Time runs at 100,000 years per second there.
 - **Mini spiral:** three streams of hot gas on measured orbits around the black hole, a disc of cooler gas, the wreck of an
-  exploded star behind it, and a disc of young stars (`src/core/galaxy/miniSpiral.ts`). Time runs at 4,000 years per
-  second.
+  exploded star, and 51 real young stars: 18 on measured orbits, and 33 at their measured places on the sky
+  (`src/core/galaxy/miniSpiral.ts`). Time runs at 2,000 years per second.
+- **Disputed:** whether the wreck is behind the black hole or in front of it, and whether the northern radio bubble is at the
+  centre or a cloud 6,500 light-years from us. The cards say so.
 - **Gas around the Sun,** in the view of the nebulae: 95 clouds at their measured distances, the Radcliffe Wave and the
   Local Bubble (`src/core/galaxy/nearGas.ts`). Sizes and shapes of the clouds are examples.
 - **Gas is a volume of its own** in each view, filled on a second thread (`coreGas`, `miniSpiral` and `nearGas` in

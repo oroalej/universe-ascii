@@ -133,13 +133,13 @@ describe('the structure of the Milky Way', () => {
   });
 
   it('continues the Scutum-Centaurus arm through the region measured on the far side', () => {
-    // G007.47+00.05 at 20.4 kpc: Sanna et al. 2017.
+    // G007.47+00.05 at 20.4 kpc, give or take 2.5: Reid et al. 2019, table 1.
     const far = starFormingRegions.reduce((a, b) => (b[0] > a[0] ? b : a));
     const azimuth = Math.atan2(far[1], -far[0]) / DEG;
     const scutum = arms.find(({ id }) => id === 'scutum')!;
     const gaps = [0, -360].map((lap) => Math.abs(armRadius(scutum, azimuth + lap) - radiusOf(far)));
     expect(distance(far, [-SUN_GALACTIC_RADIUS_KPC, 0, 0])).toBeCloseTo(20.4, 0);
-    expect(Math.min(...gaps)).toBeLessThan(0.6);
+    expect(Math.min(...gaps)).toBeLessThan(2.5);
   });
 
   it('has a bar of the published mass, whose near end is on the side the Sun moves to', () => {
