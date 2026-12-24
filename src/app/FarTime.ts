@@ -18,6 +18,10 @@ const NEARBY_STARS: Range = { usualRate: 1000, limit: DRIFT_LIMIT, near: 20 };
  */
 const GALAXY: Range = { usualRate: 5e6, limit: 450e6, near: 1e5 };
 
+/** The gas bubbles are young: at the speed above they would be gone long before the Galaxy has turned. */
+export const galaxyPace = (view: string | null): number =>
+  view === 'bubbles' ? 1e6 : GALAXY.usualRate;
+
 /**
  * One turn of the gas around the centre in 26 seconds. Clouds there last for one to four
  * million years: Jeffreson et al. 2018, MNRAS 478, 3380.
@@ -39,11 +43,14 @@ const LEFT_AFTER_SECOND = 0.002;
  */
 export class FarTime extends StoryTime {
   years = 0;
+  /** Years per second when the view opens. */
+  usualRate: number;
   private readonly range: Range;
 
   private constructor(playing: boolean, range: Range) {
     super(playing, range.usualRate);
     this.range = range;
+    this.usualRate = range.usualRate;
   }
 
   /** For the map of nearby stars. */
@@ -56,9 +63,9 @@ export class FarTime extends StoryTime {
   static spiral = (playing: boolean): FarTime => new FarTime(playing, SPIRAL);
 
   advance(realSeconds: number): void {
-    const { usualRate, limit, near } = this.range;
+    const { limit, near } = this.range;
     if (!this.active) {
-      this.rate = usualRate;
+      this.rate = this.usualRate;
       this.years *= LEFT_AFTER_SECOND ** realSeconds;
       if (Math.abs(this.years) < near) this.years = 0;
       return;

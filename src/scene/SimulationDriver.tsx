@@ -5,6 +5,7 @@ import { advanceCollision, clearSky, collisionView } from '@/app/collisions/inde
 import { MARKS_PER_CHARACTER } from '@/app/BodyViews.ts';
 import { cosmosParts } from '@/app/cosmosParts.ts';
 import { characterPx, detailNow } from '@/app/detail.ts';
+import { galaxyPace } from '@/app/FarTime.ts';
 import { GALAXY_CENTER, galaxyParts } from '@/app/galaxy.ts';
 import { advanceApophis } from '@/app/apophis.ts';
 import { advanceBirthday } from '@/app/birthday.ts';
@@ -81,7 +82,7 @@ export function SimulationDriver() {
     advanceCollision(simulation, Math.min(delta, MAX_STEP_SECONDS));
     simulation.tick(Math.min(delta, MAX_STEP_SECONDS));
     followZoom(simulation);
-    const { toggles, motion, trueLength, galaxy, merger, meeting, fall, focusId, star } =
+    const { toggles, motion, trueLength, galaxy, look, merger, meeting, fall, focusId, star } =
       sceneSettings(simulation);
     simulation.fallTime.active = fall !== null;
     simulation.fallPicture = simulation.fallStage.update(
@@ -149,12 +150,13 @@ export function SimulationDriver() {
       star === null &&
       galaxyParts(simulation).neighbours > 0.5;
     drift.advance(Math.min(delta, MAX_STEP_SECONDS));
+    const { disc, bubbles, streams, core, inner, stars } = galaxyParts(simulation);
     galaxyTime.active =
       rig.focusId === GALAXY_CENTER &&
-      galaxyParts(simulation).disc > 0.5 &&
-      (cosmosParts(simulation).milkyWay > 0.5 || galaxyParts(simulation).streams > 0.5);
+      disc > 0.5 &&
+      Math.max(cosmosParts(simulation).milkyWay, bubbles, streams) > 0.5;
+    galaxyTime.usualRate = galaxyPace(look);
     galaxyTime.advance(Math.min(delta, MAX_STEP_SECONDS));
-    const { core, inner, stars } = galaxyParts(simulation);
     const inCore = rig.focusId === GALAXY_CENTER && !galaxyTime.active;
     coreTime.active = inCore && core > 0.5 && inner < 0.5;
     coreTime.advance(Math.min(delta, MAX_STEP_SECONDS));

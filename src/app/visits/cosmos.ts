@@ -1,5 +1,6 @@
 import type { CameraPose } from '@/app/CameraRig.ts';
 import { cosmosParts } from '@/app/cosmosParts.ts';
+import { galaxyPace } from '@/app/FarTime.ts';
 import { FARTHEST } from '@/app/life.ts';
 import { loadMeetingStars, meetingPose } from '@/app/meeting.ts';
 import { MERGER_VIEWS, type MergerViewId } from '@/app/merger.ts';
@@ -55,8 +56,7 @@ const fitted = (simulation: Simulation, pose: CameraPose): CameraPose => ({
 /** Shows the Milky Way, the stars at its centre, or the black hole. */
 export function visitGalaxy(simulation: Simulation, id: GalaxyViewId): void {
   const pose = fitted(simulation, GALAXY_VIEWS[id]);
-  // The bubbles are young: they would be gone long before the Galaxy has turned.
-  simulation.galaxyTime.setRate(id === 'bubbles' ? 1e6 : 5e6);
+  simulation.galaxyTime.setRate(galaxyPace(id));
   if (id === 'bubbles') simulation.galaxyTime.now();
   visit(simulation, {
     clock: { rate: GALAXY_RATES[id], playing: true },

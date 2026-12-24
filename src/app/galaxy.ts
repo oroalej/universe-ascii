@@ -92,7 +92,8 @@ const CORE_FADES = { near: [0.4 * PC_KM, 2.5 * PC_KM], far: [1500 * PC_KM, 6000 
 const INNER_FADES = { near: [0.08 * PC_KM, 0.4 * PC_KM], far: [18 * PC_KM, 70 * PC_KM] };
 const CROWD_FADES = { near: [60 * AU_KM, 2000 * AU_KM], far: [250 * PC_KM, 2500 * PC_KM] };
 const STARS = { near: [8 * AU_KM, 60 * AU_KM], far: [0.12 * PC_KM, 0.6 * PC_KM] };
-const AROUND_FADES = { near: [3 * KPC_KM, 9 * KPC_KM], far: [220 * KPC_KM, 500 * KPC_KM] };
+/** They go where the card turns to the Local Group. */
+const AROUND_FADES = { near: [3 * KPC_KM, 9 * KPC_KM], far: [150 * KPC_KM, 195 * KPC_KM] };
 const HOLE_FADES = [900 * GRAVITATIONAL_RADIUS_KM, 1800 * GRAVITATIONAL_RADIUS_KM];
 
 const between = (away: number, { near, far }: Record<'near' | 'far', readonly number[]>): number =>

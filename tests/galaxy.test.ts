@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { applyView, focusBody, visitGalaxy } from '@/app/actions.ts';
-import { FarTime } from '@/app/FarTime.ts';
+import { FarTime, galaxyPace } from '@/app/FarTime.ts';
 import { galaxyParts, GALAXY_POSITION, locateInGalaxy } from '@/app/galaxy.ts';
 import { formatView, parseView } from '@/app/shareLink.ts';
 import { Simulation } from '@/app/Simulation.ts';
@@ -297,6 +297,12 @@ describe('the turning Milky Way', () => {
     time.active = false;
     for (let t = 0; t < 2; t += 0.1) time.advance(0.1);
     expect(time.years).toBe(0);
+    // The view of the gas bubbles starts more slowly.
+    time.usualRate = galaxyPace('bubbles');
+    time.advance(0.1);
+    time.active = true;
+    time.advance(1);
+    expect(time.years).toBe(1e6);
   });
 });
 
