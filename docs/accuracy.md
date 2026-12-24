@@ -59,6 +59,7 @@ Horizons has no stars or galaxies. The tests compare them with other published m
 | Four young stars next to it, place on the sky     | arXiv 2606.05521                       | 0.03 arcseconds              |
 | Arms behind the centre, seven regions             | Lin et al. 2026                        | 1.2 times their error        |
 | Edges of the Fermi bubbles, 30 points             | Su et al. 2010                         | 4.6 degrees                  |
+| Edge of the southern eROSITA bubble, on average   | Churazov et al. 2026                   | 5 degrees                    |
 | Middles of six star streams                       | galstreams, Mateu 2023                 | 0.1 kpc                      |
 | Odds that the Milky Way and Andromeda merge       | Sawala et al. 2025, Wu et al. 2026     | 3 percentage points          |
 | Light of the torn star AT2019qiz, all of it       | Nicholl et al. 2020                    | 7%                           |

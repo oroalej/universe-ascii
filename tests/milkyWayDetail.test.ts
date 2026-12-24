@@ -45,6 +45,7 @@ import { SUN_GALACTIC_RADIUS_KPC } from '@/core/physics/galacticOrbit.ts';
 const published = JSON.parse(readFileSync('tests/fixtures/milky-way.json', 'utf8')) as {
   miniSpiral: { points: [arm: string, east: number, north: number, away: number][] };
   fermiEdges: { points: [longitude: number, latitude: number][] };
+  southernEdge: { circle: [longitude: number, latitude: number, radius: number] };
   streams: { points: [name: string, ra: number, dec: number, distance: number][] };
   youngStars: { points: [name: string, east: number, north: number][] };
   farSide: {
@@ -276,6 +277,27 @@ describe('the bubbles above and below', () => {
     offs.sort((a, b) => a - b);
     expect(offs[Math.floor(offs.length / 2)]).toBeLessThan(3);
     expect(offs.at(-1)).toBeLessThan(5);
+  });
+
+  it('have a southern edge where eROSITA saw it', () => {
+    const [l0, b0, radius] = published.southernEdge.circle;
+    const middle = direction(l0, b0);
+    const offs = [28, 33, 38, 43, 48].map((l) => {
+      // The upper of the two places where the circle crosses this longitude.
+      let b = 0;
+      while (dot(direction(l, b), middle) < Math.cos(radius * DEG)) b -= 0.1;
+      const seen = direction(l, b);
+      const inside = meets(xRayBubbles[1], l * DEG, b * DEG);
+      let nearest = 180;
+      for (let x = l - 25; x <= l + 25; x += 0.5) {
+        for (let y = b - 25; y <= Math.min(0, b + 25); y += 0.5) {
+          if (meets(xRayBubbles[1], x * DEG, y * DEG) === inside) continue;
+          nearest = Math.min(nearest, Math.acos(dot(direction(x, y), seen)) / DEG);
+        }
+      }
+      return nearest;
+    });
+    expect(Math.hypot(...offs) / Math.sqrt(offs.length)).toBeLessThan(5.2);
   });
 
   it('hold the measured cold clouds', () => {

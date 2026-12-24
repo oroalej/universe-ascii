@@ -25,8 +25,8 @@ const thousands = (years: number): string =>
   (Math.round(years / 1000) * 1000).toLocaleString('en-US');
 
 const CORE_SOURCES = [
-  'Ring and clouds: Walker et al. 2025, ApJ 984, 158; how far each cloud is: Lipman et al. 2026, arXiv 2603.23327; other shapes of the ring: Kruijssen et al. 2015, arXiv 1412.0664',
-  'Radio threads: Yusef-Zadeh et al. 2022, MNRAS 515, 3059; Nord et al. 2004, AJ 128, 1646; Law et al. 2008, ApJS 177, 255',
+  'Ring and clouds: Walker et al. 2025, ApJ 984, 158; how far each cloud is: Lipman et al. 2026, arXiv 2603.23327; its nearer end: Sawada et al. 2004, arXiv astro-ph/0401286; other shapes of the ring: Kruijssen et al. 2015, arXiv 1412.0664',
+  'Radio threads: Yusef-Zadeh et al. 2022, MNRAS 515, 3059; Nord et al. 2004, AJ 128, 1646; Law et al. 2008, ApJS 177, 515',
   'Radio bubbles: Heywood et al. 2019, Nature 573, 235; the northern one as a near cloud: Anderson et al. 2024, arXiv 2405.11054, and Kreckel et al. 2026, A&A 710, A205',
   'How few stars form: Henshaw et al. 2023, arXiv 2203.11223; Sagittarius B2: arXiv 2509.11771',
   'Young clusters: Hosek et al. 2022, ApJ 939, 68; old stars: Feldmeier-Krause et al. 2025, arXiv 2506.06014',
@@ -71,9 +71,10 @@ export function CentralGas() {
         </p>
         <p>
           A model: how far each cloud is in front of the black hole or behind it, and so the shape
-          of the ring. Studies still disagree about it. The threads are all put at the distance of
-          the black hole, and where a length was not published it is an example. So are the wisps
-          within the clouds and all single stars.
+          of the ring and which end of it is nearer to us. Studies still disagree about it. The
+          threads and the hot cloud Sagittarius B1, next to B2, are put at the distance of the black
+          hole, because theirs is not known. Where the length of a thread was not published it is an
+          example. So are the wisps within the clouds and all single stars.
         </p>
         <p>
           The northern bubble is disputed: studies since 2024 say that the bright lobe seen there is

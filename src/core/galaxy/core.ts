@@ -26,7 +26,9 @@ export function inCore(longitude: number, latitude: number, behind = 0): Vec3 {
 /**
  * The ring of gas around the centre: an ellipse that goes up and down twice on the way around. Model
  * of Walker et al. 2025, arXiv 2410.17320. Half-axes and height [pc], speed at the ends of the long
- * axis [km/s], and by how much the end at larger longitudes points away from us.
+ * axis [km/s], and by how much the ring is turned out of the plane of our sky. The paper does not say
+ * which end is nearer. We take the one at larger longitudes, as Sawada et al. 2004, arXiv
+ * astro-ph/0401286, found, and because the distances of the clouds fit it better (own check).
  */
 export const RING = {
   ...{ long: 90, short: 55, height: 12.5, speed: 130 },
@@ -139,10 +141,13 @@ export const youngClusters: readonly YoungCluster[] = [
   { name: 'Quintuplet Cluster', place: inCore(0.164, -0.0602, -20), radius: 1.05 },
 ];
 
-/** Gas that hot young stars make glow: place and radius, pc. */
+/**
+ * Gas that hot young stars make glow: place and radius, pc. How deep Sagittarius B1 lies is not known
+ * (Simpson et al. 2021, arXiv 2102.07031), so it is put at the distance of the black hole.
+ */
 export const hotClouds: readonly { name: string; place: Vec3; radius: number }[] = [
   { name: 'Sagittarius B2', place: inCore(0.666, -0.028, -23.4), radius: 6 },
-  { name: 'Sagittarius B1', place: inCore(0.506, -0.055, -30), radius: 7 },
+  { name: 'Sagittarius B1', place: inCore(0.506, -0.055), radius: 7 },
   { name: 'Sagittarius C', place: inCore(-0.57, -0.09, -13.6), radius: 5 },
   { name: 'Arched Filaments', place: inCore(0.1, 0.07, -10), radius: 9 },
   { name: 'Sickle', place: inCore(0.18, -0.04, -20), radius: 5 },
@@ -170,7 +175,7 @@ const USUAL_LENGTH = 7;
 /**
  * Threads of electrons that spiral along magnetic fields. Groups, how many are in each and how wide it
  * is: Yusef-Zadeh et al. 2022, MNRAS 515, 3059, table 1; lengths and lean: Nord et al. 2004, AJ 128,
- * 1646, table 7, and Law et al. 2008, ApJS 177, 255. To which side they lean is not in the tables.
+ * 1646, table 7, and Law et al. 2008, ApJS 177, 515. To which side they lean is not in the tables.
  */
 export const radioThreads: readonly RadioThreads[] = threadData.map((row, i) => {
   const [name, longitude, latitude, length, lean, count, span] = row as [string, ...number[]];

@@ -257,7 +257,7 @@ const aroundMarks: readonly GalaxyMark[] = [
   },
   aroundMark('bubbles', 'eROSITA bubble, X-rays', [0, -3.5, 13]),
   aroundMark('bubbles', 'Fermi bubble, gamma rays', [0, -0.6, 7.4]),
-  aroundMark('bubbles', 'Southern eROSITA bubble', [0, -3.5, -13]),
+  aroundMark('bubbles', 'Southern eROSITA bubble', [0, -2.5, -13]),
   aroundMark('bubbles', 'Southern Fermi bubble', [0, -0.6, -7.4]),
   ...NAMED_STREAMS.map(([name, label, share]) =>
     aroundMark(

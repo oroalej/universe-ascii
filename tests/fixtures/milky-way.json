@@ -55,6 +55,10 @@
       ["Western Arc", -0.25, 22.0, 90]
     ]
   },
+  "southernEdge": {
+    "source": "Churazov et al. 2026, arXiv 2603.20740: the eastern edge of the southern X-ray bubble is part of a circle; galactic longitude and latitude of its middle and its radius, degrees",
+    "circle": [0, -55, 32]
+  },
   "fermiEdges": {
     "source": "Su, Slatyer & Finkbeiner 2010, ApJ 724, 1044, table 1: galactic longitude and latitude of the edges, degrees",
     "points": [

@@ -28,16 +28,17 @@ const fermi = (side: 1 | -1): GasBubble => {
  */
 export const fermiBubbles: readonly GasBubble[] = [fermi(1), fermi(-1)];
 
-const erosita = (radius: number, side: 1 | -1, aside = 0): GasBubble => ({
-  ...{ center: [0, aside, side * radius], axis: [0, 0, side] },
-  ...{ long: radius, wide: radius, wall: 0.16 },
+const erosita = (side: 1 | -1, wide: number, aside = 0): GasBubble => ({
+  ...{ center: [0, aside, side * 7], axis: [0, 0, side] },
+  ...{ long: 7, wide, wall: 0.2 },
 });
 /**
- * The larger ones around them that shine in X-rays. North: Predehl et al. 2020, Nature 588, 227, who
- * say that it stands a little aside, but not by how much: 1.2 kpc fits its edges best (own fit). South:
- * Churazov et al. 2026, arXiv 2603.20740.
+ * The larger ones around them that shine in X-rays: a ball in the north and a slimmer ellipsoid in the
+ * south, Predehl et al. 2020, Nature 588, 227. They say that the northern one stands a little aside, but
+ * not by how much: 1.2 kpc fits its edges best (own fit). The southern one is within 5 degrees of the
+ * edge that Churazov et al. 2026, arXiv 2603.20740, saw in the east. The wall is as thick as they say.
  */
-export const xRayBubbles: readonly GasBubble[] = [erosita(7, 1, -1.2), erosita(7.4, -1)];
+export const xRayBubbles: readonly GasBubble[] = [erosita(1, 7, -1.2), erosita(-1, 4.9)];
 
 /** Clouds in the wind above the centre rise by 330 km/s: Di Teodoro et al. 2018, ApJ 855, 33. Kpc in a million years. */
 export const RISE = 330 / 977.79;

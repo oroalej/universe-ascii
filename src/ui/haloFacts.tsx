@@ -17,7 +17,7 @@ const about = (kpc: number): string =>
 
 const BUBBLE_SOURCES = [
   'Gamma rays: Su, Slatyer & Finkbeiner 2010, ApJ 724, 1044; shape from Miller & Bregman 2016, ApJ 829, 9',
-  'X-rays: Predehl et al. 2020, Nature 588, 227; the southern one: Churazov et al. 2026, arXiv 2603.20740; how high they reach: Ghosh & Keshet 2026, arXiv 2602.00226',
+  'X-rays: Predehl et al. 2020, Nature 588, 227; edge of the southern one: Churazov et al. 2026, arXiv 2603.20740; how high they reach: Ghosh & Keshet 2026, arXiv 2602.00226',
   'How near the brightest arc is: Panopoulou et al. 2021, arXiv 2106.14267, against Predehl et al. 2020',
   'Cold clouds: Bordoloi, Fox & Lockman 2025, arXiv 2504.21091; their speed: Di Teodoro et al. 2018, ApJ 855, 33',
 ];
@@ -49,8 +49,8 @@ export function GasBubbles() {
       <Chapter title="What is real here">
         <p>
           The edges of the bubbles are measured on our sky. Their depth is a model: ellipsoids that
-          fit those edges to a few degrees. The X-ray pair is the least certain. It may reach twice
-          as high, and the brightest arc of the northern one may partly be much closer to us.
+          fit those edges to about 5 degrees. The X-ray pair is the least certain. It may reach
+          twice as high, and the brightest arc of the northern one may partly be much closer to us.
         </p>
         <p>
           The {coldClouds.length} small green clouds in the northern inner bubble are real. How they
