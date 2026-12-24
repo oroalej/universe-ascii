@@ -47,12 +47,16 @@ npm run format
 ```
 
 Going back, the Large Magellanic Cloud is inside the halo of the Milky Way most of the time. So only the part of a halo that is
-closer to its middle pulls, as in Vasiliev et al. 2021 (arXiv 2009.10726, MNRAS 501, 2279).
+closer to its middle pulls, as in Vasiliev et al. 2021 (arXiv 2009.10726, MNRAS 501, 2279). The friction is the one that Correa
+Magnus & Vasiliev 2022 (arXiv 2110.00018) compared with full simulations. The Milky Way is denser in the middle than in the
+future runs, 3.9 × 10¹¹ Suns inside 50 kpc, because that paper measured 4.5 ± 0.4 × 10¹¹. The speed of the Sun is that of
+`src/core/physics/solarMotion.ts`. An own simulation with particles for both halos has the Large Magellanic Cloud 103 to 105 kpc
+away 450 million years ago, and this model 106.
 
 | What                                                     | Published                                                                         | Here                      |
 | -------------------------------------------------------- | --------------------------------------------------------------------------------- | ------------------------- |
-| Closest that the Large Magellanic Cloud came             | about 45 kpc, 50 million years ago (Garavito-Camargo et al. 2019, 1902.05089)     | 48 kpc, 50 million        |
-| Speed that it gave the Milky Way in half a billion years | about 50 km/s to the south (Vasiliev et al. 2021), 75 at most (Gómez et al. 2015) | 37 km/s, nearly all south |
+| Closest that the Large Magellanic Cloud came             | about 45 kpc, 50 million years ago (Garavito-Camargo et al. 2019, 1902.05089)     | 47 kpc, 50 million        |
+| Speed that it gave the Milky Way in half a billion years | about 50 km/s to the south (Vasiliev et al. 2021), 75 at most (Gómez et al. 2015) | 47 km/s, nearly all south |
 
 ## Stars
 

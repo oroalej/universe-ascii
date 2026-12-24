@@ -22,8 +22,8 @@ export const sidewaysSpeed = (star: NearbyStar): number =>
 const byId = new Map(stars.map((star) => [star.id, star]));
 
 /**
- * How a star moves past the Sun, km per year on ecliptic axes. Where the speed towards or away from
- * us was not measured, only the motion across the sky counts.
+ * How a star moves past the Sun, km per year on ecliptic axes. Where our list has no speed towards or
+ * away from us, only the motion across the sky counts.
  */
 export function driftVelocity(star: NearbyStar): Vec3 {
   const leader = star.with && byId.get(star.with);
@@ -35,6 +35,9 @@ export function driftVelocity(star: NearbyStar): Vec3 {
   addScaled(velocity, velocity, north, distance * star.motion[1] * RADIANS_PER_MAS);
   return addScaled(velocity, velocity, away, (star.radial ?? 0) * SECONDS_PER_YEAR);
 }
+
+/** Stars that only move sideways here, because our list has no speed towards or away from us. */
+export const sidewaysOnly = stars.filter((star) => star.radial === null && !star.with).length;
 
 export interface Pass {
   star: NearbyStar;

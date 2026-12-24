@@ -9,6 +9,7 @@ import {
   closePasses,
   closestPass,
   DRIFT_LIMIT,
+  sidewaysOnly,
   sidewaysSpeed,
   skyMotion,
 } from '@/core/stars/drift.ts';
@@ -50,7 +51,7 @@ const ZONE_SOURCE = 'Belt where water could be liquid: Kopparapu et al. 2014, Ap
 const LOCK_SOURCE =
   'Which planets always show their star the same side: Kasting et al. 1993, Icarus 101, 108';
 const DRIFT_SOURCE =
-  'Speeds towards and away from us: Reylé et al. 2021, NASA Exoplanet Archive, and Wikipedia for a few bright stars';
+  'Speeds towards and away from us: Reylé et al. 2021, NASA Exoplanet Archive, Bond et al. 2015 and 2017 for Procyon and Sirius, and Wikipedia for a few bright stars';
 const BORDERS_SOURCE =
   'Constellations: borders of the International Astronomical Union, d3-celestial';
 const storySource = ({ page, paper }: Story): string =>
@@ -464,7 +465,6 @@ const NEAR_PASS_LY = 5;
 const passes = closePasses(NEAR_PASS_LY * LIGHT_YEAR_KM);
 /** The better known name, except where it is only the one used in the list of planets. */
 const passName = ({ name, alias, planets }: NearbyStar): string => (!planets && alias) || name;
-const sidewaysOnly = stars.filter((star) => star.radial === null && !star.with).length;
 
 /** Stars that come, or came, closer to the Sun than any is today or not much further. */
 function ClosePasses() {
@@ -525,8 +525,8 @@ export function StarMapInspector() {
         <p>
           The Sun stays in the middle, because everything is measured from it. The stars move in
           straight lines, which holds for about 100,000 years each way. Errors of the measured
-          speeds grow with time. For {sidewaysOnly} dim stars nobody has measured the speed towards
-          or away from us, so they only move sideways.
+          speeds grow with time. For {sidewaysOnly} dim stars our list has no speed towards or away
+          from us, so they only move sideways.
         </p>
         <p>
           The stars behind the map are as bright as they would look from here. Where a distance is

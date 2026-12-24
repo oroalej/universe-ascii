@@ -83,9 +83,9 @@ describe('how fast we move through space', () => {
     expect(galaxy).toContain('28 degrees');
     // The Sun's fastest and slowest time in the story.
     const speeds = Array.from({ length: 449 }, (_, i) => length(velocityAt(sunMovedBy, -0.1 - i)));
-    expect(sun).toContain('close to 800');
-    expect(Math.max(...speeds)).toBeGreaterThan(790);
-    expect(Math.max(...speeds)).toBeLessThan(810);
+    expect(sun).toContain('about 800');
+    expect(Math.max(...speeds)).toBeGreaterThan(785);
+    expect(Math.max(...speeds)).toBeLessThan(815);
     expect(Math.min(...speeds)).toBeGreaterThan(355);
     const year = 365.25 * 86_400;
     expect((length(SUN_VELOCITY) * year) / AU_KM).toBeCloseTo(78, 0);
@@ -109,6 +109,26 @@ describe('how fast we move through space', () => {
     expect(speed).toBeLessThan(125);
   });
 
+  it('agrees with full simulations of the Large Magellanic Cloud', () => {
+    // From the middle of the Milky Way, kpc on galactic axes.
+    const LMC_TODAY: Vec3 = [-1, -40.6, -27.5];
+    const kpc = (myr: number) =>
+      length(
+        add([0, 0, 0], LMC_TODAY, sub([0, 0, 0], movedBy('lmc', myr), movedBy('milky-way', myr))),
+      );
+    // Our own with particles for both halos: 103 to 105 kpc. It was closest about 50 million years ago.
+    expect(kpc(-450)).toBeGreaterThan(95);
+    expect(kpc(-450)).toBeLessThan(110);
+    expect(kpc(-50)).toBeCloseTo(47.5, 0);
+    // About 50 km/s in half a billion years: Vasiliev et al. 2021.
+    const pulled = distance(
+      velocityAt((t) => movedBy('milky-way', t), -0.5),
+      velocityAt((t) => movedBy('milky-way', t), -449),
+    );
+    expect(pulled).toBeGreaterThan(40);
+    expect(pulled).toBeLessThan(60);
+  });
+
   it('has smooth paths', () => {
     const paths = [...TRAVELLERS.map((id) => (t: number) => movedBy(id, t)), sunMovedAround];
     paths.forEach((path, n) => {
@@ -124,6 +144,11 @@ describe('how fast we move through space', () => {
 });
 
 describe('the course of the story', () => {
+  it('zooms in by 28 billion times, from 3.5 million light-years', () => {
+    const heights = Array.from({ length: voyageStory.seconds * 4 }, (_, i) => distanceAt(i / 4));
+    expect(Math.max(...heights) / Math.min(...heights) / 1e9).toBeCloseTo(28, 0);
+  });
+
   it('runs from 450 million years ago until today, and never backwards', () => {
     expect(voyageStory.begins / 1e6).toBeGreaterThan(-450);
     expect(voyageStory.begins / 1e6).toBeLessThan(-440);
@@ -286,6 +311,8 @@ describe('the story in the app', () => {
     expect(of('ngc-598')).toBe('triangulum');
     expect(of('eso056-115')).toBe('lmc');
     expect(of('ngc-292')).toBe('lmc');
+    // M81 is outside of our group, and moves almost as it does.
+    expect(of('ngc-3031')).toBe('group');
     // Virgo A does not come along.
     expect(carriers.get('ngc-4486')).toBe(0);
     expect(homeOf(simulation, 'andromeda')).not.toBeNull();

@@ -370,6 +370,8 @@ def main():
         }
         star["constellation"] = constellation(outlines, ra, dec)
         radial = number(row.get("rv")) if number(row.get("rv")) is not None else number((host or {}).get("rv"))
+        if double:
+            radial = double.get("radial", radial)  # of the pair, and not of the bright star on its way around the other
         star["radial"] = None if radial is None else round(radial, 2)
         if host and slug(host["host"]) != star_id:
             star["alias"] = host["host"]

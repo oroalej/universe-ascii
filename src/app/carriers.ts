@@ -7,7 +7,7 @@ import { groupMovedBy, movedBy, TRAVELLERS } from '@/core/voyage/space.ts';
 
 /**
  * Which galaxies move together in the story of our way through space. Only the large ones have a path that was worked
- * out. A small one close to a large one goes along with it, and the others of our group with the group as a whole.
+ * out. A small one close to a large one goes along with it, and the others out to 7 Mpc with our group as a whole.
  */
 export const CARRIERS = [...TRAVELLERS, 'group'] as const;
 
@@ -21,9 +21,12 @@ const OWN: Readonly<Record<string, (typeof CARRIERS)[number]>> = {
 };
 /** Where Andromeda is, Mpc on ecliptic axes. The list has it before the galaxies around it, which shine less. */
 let andromeda: Readonly<Vec3> | null = null;
-/** Mpc: what circles the Milky Way or Andromeda is closer than this, and the Local Group ends at the other one. */
+/**
+ * Mpc: what circles the Milky Way or Andromeda is closer than the first. Out to the second, galaxies move almost as our
+ * group does: 631 ± 20 km/s towards longitude 270 and latitude 27 degrees, Tully et al. 2008, ApJ 676, 184.
+ */
 const AROUND = 0.35;
-const GROUP = 1.5;
+const NEIGHBOURHOOD = 7;
 const MILKY_WAY = scale([0, 0, 0], GALAXY_POSITION, 1 / MPC_KM);
 
 const known = new WeakMap<Galaxy, number>();
@@ -39,7 +42,7 @@ function find({ id, position }: Galaxy): number {
   if (id === ANDROMEDA) andromeda = position;
   const own = OWN[id];
   if (own) return CARRIERS.indexOf(own) + 1;
-  if (length(position) > GROUP) return 0;
+  if (length(position) > NEIGHBOURHOOD) return 0;
   if (distance(position, MILKY_WAY) < AROUND) return CARRIERS.indexOf('milky-way') + 1;
   if (andromeda && distance(position, andromeda) < AROUND) return CARRIERS.indexOf('andromeda') + 1;
   return CARRIERS.indexOf('group') + 1;

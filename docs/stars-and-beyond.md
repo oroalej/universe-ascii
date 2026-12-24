@@ -11,7 +11,7 @@ those with planets. A click flies there.
   towards or away from us, 1,000 years per second and up to 100,000 years each way. The time bar controls it while the
   map is in view, and each star trails the way it came in 6,000 years. The card lists the close passes: Scholz's
   Star 80,000 years ago, Ross 248 in 36,000 years. They agree with the published ones within 3.5% in distance and 3% in
-  time (`src/core/stars/drift.ts`). For 87 dim stars nobody has measured the speed towards or away from us, so those
+  time (`src/core/stars/drift.ts`). For 87 dim stars our list has no speed towards or away from us, so those
   only move sideways.
 - **Facts about each:** constellation, age, spin, iron, speed and closest pass of a star; gravity, density, orbital
   speed, and how and with which telescope a planet was found. All the close and bright ones and
@@ -183,7 +183,7 @@ fast it runs: nearly an hour per second at first, millionths of a second at the 
 
 "Moving through space" under Stories, also on the card of the Milky Way, shows three motions at the same time: the Milky Way
 flies, the Sun circles in it, and the planets circle the Sun. It runs through the last 450 million years and zooms from
-3 million light-years down to the orbit of the Earth, 25 billion times. Time slows down with it.
+3.5 million light-years down to the orbit of the Earth, 28 billion times. Time slows down with it.
 
 - **To scale:** every size, distance, speed and direction. Nothing is shortened, so there is never a picture with both the
   Milky Way and the planets in it. The line at the top says how large the picture is. Suns and planets have a smallest size on
@@ -194,11 +194,24 @@ flies, the Sun circles in it, and the planets circle the Sun. It runs through th
   "The Milky Way meets Andromeda" and the speeds of Wu, Zhang & Huang 2026, which are not reviewed yet, and the way of the Sun as in the Milky Way view, at its real height.
 - **The Sun stays in the middle** of the scene, as everywhere in the app. All else is moved instead (`src/app/voyage.ts`), so that
   numbers stay exact from galaxies down to planets. Small galaxies go along with the large one next to them (`src/app/carriers.ts`).
-- **Left out:** the pull from outside our group, so the whole group keeps its speed of today. All other galaxies stand still.
+- **Left out:** the pull from outside our group, so the whole group keeps its speed of today. Galaxies out to 7 Mpc go
+  along with it (Tully et al. 2008), and those further out stand still. The growth of the universe is left out as well:
+  distances between far galaxies grew by 3% in that time.
 - **Debated:** what pulls our group, how fast Andromeda and Triangulum move to the side, and why counts of far galaxies give two to four times the
   speed. The card says so.
 - **Only there to help:** trails, rings, arrows, names and the small crosses, which stand still in space.
 - **Planets do not trail behind the Sun,** as popular videos show. "Paths in space" shows the same paths shortened.
+
+How sure the past is, checked with other models of the same ways:
+
+- **The Sun:** five published models of the gravity of the Milky Way, with and without a turning bar, put it 7.7 to 10.5 kpc from
+  the middle 450 million years ago (68%), and the story has 8.7. Its place on the circle is off by about 10 degrees after 100
+  million years and by 41 to 65 after 450.
+- **The Large Magellanic Cloud:** an own simulation with particles for both halos has it 103 to 105 kpc away 450 million years
+  ago, and the story 106. The distance is good to about 10%.
+- **Andromeda and Triangulum:** distances to about 2%, places to the side to about 80 kpc.
+- **Our group:** in a growing universe with all the pull from outside, its speed was within 1% of that of today.
+- **The planets:** Mercury to Saturn agree with JPL Horizons to 0.3 km on three dates in the story.
 
 [tools/meeting](../tools/meeting/README.md) builds the past ways of the galaxies.
 

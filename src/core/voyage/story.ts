@@ -31,7 +31,7 @@ const texts: readonly VoyageStageText[] = [
   {
     ...{ id: 'sun', name: 'The Sun goes around in it', also: 'galactic orbit wave corkscrew' },
     seconds: 20,
-    text: 'While the Milky Way flies on, the Sun goes around in it at about 250 kilometres each second. Both ways together make a wave. On one side of the Milky Way the Sun runs along with it, and gets close to 800 kilometres each second. On the other side it runs against it. That is where it is today, so only 370 are left.',
+    text: 'While the Milky Way flies on, the Sun goes around in it at about 250 kilometres each second. Both ways together make a wave. On one side of the Milky Way the Sun runs along with it, and reaches about 800 kilometres each second. On the other side it runs against it. That is where it is today, so only 370 are left.',
   },
   {
     ...{ id: 'stars', name: 'Down to the Sun', also: 'nearby stars zoom scale' },
@@ -46,7 +46,7 @@ const texts: readonly VoyageStageText[] = [
   {
     ...{ id: 'together', name: 'All of it at once', also: 'solar system moving through space' },
     seconds: 18,
-    text: 'All planets, up to today. None of them trails behind the Sun: each one is ahead of it for about half of its orbit, and behind it for the other half. The large rings stay where the orbit of Neptune was, one for each year. In five seconds, all of it moves on by about 1,850 kilometres.',
+    text: 'All planets, up to today. None of them trails behind the Sun: each one is ahead of it for about half of its orbit, and behind it for the other half. The large rings stay where the orbit of Neptune was, one for each year. In five real seconds, all of it moves on by about 1,850 kilometres.',
   },
 ];
 

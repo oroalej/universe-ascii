@@ -1,6 +1,7 @@
 import { followPaths } from '@/app/actions.ts';
 import type { Simulation } from '@/app/Simulation.ts';
 import { length } from '@/core/math/vec3.ts';
+import { sidewaysOnly } from '@/core/stars/drift.ts';
 import {
   GALAXY_VELOCITY,
   GROUP_VELOCITY,
@@ -110,8 +111,9 @@ export function VoyageInspector() {
           satellite Planck measured that, and got 369.82 km/s for the Sun.
         </p>
         <p>
-          Counts of far galaxies with active black holes give the same direction, but a speed two to
-          four times higher. Nobody knows yet why, and some find that the difference is not certain.
+          Counts of far galaxies with active black holes give roughly the same direction, but a
+          speed two to four times higher. Nobody knows yet why, and some find that the difference is
+          not certain.
         </p>
       </Chapter>
       <Chapter title="How large is all this?">
@@ -127,7 +129,7 @@ export function VoyageInspector() {
         />
         <p>
           The Milky Way has no sharp edge, so its width is a round number. That is why the planets
-          and the Milky Way never fit into one picture. The story zooms in by 25 billion times
+          and the Milky Way never fit into one picture. The story zooms in by 28 billion times
           instead, and time slows down with it. The second line at the top says how large the
           picture is.
         </p>
@@ -153,15 +155,21 @@ export function VoyageInspector() {
           A model: the past. The Sun’s way around the Milky Way and the ways of the four large
           galaxies are worked out backwards from their speeds of today and how they pull on each
           other. The further back, the less certain it is, so the story starts{' '}
-          {format.longTime(-voyageStory.begins)} ago. How fast Andromeda and Triangulum move
-          sideways is still disputed. The values used here are from a study that other scientists
-          have not reviewed yet.
+          {format.longTime(-voyageStory.begins)} ago. By then, the Sun may have been an eighth of a
+          lap or more ahead of or behind the place shown here, and the Large Magellanic Cloud a
+          tenth closer or further. How fast Andromeda and Triangulum move sideways is still
+          disputed. Published measurements put Andromeda at 620 to 670 km/s and Triangulum at 570 to
+          680. The values used here are from a study that other scientists have not reviewed yet.
         </p>
         <p>
           Simplified: the pull from outside our group of galaxies is left out, so the whole group
-          keeps its speed of today. Small galaxies go along with the large one next to them. All
-          others stand still. The arms of the Milky Way keep their shape as they turn. The nearby
-          stars move on straight lines, for the last 100,000 years.
+          keeps its speed of today. Small galaxies go along with the large one next to them.
+          Galaxies out to about 23 million light-years go along with our group, because they move
+          almost as it does. Those further out stand still here, although they move as well. The
+          growth of the universe is left out too: distances between far galaxies grew by 3 per cent
+          in that time. The arms of the Milky Way keep their shape as they turn. The nearby stars
+          move on straight lines, for the last 100,000 years. For {sidewaysOnly} dim ones our list
+          has no speed towards or away from us, so that part is left out.
         </p>
         <p>
           Only there to help: lines, rings, arrows, names, and the small crosses. Those stand still
@@ -171,13 +179,14 @@ export function VoyageInspector() {
         <Sources
           sources={[
             'Speeds of the Sun, the Milky Way and our group against the oldest light: Planck Collaboration 2020, A&A 641, A1, table 3',
-            'The Sun around the Milky Way: GRAVITY Collaboration 2021, A&A 647, A59; Reid & Brunthaler 2020, ApJ 892, 39; Schönrich et al. 2010, MNRAS 403, 1829',
+            'The Sun around the Milky Way: Gaia Collaboration 2023, A&A 674, A37, eq. 11, after Reid & Brunthaler 2020, ApJ 892, 39; distance to the middle: GRAVITY Collaboration 2021, A&A 647, A59',
             'The Sun’s path: gravity from Khalil et al. 2025, arXiv 2411.12800',
-            'Speeds of Andromeda and Triangulum today: Wu, Zhang & Huang 2026, arXiv 2612.10982, not yet reviewed by other scientists',
+            'Speeds of Andromeda and Triangulum today: Wu, Zhang & Huang 2026, arXiv 2612.10982, not yet reviewed by other scientists. For Andromeda it agrees with van der Marel et al. 2012, ApJ 753, 8 and Wu et al. 2025, A&A 701, A265; the Gaia Collaboration 2026, arXiv 2612.04025, finds a faster sideways motion',
+            'Galaxies nearby move along: Tully et al. 2008, ApJ 676, 184',
             'Width of the Milky Way: NASA, “How Big is Our Galaxy, the Milky Way?”',
-            'Large galaxies: model after Sawala et al. 2025, arXiv 2408.00064, run backwards as in Vasiliev et al. 2021, MNRAS 501, 2279; Andromeda gets closer: van der Marel et al. 2012, ApJ 753, 8',
-            'What pulls: Kocevski & Ebeling 2006, ApJ 645, 1043; Stiskalek et al. 2026, arXiv 2601.08524; Dressler & Monson 2026, arXiv 2604.02470',
-            'Counts of far galaxies: Secrest et al. 2025, Reviews of Modern Physics 97, 041001; Böhme et al. 2025, Physical Review Letters, arXiv 2509.16732',
+            'Large galaxies: model after Sawala et al. 2025, arXiv 2408.00064, run backwards as in Vasiliev et al. 2021, MNRAS 501, 2279, and Correa Magnus & Vasiliev 2022, arXiv 2110.00018; Andromeda gets closer: van der Marel et al. 2012, ApJ 753, 8',
+            'What pulls: Kocevski & Ebeling 2006, ApJ 645, 1043; Stiskalek et al. 2026, arXiv 2601.08524; Dressler & Monson 2026, arXiv 2604.02470, not yet reviewed',
+            'Counts of far galaxies: Secrest et al. 2025, Reviews of Modern Physics 97, 041001; Böhme et al. 2025, Physical Review Letters, arXiv 2509.16732; Bashir et al. 2026, ApJ 1003, 162',
             'Planets do not trail the Sun: Phil Plait, Bad Astronomy, 4 March 2013',
             'Planets: JPL ephemeris DE440. Nearby stars: Gaia and Hipparcos, as on the map of stars',
           ]}

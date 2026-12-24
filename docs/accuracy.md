@@ -94,7 +94,7 @@ Radiation belts and Lagrange points are compared with published values as well:
 - The story of the Milky Way and Andromeda shows two possible futures. Nobody knows which one is right, how much gas will be left by then is not known, and exploding stars, black holes and the growth of the universe are left out.
 - Stars move in straight lines across the sky, without their motion towards or away from us. Close companions of a star are counted on its card, but only the three pairs above are drawn as two stars.
 - The map of nearby stars, the view of the whole Milky Way and the story “Moving through space” are the exception to these points. They have a time scale of their own, on which everything moves.
-- In “Moving through space”, the past of the galaxies is worked out from their speeds of today. The pull from outside our group is left out, and galaxies outside of it stand still.
+- In “Moving through space”, the past of the galaxies is worked out from their speeds of today. The pull from outside our group is left out. Galaxies out to 7 Mpc go along with the group, and those further out stand still.
 - Planets of other stars drift from their computed places over the years, as far as the measured period is uncertain. Some have no measured date at all, and the card says so.
 - Apophis is only shown for 1950 to 2060, Encke and 67P for 1980 to 2060. Their orbits are not predictable enough outside that.
 - The replay of Apollo 11 meets the positions that NASA wrote down, but some of them do not quite fit together. In between, the path needs pushes of up to 57 m/s that the ship did not make.

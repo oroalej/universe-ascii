@@ -70,18 +70,21 @@ static double dispersion(const Galaxy *g, double r) {
   return g->fastest * 1.4393 * pow(x, 0.354) / (1 + 1.1756 * pow(x, 0.725));
 }
 
-/* Dynamical friction inside the halo of the heavier one: Chandrasekhar 1943. */
+/* For the past: only the part of a halo that is closer to its middle pulls. */
+static int inside_halos = 0;
+
+/* Dynamical friction inside the halo of the heavier one: Chandrasekhar 1943. For the past with the logarithm that
+   Correa Magnus & Vasiliev 2022, arXiv 2110.00018, compared with full simulations of the Large Magellanic Cloud. */
 static double friction(const Galaxy *host, const Galaxy *guest, double r, double v) {
   if (r >= host->r200 || v <= 0) return 0;
   double inner = guest->scale >= 8 ? 2.2 * guest->scale - 14 : 0.45 * guest->scale;
+  if (inside_halos) inner = 17 * pow(guest->mass / 1e11, .6);
   double logarithm = log(r / inner);
   if (logarithm <= 0) return 0;
   double X = v / (M_SQRT2 * dispersion(host, r));
   return 4 * M_PI * G * G * guest->mass * density(host, r) * logarithm / (v * v) *
          (erf(X) - 2 * X / sqrt(M_PI) * exp(-X * X));
 }
-
-static int inside_halos = 0;
 
 /* Mass that pulls on something at some distance. */
 static double pulling(const Galaxy *g, double r) {
@@ -102,7 +105,8 @@ static void accelerate(Galaxy *g, double a[COUNT][3]) {
         r2 += d[k] * d[k];
         v2 += w[k] * w[k];
       }
-      double r = sqrt(r2), v = sqrt(v2), s = r2 + SOFT2, pull = G / (s * sqrt(s));
+      /* The softening stands for how spread out a halo is, which is counted already where only its inner part pulls. */
+      double r = sqrt(r2), v = sqrt(v2), s = r2 + (inside_halos ? 0 : SOFT2), pull = G / (s * sqrt(s));
       for (int k = 0; k < 3; k++) {
         a[i][k] += pull * pulling(&g[j], r) * d[k];
         a[j][k] -= pull * pulling(&g[i], r) * d[k];
@@ -158,7 +162,6 @@ static void step(Galaxy *g, double a[COUNT][3], double way) {
 /* From a little after today, so that the slope is known today, to long ago. */
 static void run_back(Galaxy *g, FILE *out) {
   double a[COUNT][3];
-  inside_halos = 1;
   accelerate(g, a);
   for (int t = 0; t < AHEAD; t++) step(g, a, 1);
   for (int t = AHEAD; t >= -PAST; t--) {
@@ -248,6 +251,9 @@ static const double TO_GALACTIC[3][3] = {
 };
 /* From the centre of the Milky Way, as in Sawala et al. */
 static const double SUN_X = 8.122, SUN_V[3] = {12.9, 245.6, 7.78};
+/* The same as in src/core/physics/solarMotion.ts, so that the speeds of today fit together: Gaia Collaboration 2023,
+   A&A 674, A37, eq. 11. */
+static const double SUN_V_PAST[3] = {9.3, 251.5, 8.59};
 
 static void place(Galaxy *g, int i, const double *q) {
   memset(g, 0, sizeof *g);
@@ -269,7 +275,7 @@ static void place(Galaxy *g, int i, const double *q) {
     }
   }
   g->x[0] -= SUN_X;
-  for (int k = 0; k < 3; k++) g->v[k] += SUN_V[k];
+  for (int k = 0; k < 3; k++) g->v[k] += inside_halos ? SUN_V_PAST[k] : SUN_V[k];
 }
 
 /* A normal distribution, cut off at twice its width. */
@@ -347,6 +353,9 @@ int main(int count, char **args) {
   Galaxy g[COUNT];
   choose(set, p);
   if (strcmp(args[2], "past") == 0) {
+    /* Dense enough for 3.9e11 Suns inside 50 kpc. Correa Magnus & Vasiliev 2022 measured 4.5 ± 0.4e11. */
+    p[MILKY_WAY][CONCENTRATION].value = 14;
+    inside_halos = 1;
     place_middle(g, p);
     FILE *out = fopen(args[3], "w");
     run_back(g, out);
