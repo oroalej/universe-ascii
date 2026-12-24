@@ -1,6 +1,6 @@
 import { galaxyParts } from '@/app/galaxy.ts';
 import { GALAXY_VIEWS, MILKY_WAY_VIEWS, UNIVERSE_VIEWS } from '@/app/placeViews.ts';
-import { stepOf } from '@/app/whereabouts.ts';
+import { centerView, stepOf } from '@/app/whereabouts.ts';
 import { AU_KM, TAU } from '@/core/constants.ts';
 import {
   BLACK_HOLE,
@@ -21,6 +21,8 @@ import { lightYears, sunPath } from '@/scene/galaxyMarks.ts';
 import { Card, Chapter, KeyFacts } from '@/ui/Card.tsx';
 import { type Fact, FactList, Facts, Sources } from '@/ui/Facts.tsx';
 import { wideView } from '@/ui/cosmosFacts.tsx';
+import { GasBubbles, StarStreams } from '@/ui/haloFacts.tsx';
+import { CentralGas, MiniSpiralGas } from '@/ui/heartFacts.tsx';
 import { GalacticPathNote } from '@/ui/motionFacts.tsx';
 import * as format from '@/ui/format.ts';
 import { useLive } from '@/ui/useLive.ts';
@@ -48,7 +50,7 @@ const ago = (myr: number): string => `${Math.round(-myr)} million years ago`;
 /** About the Milky Way, its central stars or its black hole, depending on what is in view. */
 export function GalaxyInspector() {
   const simulation = useLive();
-  const { hole, stars } = galaxyParts(simulation);
+  const { bubbles, streams } = galaxyParts(simulation);
   const step = stepOf(simulation);
   const views =
     step === 'galaxies' ? GALAXY_VIEWS : step === 'universe' ? UNIVERSE_VIEWS : MILKY_WAY_VIEWS;
@@ -60,7 +62,8 @@ export function GalaxyInspector() {
       </Card>
     );
   }
-  const { title, kind, Content } = hole > 0.5 ? BLACK_HOLE_CARD : stars > 0.5 ? CENTRE : WHOLE;
+  const around = bubbles > 0.5 ? 'bubbles' : streams > 0.5 ? 'streams' : null;
+  const { title, kind, Content } = CARDS[centerView(simulation) ?? around ?? 'whole'];
   return (
     <Card title={title} kind={kind} views={views}>
       <Content tdb={simulation.snapshot.tdb} />
@@ -68,16 +71,35 @@ export function GalaxyInspector() {
   );
 }
 
-const WHOLE = { title: 'Milky Way', kind: 'Barred spiral galaxy', Content: MilkyWay };
-const CENTRE = {
-  title: 'Stars around the black hole',
-  kind: 'Centre of the Milky Way',
-  Content: CentralStars,
-};
-const BLACK_HOLE_CARD = {
-  title: 'Sagittarius A*',
-  kind: 'Black hole at the centre of the Milky Way',
-  Content: BlackHole,
+/** The cards from the whole Galaxy to its centre. */
+const CARDS = {
+  whole: { title: 'Milky Way', kind: 'Barred spiral galaxy', Content: MilkyWay },
+  bubbles: {
+    title: 'Gas bubbles',
+    kind: 'Above and below the Milky Way',
+    Content: GasBubbles,
+  },
+  streams: { title: 'Star streams', kind: 'Around the Milky Way', Content: StarStreams },
+  core: {
+    title: 'Heart of the Milky Way',
+    kind: 'The gas around its centre',
+    Content: CentralGas,
+  },
+  'mini-spiral': {
+    title: 'Mini spiral',
+    kind: 'The gas next to the black hole',
+    Content: MiniSpiralGas,
+  },
+  stars: {
+    title: 'Stars around the black hole',
+    kind: 'Centre of the Milky Way',
+    Content: CentralStars,
+  },
+  hole: {
+    title: 'Sagittarius A*',
+    kind: 'Black hole at the centre of the Milky Way',
+    Content: BlackHole,
+  },
 };
 
 const { near, far } = turningPoints(sunPath);

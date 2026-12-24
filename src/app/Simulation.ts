@@ -51,6 +51,8 @@ import {
   DRIFT_SPEEDS,
   LIFE_SPEEDS,
   FLASH_SPEEDS,
+  CORE_SPEEDS,
+  SPIRAL_SPEEDS,
   GALAXY_SPEEDS,
   MERGER_SPEEDS,
   type Speed,
@@ -91,6 +93,10 @@ export class Simulation {
   readonly drift = FarTime.nearbyStars(!prefersReducedMotion());
   /** Time in the view of the whole Milky Way. */
   readonly galaxyTime = FarTime.galaxy(!prefersReducedMotion());
+  /** Time in the view of the gas around its centre. */
+  readonly coreTime = FarTime.core(!prefersReducedMotion());
+  /** The time of the gas that streams past the black hole. */
+  readonly spiralTime = FarTime.spiral(!prefersReducedMotion());
   /** Time while the two black holes of the first gravitational wave collide. */
   readonly mergerTime = new MergerTime(!prefersReducedMotion());
   /** Where the story of the Milky Way and Andromeda has got to. */
@@ -212,6 +218,8 @@ export class Simulation {
     if (this.drift.active) return { control: this.drift, speeds: DRIFT_SPEEDS };
     if (this.mergerTime.active) return { control: this.mergerTime, speeds: MERGER_SPEEDS };
     if (this.galaxyTime.active) return { control: this.galaxyTime, speeds: GALAXY_SPEEDS };
+    if (this.coreTime.active) return { control: this.coreTime, speeds: CORE_SPEEDS };
+    if (this.spiralTime.active) return { control: this.spiralTime, speeds: SPIRAL_SPEEDS };
     return { control: this.clock, speeds: SPEEDS };
   }
 

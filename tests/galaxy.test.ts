@@ -6,6 +6,7 @@ import { galaxyParts, GALAXY_POSITION, locateInGalaxy } from '@/app/galaxy.ts';
 import { formatView, parseView } from '@/app/shareLink.ts';
 import { Simulation } from '@/app/Simulation.ts';
 import { AU_KM, DAYS_PER_JULIAN_YEAR, DEG } from '@/core/constants.ts';
+import { drawGalaxyMap } from '@/core/galaxy/galaxyMap.ts';
 import { ClusterOrbits, globularClusters } from '@/core/galaxy/globularClusters.ts';
 import { createCrowd, createMilkyWay } from '@/core/galaxy/milkyWay.ts';
 import { orbitRate, swingRate, TURNING, turned } from '@/core/galaxy/rotation.ts';
@@ -29,7 +30,6 @@ import {
   armSpan,
   barDensity,
   drawBarMap,
-  drawGalaxyMap,
   finish,
   fromBar,
   placeAt,
@@ -375,11 +375,24 @@ describe('visiting the Galaxy', () => {
   it('shows one thing at a time on the way from the solar system to the black hole', async () => {
     const simulation = await Simulation.create(NOW);
     simulation.tick(1 / 60);
-    const nothing = { home: false, sky: 0, neighbours: 0, disc: 0, crowd: 0, stars: 0, hole: 0 };
+    const nothing = {
+      ...{ home: false, sky: 0, neighbours: 0, disc: 0, crowd: 0, stars: 0, hole: 0 },
+      ...{ core: 0, inner: 0, bubbles: 0, streams: 0 },
+    };
     expect(galaxyParts(simulation)).toEqual({ ...nothing, home: true, sky: 1 });
     visitGalaxy(simulation, 'above');
     arrive(simulation);
     expect(galaxyParts(simulation)).toEqual({ ...nothing, disc: 1 });
+    visitGalaxy(simulation, 'streams');
+    arrive(simulation);
+    expect(galaxyParts(simulation)).toEqual({ ...nothing, disc: 1, streams: 1 });
+    visitGalaxy(simulation, 'core');
+    arrive(simulation);
+    expect(galaxyParts(simulation)).toMatchObject({ core: 1, inner: 0, stars: 0, hole: 0 });
+    expect(galaxyParts(simulation).disc).toBeLessThan(0.5);
+    visitGalaxy(simulation, 'mini-spiral');
+    arrive(simulation);
+    expect(galaxyParts(simulation)).toMatchObject({ disc: 0, core: 1, inner: 1, stars: 0 });
     visitGalaxy(simulation, 'stars');
     arrive(simulation);
     expect(galaxyParts(simulation)).toMatchObject({ home: false, disc: 0, stars: 1, hole: 0 });
@@ -416,14 +429,17 @@ describe('visiting the Galaxy', () => {
     const moments = Array.from({ length: 31 }, (_, i) => (i - 15) * 30).map((myr) => ({
       tdb: NOW,
       myr,
+      coreMyr: 0,
       height: 1,
     }));
-    for (const { id, position } of galaxyMarks) {
+    for (const { id, part, position } of galaxyMarks) {
       const places = moments.map((moment) => position(moment)).filter((place) => place !== null);
       const place = places[0];
       expect(place.every(Number.isFinite), id).toBe(true);
       const [x, y, z] = toGalactic(place).map((km) => km / KPC_KM);
-      expect(Math.hypot(x - SUN_GALACTIC_RADIUS_KPC, y, z), id).toBeLessThan(26);
+      expect(Math.hypot(x - SUN_GALACTIC_RADIUS_KPC, y, z), id).toBeLessThan(
+        part === 'streams' ? 110 : 26,
+      );
     }
     expect(length(locateInGalaxy([-SUN_GALACTIC_RADIUS_KPC, 0, 0]))).toBe(0);
     expect(new Set(galaxyMarks.map(({ id }) => id)).size).toBe(galaxyMarks.length);

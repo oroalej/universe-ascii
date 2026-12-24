@@ -45,9 +45,14 @@ import { Upcoming } from '@/ui/Upcoming.tsx';
 import { useLive } from '@/ui/useLive.ts';
 import { visitorMoment } from '@/ui/visitorFacts.tsx';
 
+/** Rounded, so that it can be read while it runs. */
+const yearsFrom = (years: number, step: number): string =>
+  format.capitalised(format.yearsAway(step * Math.round(years / step)));
+
 export function TimeBar() {
   const simulation = useLive();
-  const { clock, clockStory, drift, galaxyTime, life, mergerTime, moonTime } = simulation;
+  const { clock, clockStory, coreTime, drift, galaxyTime, life, mergerTime, moonTime, spiralTime } =
+    simulation;
   const { meetingTime, kilonova, fallTime, tides, earth, reach } = simulation;
   const { birthday, trip, apophis, visitors, collision, mission } = simulation;
   const { control, speeds } = simulation.time;
@@ -74,7 +79,8 @@ export function TimeBar() {
     setDraft(null);
   };
 
-  const far = drift.active || galaxyTime.active || mergerTime.active;
+  const far =
+    drift.active || galaxyTime.active || coreTime.active || spiralTime.active || mergerTime.active;
   const stories = [life, moonTime, kilonova, meetingTime, fallTime, tides, earth, reach];
   const staged = clockStory !== null || [...stories, mission].some(({ active }) => active);
   const yearsPerSecond = moonTime.active
@@ -155,6 +161,10 @@ export function TimeBar() {
         </p>
       ) : galaxyTime.active ? (
         <p className="date">{format.capitalised(format.millionsAway(galaxyTime.years / 1e6))}</p>
+      ) : coreTime.active ? (
+        <p className="date">{yearsFrom(coreTime.years, 1e4)}</p>
+      ) : spiralTime.active ? (
+        <p className="date">{yearsFrom(spiralTime.years, 100)}</p>
       ) : mergerTime.active ? (
         <p className="date">
           {format.toCrash(mergerTime.seconds)} <span className="muted">on arrival</span>

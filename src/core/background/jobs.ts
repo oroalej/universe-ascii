@@ -7,7 +7,11 @@ import {
 import { drawNebula, FULLEST, type NebulaId } from '@/core/cosmos/nebulaShapes.ts';
 import { columnsOf, discToPicture } from '@/core/cosmos/pictures.ts';
 import { unpackStars } from '@/core/galaxy/meeting.ts';
-import { type BarMap, drawBarMap, drawGalaxyMap, type GalaxyMap } from '@/core/galaxy/structure.ts';
+import { drawCoreGas } from '@/core/galaxy/coreGas.ts';
+import { drawArms } from '@/core/galaxy/miniSpiral.ts';
+import { drawGalaxyMap, type GalaxyMap } from '@/core/galaxy/galaxyMap.ts';
+import { drawNearGas } from '@/core/galaxy/nearGas.ts';
+import { type BarMap, drawBarMap } from '@/core/galaxy/structure.ts';
 import { drawGravityMap } from '@/core/gravity/lagrange.ts';
 import { halfFloats } from '@/core/math/halfFloat.ts';
 import { castShadows } from '@/core/math/shadows.ts';
@@ -85,6 +89,9 @@ export const jobs = {
   gravityMap,
   nebula,
   milkyWay,
+  coreGas: drawCoreGas as (order: null) => ReturnType<typeof drawCoreGas>,
+  nearGas: drawNearGas as (order: null) => ReturnType<typeof drawNearGas>,
+  miniSpiral: drawArms as (order: null) => ReturnType<typeof drawArms>,
   galaxy,
   galaxyPicture,
   meetingStars: unpackStars,

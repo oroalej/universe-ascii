@@ -29,6 +29,7 @@ export const LOOKS = [
   ...(['field', 'shield', 'spiral', 'eruptions', 'plumes', 'tails', 'eclipse', 'shower'] as const),
   ...(['points', 'belts'] as const),
   ...(['above', 'side', 'stars', 'hole', 'nebulae'] as const),
+  ...(['core', 'mini-spiral', 'bubbles', 'streams'] as const),
   ...(['holes', 'waves'] as const),
   ...(['crash', 'telescopes'] as const),
   // A cut through a star, in the story of its life.

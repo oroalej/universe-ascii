@@ -123,7 +123,8 @@ export function SimulationDriver() {
     simulation.tideView = tideView(simulation, markAngle);
     simulation.earthView = earthView(simulation, markAngle);
     simulation.collisionView = collisionView(simulation, markAngle);
-    const { drift, galaxyTime, mergerTime, meetingTime, rig, clock } = simulation;
+    const { drift, galaxyTime, coreTime, spiralTime, mergerTime, meetingTime, rig, clock } =
+      simulation;
     const step = Math.min(delta, MAX_STEP_SECONDS);
     meetingTime.active = meeting;
     meetingTime.fade(step);
@@ -151,9 +152,16 @@ export function SimulationDriver() {
     galaxyTime.active =
       rig.focusId === GALAXY_CENTER &&
       galaxyParts(simulation).disc > 0.5 &&
-      cosmosParts(simulation).milkyWay > 0.5;
+      (cosmosParts(simulation).milkyWay > 0.5 || galaxyParts(simulation).streams > 0.5);
     galaxyTime.advance(Math.min(delta, MAX_STEP_SECONDS));
-    if (galaxyTime.active && galaxyTime.playing && !rig.flying) {
+    const { core, inner, stars } = galaxyParts(simulation);
+    const inCore = rig.focusId === GALAXY_CENTER && !galaxyTime.active;
+    coreTime.active = inCore && core > 0.5 && inner < 0.5;
+    coreTime.advance(Math.min(delta, MAX_STEP_SECONDS));
+    spiralTime.active = inCore && inner >= 0.5 && stars < 0.5;
+    spiralTime.advance(Math.min(delta, MAX_STEP_SECONDS));
+    const turning = [galaxyTime, coreTime, spiralTime].find(({ active }) => active);
+    if (turning?.playing && !rig.flying) {
       rig.rotate(GALAXY_SWEEP * Math.min(delta, MAX_STEP_SECONDS), 0);
     }
     simulation.sizeViews.update(rig.position, markAngle, life);

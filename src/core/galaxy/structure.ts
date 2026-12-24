@@ -1,4 +1,3 @@
-import { chanceAt } from '@/core/math/noise.ts';
 import { DEG } from '@/core/constants.ts';
 import starFormingData from '@/core/galaxy/starForming.json';
 import { direction } from '@/core/math/frames.ts';
@@ -155,6 +154,21 @@ export function barDensity(x: number, y: number, z: number): number {
   return peanut + 0.05 * Math.exp(-(long ** 3.051)) * sech(az / 0.611) ** 2 * ends;
 }
 
+/**
+ * Dust along the leading sides of the bar, kpc. The lanes are 3 kpc long, hold some 13 million Suns of
+ * gas each and seem to end 1.7 and 1.5 degrees from the centre: Su et al. 2025, arXiv 2503.12313, and
+ * Sormani & Barnes 2019, MNRAS 484, 1213. How they bow is an example, after the lanes of other barred
+ * galaxies.
+ */
+export const BAR_LANES = {
+  long: 3.1,
+  /** Off the axis of the bar: next to the centre, at the end, and how far they bow out between. */
+  ...{ start: 0.27, end: 0.2, bow: 0.22 },
+  ...{ width: 0.075, height: 0.06 },
+  /** Optical depth per kpc in green light. */
+  dark: 60,
+} as const;
+
 /** Turns places on galactic axes into places on the axes of the bar. */
 export function toBar(x: number, y: number): [along: number, across: number] {
   // The near end points from the centre to the Sun, turned along the rotation.
@@ -166,95 +180,6 @@ export function toBar(x: number, y: number): [along: number, across: number] {
 export function fromBar(along: number, across: number): [x: number, y: number] {
   const [cos, sin] = [Math.cos(BAR_ANGLE), Math.sin(BAR_ANGLE)];
   return [-along * cos + across * sin, along * sin + across * cos];
-}
-
-/** Smooth random hills from 0 to 1 with a size of 1, always the same. */
-function hills(x: number, y: number): number {
-  const [i, j] = [Math.floor(x), Math.floor(y)];
-  const [u, v] = [x - i, y - j].map((t) => t * t * (3 - 2 * t));
-  const low = chanceAt(i, j) * (1 - u) + chanceAt(i + 1, j) * u;
-  const high = chanceAt(i, j + 1) * (1 - u) + chanceAt(i + 1, j + 1) * u;
-  return low * (1 - v) + high * v;
-}
-/** The same with smaller hills on top. */
-const rough = (x: number, y: number): number =>
-  0.5 * hills(x, y) +
-  0.27 * hills(2.1 * x + 7, 2.1 * y) +
-  0.15 * hills(4.3 * x, 4.3 * y + 3) +
-  0.08 * hills(8.9 * x + 1, 8.9 * y + 5);
-
-export interface GalaxyMap {
-  size: number;
-  /** The map goes this far from the centre to each side, kpc. */
-  reach: number;
-  /** For every place: old stars, young stars, glowing gas and dust. y runs from row to row. */
-  values: Float32Array;
-}
-
-/**
- * The disc seen from above, row by row, so that the work can be spread over several frames. Lengths,
- * widths and places of the arms are measured. The small clouds in them are an example, because
- * nobody has a map that sharp.
- */
-export function* drawGalaxyMap(size: number, reach = 17.5): Generator<void, GalaxyMap, void> {
-  // Radius of every arm for each degree, so that a place only has to look it up.
-  const tracks = arms.map((arm) => {
-    const [from, to] = armSpan(arm);
-    const first = Math.floor(from);
-    const radii = Array.from({ length: Math.ceil(to) - first + 2 }, (_, i) =>
-      armRadius(arm, Math.min(to, Math.max(from, first + i))),
-    );
-    return { arm, first, radii, last: first + radii.length - 1 };
-  });
-  const values = new Float32Array(size * size * 4);
-  for (let row = 0; row < size; row++) {
-    yield;
-    for (let column = 0; column < size; column++) {
-      const x = ((column + 0.5) / size - 0.5) * 2 * reach;
-      const y = ((row + 0.5) / size - 0.5) * 2 * reach;
-      const radius = Math.hypot(x, y);
-      if (radius > reach) continue;
-      const azimuth = Math.atan2(y, -x) / DEG;
-      const bend =
-        0.55 * (rough(0.8 * x + 40, 0.8 * y) - 0.5) + 0.3 * (rough(2.6 * x, 2.6 * y) - 0.5);
-      let [old, young, lane] = [0, 0, 0];
-      for (const { arm, first, radii, last } of tracks) {
-        for (
-          let turn = azimuth + 360 * Math.ceil((first - azimuth) / 360);
-          turn < last;
-          turn += 360
-        ) {
-          const i = Math.floor(turn - first);
-          const middle = radii[i] + (radii[i + 1] - radii[i]) * (turn - first - i);
-          // Arms get wider on their way out: Reid et al. 2019, section 4.
-          const width = arm.width + 0.036 * Math.max(0, middle - arm.radius);
-          const ends = Math.min(1, (turn - first) / 25, (last - turn) / 25);
-          const off = (radius - middle + bend) / width;
-          young += ends * Math.exp(-0.5 * (off / 1.15) ** 2) * (0.6 + 0.4 * arm.old);
-          old += ends * arm.old * Math.exp(-0.5 * (off / 2.6) ** 2);
-          // Gas piles up on the inner side of an arm.
-          lane += ends * Math.exp(-0.5 * ((off + 1.5) / 0.75) ** 2);
-        }
-      }
-      const outskirts = 1 - Math.min(1, Math.max(0, (radius - 13) / (DISC.edge - 13))) ** 2;
-      const disc = Math.exp(-(radius - SUN_GALACTIC_RADIUS_KPC) / DISC.thin.length) * outskirts;
-      // Young stars and gas are rare inside the ends of the bar.
-      const hollow = 1 / (1 + Math.exp(-(radius - 3.6) / 0.35));
-      const share = Math.exp(-(radius - SUN_GALACTIC_RADIUS_KPC) / 4.6) * outskirts * hollow;
-      const clumps = rough(1.7 * x + 11, 1.7 * y + 23);
-      const knots = rough(4.2 * x + 3, 4.2 * y + 61);
-      const at = (row * size + column) * 4;
-      values[at] = disc * (1 + 0.45 * old);
-      values[at + 1] = share * (0.04 + young * (0.25 + 2.6 * Math.max(0, clumps - 0.3)));
-      values[at + 2] = share * young * Math.max(0, knots - 0.6) * 9;
-      values[at + 3] =
-        Math.exp(-(radius - SUN_GALACTIC_RADIUS_KPC) / DISC.dust.length) *
-        (0.1 + 0.9 * hollow) *
-        outskirts *
-        (0.45 + 1.5 * lane * (0.35 + 1.3 * clumps) + 0.5 * clumps);
-    }
-  }
-  return { size, reach, values };
 }
 
 export interface BarMap {

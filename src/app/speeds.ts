@@ -34,6 +34,18 @@ export const GALAXY_SPEEDS: readonly Speed[] = [1, 2, 5, 10, 20].map((millions) 
   label: `${millions} million years / s`,
 }));
 
+/** Speeds around the centre of the Milky Way, in years per second. */
+export const CORE_SPEEDS: readonly Speed[] = [20, 50, 100, 200, 500].map((thousands) => ({
+  rate: thousands * 1000,
+  label: `${thousands},000 years / s`,
+}));
+
+/** Speeds next to its black hole, in years per second. */
+export const SPIRAL_SPEEDS: readonly Speed[] = [500, 1000, 2000, 4000, 10_000].map((rate) => ({
+  rate,
+  label: `${rate.toLocaleString('en-US')} years / s`,
+}));
+
 /** Speeds while two black holes collide, in seconds per second. */
 export const MERGER_SPEEDS: readonly Speed[] = [1000, 500, 200, 100, 50, 20, 10, 5, 1].map(
   (slower) => ({
