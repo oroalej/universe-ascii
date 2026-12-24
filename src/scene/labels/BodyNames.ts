@@ -5,7 +5,8 @@ import type { Simulation } from '@/app/Simulation.ts';
 import { namedBodies } from '@/app/subjects.ts';
 import { isSatellite } from '@/core/bodies/index.ts';
 import { distance, dot, length, scale, sub } from '@/core/math/vec3.ts';
-import { galaxyMoment, sunPlaceAt } from '@/scene/galaxyMarks.ts';
+import { sunPlaceAt } from '@/core/galaxy/sunPath.ts';
+import { galaxyMoment } from '@/scene/galaxyMarks.ts';
 import type { LabelBoard } from '@/scene/labels/LabelBoard.ts';
 import { NameGroup, type View } from '@/scene/labels/NameGroup.ts';
 
@@ -21,7 +22,7 @@ export function locateOnScreen(simulation: Simulation, board: LabelBoard, { outs
   // Millions of years from today, the Sun is elsewhere in the Galaxy.
   const sun = simulation.views.get('sun');
   const { myr, height } = galaxyMoment(simulation);
-  if (sun && myr !== 0) {
+  if (sun && myr !== 0 && !simulation.voyage.active) {
     const [x, y, z] = sunPlaceAt(myr);
     const place = locateInGalaxy([x, y, z * height]);
     sun.screen = board.project(...sub(place, place, simulation.rig.position));

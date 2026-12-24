@@ -76,6 +76,8 @@ const markFor = (place: CosmicPlace, simulation: Simulation): CosmicMark => {
 /** What gets a name from where the camera is, the most important first. */
 export function cosmicMarks(simulation: Simulation): CosmicMark[] {
   const { rig, cosmos } = simulation;
+  // In the story of how we move through space, everything is where it was then, with names of its own.
+  if (simulation.voyage.years !== 0 || simulation.voyage.active) return [];
   const parts = cosmosParts(simulation);
   const marks: (CosmicMark & { rank: number })[] = [];
   const visited = cosmos.place(rig.focusId);
@@ -118,6 +120,7 @@ export function pickCosmic(
   y: number,
 ): string | null {
   const { rig, cosmos } = simulation;
+  if (simulation.voyage.active) return null;
   const parts = cosmosParts(simulation);
   const visited = cosmos.place(rig.focusId);
   let best: { id: string; gap: number } | null = null;

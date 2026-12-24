@@ -3,7 +3,7 @@ import { ApophisTime } from '@/app/ApophisTime.ts';
 import { AuroraModel } from '@/app/AuroraModel.ts';
 import { Cosmos } from '@/app/Cosmos.ts';
 import { EclipseModel } from '@/app/EclipseModel.ts';
-import { GALAXY_CENTER, GALAXY_POSITION } from '@/app/galaxy.ts';
+import { GALAXY_CENTER, galaxyPlace } from '@/app/galaxy.ts';
 import { BIRTHDAY_PATH, locateBirthdayPath } from '@/app/birthday.ts';
 import { BirthdayTime } from '@/app/BirthdayTime.ts';
 import { BodyViews } from '@/app/BodyViews.ts';
@@ -23,6 +23,8 @@ import { locatePivot, TrojanModel } from '@/app/lagrange.ts';
 import { RadiationModel } from '@/app/radiation.ts';
 import { Navigator } from '@/app/Navigator.ts';
 import { OVERVIEW } from '@/app/poses.ts';
+import { locateVoyage, VOYAGE_PLACE } from '@/app/voyage.ts';
+import { VoyageTime } from '@/app/VoyageTime.ts';
 import { locateTrip, TRIP_PLACE } from '@/app/trip.ts';
 import { TripTime } from '@/app/TripTime.ts';
 import { locateReach } from '@/app/reach.ts';
@@ -115,6 +117,8 @@ export class Simulation {
   readonly visitors = new VisitorTime(!prefersReducedMotion());
   /** The story of the asteroid Apophis, which passes the Earth in 2029. */
   readonly apophis = new ApophisTime(!prefersReducedMotion());
+  /** The story of how the Milky Way, the Sun and the planets move through space. */
+  readonly voyage = new VoyageTime(!prefersReducedMotion());
   /** Where the story of how far our light and our radio get is, and what that looks like from the camera. */
   readonly reach = new ReachTime(!prefersReducedMotion());
   reachView: ReachView | null = null;
@@ -188,7 +192,7 @@ export class Simulation {
    * What the time bar controls: the clock, the replay of a space mission, the thousands of years on the map of
    * stars, the millions of years in which the Galaxy turns, the billions that the Sun lives or that Andromeda takes
    * to get here, the last second before two black holes collide, the story of two neutron stars, your fall into a
-   * black hole, the story of a birthday, of a trip, of Apophis, of visitors from other stars, of the Earth, of a
+   * black hole, the story of a birthday, of a trip, of Apophis, of our way through space, of visitors from other stars, of the Earth, of a
    * collision or of something that is torn apart, or that of our light and our radio.
    */
   get time(): { control: TimeControl; speeds: readonly Speed[] } {
@@ -204,6 +208,7 @@ export class Simulation {
     if (this.trip.active) return { control: this.trip, speeds: LIFE_SPEEDS };
     if (this.visitors.active) return { control: this.visitors, speeds: LIFE_SPEEDS };
     if (this.apophis.active) return { control: this.apophis, speeds: LIFE_SPEEDS };
+    if (this.voyage.active) return { control: this.voyage, speeds: LIFE_SPEEDS };
     if (this.fallTime.active) return { control: this.fallTime, speeds: LIFE_SPEEDS };
     if (this.reach.active) {
       const speeds = this.reach.id === 'flash' ? FLASH_SPEEDS : LIFE_SPEEDS;
@@ -217,13 +222,14 @@ export class Simulation {
 
   /** The story that sets the clock of the solar system at the moment. */
   get clockStory(): ClockStory | null {
-    const { birthday, trip, apophis, visitors, collision } = this;
-    return [birthday, trip, apophis, visitors, collision].find(({ active }) => active) ?? null;
+    const { birthday, trip, apophis, visitors, collision, voyage } = this;
+    const stories = [birthday, trip, apophis, visitors, collision, voyage];
+    return stories.find(({ active }) => active) ?? null;
   }
 
   readonly locate = (id: string, out: Vec3): boolean => {
     if (id === GALAXY_CENTER) {
-      copy(out, GALAXY_POSITION);
+      copy(out, galaxyPlace(this));
       return true;
     }
     if (id === MERGER_PLACE) {
@@ -240,6 +246,7 @@ export class Simulation {
     if (id === TRIP_PLACE) return locateTrip(this, out);
     if (id === VISITOR_PLACE) return locateVisitorPlace(this, out);
     if (id === APOPHIS_PATH) return locateApophisPath(this, out);
+    if (id === VOYAGE_PLACE) return locateVoyage(this, out);
     if (id === FALL_PLACE) {
       copy(out, FALL_POSITION);
       return true;

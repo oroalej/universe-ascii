@@ -22,7 +22,7 @@ export function apexPoint(simulation: Simulation, paths: PathView): Vec3 {
 export class ApexName extends NameGroup {
   place(): void {
     const { paths } = this.simulation;
-    if (!paths) return;
+    if (!paths || this.simulation.voyage.active) return;
     const lead = leadOf(paths);
     const who = lead === 'sun' ? 'The Sun' : bodyById(lead)?.name;
     this.board.write(APEX_LABEL, `${who} is heading here`);

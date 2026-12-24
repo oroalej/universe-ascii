@@ -19,7 +19,7 @@ import { inBackground } from '@/app/background.ts';
 import { cosmosParts, magnification } from '@/app/cosmosParts.ts';
 import { detailNow } from '@/app/detail.ts';
 import { firstPicture } from '@/app/firstPicture.ts';
-import { GALACTIC_TO_ECLIPTIC, GALAXY_CENTER, GALAXY_POSITION, galaxyParts } from '@/app/galaxy.ts';
+import { GALACTIC_TO_ECLIPTIC, GALAXY_CENTER, galaxyParts, galaxyPlace } from '@/app/galaxy.ts';
 import type { Simulation } from '@/app/Simulation.ts';
 import type { MilkyWayMaps } from '@/core/background/jobs.ts';
 import { TAU } from '@/core/constants.ts';
@@ -38,7 +38,8 @@ import {
   sunPathFragment,
   sunPathVertex,
 } from '@/render/shaders/galaxy.ts';
-import { galaxyMoment, SUN_PATH_MYR, sunPlaceAt, wholeSunPath } from '@/scene/galaxyMarks.ts';
+import { SUN_PATH_MYR, sunPlaceAt, wholeSunPath } from '@/core/galaxy/sunPath.ts';
+import { galaxyMoment } from '@/scene/galaxyMarks.ts';
 import { SizedPoints } from '@/scene/GlowingPoints.ts';
 import { geometryOf, LiveGeometry } from '@/scene/parts/geometry.ts';
 import { OverlayMaterial, SceneMaterial } from '@/scene/parts/materials.ts';
@@ -195,24 +196,25 @@ export class GalaxyView extends SceneLayer {
 
   update(): void {
     const { simulation, object: group, path, circle, sun } = this;
-    const { galaxy, fall, reach, trip } = this.settings;
+    const { galaxy, fall, reach, trip, voyage: told } = this.settings;
     const parts = galaxyParts(simulation);
     const { milkyWay, stars, nebulae } = cosmosParts(simulation);
     const { rig, cosmos } = simulation;
     const visiting = cosmos.place(rig.focusId);
-    if (galaxy || fall || visiting || reach || trip) this.prepare();
+    if (galaxy || fall || visiting || reach || trip || told) this.prepare();
     const drawn = this.turning;
-    group.visible =
-      parts.sky < 1 && parts.disc > 0 && distance(rig.position, GALAXY_POSITION) < FARTHEST_KM;
+    const home = galaxyPlace(simulation);
+    group.visible = parts.sky < 1 && parts.disc > 0 && distance(rig.position, home) < FARTHEST_KM;
     if (!group.visible) return;
     // The scene works in km around the camera; here one unit is a kiloparsec, which looks the same.
     // From closer by, everything looks larger.
     const unit = KPC_KM * magnification(simulation);
-    const eye = sub([0, 0, 0], rig.position, GALAXY_POSITION).map((km) => km / unit) as Vec3;
+    const eye = sub([0, 0, 0], rig.position, home).map((km) => km / unit) as Vec3;
     place(group, GALACTIC_TO_ECLIPTIC, 1, scale([0, 0, 0], eye, -1));
     // Seen from the Sun or a nebula, everything stands where it is today.
     const { height, ...moment } = galaxyMoment(simulation);
-    const myr = rig.focusId === GALAXY_CENTER ? moment.myr : 0;
+    const { voyage } = simulation;
+    const myr = voyage.years !== 0 ? voyage.myr : rig.focusId === GALAXY_CENTER ? moment.myr : 0;
     path.material.set({ uNow: myr, uHeight: height });
     const [x, y, z] = sunPlaceAt(myr);
     sun.position.set(x, y, z * height);
@@ -220,6 +222,7 @@ export class GalaxyView extends SceneLayer {
       object.visible = parts.disc > 0.5 && milkyWay > 0.5 && nebulae < 0.5 && !visiting;
       // The trip has a way of its own there.
       if (trip && object !== sun) object.visible = false;
+      if (voyage.active) object.visible = false;
     }
     if (!drawn) return;
     if (parts.disc > 0) drawn.moveTo(myr);

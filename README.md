@@ -49,6 +49,7 @@ browser, in real time, from public astronomical data.
 - Two neutron stars that collide, and the glowing cloud in which gold was made
 - Your own fall into a black hole, through your eyes, from next to you and from far away
 - The Earth through 4.6 billion years: magma, drifting continents, snowball Earth, the asteroid that ended the dinosaurs, ice ages
+- Moving through space: the Milky Way flies on at 565 km/s, the Sun circles in it and the planets circle the Sun, all at true speeds and sizes
 - The Milky Way and Andromeda over the next 10 billion years: a merger, or a miss
 - A black hole that tears a star apart, and Mars' moon Phobos on its way to becoming a ring
 - Comet Shoemaker-Levy 9, torn apart by Jupiter and then hitting it in 1994, piece by piece

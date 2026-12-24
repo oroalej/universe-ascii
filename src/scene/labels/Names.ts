@@ -32,6 +32,7 @@ import { SizeNames } from '@/scene/labels/SizeNames.ts';
 import { StarNames } from '@/scene/labels/StarNames.ts';
 import { MoonStoryNames } from '@/scene/labels/MoonStoryNames.ts';
 import { TideNames } from '@/scene/labels/TideNames.ts';
+import { VoyageNames } from '@/scene/labels/VoyageNames.ts';
 import { VisitorDates, VisitorNames } from '@/scene/labels/VisitorNames.ts';
 
 /** Those that come first get the room when two names would overlap. */
@@ -41,7 +42,7 @@ const IN_ORDER = [
   ...[EclipseName, FlareName, WeatherName],
   ...[ReachNames, SunFromOutside, FallNames, SizeNames, LifeNames],
   ...[MoonStoryNames, KilonovaNames, TideNames, CollisionNames, BirthdayNames, ApophisNames],
-  ...[EarthNames, TripNames],
+  ...[EarthNames, TripNames, VoyageNames],
   ...[StarNames, GalaxyNames, CosmosNames],
   ...[LandingNames, PlumeNames, PointNames, BeltNames, VisitorNames, BodyNames, VisitorDates],
   ...[CometNames, WindNames, StreamNames, MergerNames, MeetingNames, ApexName],
@@ -76,6 +77,7 @@ export class Names {
       tide,
       birthday,
       apophis,
+      voyage,
       earth,
       mission,
       trip,
@@ -85,7 +87,12 @@ export class Names {
       merger || moonStory || kilonova || meeting || fall !== null || tide !== null || earth;
     const outside = settings.galaxy || story || !galaxy.home;
     const dated =
-      birthday || apophis || settings.collision !== null || mission !== null || trip !== null;
+      birthday ||
+      apophis ||
+      voyage ||
+      settings.collision !== null ||
+      mission !== null ||
+      trip !== null;
     const atRest = toggles.labels && motion === null && !dated && !outside;
     const view: View = { settings, outside, atRest, galaxy, cosmos: cosmosParts(simulation) };
     board.begin(camera, size, pixelRatio);

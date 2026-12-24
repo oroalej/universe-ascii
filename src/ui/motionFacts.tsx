@@ -4,7 +4,7 @@ import type { Simulation } from '@/app/Simulation.ts';
 import { bodyById } from '@/core/bodies/index.ts';
 import { length } from '@/core/math/vec3.ts';
 import { motionFrames } from '@/core/physics/solarMotion.ts';
-import { SUN_PATH_MYR } from '@/scene/galaxyMarks.ts';
+import { SUN_PATH_MYR } from '@/core/galaxy/sunPath.ts';
 import { useSettings } from '@/state/settings.ts';
 import { Chapter } from '@/ui/Card.tsx';
 import * as format from '@/ui/format.ts';

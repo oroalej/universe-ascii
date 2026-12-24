@@ -9,6 +9,10 @@
  *   TRACK  file for the future that follows from the middle values
  *   MISS   file for the future without a merger that is closest to the average one
  *
+ * orbits SET past TRACK
+ *   The same four galaxies back in time instead, from the middle values. Here only the part of a halo that is closer
+ *   to its middle pulls on what is inside it, as in Vasiliev et al. 2021 (arXiv 2009.10726).
+ *
  * Units: kpc, km/s, millions of years and masses of the Sun, on galactic axes.
  */
 #include <math.h>
@@ -24,6 +28,8 @@
 #define MERGED 20.0               /* kpc */
 #define YEARS 10000               /* millions */
 #define ROWS_EVERY 5              /* millions of years between the rows of a track */
+#define PAST 500                  /* millions of years that the track into the past covers */
+#define AHEAD 10                  /* millions of years after today that it begins */
 #define DEGREE (M_PI / 180)
 
 enum { MILKY_WAY, ANDROMEDA, TRIANGULUM, LMC, COUNT };
@@ -75,6 +81,15 @@ static double friction(const Galaxy *host, const Galaxy *guest, double r, double
          (erf(X) - 2 * X / sqrt(M_PI) * exp(-X * X));
 }
 
+static int inside_halos = 0;
+
+/* Mass that pulls on something at some distance. */
+static double pulling(const Galaxy *g, double r) {
+  if (!inside_halos || r >= g->r200) return g->mass;
+  double x = r / g->scale;
+  return g->mass * (log(1 + x) - x / (1 + x)) / g->shape;
+}
+
 static void accelerate(Galaxy *g, double a[COUNT][3]) {
   memset(a, 0, sizeof(double) * COUNT * 3);
   for (int i = 0; i < COUNT; i++) {
@@ -89,8 +104,8 @@ static void accelerate(Galaxy *g, double a[COUNT][3]) {
       }
       double r = sqrt(r2), v = sqrt(v2), s = r2 + SOFT2, pull = G / (s * sqrt(s));
       for (int k = 0; k < 3; k++) {
-        a[i][k] += pull * g[j].mass * d[k];
-        a[j][k] -= pull * g[i].mass * d[k];
+        a[i][k] += pull * pulling(&g[j], r) * d[k];
+        a[j][k] -= pull * pulling(&g[i], r) * d[k];
       }
       int host = g[j].mass > g[i].mass ? j : i, guest = i + j - host;
       double drag = friction(&g[host], &g[guest], r, v), both = g[host].mass + g[guest].mass;
@@ -126,6 +141,32 @@ static void write_row(FILE *out, int t, const Galaxy *g) {
   fprintf(out, "\n");
 }
 
+/* One million years on, or back. Friction works the other way round by itself, as the speeds are the same. */
+static void step(Galaxy *g, double a[COUNT][3], double way) {
+  for (int i = 0; i < COUNT; i++) {
+    for (int k = 0; g[i].there && k < 3; k++) {
+      g[i].v[k] += a[i][k] / 2 * KMS * way;
+      g[i].x[k] += g[i].v[k] * KMS * way;
+    }
+  }
+  accelerate(g, a);
+  for (int i = 0; i < COUNT; i++) {
+    for (int k = 0; g[i].there && k < 3; k++) g[i].v[k] += a[i][k] / 2 * KMS * way;
+  }
+}
+
+/* From a little after today, so that the slope is known today, to long ago. */
+static void run_back(Galaxy *g, FILE *out) {
+  double a[COUNT][3];
+  inside_halos = 1;
+  accelerate(g, a);
+  for (int t = 0; t < AHEAD; t++) step(g, a, 1);
+  for (int t = AHEAD; t >= -PAST; t--) {
+    if (t % ROWS_EVERY == 0) write_row(out, t, g);
+    step(g, a, -1);
+  }
+}
+
 /* Steps of a million years. Without a file it stops when the two large galaxies have merged. */
 static Result run(Galaxy *g, FILE *out) {
   Result o = {-1, -1, -1, 1e9, 0, -1, -1};
@@ -134,16 +175,7 @@ static Result run(Galaxy *g, FILE *out) {
   for (int t = 0;; t++) {
     if (out && t % ROWS_EVERY == 0) write_row(out, t, g);
     if (t >= YEARS) return o;
-    for (int i = 0; i < COUNT; i++) {
-      for (int k = 0; g[i].there && k < 3; k++) {
-        g[i].v[k] += a[i][k] / 2 * KMS;
-        g[i].x[k] += g[i].v[k] * KMS;
-      }
-    }
-    accelerate(g, a);
-    for (int i = 0; i < COUNT; i++) {
-      for (int k = 0; g[i].there && k < 3; k++) g[i].v[k] += a[i][k] / 2 * KMS;
-    }
+    step(g, a, 1);
     int now = t + 1, changed = 0;
     for (int i = 0; i < COUNT; i++) {
       for (int j = i + 1; j < COUNT && g[i].there; j++) {
@@ -301,17 +333,28 @@ static void write_track(const char *file, Galaxy *g) {
          r.merged, r.first, r.first_apart, r.closest, r.closest_time, r.lmc_ends, r.triangulum_ends);
 }
 
+static void place_middle(Galaxy *g, const Values p) {
+  for (int i = 0; i < COUNT; i++) {
+    double q[VALUES];
+    for (int k = 0; k < VALUES; k++) q[k] = p[i][k].value;
+    place(&g[i], i, q);
+  }
+}
+
 int main(int count, char **args) {
   int set = atoi(args[1]), n = atoi(args[2]);
   Values p;
   Galaxy g[COUNT];
   choose(set, p);
+  if (strcmp(args[2], "past") == 0) {
+    place_middle(g, p);
+    FILE *out = fopen(args[3], "w");
+    run_back(g, out);
+    fclose(out);
+    return 0;
+  }
   if (count > 3) {
-    for (int i = 0; i < COUNT; i++) {
-      double q[VALUES];
-      for (int k = 0; k < VALUES; k++) q[k] = p[i][k].value;
-      place(&g[i], i, q);
-    }
+    place_middle(g, p);
     printf("middle values:\n");
     write_track(args[3], g);
   }

@@ -62,6 +62,7 @@ Horizons has no stars or galaxies. The tests compare them with other published m
 | Latitude of West Antarctica 90 million years ago  | Klages et al. 2020                     | 2.6 degrees                  |
 | Distance of the Moon 2.46 billion years ago       | Lantink et al. 2022                    | 0.2%                         |
 | When total solar eclipses begin to fail           | Meeus, 620 million years from now      | under 5%                     |
+| Speed of the Milky Way against the oldest light   | Planck 2020, 565 ± 5 km/s              | 0.1 km/s and 0.3 degrees     |
 | How Apophis tumbles after 2029, one swing         | Ďurech et al. 2026, 24.5 to 27.5 hours | 25.2 hours, within that      |
 | Energy that 12 flights to Mars and Jupiter need   | NASA TM-2010-216764, JPL 82-43         | 1.2%                         |
 | Best days for Mars, December 2028 to July 2029    | NASA TM-2010-216764                    | 1 day                        |
@@ -92,7 +93,8 @@ Radiation belts and Lagrange points are compared with published values as well:
 - Galaxies, nebulae and star clusters stand still: they are shown where they are today, on every date.
 - The story of the Milky Way and Andromeda shows two possible futures. Nobody knows which one is right, how much gas will be left by then is not known, and exploding stars, black holes and the growth of the universe are left out.
 - Stars move in straight lines across the sky, without their motion towards or away from us. Close companions of a star are counted on its card, but only the three pairs above are drawn as two stars.
-- The map of nearby stars and the view of the whole Milky Way are the exception to the two points above. They have a time scale of their own, on which everything moves.
+- The map of nearby stars, the view of the whole Milky Way and the story “Moving through space” are the exception to these points. They have a time scale of their own, on which everything moves.
+- In “Moving through space”, the past of the galaxies is worked out from their speeds of today. The pull from outside our group is left out, and galaxies outside of it stand still.
 - Planets of other stars drift from their computed places over the years, as far as the measured period is uncertain. Some have no measured date at all, and the card says so.
 - Apophis is only shown for 1950 to 2060, Encke and 67P for 1980 to 2060. Their orbits are not predictable enough outside that.
 - The replay of Apollo 11 meets the positions that NASA wrote down, but some of them do not quite fit together. In between, the path needs pushes of up to 57 m/s that the ship did not make.

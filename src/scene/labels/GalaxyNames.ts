@@ -11,6 +11,7 @@ const OFFSET = { usual: 10, center: 26 };
 export class GalaxyNames extends NameGroup {
   place({ settings, galaxy, cosmos }: View): void {
     if (!settings.galaxy || !settings.toggles.labels) return;
+    if (this.simulation.voyage.years !== 0) return;
     if (cosmos.milkyWay < 0.5 || cosmos.nebulae > 0.5) return;
     const { simulation, board } = this;
     const { rig } = simulation;

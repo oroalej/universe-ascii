@@ -8,6 +8,7 @@ import { landingSites } from '@/core/landings/index.ts';
 import { sizes } from '@/core/sizes/index.ts';
 import { beltMarks } from '@/scene/beltMarks.ts';
 import { apophisMarks } from '@/scene/apophisMarks.ts';
+import { VOYAGE_COUNTER, voyageMarks } from '@/scene/voyageMarks.ts';
 import { birthdayMarks, COUNTER } from '@/scene/birthdayMarks.ts';
 import { collisionMarks } from '@/app/collisions/marks.ts';
 import { cometMarks } from '@/scene/cometMarks.ts';
@@ -34,6 +35,9 @@ import { windMarks } from '@/scene/windMarks.ts';
 import { StarLabels } from '@/ui/StarLabels.tsx';
 
 const redSpot = weatherById('great-red-spot')!;
+
+/** Lines at the top of the picture, in larger letters. */
+const COUNTERS: readonly string[] = [COUNTER, TRIP_COUNTER, VOYAGE_COUNTER];
 
 /** Names of bodies. The scene moves these nodes directly, so React renders them only once. */
 export const Labels = memo(function Labels() {
@@ -149,12 +153,12 @@ export const Labels = memo(function Labels() {
       {apophisMarks.map(({ id }) => (
         <span key={id} ref={register(id)} hidden className="label label-apophis" />
       ))}
-      {[...birthdayMarks, ...tripMarks].map(({ id }) => (
+      {[...birthdayMarks, ...tripMarks, ...voyageMarks].map(({ id }) => (
         <span
           key={id}
           ref={register(id)}
           hidden
-          className={`label label-birthday ${id === COUNTER || id === TRIP_COUNTER ? 'label-counter' : ''}`}
+          className={`label label-birthday ${id.startsWith('voyage-') ? id : ''} ${COUNTERS.includes(id) ? 'label-counter' : ''}`}
         />
       ))}
       {[

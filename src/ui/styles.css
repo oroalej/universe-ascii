@@ -182,6 +182,36 @@ button {
   pointer-events: none;
 }
 
+/* In the colours of the lines, in VoyageWays.ts. */
+.voyage-milky-way,
+.voyage-speed-milky-way,
+.voyage-arrow-along,
+.voyage-arrow-earth {
+  color: #93bdff;
+}
+
+.voyage-andromeda,
+.voyage-speed-andromeda {
+  color: #ffa3c4;
+}
+
+.voyage-triangulum,
+.voyage-speed-triangulum {
+  color: #8ff0c4;
+}
+
+.voyage-lmc {
+  color: #cdb0ff;
+}
+
+.voyage-arrow-around {
+  color: #ff9a5c;
+}
+
+.voyage-arrow-together {
+  color: #ffd257;
+}
+
 /* 1.5 times as large: keep in step with BirthdayNames.ts. */
 .label-counter {
   font-size: 18px;

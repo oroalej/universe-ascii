@@ -32,6 +32,7 @@ import { kindText } from '@/ui/bodyKinds.ts';
 import { BeltSection } from '@/ui/beltFacts.tsx';
 import { flybyInView, homeFacts, StorySections } from '@/ui/bodyNotes.tsx';
 import { ApophisInspector } from '@/ui/apophisFacts.tsx';
+import { VoyageInspector } from '@/ui/voyageFacts.tsx';
 import { BirthdayInspector } from '@/ui/birthdayFacts.tsx';
 import { CollisionInspector } from '@/ui/collisionFacts.tsx';
 import { Card, Chapter } from '@/ui/Card.tsx';
@@ -79,7 +80,7 @@ export function Inspector() {
   const { galaxy, merger, kilonova, meeting, fall, life, moonStory, tide, earth, birthday, reach } =
     useSettings();
   const { star, size: sizeId, cosmos, seenFrom } = useSettings();
-  const { mission, trip, apophis, visitor, collision } = useSettings();
+  const { mission, trip, apophis, voyage, visitor, collision } = useSettings();
   if (mission) return <MissionInspector />;
   if (merger) return <MergerInspector />;
   if (meeting) return <MeetingInspector />;
@@ -101,6 +102,7 @@ export function Inspector() {
   if (birthday) return <BirthdayInspector />;
   if (trip) return <TripInspector />;
   if (apophis) return <ApophisInspector />;
+  if (voyage) return <VoyageInspector />;
   if (visitor) return <VisitorInspector />;
   const place = star && starPlace(star);
   if (place) return <StarInspector place={place} />;

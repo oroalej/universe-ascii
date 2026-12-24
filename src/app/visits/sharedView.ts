@@ -23,6 +23,7 @@ import { visitSize } from '@/app/visits/sizes.ts';
 import { visitBelts } from '@/app/visits/solarSystem.ts';
 import { visitStar } from '@/app/visits/stars.ts';
 import { showTide } from '@/app/visits/tides.ts';
+import { showVoyage } from '@/app/visits/voyage.ts';
 import { visit } from '@/app/visits/visit.ts';
 import { visitVisitors } from '@/app/visits/visitors.ts';
 import { weatherById } from '@/app/weather.ts';
@@ -52,6 +53,7 @@ export function applyView(simulation: Simulation, view: SharedView): void {
   else if (view.moonStory !== null) showMoonStory(simulation, view.moonStory, poseOf(view));
   else if (view.tide) showTide(simulation, view.tide, poseOf(view));
   else if (view.apophis !== null) showApophis(simulation, view.apophis);
+  else if (view.voyage !== null) showVoyage(simulation, view.voyage);
   else if (view.collision) showCollision(simulation, view.collision, poseOf(view));
   else if (view.birthday) showBirthday(simulation, view.birthday);
   else if (view.trip) showTrip(simulation, view.trip);

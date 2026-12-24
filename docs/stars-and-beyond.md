@@ -179,6 +179,29 @@ fast it runs: nearly an hour per second at first, millionths of a second at the 
 - **Chosen:** you fall straight in, and survive the heat of the gas. Differences in brightness are far smaller than in
   truth, the lamp is drawn enormous, and colours beyond violet and red are drawn as violet and red.
 
+## Moving through space
+
+"Moving through space" under Stories, also on the card of the Milky Way, shows three motions at the same time: the Milky Way
+flies, the Sun circles in it, and the planets circle the Sun. It runs through the last 450 million years and zooms from
+3 million light-years down to the orbit of the Earth, 25 billion times. Time slows down with it.
+
+- **To scale:** every size, distance, speed and direction. Nothing is shortened, so there is never a picture with both the
+  Milky Way and the planets in it. The line at the top says how large the picture is. Suns and planets have a smallest size on
+  the screen.
+- **Compared with what:** the oldest light (`src/core/voyage/space.ts`). The Planck Collaboration 2020 found 369.82 km/s for the
+  Sun, 565 ± 5 for the Milky Way and 620 ± 15 for our group of galaxies. Ours come within 1 km/s and half a degree.
+- **Worked out:** the ways of the Milky Way, Andromeda, Triangulum and the Large Magellanic Cloud, backwards with the model of
+  "The Milky Way meets Andromeda" and the speeds of Wu, Zhang & Huang 2026, which are not reviewed yet, and the way of the Sun as in the Milky Way view, at its real height.
+- **The Sun stays in the middle** of the scene, as everywhere in the app. All else is moved instead (`src/app/voyage.ts`), so that
+  numbers stay exact from galaxies down to planets. Small galaxies go along with the large one next to them (`src/app/carriers.ts`).
+- **Left out:** the pull from outside our group, so the whole group keeps its speed of today. All other galaxies stand still.
+- **Debated:** what pulls our group, how fast Andromeda and Triangulum move to the side, and why counts of far galaxies give two to four times the
+  speed. The card says so.
+- **Only there to help:** trails, rings, arrows, names and the small crosses, which stand still in space.
+- **Planets do not trail behind the Sun,** as popular videos show. "Paths in space" shows the same paths shortened.
+
+[tools/meeting](../tools/meeting/README.md) builds the past ways of the galaxies.
+
 ## The Milky Way meets Andromeda
 
 "Milky Way meets Andromeda" under Stories, also on the card of the Andromeda Galaxy, plays the next 8 to 10 billion years.

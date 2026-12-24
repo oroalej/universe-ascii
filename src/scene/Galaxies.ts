@@ -11,11 +11,14 @@ import {
   Mesh,
   RGBAFormat,
   UnsignedByteType,
+  Vector3,
 } from 'three';
 import { inBackground } from '@/app/background.ts';
 import { cosmosParts, magnification } from '@/app/cosmosParts.ts';
 import { dataUrl } from '@/app/data.ts';
 import { GALAXY_POSITION } from '@/app/galaxy.ts';
+import { CARRIERS, carrierOf, carriersMoved } from '@/app/carriers.ts';
+import { shiftOfSpace } from '@/app/voyage.ts';
 import type { Order } from '@/core/background/jobs.ts';
 import { DEG } from '@/core/constants.ts';
 import { MPC_KM } from '@/core/cosmos/cosmology.ts';
@@ -25,7 +28,7 @@ import { clearUnder, MAP_REACH } from '@/core/cosmos/galaxyMaps.ts';
 import { frameOf, pictures, pictureUrl } from '@/core/cosmos/pictures.ts';
 import { discAxes, placeOnSky, skyAt } from '@/core/cosmos/sky.ts';
 import { applyTranspose, type Mat3 } from '@/core/math/mat3.ts';
-import { dot, normalize, scale, sub, type Vec3 } from '@/core/math/vec3.ts';
+import { add, dot, normalize, scale, sub, type Vec3 } from '@/core/math/vec3.ts';
 import {
   galaxiesFragment,
   galaxiesVertex,
@@ -68,7 +71,7 @@ function colorOf({ stage, typed }: Galaxy): Vec3 {
 
 /** Every galaxy as a point, one unit per megaparsec around the Sun. The Milky Way is the last one. */
 function createDots(galaxies: readonly Galaxy[]) {
-  const [positions, colors, sizes, widths]: number[][] = [[], [], [], []];
+  const [positions, colors, sizes, widths, carriers]: number[][] = [[], [], [], [], []];
   for (const galaxy of galaxies) {
     // Absolute magnitudes are a logarithm of the light. A usual large galaxy has -20.
     const light = 10 ** (-0.4 * (galaxy.magnitude + 20));
@@ -77,21 +80,30 @@ function createDots(galaxies: readonly Galaxy[]) {
     colors.push(...colorOf(galaxy).map((value) => value * bright));
     sizes.push(Math.min(3, 1.1 + 0.7 * light ** 0.5));
     widths.push(galaxy.width * KPC);
+    carriers.push(carrierOf(galaxy));
   }
   positions.push(...GALAXY_POSITION.map((km) => km / MPC_KM));
   colors.push(1.5, 1.2, 0.6);
   sizes.push(2.6);
   widths.push(32 * KPC);
+  carriers.push(1);
   const geometry = geometryOf({
     position: [positions, 3],
     aColor: [colors, 3],
     aSize: [sizes, 1],
     aWidth: [widths, 1],
+    aCarrier: [carriers, 1],
   });
   const material = new OverlayMaterial({
     vertexShader: galaxyDotVertex,
     fragmentShader: galaxyFragment,
-    uniforms: { uStrength: 1, uLarger: 1, uSpan: 1, uLarge: LEAST_WIDTH },
+    uniforms: {
+      uStrength: 1,
+      uLarger: 1,
+      uSpan: 1,
+      uLarge: LEAST_WIDTH,
+      uMoved: CARRIERS.map(() => new Vector3()),
+    },
   });
   return alwaysDrawn(new SizedPoints(geometry, material), 7);
 }
@@ -284,7 +296,7 @@ interface Model {
 const NOWHERE: Facing['west'] = [0, 0, 0, 0];
 
 /** How much a picture that faces us shows from where the camera is, from 0 to 1. */
-function facesUs(toUs: Readonly<Vec3>, camera: Readonly<Vec3>, { position }: Galaxy): number {
+function facesUs(toUs: Readonly<Vec3>, camera: Readonly<Vec3>, position: Readonly<Vec3>): number {
   const way = normalize([0, 0, 0], sub([0, 0, 0], camera, position));
   const t = Math.min(1, Math.max(0, (dot(way, toUs) - FACES[0]) / (FACES[1] - FACES[0])));
   return t * t * (3 - 2 * t);
@@ -316,6 +328,8 @@ class GalaxyModels {
     loading.catch(() => console.warn(`Could not load the picture of ${galaxy.name}`));
   });
   private frame = 0;
+  /** How far each of `CARRIERS` has moved, Mpc. Null today. */
+  private moved: readonly Readonly<Vec3>[] | null = null;
 
   constructor(private readonly galaxies: readonly Galaxy[]) {
     this.dots = createDots(galaxies);
@@ -325,9 +339,24 @@ class GalaxyModels {
   /** `camera` in megaparsecs from the Sun, `span` the distance from what it looks at. */
   update(
     camera: Readonly<Vec3>,
-    { span, strength, magnified }: { span: number; strength: number; magnified: number },
+    {
+      span,
+      strength,
+      magnified,
+      moved,
+    }: {
+      span: number;
+      strength: number;
+      magnified: number;
+      moved: readonly Readonly<Vec3>[] | null;
+    },
   ): void {
     this.frame += 1;
+    if (moved || this.moved) {
+      const { uMoved } = this.dots.material.uniforms;
+      uMoved.value.forEach((value, i) => value.fromArray(moved?.[i] ?? [0, 0, 0]));
+    }
+    this.moved = moved;
     const [cx, cy, cz] = camera;
     this.dots.position.set(-cx, -cy, -cz);
     this.dots.material.set({
@@ -338,7 +367,7 @@ class GalaxyModels {
 
     const large: { galaxy: Galaxy; width: number }[] = [];
     for (const galaxy of this.galaxies) {
-      const [x, y, z] = galaxy.position;
+      const [x, y, z] = this.placeOf(galaxy);
       const away = Math.hypot(x - cx, y - cy, z - cz);
       const width = (galaxy.width * KPC * magnified) / away;
       if (width > LEAST_WIDTH) large.push({ galaxy, width });
@@ -357,10 +386,11 @@ class GalaxyModels {
       const layer = model.look === null ? NO_DISC : this.maps.layer(model.look, galaxy, this.frame);
       if (!layer?.ready) continue;
       const laid = width / magnified > PICTURE_FROM ? this.pictureOf(galaxy) : null;
-      const [x, y, z] = galaxy.position;
+      const [x, y, z] = this.placeOf(galaxy);
       const radius = (galaxy.width * KPC * magnified) / 2;
       const { axes, bulge } = model;
-      const facing = laid && model.facing ? facesUs(model.facing.toUs, camera, galaxy) : 0;
+      const facing =
+        laid && model.facing ? facesUs(model.facing.toUs, camera, this.placeOf(galaxy)) : 0;
       const { covers } = pictures[galaxy.id] ?? {};
       if (covers) hidden.set(covers, facing);
       const kept = strength * (1 - (hidden.get(galaxy.id) ?? 0));
@@ -389,6 +419,12 @@ class GalaxyModels {
     }
     this.discs.send(count);
     this.showStars(closest, camera, strength);
+  }
+
+  /** Where it is at the time that is shown, Mpc from where the Sun is today. */
+  private placeOf(galaxy: Galaxy): Readonly<Vec3> {
+    const carrier = this.moved ? carrierOf(galaxy) : 0;
+    return carrier ? add([0, 0, 0], galaxy.position, this.moved![carrier - 1]) : galaxy.position;
   }
 
   private modelOf(galaxy: Galaxy): Model {
@@ -440,11 +476,11 @@ class GalaxyModels {
       this.stars = { key, points };
     }
     const { points } = this.stars;
-    const middle = galaxy.position.map((mpc, i) => mpc - camera[i]) as Vec3;
+    const middle = this.placeOf(galaxy).map((mpc, i) => mpc - camera[i]) as Vec3;
     const width = (galaxy.width * KPC) / Math.hypot(...middle);
     place(points, axes, (galaxy.width * KPC) / 2, middle);
     // Around a picture there are fewer of them, as the picture shows that there is little there.
-    const covered = !laid ? 0 : facing ? facesUs(facing.toUs, camera, galaxy) : 1;
+    const covered = !laid ? 0 : facing ? facesUs(facing.toUs, camera, this.placeOf(galaxy)) : 1;
     const left = 1 - covered * (1 - (pictures[galaxy.id]?.outside ?? 1));
     points.material.set({
       uStrength: strength * left * Math.min(1, (width - STARS_FROM) / STARS_FROM),
@@ -468,8 +504,12 @@ export class Galaxies extends SceneLayer {
       object.add(this.models.group);
     }
     const { rig } = simulation;
-    const camera = scale([0, 0, 0], rig.position, 1 / MPC_KM);
-    const magnified = magnification(simulation);
-    this.models.update(camera, { span: rig.distance / MPC_KM, strength, magnified });
+    // In the story of our way through space the Sun stays in the middle, and everything else passes it.
+    const { myr } = simulation.voyage;
+    const camera = scale([0, 0, 0], sub([0, 0, 0], rig.position, shiftOfSpace(myr)), 1 / MPC_KM);
+    this.models.update(camera, {
+      ...{ span: rig.distance / MPC_KM, strength, magnified: magnification(simulation) },
+      moved: myr === 0 ? null : carriersMoved(myr),
+    });
   }
 }

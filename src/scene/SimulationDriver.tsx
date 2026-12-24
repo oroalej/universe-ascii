@@ -14,6 +14,7 @@ import { guideMeeting } from '@/app/meeting.ts';
 import { guideMerger } from '@/app/merger.ts';
 import { advanceMoonStory, moonStoryView } from '@/app/moonStory.ts';
 import { describePaths } from '@/app/paths.ts';
+import { advanceVoyage, voyagePaths } from '@/app/voyage.ts';
 import { advanceTrip } from '@/app/trip.ts';
 import { shownInTrip } from '@/app/tripView.ts';
 import { advanceReach, reachView } from '@/app/reach.ts';
@@ -52,7 +53,7 @@ export function SimulationDriver() {
   useFrame((_, delta) => {
     const { life, mission, reach, moonStory, kilonova, tide, birthday, apophis, earth } =
       useSettings.getState();
-    const { collision, visitor, trip } = useSettings.getState();
+    const { collision, visitor, trip, voyage } = useSettings.getState();
     simulation.aspect = size.width / size.height;
     simulation.free = size.width > NARROW ? (size.width - PANELS) / size.height : Infinity;
     simulation.life.active = life;
@@ -63,6 +64,7 @@ export function SimulationDriver() {
     simulation.birthday.active = birthday;
     simulation.trip.active = trip !== null;
     simulation.apophis.active = apophis;
+    simulation.voyage.active = voyage;
     simulation.collision.active = collision !== null;
     advanceBirthday(simulation, Math.min(delta, MAX_STEP_SECONDS));
     simulation.mission.active = mission !== null;
@@ -77,6 +79,7 @@ export function SimulationDriver() {
     advanceTides(simulation, Math.min(delta, MAX_STEP_SECONDS));
     advanceMoonStory(simulation, Math.min(delta, MAX_STEP_SECONDS));
     advanceEarth(simulation, Math.min(delta, MAX_STEP_SECONDS));
+    advanceVoyage(simulation, Math.min(delta, MAX_STEP_SECONDS));
     advanceTrip(simulation, Math.min(delta, MAX_STEP_SECONDS));
     advanceCollision(simulation, Math.min(delta, MAX_STEP_SECONDS));
     simulation.tick(Math.min(delta, MAX_STEP_SECONDS));
@@ -145,10 +148,16 @@ export function SimulationDriver() {
       !earth &&
       !trip &&
       !visitor &&
+      !voyage &&
+      simulation.voyage.years === 0 &&
       star === null &&
       galaxyParts(simulation).neighbours > 0.5;
     drift.advance(Math.min(delta, MAX_STEP_SECONDS));
+    // The stars around the Sun go back in time with the story, as far as their speeds allow.
+    if (voyage) drift.set(simulation.voyage.years);
+    // It begins today, and not in the past that the story comes back from.
     galaxyTime.active =
+      simulation.voyage.years === 0 &&
       rig.focusId === GALAXY_CENTER &&
       galaxyParts(simulation).disc > 0.5 &&
       cosmosParts(simulation).milkyWay > 0.5;
@@ -170,9 +179,14 @@ export function SimulationDriver() {
       collision !== null ||
       visitor !== null ||
       earth ||
-      trip !== null;
+      trip !== null ||
+      voyage;
     const outside = galaxy || story || !galaxyParts(simulation).home;
-    simulation.paths = outside ? null : describePaths(simulation, motion, trueLength);
+    simulation.paths = voyage
+      ? voyagePaths(simulation)
+      : outside
+        ? null
+        : describePaths(simulation, motion, trueLength);
   }, FRAME.simulate);
 
   return null;
