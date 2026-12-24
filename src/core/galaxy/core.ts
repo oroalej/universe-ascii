@@ -86,9 +86,9 @@ export interface CoreCloud {
 }
 
 /**
- * Clouds of gas around the centre. Places on the sky, masses and radii: Battersby et al. 2025, arXiv
- * 2410.17332; how far in front or behind the black hole: Lipman et al. 2026, arXiv 2603.23327, table 1,
- * give or take 3 to 40 pc.
+ * Clouds of gas around the centre. Places on the sky, masses and radii: Walker et al. 2025, arXiv
+ * 2410.17320, table 1; how far in front or behind the black hole: Lipman et al. 2026, arXiv 2603.23327,
+ * table 1, give or take 3 to 40 pc.
  */
 export const coreClouds: readonly CoreCloud[] = cloudData.map((row) => {
   const [name, longitude, latitude, behind, mass, radius] = row as [string, ...number[]];

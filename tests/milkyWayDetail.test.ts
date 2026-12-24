@@ -356,6 +356,13 @@ describe('the clouds around the Sun', () => {
     const heights = radcliffeWave.map(([, , z]) => z);
     expect(Math.min(...heights)).toBeLessThan(-150);
     expect(Math.max(...heights)).toBeGreaterThan(50);
+    // The formula of Konietzka et al. 2024, with a place along the wave in pc.
+    const height = (s: number): number =>
+      (-218.64 / (1 + ((s - 544.99) / 740.01) ** 2)) *
+      Math.sin((TAU * s) / (4779.9 - 1.46 * s) - 0.15);
+    radcliffeWave
+      .slice(0, 25)
+      .forEach(([, , z], i) => expect(Math.abs(z - height(100 * i)), `${i}`).toBeLessThan(3));
   });
 
   it('fill their volume', () => {

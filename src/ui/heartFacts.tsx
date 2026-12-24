@@ -25,8 +25,7 @@ const thousands = (years: number): string =>
   (Math.round(years / 1000) * 1000).toLocaleString('en-US');
 
 const CORE_SOURCES = [
-  'Shape and speed of the ring: Walker et al. 2025, arXiv 2410.17320',
-  'Clouds, their masses and sizes: Battersby et al. 2025, arXiv 2410.17332; which side they are on: Lipman et al. 2026, arXiv 2603.23327',
+  'Ring and clouds: Walker et al. 2025, ApJ 984, 158; how far each cloud is: Lipman et al. 2026, arXiv 2603.23327; other shapes of the ring: Kruijssen et al. 2015, arXiv 1412.0664',
   'Radio threads: Yusef-Zadeh et al. 2022, MNRAS 515, 3059; Nord et al. 2004, AJ 128, 1646; Law et al. 2008, ApJS 177, 255',
   'Radio bubbles: Heywood et al. 2019, Nature 573, 235; the northern one as a near cloud: Anderson et al. 2024, arXiv 2405.11054, and Kreckel et al. 2026, A&A 710, A205',
   'How few stars form: Henshaw et al. 2023, arXiv 2203.11223; Sagittarius B2: arXiv 2509.11771',

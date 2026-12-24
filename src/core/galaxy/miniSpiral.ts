@@ -133,7 +133,8 @@ export const DISC_TURN = (GAS_DISC.speed * KMS) / 2;
 
 /**
  * Sagittarius A East, the wreck of an exploded star, pc: 3.3 by 2.3 arcminutes in radio waves, Zhao et al. 2016,
- * ApJ 817, 171. Most of it is behind the black hole; how far is a model.
+ * ApJ 817, 171. Its depth is disputed: just behind the black hole, or over 10 pc in front of it, as Mills et al.
+ * 2026, arXiv 2603.02211, say.
  */
 export const SHELL = {
   center: fromSky([49.4 * PER_ARCSECOND, 19.5 * PER_ARCSECOND, 1]),

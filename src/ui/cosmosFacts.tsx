@@ -355,8 +355,8 @@ const amount = (kind: CosmicPlace['kind']): number =>
 
 const NEAR_GAS_SOURCES = [
   'Distances of the clouds: Zucker et al. 2020, A&A 633, A51',
-  'Radcliffe Wave: Alves et al. 2020, Nature 578, 237',
-  'Local Bubble: Zucker et al. 2022, Nature 601, 334',
+  'Radcliffe Wave: found by Alves et al. 2020, Nature 578, 237; shape from Konietzka et al. 2024, Nature 628, 62',
+  'Local Bubble: Zucker et al. 2022, Nature 601, 334; a younger age: Romano & Burkert 2026, A&A 707, A98',
 ];
 
 function NebulaMap() {
@@ -381,9 +381,13 @@ function NebulaMap() {
           (red), almost 9,000 light-years long. It was found in 2020.
         </p>
         <p>
-          The Sun is inside a hollow, the Local Bubble (blue). Some 15 stars that exploded over the
-          last 14 million years swept the gas out of it. Now new stars are born on its shell. The
-          Sun is only passing through: it came in about 5 million years ago.
+          The Sun is inside a hollow, the Local Bubble (blue). Exploding stars swept the gas out of
+          it: some 15 over the last 14 million years, says a study of 2022, while one of 2026 finds
+          it less than 6 million years old. New stars are born on its shell.
+        </p>
+        <p>
+          The Sun is only passing through. In the older of the two studies it came in about 5
+          million years ago.
         </p>
       </Chapter>
       <Chapter title="What is real here">

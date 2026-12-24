@@ -20,7 +20,10 @@ export const nearClouds: readonly NearCloud[] = cloudData.map((row) => {
   return { name, place };
 });
 
-/** The middle of the Radcliffe Wave: the model of Alves et al. 2020, Nature 578, 237. */
+/**
+ * The middle of the Radcliffe Wave, every 100 pc: the fit of Konietzka et al. 2024, Nature 628, 62, to its
+ * clouds and star clusters.
+ */
 export const radcliffeWave = waveData as unknown as readonly Readonly<Vec3>[];
 
 /**
