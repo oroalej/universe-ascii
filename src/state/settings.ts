@@ -76,6 +76,8 @@ export interface Place {
   trip: TripChoice | null;
   /** Tells how the asteroid Apophis passes the Earth in 2029. */
   apophis: boolean;
+  /** Tells how the Milky Way, the Sun and the planets move through space at the same time. */
+  voyage: boolean;
   /** Follows a flash of light, our radio waves, or what others see of us, from the Earth outwards. */
   reach: ReachId | null;
   /** Id of the star from which the camera looks back at the Earth, while it does. */
@@ -165,6 +167,7 @@ const START: Place = {
   birthday: false,
   trip: null,
   apophis: false,
+  voyage: false,
   reach: null,
   seenFrom: null,
   moonStory: false,

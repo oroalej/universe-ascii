@@ -1,4 +1,4 @@
-import { GALAXY_CENTER, GALAXY_POSITION } from '@/app/galaxy.ts';
+import { GALAXY_CENTER, galaxyPlace } from '@/app/galaxy.ts';
 import { hostView, kilonovaView } from '@/app/kilonova.ts';
 import { meetingStrength } from '@/app/MeetingTime.ts';
 import { mergerView } from '@/app/merger.ts';
@@ -42,9 +42,9 @@ export function cosmosParts(simulation: Simulation): CosmosParts {
   if (life.active || moonTime.active || tides.active || earth.active) return NOTHING;
   if (fallPicture?.strength === 1) return NOTHING;
   const fromSun = length(rig.position);
-  const away = distance(rig.position, GALAXY_POSITION);
+  const away = distance(rig.position, galaxyPlace(simulation));
   // Around the centre the Galaxy turns, while these are only known where they are today.
-  const map = rig.focusId === GALAXY_CENTER ? 0 : 1;
+  const map = rig.focusId === GALAXY_CENTER || simulation.voyage.years !== 0 ? 0 : 1;
   // Whatever collides far outside has a sky of its own, and the galaxies that meet are drawn by themselves.
   const story = 1 - meetingStrength(simulation);
   const own = [mergerView, kilonovaView, hostView].map((view) => view(simulation)?.strength ?? 0);
@@ -76,5 +76,7 @@ export const scaleOf = ({ rig }: Simulation): CosmicScale => scaleAt(rig.distanc
 const MAGNIFIED = { by: 2.2, between: [0.35 * MPC_KM, 1.2 * MPC_KM] };
 
 /** How many times larger than they are galaxies are drawn, in the view of our group of galaxies. */
-export const magnification = ({ rig, cosmos }: Simulation): number =>
-  cosmos.place(rig.focusId) ? 1 : 1 + (MAGNIFIED.by - 1) * ramp(rig.distance, MAGNIFIED.between);
+export const magnification = ({ rig, cosmos, voyage }: Simulation): number =>
+  cosmos.place(rig.focusId)
+    ? 1
+    : 1 + (MAGNIFIED.by - 1) * ramp(rig.distance, MAGNIFIED.between) * (1 - voyage.share);

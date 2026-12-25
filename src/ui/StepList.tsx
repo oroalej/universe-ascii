@@ -36,12 +36,13 @@ function Stories() {
   const simulation = useSimulation();
   const { life, birthday, moonStory, merger, kilonova, meeting, fall, tide, earth, reach, size } =
     useSettings();
-  const { apophis, visitor, collision, mission, trip } = useSettings();
+  const { apophis, voyage, visitor, collision, mission, trip } = useSettings();
   const told = [
     mission && 'missions',
     life && 'life',
     birthday && 'birthday',
     apophis && 'apophis',
+    voyage && 'voyage',
     moonStory && 'moon',
     merger && 'merger',
     kilonova && 'kilonova',

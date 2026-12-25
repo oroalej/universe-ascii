@@ -7,8 +7,8 @@ import { apophisStory, type ApophisStageId } from '@/core/apophis/story.ts';
 import { AU_KM, DEG } from '@/core/constants.ts';
 import { createState } from '@/core/ephemeris/types.ts';
 import { ICRF_TO_ECLIPTIC } from '@/core/math/frames.ts';
-import { apply, type Mat3, multiply } from '@/core/math/mat3.ts';
-import { turnedBetween } from '@/core/math/turns.ts';
+import { apply, type Mat3 } from '@/core/math/mat3.ts';
+import { facing, turnedBetween } from '@/core/math/turns.ts';
 import {
   add,
   addScaled,
@@ -61,14 +61,6 @@ export function sceneryAt({ system }: Simulation, tdb: number): Scenery | null {
   const from = (i: number): Vec3 =>
     apply([0, 0, 0], ICRF_TO_ECLIPTIC, sub([0, 0, 0], states[i].position, states[0].position));
   return { tdb, days: tdb - FLYBY.closest, earth: from(1), moon: from(2), sun: from(3) };
-}
-
-/** Axes towards the camera, to the right and up, from two angles in degrees on some other axes. */
-function facing(frame: Readonly<Mat3> | null, yaw: number, pitch: number): Mat3 {
-  const [a, b] = [yaw * DEG, pitch * DEG];
-  const [sa, ca, sb, cb] = [Math.sin(a), Math.cos(a), Math.sin(b), Math.cos(b)];
-  const own: Mat3 = [cb * ca, -sa, -sb * ca, cb * sa, ca, -sb * sa, sb, 0, cb];
-  return frame ? multiply(frame, own) : own;
 }
 
 /** Axes away from the Earth, along the way of Apophis, and north from the plane in which it passes. */

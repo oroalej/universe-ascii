@@ -36,7 +36,7 @@ export class StarNames extends NameGroup {
     }
     if (galaxy.neighbours < 0.4) return;
     this.nameMap(current);
-    if (!settings.reach && !settings.trip) this.nameRings();
+    if (!settings.reach && !settings.trip && !settings.voyage) this.nameRings();
   }
 
   private name(id: string, x: number, y: number, required = false): void {

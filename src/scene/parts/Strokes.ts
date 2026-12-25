@@ -28,6 +28,7 @@ export class Strokes extends Group {
   private readonly corners: LiveGeometry<'position' | 'aColor'>;
   private readonly used = { thin: 0, wide: 0 };
   private pixel = 1e-3;
+  private unit = 1;
 
   /** @param most pieces of either kind */
   constructor(
@@ -53,9 +54,14 @@ export class Strokes extends Group {
     return this.pixel;
   }
 
-  /** @param pixel the angle that a CSS pixel covers */
-  begin(pixel: number): void {
+  /**
+   * @param pixel the angle that a CSS pixel covers
+   * @param unit km that count as one for the graphics card, which cannot multiply the distances of galaxies in km.
+   * Everything then looks the same, but only stands in front of what is further away where this is 1.
+   */
+  begin(pixel: number, unit = 1): void {
     this.pixel = pixel;
+    this.unit = unit;
     this.used.thin = this.used.wide = 0;
   }
 
@@ -67,13 +73,13 @@ export class Strokes extends Group {
     width = 0,
   ): void {
     if (start <= 0 && end <= 0) return;
-    const { thin, corners, used, most } = this;
+    const { thin, corners, used, most, unit } = this;
     if (width === 0) {
       if (used.thin >= most.thin) return;
       const { position, aColor } = thin.geometry.attributes;
       const at = 2 * used.thin++;
-      position.setXYZ(at, from[0], from[1], from[2]);
-      position.setXYZ(at + 1, to[0], to[1], to[2]);
+      position.setXYZ(at, from[0] / unit, from[1] / unit, from[2] / unit);
+      position.setXYZ(at + 1, to[0] / unit, to[1] / unit, to[2] / unit);
       aColor.setXYZ(at, color[0] * start, color[1] * start, color[2] * start);
       aColor.setXYZ(at + 1, color[0] * end, color[1] * end, color[2] * end);
       return;
@@ -88,7 +94,7 @@ export class Strokes extends Group {
       const light = i < 2 ? start : end;
       const half = (i % 2 ? 0.5 : -0.5) * width * this.pixel * length(place);
       addScaled(corner, place, side, half);
-      position.setXYZ(at + i, corner[0], corner[1], corner[2]);
+      position.setXYZ(at + i, corner[0] / unit, corner[1] / unit, corner[2] / unit);
       aColor.setXYZ(at + i, color[0] * light, color[1] * light, color[2] * light);
     }
   }

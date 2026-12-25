@@ -15,31 +15,11 @@ import { armPaths, GAS_DISC, SHELL } from '@/core/galaxy/miniSpiral.ts';
 import { LOCAL_BUBBLE, nearClouds, radcliffeWave } from '@/core/galaxy/nearGas.ts';
 import { LIFETIMES, orbitRate, TURNING, turned } from '@/core/galaxy/rotation.ts';
 import { armRadius, arms, namedRegions, placeAt, warpAt } from '@/core/galaxy/structure.ts';
-import { add, addScaled, cross, lerp, normalize, scale, type Vec3 } from '@/core/math/vec3.ts';
-import {
-  SUN_GALACTIC_RADIUS_KPC,
-  sunGalacticPath,
-  turningPoints,
-} from '@/core/physics/galacticOrbit.ts';
+import { SUN_PATH_MYR, sunPath, sunPlaceAt, wholeSunPath } from '@/core/galaxy/sunPath.ts';
+import { add, addScaled, cross, normalize, scale, type Vec3 } from '@/core/math/vec3.ts';
+import { SUN_GALACTIC_RADIUS_KPC, turningPoints } from '@/core/physics/galacticOrbit.ts';
 import { useSettings } from '@/state/settings.ts';
 
-/** How far the Sun's path is known, each way, and how much of it shows behind the Sun. */
-export const SUN_PATH_MYR = 450;
-const POINTS = 1801;
-/** The last two laps, newest first. */
-export const sunPath = sunGalacticPath(-SUN_PATH_MYR, POINTS);
-/** The same and the next two laps, oldest first. */
-export const wholeSunPath = [
-  ...sunPath.toReversed(),
-  ...sunGalacticPath(SUN_PATH_MYR, POINTS).slice(1),
-];
-
-/** Where the Sun is in the Galaxy, kpc, at a time in millions of years from today. */
-export function sunPlaceAt(myr: number): Vec3 {
-  const at = ((myr + SUN_PATH_MYR) / SUN_PATH_MYR) * (POINTS - 1);
-  const i = Math.min(wholeSunPath.length - 2, Math.max(0, Math.floor(at)));
-  return lerp([0, 0, 0], wholeSunPath[i].position, wholeSunPath[i + 1].position, at - i);
-}
 /** Whether the Sun has been somewhere within the time that its trail shows. */
 const onTrail = (then: number, now: number): boolean => then <= now && then >= now - SUN_PATH_MYR;
 

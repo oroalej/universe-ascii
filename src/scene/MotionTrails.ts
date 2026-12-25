@@ -174,6 +174,8 @@ export class MotionTrails extends SceneLayer {
 
     const system = typeof paths.subject === 'object' ? paths.subject.system : null;
     const lead = simulation.views.get(system ?? 'sun');
+    // The story of our way through space shows the past, and has arrows of its own.
+    heading.visible = !simulation.voyage.active;
     if (lead) heading.join(lead.local, apexPoint(simulation, paths));
 
     const wobble = paths.subject === 'wobble';
@@ -191,7 +193,11 @@ export class MotionTrails extends SceneLayer {
     for (let i = 0; i < trails.length; i++) {
       const trail = trails[(this.first + i) % trails.length];
       // Next to the Sun, the planets' trails would only be bars across the view.
-      trail.line.visible = trail.system === system && (!wobble || trail.body.kind === 'star');
+      const { kind } = trail.body;
+      trail.line.visible =
+        trail.system === system &&
+        (!wobble || kind === 'star') &&
+        (!simulation.voyage.active || kind === 'planet');
       if (trail.line.visible) trail.update(paths, until);
     }
   }

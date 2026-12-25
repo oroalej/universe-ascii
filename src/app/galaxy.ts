@@ -17,6 +17,7 @@ import {
 } from '@/core/math/vec3.ts';
 import { KPC_KM, SUN_GALACTIC_RADIUS_KPC } from '@/core/physics/galacticOrbit.ts';
 import { LIGHT_YEAR_KM } from '@/core/stars/position.ts';
+import { sunMovedAround } from '@/core/voyage/space.ts';
 import { type LookId, useSettings } from '@/state/settings.ts';
 
 export const GALACTIC_TO_ECLIPTIC = multiply(ICRF_TO_ECLIPTIC, GALACTIC_TO_ICRF);
@@ -33,6 +34,13 @@ export const locateInGalaxy = ([x, y, z]: Readonly<Vec3>): Vec3 =>
 export const GALAXY_CENTER = 'galaxy-center';
 /** The centre of the Milky Way as seen from the solar system. */
 export const GALAXY_POSITION: Readonly<Vec3> = locateInGalaxy([0, 0, 0]);
+
+/** The same at the time that the story of our way through space shows. The Sun stays in the middle of the scene. */
+export function galaxyPlace({ voyage }: Simulation): Readonly<Vec3> {
+  if (voyage.years === 0) return GALAXY_POSITION;
+  const moved = apply([0, 0, 0], GALACTIC_TO_ECLIPTIC, sunMovedAround(voyage.myr));
+  return addScaled([0, 0, 0], GALAXY_POSITION, moved, -KPC_KM);
+}
 
 /**
  * Axes for an orbit whose true lie is not known: x to where the camera starts, z out of its plane. For a
@@ -87,6 +95,10 @@ const PC_KM = KPC_KM / 1000;
 const NEIGHBOURHOOD_FADES = [45 * PC_KM, 200 * PC_KM];
 /** Distances from the star in focus over which the map comes in: next to a star it would clutter. */
 const MAP_FADES = [0.25 * LIGHT_YEAR_KM, 1.6 * LIGHT_YEAR_KM];
+/** Years ago from which on the map no longer shows, in the story of our way through space. */
+const STARS_KNOWN = [100_000, 400_000];
+/** The same for the gas around the centre, whose hot stars are only a few million years old. */
+const CORE_KNOWN = [1e6, 5e6];
 const DISC_FADES = [250 * PC_KM, 2500 * PC_KM];
 const CORE_FADES = { near: [0.4 * PC_KM, 2.5 * PC_KM], far: [1500 * PC_KM, 6000 * PC_KM] };
 const INNER_FADES = { near: [0.08 * PC_KM, 0.4 * PC_KM], far: [18 * PC_KM, 70 * PC_KM] };
@@ -123,17 +135,21 @@ export function galaxyParts(simulation: Simulation): GalaxyParts {
   // The largest black holes in the line of sizes are light-months wide with their gas.
   const line = 1 - ramp(fromLine(rig.position), LINE_REACH_KM);
   const visiting = rig.focusId !== 'sun' && cosmos.place(rig.focusId);
-  const neighbours = home || visiting ? 0 : sky * ramp(rig.distance, MAP_FADES) * (1 - line);
+  // The speeds of these stars only say where they were for so long.
+  const known = 1 - ramp(-simulation.voyage.years, STARS_KNOWN);
+  const neighbours =
+    home || visiting ? 0 : sky * ramp(rig.distance, MAP_FADES) * (1 - line) * known;
   if (home || fromSun > LOST_KM) return { ...NOTHING, home, sky, neighbours };
-  const away = distance(rig.position, GALAXY_POSITION);
+  const away = distance(rig.position, galaxyPlace(simulation));
+  const coreKnown = open * (1 - ramp(-simulation.voyage.years, CORE_KNOWN));
   const { look, galaxy } = useSettings.getState();
   const around = (view: LookId) => Number(galaxy && look === view) * between(away, AROUND_FADES);
   return {
     ...{ home, sky, neighbours, bubbles: around('bubbles'), streams: around('streams') },
     // The story of how it meets Andromeda has a Milky Way of its own.
     disc: ramp(away, DISC_FADES) * outside * (1 - meetingStrength(simulation)),
-    core: open * between(away, CORE_FADES),
-    inner: open * between(away, INNER_FADES),
+    core: coreKnown * between(away, CORE_FADES),
+    inner: coreKnown * between(away, INNER_FADES),
     crowd: open * between(away, CROWD_FADES),
     stars: open * between(away, STARS),
     hole: open * (1 - ramp(away, HOLE_FADES)),

@@ -36,7 +36,7 @@ export abstract class SceneLayer {
    * space they would clutter, and in the replay of a mission as well.
    */
   protected get surroundings(): boolean {
-    const { motion, birthday, apophis, mission } = this.settings;
-    return motion === null && !birthday && !apophis && mission === null;
+    const { motion, birthday, apophis, mission, voyage } = this.settings;
+    return motion === null && !birthday && !apophis && !voyage && mission === null;
   }
 }

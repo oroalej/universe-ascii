@@ -30,6 +30,7 @@ import {
   visitTide,
   visitTrip,
   visitVisitors,
+  visitVoyage,
   visitEarthPast,
   visitWeather,
 } from '@/app/actions.ts';
@@ -83,6 +84,7 @@ export const MILKY_WAY_VIEWS: readonly PlaceView[] = [
   galaxyView(WHOLE, 'side', 'From the side'),
   galaxyView(WHOLE, 'bubbles', 'Gas bubbles'),
   galaxyView(WHOLE, 'streams', 'Star streams'),
+  { id: 'voyage', label: 'Moving through space', group: WHOLE, go: (s) => visitVoyage(s) },
   { id: 'nebulae', label: 'Nebulae', group: WHOLE, go: showNebulaMap },
   galaxyView(CENTER, 'core', 'Ring of gas'),
   galaxyView(CENTER, 'mini-spiral', 'Mini spiral'),
@@ -171,6 +173,7 @@ export interface Story {
     | 'missions'
     | 'birthday'
     | 'apophis'
+    | 'voyage'
     | 'sizes'
     | 'trip'
     | 'merger'
@@ -236,6 +239,14 @@ export const STORIES: readonly Story[] = [
     detail: 'An asteroid comes closer than TV satellites, 13 April 2029',
     words: 'asteroid flyby 2029 99942 near miss impact scare ramses osiris-apex close approach',
     go: (simulation) => visitApophis(simulation),
+  },
+  {
+    id: 'voyage',
+    title: 'Moving through space',
+    detail: 'The Milky Way, the Sun and the planets, at true speeds and sizes',
+    words:
+      'milky way moving forward speed of the galaxy solar system motion helix vortex spiral path through space orbit cosmic microwave background great attractor galactic year how fast are we moving',
+    go: (simulation) => visitVoyage(simulation),
   },
   {
     id: 'sizes',

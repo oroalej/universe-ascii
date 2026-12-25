@@ -65,6 +65,8 @@ export interface SharedView {
   earth: { years: number; hours: number | null } | null;
   /** Seconds into the story of Apophis. Null outside it. */
   apophis: number | null;
+  /** Seconds into the story of how we move through space. Null outside it. */
+  voyage: number | null;
   /** Whose birthday it is, or null outside its story. Without `born`, the story shows an example. */
   birthday: {
     /** UTC, milliseconds. */
@@ -223,6 +225,7 @@ export function parseView(hash: string): SharedView {
     collision: parseCollision(params),
     earth: parseEarth(params),
     apophis: params.get('view') === 'apophis' ? Math.max(0, finite(params.get('at')) ?? 0) : null,
+    voyage: params.get('view') === 'voyage' ? Math.max(0, finite(params.get('at')) ?? 0) : null,
     birthday: parseBirthday(params),
     trip: parseTrip(params),
     visitor: parseVisitor(params),
@@ -273,6 +276,7 @@ export function formatView(view: {
   collision?: SharedView['collision'];
   earth?: SharedView['earth'];
   apophis?: SharedView['apophis'];
+  voyage?: SharedView['voyage'];
   birthday?: SharedView['birthday'];
   trip?: SharedView['trip'];
   visitor?: SharedView['visitor'];
@@ -322,19 +326,21 @@ export function formatView(view: {
                                 ? birthdayParams(view.birthday)
                                 : typeof view.apophis === 'number'
                                   ? { view: 'apophis', at: view.apophis.toFixed(1) }
-                                  : view.trip
-                                    ? tripParams(view.trip)
-                                    : view.visitor
-                                      ? {
-                                          view: VISITOR_VIEW,
-                                          part: view.visitor.id,
-                                          at: view.visitor.seconds.toFixed(1),
-                                        }
-                                      : view.site
-                                        ? { site: view.site }
-                                        : view.weather
-                                          ? { storm: view.weather }
-                                          : { focus: view.focus }),
+                                  : typeof view.voyage === 'number'
+                                    ? { view: 'voyage', at: view.voyage.toFixed(1) }
+                                    : view.trip
+                                      ? tripParams(view.trip)
+                                      : view.visitor
+                                        ? {
+                                            view: VISITOR_VIEW,
+                                            part: view.visitor.id,
+                                            at: view.visitor.seconds.toFixed(1),
+                                          }
+                                        : view.site
+                                          ? { site: view.site }
+                                          : view.weather
+                                            ? { storm: view.weather }
+                                            : { focus: view.focus }),
     d: view.distance.toPrecision(5),
     yaw: view.yaw.toFixed(3),
     pitch: view.pitch.toFixed(3),

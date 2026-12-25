@@ -20,7 +20,7 @@ import {
 import { inBackground } from '@/app/background.ts';
 import { detailNow } from '@/app/detail.ts';
 import { firstPicture } from '@/app/firstPicture.ts';
-import { GALACTIC_TO_ECLIPTIC, GALAXY_POSITION, galaxyParts } from '@/app/galaxy.ts';
+import { GALACTIC_TO_ECLIPTIC, galaxyParts, galaxyPlace } from '@/app/galaxy.ts';
 import type { Simulation } from '@/app/Simulation.ts';
 import { TAU } from '@/core/constants.ts';
 import { youngStars } from '@/core/cosmos/exampleStars.ts';
@@ -263,7 +263,7 @@ export class GalacticCore extends SceneLayer {
     object.visible = core > 0;
     if (!object.visible) return;
     // The scene works in km around the camera; here one unit is a parsec, which looks the same.
-    const local = sub([0, 0, 0], GALAXY_POSITION, simulation.rig.position);
+    const local = sub([0, 0, 0], galaxyPlace(simulation), simulation.rig.position);
     place(object, GALACTIC_TO_ECLIPTIC, 1, scale(local, local, 1 / PC_KM));
     const myr = simulation.coreTime.years / 1e6;
     for (const part of [this.threads, this.stars, this.spots]) {

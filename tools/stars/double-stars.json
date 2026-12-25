@@ -25,6 +25,7 @@
     "name": "Sirius B",
     "type": "DA",
     "parallax": 378.9,
+    "radial": -7.7,
     "orbit": {
       "period": 50.1284,
       "axis": 7.4957,
@@ -38,13 +39,14 @@
       { "temperature": 9845, "radius": 1.7144, "mass": 2.063 },
       { "temperature": 25369, "radius": 0.008098, "mass": 1.018 }
     ],
-    "source": "Orbit, masses and radii: Bond et al. 2017, ApJ 840, 70"
+    "source": "Orbit, masses, radii and speed towards us: Bond et al. 2017, ApJ 840, 70"
   },
   "procyon": {
     "primary": "Procyon A",
     "name": "Procyon B",
     "type": "DQZ",
     "parallax": 285.0,
+    "radial": -4.115,
     "orbit": {
       "period": 40.84,
       "axis": 4.3075,
@@ -58,6 +60,6 @@
       { "temperature": 6543, "radius": 1.98, "mass": 1.478 },
       { "temperature": 7740, "radius": 0.01232, "mass": 0.592 }
     ],
-    "source": "Orbit and masses: Bond et al. 2015, ApJ 813, 106; size of Procyon A: ExoCat-1"
+    "source": "Orbit, masses and speed towards us: Bond et al. 2015, ApJ 813, 106; size of Procyon A: ExoCat-1"
   }
 }

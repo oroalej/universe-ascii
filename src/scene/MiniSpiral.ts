@@ -19,7 +19,7 @@ import {
 } from 'three';
 import { inBackground } from '@/app/background.ts';
 import { detailNow } from '@/app/detail.ts';
-import { GALACTIC_TO_ECLIPTIC, GALAXY_POSITION, galaxyParts } from '@/app/galaxy.ts';
+import { GALACTIC_TO_ECLIPTIC, galaxyParts, galaxyPlace } from '@/app/galaxy.ts';
 import {
   ARM_BOX,
   ARM_PLACES,
@@ -140,7 +140,7 @@ export class MiniSpiral extends SceneLayer {
     if (!object.visible) return;
     this.prepare();
     // One unit is a parsec, as for everything around the centre.
-    const local = sub([0, 0, 0], GALAXY_POSITION, simulation.rig.position);
+    const local = sub([0, 0, 0], galaxyPlace(simulation), simulation.rig.position);
     place(object, GALACTIC_TO_ECLIPTIC, 1, scale(local, local, 1 / PC_KM));
     const { years } = simulation.spiralTime;
     clumps.material.set({ uMillennia: years / 1000, uStrength: inner });

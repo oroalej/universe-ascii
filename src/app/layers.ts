@@ -35,6 +35,7 @@ export function layersInView(simulation: Simulation): ToggleId[] {
     return ['orbits', 'labels', 'asteroids', 'clouds', ...edge, 'constellations', 'strongColors'];
   }
   if (settings.apophis) return ['orbits', 'labels', 'clouds', 'strongColors'];
+  if (settings.voyage) return ['labels', 'strongColors'];
   if (visitor) return ['orbits', 'labels', 'asteroids', 'strongColors'];
   if (fall) return ['labels', 'strongColors'];
   if (merger || step !== 'solar') {

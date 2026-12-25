@@ -36,6 +36,28 @@ middles are within 20 kpc.
 - Häkkinen et al. 2026 (arXiv 2612.24092, only the abstract was read) find that models like this one give about the right
   odds on average, but depend much on how dense the halos are, and that full simulations of the universe give more mergers.
 
+## The past
+
+The story of how we move through space needs the way of the same four galaxies until today.
+
+```sh
+./orbits 2 past past.txt
+cd .. && python tools/meeting/build_past.py work/past.txt # writes src/core/galaxy/past.json
+npm run format
+```
+
+Going back, the Large Magellanic Cloud is inside the halo of the Milky Way most of the time. So only the part of a halo that is
+closer to its middle pulls, as in Vasiliev et al. 2021 (arXiv 2009.10726, MNRAS 501, 2279). The friction is the one that Correa
+Magnus & Vasiliev 2022 (arXiv 2110.00018) compared with full simulations. The Milky Way is denser in the middle than in the
+future runs, 3.9 × 10¹¹ Suns inside 50 kpc, because that paper measured 4.5 ± 0.4 × 10¹¹. The speed of the Sun is that of
+`src/core/physics/solarMotion.ts`. An own simulation with particles for both halos has the Large Magellanic Cloud 103 to 105 kpc
+away 450 million years ago, and this model 106.
+
+| What                                                     | Published                                                                         | Here                      |
+| -------------------------------------------------------- | --------------------------------------------------------------------------------- | ------------------------- |
+| Closest that the Large Magellanic Cloud came             | about 45 kpc, 50 million years ago (Garavito-Camargo et al. 2019, 1902.05089)     | 47 kpc, 50 million        |
+| Speed that it gave the Milky Way in half a billion years | about 50 km/s to the south (Vasiliev et al. 2021), 75 at most (Gómez et al. 2015) | 47 km/s, nearly all south |
+
 ## Stars
 
 `start.py` builds both galaxies 3 billion years from now, when they are still far apart. By then the Milky Way has swallowed

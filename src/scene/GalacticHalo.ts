@@ -12,7 +12,7 @@ import {
   Vector2,
   Vector3,
 } from 'three';
-import { GALACTIC_TO_ECLIPTIC, GALAXY_POSITION, galaxyParts } from '@/app/galaxy.ts';
+import { GALACTIC_TO_ECLIPTIC, galaxyParts, galaxyPlace } from '@/app/galaxy.ts';
 import type { Simulation } from '@/app/Simulation.ts';
 import {
   CLOUDS_LAST,
@@ -153,7 +153,7 @@ export class GalacticHalo extends SceneLayer {
     object.visible = shown.bubbles + shown.streams > 0;
     if (!object.visible) return;
     // One unit is a kiloparsec, as for the disc.
-    const local = sub([0, 0, 0], GALAXY_POSITION, simulation.rig.position);
+    const local = sub([0, 0, 0], galaxyPlace(simulation), simulation.rig.position);
     place(object, GALACTIC_TO_ECLIPTIC, 1, scale(local, local, 1 / KPC_KM));
     const myr = simulation.galaxyTime.years / 1e6;
     const eye = applyTranspose([0, 0, 0], GALACTIC_TO_ECLIPTIC, local);

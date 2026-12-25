@@ -196,12 +196,17 @@ attribute vec3 aColor;
 attribute float aSize;
 // Width of the galaxy in the units of the positions; it is drawn in full where it looks large.
 attribute float aWidth;
+// What it moves along with in the story of our way through space, and how far that has moved.
+attribute float aCarrier;
+uniform vec3 uMoved[5];
 uniform float uLarger;
 uniform float uSpan;
 uniform float uLarge;
 varying vec3 vColor;
 void main() {
-  vec4 seen = viewMatrix * modelMatrix * vec4(position, 1.0);
+  int carrier = int(aCarrier + 0.5);
+  vec3 moved = carrier > 0 ? uMoved[carrier - 1] : vec3(0.0);
+  vec4 seen = viewMatrix * modelMatrix * vec4(position + moved, 1.0);
   float away = length(seen.xyz);
   float fade = 1.0 / (1.0 + pow(away / (2.2 * uSpan), 2.0));
   float large = aWidth / away;

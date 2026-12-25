@@ -9,6 +9,10 @@
  *   TRACK  file for the future that follows from the middle values
  *   MISS   file for the future without a merger that is closest to the average one
  *
+ * orbits SET past TRACK
+ *   The same four galaxies back in time instead, from the middle values. Here only the part of a halo that is closer
+ *   to its middle pulls on what is inside it, as in Vasiliev et al. 2021 (arXiv 2009.10726).
+ *
  * Units: kpc, km/s, millions of years and masses of the Sun, on galactic axes.
  */
 #include <math.h>
@@ -24,6 +28,8 @@
 #define MERGED 20.0               /* kpc */
 #define YEARS 10000               /* millions */
 #define ROWS_EVERY 5              /* millions of years between the rows of a track */
+#define PAST 500                  /* millions of years that the track into the past covers */
+#define AHEAD 10                  /* millions of years after today that it begins */
 #define DEGREE (M_PI / 180)
 
 enum { MILKY_WAY, ANDROMEDA, TRIANGULUM, LMC, COUNT };
@@ -64,15 +70,27 @@ static double dispersion(const Galaxy *g, double r) {
   return g->fastest * 1.4393 * pow(x, 0.354) / (1 + 1.1756 * pow(x, 0.725));
 }
 
-/* Dynamical friction inside the halo of the heavier one: Chandrasekhar 1943. */
+/* For the past: only the part of a halo that is closer to its middle pulls. */
+static int inside_halos = 0;
+
+/* Dynamical friction inside the halo of the heavier one: Chandrasekhar 1943. For the past with the logarithm that
+   Correa Magnus & Vasiliev 2022, arXiv 2110.00018, compared with full simulations of the Large Magellanic Cloud. */
 static double friction(const Galaxy *host, const Galaxy *guest, double r, double v) {
   if (r >= host->r200 || v <= 0) return 0;
   double inner = guest->scale >= 8 ? 2.2 * guest->scale - 14 : 0.45 * guest->scale;
+  if (inside_halos) inner = 17 * pow(guest->mass / 1e11, .6);
   double logarithm = log(r / inner);
   if (logarithm <= 0) return 0;
   double X = v / (M_SQRT2 * dispersion(host, r));
   return 4 * M_PI * G * G * guest->mass * density(host, r) * logarithm / (v * v) *
          (erf(X) - 2 * X / sqrt(M_PI) * exp(-X * X));
+}
+
+/* Mass that pulls on something at some distance. */
+static double pulling(const Galaxy *g, double r) {
+  if (!inside_halos || r >= g->r200) return g->mass;
+  double x = r / g->scale;
+  return g->mass * (log(1 + x) - x / (1 + x)) / g->shape;
 }
 
 static void accelerate(Galaxy *g, double a[COUNT][3]) {
@@ -87,10 +105,11 @@ static void accelerate(Galaxy *g, double a[COUNT][3]) {
         r2 += d[k] * d[k];
         v2 += w[k] * w[k];
       }
-      double r = sqrt(r2), v = sqrt(v2), s = r2 + SOFT2, pull = G / (s * sqrt(s));
+      /* The softening stands for how spread out a halo is, which is counted already where only its inner part pulls. */
+      double r = sqrt(r2), v = sqrt(v2), s = r2 + (inside_halos ? 0 : SOFT2), pull = G / (s * sqrt(s));
       for (int k = 0; k < 3; k++) {
-        a[i][k] += pull * g[j].mass * d[k];
-        a[j][k] -= pull * g[i].mass * d[k];
+        a[i][k] += pull * pulling(&g[j], r) * d[k];
+        a[j][k] -= pull * pulling(&g[i], r) * d[k];
       }
       int host = g[j].mass > g[i].mass ? j : i, guest = i + j - host;
       double drag = friction(&g[host], &g[guest], r, v), both = g[host].mass + g[guest].mass;
@@ -126,6 +145,31 @@ static void write_row(FILE *out, int t, const Galaxy *g) {
   fprintf(out, "\n");
 }
 
+/* One million years on, or back. Friction works the other way round by itself, as the speeds are the same. */
+static void step(Galaxy *g, double a[COUNT][3], double way) {
+  for (int i = 0; i < COUNT; i++) {
+    for (int k = 0; g[i].there && k < 3; k++) {
+      g[i].v[k] += a[i][k] / 2 * KMS * way;
+      g[i].x[k] += g[i].v[k] * KMS * way;
+    }
+  }
+  accelerate(g, a);
+  for (int i = 0; i < COUNT; i++) {
+    for (int k = 0; g[i].there && k < 3; k++) g[i].v[k] += a[i][k] / 2 * KMS * way;
+  }
+}
+
+/* From a little after today, so that the slope is known today, to long ago. */
+static void run_back(Galaxy *g, FILE *out) {
+  double a[COUNT][3];
+  accelerate(g, a);
+  for (int t = 0; t < AHEAD; t++) step(g, a, 1);
+  for (int t = AHEAD; t >= -PAST; t--) {
+    if (t % ROWS_EVERY == 0) write_row(out, t, g);
+    step(g, a, -1);
+  }
+}
+
 /* Steps of a million years. Without a file it stops when the two large galaxies have merged. */
 static Result run(Galaxy *g, FILE *out) {
   Result o = {-1, -1, -1, 1e9, 0, -1, -1};
@@ -134,16 +178,7 @@ static Result run(Galaxy *g, FILE *out) {
   for (int t = 0;; t++) {
     if (out && t % ROWS_EVERY == 0) write_row(out, t, g);
     if (t >= YEARS) return o;
-    for (int i = 0; i < COUNT; i++) {
-      for (int k = 0; g[i].there && k < 3; k++) {
-        g[i].v[k] += a[i][k] / 2 * KMS;
-        g[i].x[k] += g[i].v[k] * KMS;
-      }
-    }
-    accelerate(g, a);
-    for (int i = 0; i < COUNT; i++) {
-      for (int k = 0; g[i].there && k < 3; k++) g[i].v[k] += a[i][k] / 2 * KMS;
-    }
+    step(g, a, 1);
     int now = t + 1, changed = 0;
     for (int i = 0; i < COUNT; i++) {
       for (int j = i + 1; j < COUNT && g[i].there; j++) {
@@ -216,6 +251,9 @@ static const double TO_GALACTIC[3][3] = {
 };
 /* From the centre of the Milky Way, as in Sawala et al. */
 static const double SUN_X = 8.122, SUN_V[3] = {12.9, 245.6, 7.78};
+/* The same as in src/core/physics/solarMotion.ts, so that the speeds of today fit together: Gaia Collaboration 2023,
+   A&A 674, A37, eq. 11. */
+static const double SUN_V_PAST[3] = {9.3, 251.5, 8.59};
 
 static void place(Galaxy *g, int i, const double *q) {
   memset(g, 0, sizeof *g);
@@ -237,7 +275,7 @@ static void place(Galaxy *g, int i, const double *q) {
     }
   }
   g->x[0] -= SUN_X;
-  for (int k = 0; k < 3; k++) g->v[k] += SUN_V[k];
+  for (int k = 0; k < 3; k++) g->v[k] += inside_halos ? SUN_V_PAST[k] : SUN_V[k];
 }
 
 /* A normal distribution, cut off at twice its width. */
@@ -301,17 +339,31 @@ static void write_track(const char *file, Galaxy *g) {
          r.merged, r.first, r.first_apart, r.closest, r.closest_time, r.lmc_ends, r.triangulum_ends);
 }
 
+static void place_middle(Galaxy *g, const Values p) {
+  for (int i = 0; i < COUNT; i++) {
+    double q[VALUES];
+    for (int k = 0; k < VALUES; k++) q[k] = p[i][k].value;
+    place(&g[i], i, q);
+  }
+}
+
 int main(int count, char **args) {
   int set = atoi(args[1]), n = atoi(args[2]);
   Values p;
   Galaxy g[COUNT];
   choose(set, p);
+  if (strcmp(args[2], "past") == 0) {
+    /* Dense enough for 3.9e11 Suns inside 50 kpc. Correa Magnus & Vasiliev 2022 measured 4.5 ± 0.4e11. */
+    p[MILKY_WAY][CONCENTRATION].value = 14;
+    inside_halos = 1;
+    place_middle(g, p);
+    FILE *out = fopen(args[3], "w");
+    run_back(g, out);
+    fclose(out);
+    return 0;
+  }
   if (count > 3) {
-    for (int i = 0; i < COUNT; i++) {
-      double q[VALUES];
-      for (int k = 0; k < VALUES; k++) q[k] = p[i][k].value;
-      place(&g[i], i, q);
-    }
+    place_middle(g, p);
     printf("middle values:\n");
     write_track(args[3], g);
   }

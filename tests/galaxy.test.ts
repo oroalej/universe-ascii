@@ -50,7 +50,8 @@ import {
   turningPoints,
 } from '@/core/physics/galacticOrbit.ts';
 import { calendarToTdb } from '@/core/time/index.ts';
-import { galaxyMarks, sunPath, sunPlaceAt } from '@/scene/galaxyMarks.ts';
+import { sunPath, sunPlaceAt } from '@/core/galaxy/sunPath.ts';
+import { galaxyMarks } from '@/scene/galaxyMarks.ts';
 import { useSettings } from '@/state/settings.ts';
 import published from './fixtures/globular-orbits.json' with { type: 'json' };
 

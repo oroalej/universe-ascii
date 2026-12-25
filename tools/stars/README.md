@@ -45,6 +45,8 @@ There, `age` is in billions of years, `rotation` in days, and `metals` the iron 
   from different papers, the distance is computed from the period.
 - 55 Cancri B and Struve 2398 B are put at the distance of their partners. Their own parallaxes would set them apart.
 - `rho1-cancri-b` is the star 55 Cancri B, because `55-cancri-b` is a planet.
+- Sirius and Procyon have the speed of the pair (Bond et al. 2017 and 2015). The census has that of the bright star at one
+  moment. Like the others, it is not corrected for the gravity of the star, which would make it -8.47 km/s for Sirius.
 - Capella has its type from the Bright Star Catalogue: ExoCat gives that of a faint companion.
 - A few numbers are not from the tables above: the speeds, ages and Henry Draper numbers of the seven bright stars at the
   top of the script, the speed of Pollux, and the speed and spin of TRAPPIST-1 (the archive's spin is an old value) are from

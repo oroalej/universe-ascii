@@ -6,6 +6,7 @@ import { isVisitor } from '@/core/visitors/index.ts';
 import { cometActivity, type CometId } from '@/core/physics/cometTails.ts';
 import { AsciiRenderer } from '@/scene/AsciiRenderer.tsx';
 import { Apophis } from '@/scene/Apophis.ts';
+import { VoyageWays } from '@/scene/VoyageWays.ts';
 import { AsteroidCloud } from '@/scene/AsteroidCloud.ts';
 import { Auroras } from '@/scene/Auroras.ts';
 import { BirthdayWays } from '@/scene/BirthdayWays.ts';
@@ -170,6 +171,7 @@ export function Universe({ onReady, onError }: UniverseProps) {
         <Layer of={GalacticHalo} />
         <Layer of={MiniSpiral} />
         <Layer of={NearGas} />
+        <Layer of={VoyageWays} />
         <Layer of={Nebulae} />
         <Layer of={SagittariusA} />
         <Layer of={Merger} />

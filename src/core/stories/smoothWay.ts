@@ -1,3 +1,4 @@
+import type { Vec3 } from '@/core/math/vec3.ts';
 import { indexAt } from '@/core/stories/stages.ts';
 
 /**
@@ -38,3 +39,28 @@ export const wayThrough = (points: readonly (readonly [place: number, value: num
     points.map(([place]) => place),
     points.map(([, value]) => value),
   );
+
+/**
+ * A smooth way through places in a row, one step apart: Catmull & Rom 1974. Beyond either end it goes straight on.
+ *
+ * @param at in steps from `zero`. Counted from there, so that it stays exact close to it.
+ */
+export function cubicThrough(
+  row: (i: number) => Readonly<Vec3>,
+  rows: number,
+  at: number,
+  zero = 0,
+): Vec3 {
+  const i = Math.min(rows - 2, Math.max(0, Math.floor(at) + zero));
+  const t = at - (i - zero);
+  const [b, c] = [row(i), row(i + 1)];
+  const a = i > 0 ? row(i - 1) : null;
+  const d = i + 2 < rows ? row(i + 2) : null;
+  return [0, 1, 2].map((axis) => {
+    const rise = c[axis] - b[axis];
+    const [into, out] = [a ? (c[axis] - a[axis]) / 2 : rise, d ? (d[axis] - b[axis]) / 2 : rise];
+    if (t < 0) return b[axis] + into * t;
+    if (t > 1) return c[axis] + out * (t - 1);
+    return b[axis] + t * (into + t * (3 * rise - 2 * into - out + t * (into + out - 2 * rise)));
+  }) as Vec3;
+}

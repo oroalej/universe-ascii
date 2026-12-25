@@ -24,6 +24,7 @@ export function stepOf({ rig, cosmos }: Simulation): StepId {
     mission,
     birthday,
     apophis,
+    voyage,
     moonStory,
     fall,
     tide,
@@ -37,7 +38,8 @@ export function stepOf({ rig, cosmos }: Simulation): StepId {
     size,
   } = settings;
   const farAway = merger || meeting || kilonova;
-  const nearby = life || birthday || apophis || moonStory || fall || tide || earth || reach || trip;
+  const nearby =
+    life || birthday || apophis || moonStory || fall || tide || earth || reach || trip || voyage;
   const story = nearby || mission || settings.visitor || collision || farAway || size;
   if (story) return 'stories';
   if (settings.star) return 'stars';
@@ -75,8 +77,9 @@ export function centerView(simulation: Simulation) {
 
 /** Which of the views of a place is chosen: the id of an entry from app/placeViews.ts. */
 export function currentView(simulation: Simulation): string {
-  const { motion, weatherId, siteId, look, focusId, fall } = useSettings.getState();
+  const { motion, weatherId, siteId, look, focusId, fall, voyage } = useSettings.getState();
   if (fall) return fall;
+  if (voyage) return 'voyage';
   if (motion !== null) {
     return focusId === 'sun' && !isWholeSystem(simulation) ? 'wobble' : 'paths';
   }

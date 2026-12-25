@@ -1,6 +1,7 @@
 import {
   focusBody,
   visitApophis,
+  visitVoyage,
   visitBirthday,
   visitCollision,
   visitVisitors,
@@ -39,6 +40,7 @@ import type { Simulation } from '@/app/Simulation.ts';
 import { weatherViews } from '@/app/weather.ts';
 import { CLOSE_UP } from '@/app/whereabouts.ts';
 import { apophisStory } from '@/core/apophis/story.ts';
+import { voyageStory } from '@/core/voyage/story.ts';
 import { bodies, bodyById } from '@/core/bodies/index.ts';
 import { bodyNotes } from '@/core/bodies/stories/index.ts';
 import { tellBirthday } from '@/core/birthday/story.ts';
@@ -290,6 +292,17 @@ const FIXED: readonly Entry[] = [
         title: name,
         what: 'Apophis passes the Earth',
         go: (simulation) => visitApophis(simulation, id),
+      },
+      also,
+    ),
+  ),
+  ...voyageStory.stages.map(({ id, name, also }) =>
+    entry(
+      `voyage ${id}`,
+      {
+        title: name,
+        what: 'Moving through space',
+        go: (simulation) => visitVoyage(simulation, id),
       },
       also,
     ),

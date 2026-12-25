@@ -2,6 +2,7 @@ import { APOPHIS_ORBITS, APOPHIS_SUBJECTS } from '@/app/apophis.ts';
 import * as birthday from '@/app/birthday.ts';
 import * as collisions from '@/app/collisions/index.ts';
 import type { Simulation } from '@/app/Simulation.ts';
+import { showsPlanets } from '@/app/voyage.ts';
 import { namedInTrip, orbitInTrip } from '@/app/tripView.ts';
 import type { BodyDefinition } from '@/core/bodies/index.ts';
 
@@ -11,6 +12,7 @@ import type { BodyDefinition } from '@/core/bodies/index.ts';
 export function orbitStrength(simulation: Simulation, body: BodyDefinition): number {
   const { apophis, trip, collision } = simulation;
   const { id, kind } = body;
+  if (simulation.voyage.active) return 0;
   if (trip.active) return orbitInTrip(simulation, body);
   if (collision.active) return collisions.orbitStrength(simulation, kind);
   if (!apophis.active) return birthday.orbitStrength(simulation, kind);
@@ -20,6 +22,9 @@ export function orbitStrength(simulation: Simulation, body: BodyDefinition): num
 /** Which bodies have a name. */
 export function namedBodies(simulation: Simulation): (body: BodyDefinition) => boolean {
   const { apophis, trip, collision } = simulation;
+  if (simulation.voyage.active) {
+    return ({ id, kind }) => id === 'sun' || (kind === 'planet' && showsPlanets(simulation));
+  }
   if (trip.active) return namedInTrip(simulation);
   if (collision.active) return ({ id }) => collisions.isNamed(collision.story, id);
   if (!apophis.active) return birthday.namedBodies(simulation);
@@ -32,4 +37,7 @@ export function namedBodies(simulation: Simulation): (body: BodyDefinition) => b
 
 /** Whether craft are shown. */
 export const showsCraft = (simulation: Simulation): boolean =>
-  !simulation.apophis.active && !simulation.trip.active && birthday.showsCraft(simulation);
+  !simulation.apophis.active &&
+  !simulation.voyage.active &&
+  !simulation.trip.active &&
+  birthday.showsCraft(simulation);
