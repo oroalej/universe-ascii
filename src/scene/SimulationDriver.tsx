@@ -5,6 +5,7 @@ import { advanceCollision, clearSky, collisionView } from '@/app/collisions/inde
 import { MARKS_PER_CHARACTER } from '@/app/BodyViews.ts';
 import { cosmosParts } from '@/app/cosmosParts.ts';
 import { characterPx, detailNow } from '@/app/detail.ts';
+import { galaxyPace } from '@/app/FarTime.ts';
 import { GALAXY_CENTER, galaxyParts } from '@/app/galaxy.ts';
 import { advanceApophis } from '@/app/apophis.ts';
 import { advanceBirthday } from '@/app/birthday.ts';
@@ -84,7 +85,7 @@ export function SimulationDriver() {
     advanceCollision(simulation, Math.min(delta, MAX_STEP_SECONDS));
     simulation.tick(Math.min(delta, MAX_STEP_SECONDS));
     followZoom(simulation);
-    const { toggles, motion, trueLength, galaxy, merger, meeting, fall, focusId, star } =
+    const { toggles, motion, trueLength, galaxy, look, merger, meeting, fall, focusId, star } =
       sceneSettings(simulation);
     simulation.fallTime.active = fall !== null;
     simulation.fallPicture = simulation.fallStage.update(
@@ -126,7 +127,8 @@ export function SimulationDriver() {
     simulation.tideView = tideView(simulation, markAngle);
     simulation.earthView = earthView(simulation, markAngle);
     simulation.collisionView = collisionView(simulation, markAngle);
-    const { drift, galaxyTime, mergerTime, meetingTime, rig, clock } = simulation;
+    const { drift, galaxyTime, coreTime, spiralTime, mergerTime, meetingTime, rig, clock } =
+      simulation;
     const step = Math.min(delta, MAX_STEP_SECONDS);
     meetingTime.active = meeting;
     meetingTime.fade(step);
@@ -155,14 +157,22 @@ export function SimulationDriver() {
     drift.advance(Math.min(delta, MAX_STEP_SECONDS));
     // The stars around the Sun go back in time with the story, as far as their speeds allow.
     if (voyage) drift.set(simulation.voyage.years);
+    const { disc, bubbles, streams, core, inner, stars } = galaxyParts(simulation);
     // It begins today, and not in the past that the story comes back from.
     galaxyTime.active =
       simulation.voyage.years === 0 &&
       rig.focusId === GALAXY_CENTER &&
-      galaxyParts(simulation).disc > 0.5 &&
-      cosmosParts(simulation).milkyWay > 0.5;
+      disc > 0.5 &&
+      Math.max(cosmosParts(simulation).milkyWay, bubbles, streams) > 0.5;
+    galaxyTime.usualRate = galaxyPace(look);
     galaxyTime.advance(Math.min(delta, MAX_STEP_SECONDS));
-    if (galaxyTime.active && galaxyTime.playing && !rig.flying) {
+    const inCore = rig.focusId === GALAXY_CENTER && !galaxyTime.active;
+    coreTime.active = inCore && core > 0.5 && inner < 0.5;
+    coreTime.advance(Math.min(delta, MAX_STEP_SECONDS));
+    spiralTime.active = inCore && inner >= 0.5 && stars < 0.5;
+    spiralTime.advance(Math.min(delta, MAX_STEP_SECONDS));
+    const turning = [galaxyTime, coreTime, spiralTime].find(({ active }) => active);
+    if (turning?.playing && !rig.flying) {
       rig.rotate(GALAXY_SWEEP * Math.min(delta, MAX_STEP_SECONDS), 0);
     }
     simulation.sizeViews.update(rig.position, markAngle, life);

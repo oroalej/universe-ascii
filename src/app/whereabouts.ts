@@ -66,6 +66,15 @@ export function isWholeSystem(simulation: Simulation): boolean {
 /** The camera at rest near a body. */
 export const CLOSE_UP = 'close-up';
 
+/** Which part of the centre of the Milky Way is in view. */
+export function centerView(simulation: Simulation) {
+  const { hole, stars, inner, core, disc } = galaxyParts(simulation);
+  if (hole > 0.5) return 'hole';
+  if (stars > 0.5) return 'stars';
+  if (inner > 0.5) return 'mini-spiral';
+  return core > 0.5 && disc < 0.5 ? 'core' : null;
+}
+
 /** Which of the views of a place is chosen: the id of an entry from app/placeViews.ts. */
 export function currentView(simulation: Simulation): string {
   const { motion, weatherId, siteId, look, focusId, fall, voyage } = useSettings.getState();
@@ -76,9 +85,8 @@ export function currentView(simulation: Simulation): string {
   }
   switch (stepOf(simulation)) {
     case 'milky-way': {
-      const { hole, stars } = galaxyParts(simulation);
-      if (hole > 0.5) return 'hole';
-      if (stars > 0.5) return 'stars';
+      const center = centerView(simulation);
+      if (center) return center;
       return cosmosParts(simulation).nebulae > 0.5 ? 'nebulae' : (look ?? CLOSE_UP);
     }
     case 'galaxies':

@@ -5,3 +5,4 @@ src/core/ephemeris/satellites/data
 package-lock.json
 src/core/stars/stars.json
 src/core/cosmos/*.json
+src/core/galaxy/starStreams.json

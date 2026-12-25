@@ -23,6 +23,10 @@ import { Eruptions } from '@/scene/Eruptions.ts';
 import { Fall } from '@/scene/Fall.ts';
 import { FieldLines } from '@/scene/FieldLines.ts';
 import { Galaxies } from '@/scene/Galaxies.ts';
+import { GalacticCore } from '@/scene/GalacticCore.ts';
+import { GalacticHalo } from '@/scene/GalacticHalo.ts';
+import { MiniSpiral } from '@/scene/MiniSpiral.ts';
+import { NearGas } from '@/scene/NearGas.ts';
 import { GalaxyView } from '@/scene/GalaxyView.ts';
 import { Kilonova } from '@/scene/Kilonova.ts';
 import { LabelProjector } from '@/scene/labels/LabelProjector.tsx';
@@ -163,6 +167,10 @@ export function Universe({ onReady, onError }: UniverseProps) {
         <Layer of={CosmicWeb} />
         <Layer of={Galaxies} />
         <Layer of={GalaxyView} />
+        <Layer of={GalacticCore} />
+        <Layer of={GalacticHalo} />
+        <Layer of={MiniSpiral} />
+        <Layer of={NearGas} />
         <Layer of={VoyageWays} />
         <Layer of={Nebulae} />
         <Layer of={SagittariusA} />

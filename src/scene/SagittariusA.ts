@@ -1,7 +1,7 @@
 import { Group, LineSegments, Mesh, NoBlending, PlaneGeometry, Vector3 } from 'three';
 import { cosmosParts } from '@/app/cosmosParts.ts';
 import { detailNow } from '@/app/detail.ts';
-import { GALAXY_CENTER, GALAXY_POSITION, galaxyParts } from '@/app/galaxy.ts';
+import { GALAXY_CENTER, galaxyParts, galaxyPlace } from '@/app/galaxy.ts';
 import { WindClock } from '@/app/WindClock.ts';
 import { AU_KM, SECONDS_PER_DAY, TAU } from '@/core/constants.ts';
 import type { ExampleStars } from '@/core/cosmos/exampleStars.ts';
@@ -129,7 +129,7 @@ export class SagittariusA extends SceneLayer {
     const { simulation, hole, crowd, orbits, stars, mark, clock } = this;
     const parts = galaxyParts(simulation);
     const { milkyWay } = cosmosParts(simulation);
-    const local = sub([0, 0, 0], GALAXY_POSITION, simulation.rig.position);
+    const local = sub([0, 0, 0], galaxyPlace(simulation), simulation.rig.position);
     const marked = simulation.rig.focusId === GALAXY_CENTER && milkyWay > 0.5;
     const strengths = [
       [crowd, parts.crowd],

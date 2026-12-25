@@ -30,7 +30,8 @@ browser, in real time, from public astronomical data.
 **Stars and beyond**
 
 - 413 stars near the Sun and 237 planets that circle them
-- The Milky Way, which turns, down to the black hole at its centre
+- The Milky Way, which turns, with the gas bubbles and star streams around it, the ring of gas in its heart and the black hole
+  at its centre
 - 26 nebulae with depth, 9,986 galaxies, superclusters, quasars and the oldest light
 
 **Stories** that play from start to end

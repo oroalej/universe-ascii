@@ -21,6 +21,7 @@ import { detailNow } from '@/app/detail.ts';
 import { firstPicture } from '@/app/firstPicture.ts';
 import { GALACTIC_TO_ECLIPTIC, GALAXY_CENTER, galaxyParts, galaxyPlace } from '@/app/galaxy.ts';
 import type { Simulation } from '@/app/Simulation.ts';
+import { ramp } from '@/app/winds.ts';
 import type { MilkyWayMaps } from '@/core/background/jobs.ts';
 import { TAU } from '@/core/constants.ts';
 import { createMilkyWay } from '@/core/galaxy/milkyWay.ts';
@@ -28,6 +29,7 @@ import { TURNING } from '@/core/galaxy/rotation.ts';
 import { applyTranspose } from '@/core/math/mat3.ts';
 import { distance, scale, sub, type Vec3 } from '@/core/math/vec3.ts';
 import { KPC_KM, SUN_GALACTIC_RADIUS_KPC } from '@/core/physics/galacticOrbit.ts';
+import { noiseVolume } from '@/render/noiseVolume.ts';
 import {
   DISC_STEPS,
   discFragment,
@@ -50,7 +52,7 @@ import { PlaceMark } from '@/scene/PlaceMark.ts';
 /** Dots around the circle that the Sun's path is compared with. */
 const DOTS = 96;
 /** Cells of the map along each side. */
-const MAP_SIZE = 448;
+const MAP_SIZE = 1024;
 /** From further away the Milky Way is a dot among the other galaxies, km. */
 const FARTHEST_KM = 2500 * KPC_KM;
 const BACKDROP = 0.45;
@@ -71,9 +73,31 @@ function createTextures({ map, bar, mapHalves, barHalves }: MilkyWayMaps) {
   return { mapTexture, barTexture };
 }
 
+/** How the picture is taken from a place, kpc from the centre on galactic axes. */
+function exposureFrom([x, y, z]: Readonly<Vec3>) {
+  const away = Math.hypot(x, y, z);
+  const close = 1 - ramp(away, [1.2, 16]);
+  // Next to the disc small clouds are in view, also far from the centre.
+  const above = Math.hypot(Math.max(0, Math.hypot(x, y) - 12), z);
+  return {
+    uNear: 1 - ramp(above, [9, 24]),
+    uExposure: Math.exp(-1.9 * close),
+    uContrast: 1.35 + 0.35 * close,
+  };
+}
+
 /** The arms, the bar and the stars, once their maps have been worked out. */
 class TurningGalaxy {
-  readonly disc: Mesh<BoxGeometry, OverlayMaterial<{ uStrength: number; uSteps: number }>>;
+  readonly disc: Mesh<
+    BoxGeometry,
+    OverlayMaterial<{
+      uStrength: number;
+      uSteps: number;
+      uNear: number;
+      uExposure: number;
+      uContrast: number;
+    }>
+  >;
   readonly stars: SizedPoints<BufferGeometry, { uStrength: number; uLarger: number }>;
   private readonly model: ReturnType<typeof createMilkyWay>;
   private readonly places: LiveGeometry<'position' | 'aLight'>;
@@ -107,7 +131,10 @@ class TurningGalaxy {
       vertexShader: discVertex,
       fragmentShader: discFragment,
       side: BackSide,
-      uniforms: { uStrength: 1, uSteps: DISC_STEPS },
+      uniforms: {
+        ...{ uStrength: 1, uSteps: DISC_STEPS, uNoise: noiseVolume() },
+        ...{ uNear: 0, uExposure: 1, uContrast: 1.35 },
+      },
     }).borrow(this.shared);
     this.disc = alwaysDrawn(new Mesh(new BoxGeometry(36, 36, 7), discMaterial), 11);
 
@@ -221,7 +248,7 @@ export class GalaxyView extends SceneLayer {
     for (const object of [path, circle, sun]) {
       object.visible = parts.disc > 0.5 && milkyWay > 0.5 && nebulae < 0.5 && !visiting;
       // The trip has a way of its own there.
-      if (trip && object !== sun) object.visible = false;
+      if ((trip || parts.bubbles + parts.streams > 0) && object !== sun) object.visible = false;
       if (voyage.active) object.visible = false;
     }
     if (!drawn) return;
@@ -230,13 +257,14 @@ export class GalaxyView extends SceneLayer {
     const behind = visiting && milkyWay > 0 ? 1 : nebulae;
     const strength = parts.disc * (1 + (BACKDROP - 1) * behind);
     drawn.disc.visible = strength > 0;
+    const inGalaxy = applyTranspose([0, 0, 0], GALACTIC_TO_ECLIPTIC, eye);
     // As a dim backdrop it does not have to be as smooth.
     const smoothness = behind > 0.5 ? BACKDROP_STEPS : 1;
     const uSteps = DISC_STEPS * smoothness * detailNow().steps;
-    drawn.disc.material.set({ uStrength: strength, uSteps });
+    drawn.disc.material.set({ uStrength: strength, uSteps, ...exposureFrom(inGalaxy) });
     drawn.stars.visible = strength * stars > 0;
     drawn.stars.material.set({ uStrength: strength * stars });
-    drawn.lookFrom(applyTranspose([0, 0, 0], GALACTIC_TO_ECLIPTIC, eye));
+    drawn.lookFrom(inGalaxy);
   }
 
   /** The arms and the bar, which join in once they have been worked out. */

@@ -98,7 +98,10 @@ function showGalaxy(simulation: Simulation, view: SharedView): void {
     place: { galaxy: true, motion: view.motion },
     fly: (navigator) => navigator.flyToGalaxy({ ...above, distance, ...poseOf(view) }, true),
   });
-  simulation.galaxyTime.set(view.years ?? 0);
+  // Only the one that belongs to the distance runs; the others go back to today.
+  for (const time of [simulation.galaxyTime, simulation.coreTime, simulation.spiralTime]) {
+    time.set(view.years ?? 0);
+  }
 }
 
 function showMerger(simulation: Simulation, view: SharedView): void {

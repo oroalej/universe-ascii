@@ -34,6 +34,7 @@ import {
   visitEarthPast,
   visitWeather,
 } from '@/app/actions.ts';
+import type { GalaxyViewId } from '@/app/visits/cosmos.ts';
 import { hasPoints } from '@/app/lagrange.ts';
 import { outerMoon } from '@/app/paths.ts';
 import { isActiveMoon } from '@/app/plumes.ts';
@@ -71,13 +72,24 @@ export const SOLAR_SYSTEM_VIEWS: readonly PlaceView[] = [
   },
 ];
 
+const galaxyView = (group: string, id: GalaxyViewId, label: string): PlaceView => ({
+  ...{ id, label, group },
+  go: (simulation) => visitGalaxy(simulation, id),
+});
+const WHOLE = 'The whole Galaxy';
+const CENTER = 'Into its centre';
+/** The first one is also what the menu opens. */
 export const MILKY_WAY_VIEWS: readonly PlaceView[] = [
-  { id: 'above', label: 'From above', go: (simulation) => visitGalaxy(simulation, 'above') },
-  { id: 'side', label: 'From the side', go: (simulation) => visitGalaxy(simulation, 'side') },
-  { id: 'voyage', label: 'Moving through space', go: (simulation) => visitVoyage(simulation) },
-  { id: 'stars', label: 'Central stars', go: (simulation) => visitGalaxy(simulation, 'stars') },
-  { id: 'hole', label: 'Black hole', go: (simulation) => visitGalaxy(simulation, 'hole') },
-  { id: 'nebulae', label: 'Nebulae', go: showNebulaMap },
+  galaxyView(WHOLE, 'above', 'From above'),
+  galaxyView(WHOLE, 'side', 'From the side'),
+  galaxyView(WHOLE, 'bubbles', 'Gas bubbles'),
+  galaxyView(WHOLE, 'streams', 'Star streams'),
+  { id: 'voyage', label: 'Moving through space', group: WHOLE, go: (s) => visitVoyage(s) },
+  { id: 'nebulae', label: 'Nebulae', group: WHOLE, go: showNebulaMap },
+  galaxyView(CENTER, 'core', 'Ring of gas'),
+  galaxyView(CENTER, 'mini-spiral', 'Mini spiral'),
+  galaxyView(CENTER, 'stars', 'Central stars'),
+  galaxyView(CENTER, 'hole', 'Black hole'),
 ];
 
 export const GALAXY_VIEWS: readonly PlaceView[] = [

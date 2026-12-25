@@ -10,6 +10,7 @@ import {
   visitVoyage,
 } from '@/app/actions.ts';
 import { CARRIERS, carrierOf, carriersMoved } from '@/app/carriers.ts';
+import { galaxyParts } from '@/app/galaxy.ts';
 import { moments } from '@/app/moments.ts';
 import { STORIES } from '@/app/placeViews.ts';
 import { formatView, parseView } from '@/app/shareLink.ts';
@@ -298,6 +299,24 @@ describe('the story in the app', () => {
       const seen = sub([0, 0, 0], shiftOf(id, myr), shiftOfSpace(myr));
       expect(distance(seen, moved[i].map((v) => v * MPC_KM) as Vec3) / KPC_KM).toBeLessThan(1e-6);
     }
+  });
+
+  it('leaves out what is only known of today around the centre of the Milky Way', async () => {
+    visitGalaxy(simulation, 'bubbles');
+    await vi.waitFor(() => {
+      step();
+      expect(galaxyParts(simulation).bubbles).toBeGreaterThan(0.5);
+    });
+    visitVoyage(simulation);
+    await ready();
+    const { rig, voyage } = simulation;
+    // As close to the centre as somebody can zoom.
+    rig.zoom(0.001);
+    for (let i = 0; i < 2 / FRAME; i++) step();
+    expect(voyage.myr).toBeLessThan(-300);
+    const parts = galaxyParts(simulation);
+    expect(parts.disc).toBeGreaterThan(0.5);
+    expect([parts.core, parts.inner, parts.bubbles, parts.streams]).toEqual([0, 0, 0, 0]);
   });
 
   it('knows which galaxies go together', async () => {

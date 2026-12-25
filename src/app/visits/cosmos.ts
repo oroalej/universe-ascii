@@ -1,5 +1,6 @@
 import type { CameraPose } from '@/app/CameraRig.ts';
 import { cosmosParts } from '@/app/cosmosParts.ts';
+import { galaxyPace } from '@/app/FarTime.ts';
 import { FARTHEST } from '@/app/life.ts';
 import { loadMeetingStars, meetingPose } from '@/app/meeting.ts';
 import { MERGER_VIEWS, type MergerViewId } from '@/app/merger.ts';
@@ -23,6 +24,10 @@ import { useSettings } from '@/state/settings.ts';
 export const GALAXY_VIEWS = {
   above: { yaw: Math.PI + 0.35, pitch: 1.05, distance: 33 * KPC_KM },
   side: { yaw: Math.PI + 0.9, pitch: 0.035, distance: 27 * KPC_KM },
+  core: { yaw: Math.PI + 0.5, pitch: 0.45, distance: 0.47 * KPC_KM },
+  'mini-spiral': { yaw: Math.PI + 0.12, pitch: -0.42, distance: 0.0068 * KPC_KM },
+  bubbles: { yaw: Math.PI + 1.1, pitch: 0.06, distance: 44 * KPC_KM },
+  streams: { yaw: Math.PI + 1.25, pitch: 0.3, distance: 125 * KPC_KM },
   stars: { yaw: Math.PI + 0.25, pitch: 0.2, distance: 5200 * AU_KM },
   hole: { yaw: Math.PI, pitch: 0, distance: 48 * GRAVITATIONAL_RADIUS_KM },
 } satisfies Record<string, CameraPose>;
@@ -51,6 +56,8 @@ const fitted = (simulation: Simulation, pose: CameraPose): CameraPose => ({
 /** Shows the Milky Way, the stars at its centre, or the black hole. */
 export function visitGalaxy(simulation: Simulation, id: GalaxyViewId): void {
   const pose = fitted(simulation, GALAXY_VIEWS[id]);
+  simulation.galaxyTime.setRate(galaxyPace(id));
+  if (id === 'bubbles') simulation.galaxyTime.now();
   visit(simulation, {
     clock: { rate: GALAXY_RATES[id], playing: true },
     place: { galaxy: true, look: id },
