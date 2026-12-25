@@ -1,11 +1,12 @@
 import { readFile } from 'node:fs/promises';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { applyView, focusBody, visitGalaxy } from '@/app/actions.ts';
-import { FarTime } from '@/app/FarTime.ts';
+import { FarTime, galaxyPace } from '@/app/FarTime.ts';
 import { galaxyParts, GALAXY_POSITION, locateInGalaxy } from '@/app/galaxy.ts';
 import { formatView, parseView } from '@/app/shareLink.ts';
 import { Simulation } from '@/app/Simulation.ts';
 import { AU_KM, DAYS_PER_JULIAN_YEAR, DEG } from '@/core/constants.ts';
+import { drawGalaxyMap } from '@/core/galaxy/galaxyMap.ts';
 import { ClusterOrbits, globularClusters } from '@/core/galaxy/globularClusters.ts';
 import { createCrowd, createMilkyWay } from '@/core/galaxy/milkyWay.ts';
 import { orbitRate, swingRate, TURNING, turned } from '@/core/galaxy/rotation.ts';
@@ -29,7 +30,6 @@ import {
   armSpan,
   barDensity,
   drawBarMap,
-  drawGalaxyMap,
   finish,
   fromBar,
   placeAt,
@@ -133,13 +133,13 @@ describe('the structure of the Milky Way', () => {
   });
 
   it('continues the Scutum-Centaurus arm through the region measured on the far side', () => {
-    // G007.47+00.05 at 20.4 kpc: Sanna et al. 2017.
+    // G007.47+00.05 at 20.4 kpc, give or take 2.5: Reid et al. 2019, table 1.
     const far = starFormingRegions.reduce((a, b) => (b[0] > a[0] ? b : a));
     const azimuth = Math.atan2(far[1], -far[0]) / DEG;
     const scutum = arms.find(({ id }) => id === 'scutum')!;
     const gaps = [0, -360].map((lap) => Math.abs(armRadius(scutum, azimuth + lap) - radiusOf(far)));
     expect(distance(far, [-SUN_GALACTIC_RADIUS_KPC, 0, 0])).toBeCloseTo(20.4, 0);
-    expect(Math.min(...gaps)).toBeLessThan(0.6);
+    expect(Math.min(...gaps)).toBeLessThan(2.5);
   });
 
   it('has a bar of the published mass, whose near end is on the side the Sun moves to', () => {
@@ -297,6 +297,12 @@ describe('the turning Milky Way', () => {
     time.active = false;
     for (let t = 0; t < 2; t += 0.1) time.advance(0.1);
     expect(time.years).toBe(0);
+    // The view of the gas bubbles starts more slowly.
+    time.usualRate = galaxyPace('bubbles');
+    time.advance(0.1);
+    time.active = true;
+    time.advance(1);
+    expect(time.years).toBe(1e6);
   });
 });
 
@@ -375,11 +381,24 @@ describe('visiting the Galaxy', () => {
   it('shows one thing at a time on the way from the solar system to the black hole', async () => {
     const simulation = await Simulation.create(NOW);
     simulation.tick(1 / 60);
-    const nothing = { home: false, sky: 0, neighbours: 0, disc: 0, crowd: 0, stars: 0, hole: 0 };
+    const nothing = {
+      ...{ home: false, sky: 0, neighbours: 0, disc: 0, crowd: 0, stars: 0, hole: 0 },
+      ...{ core: 0, inner: 0, bubbles: 0, streams: 0 },
+    };
     expect(galaxyParts(simulation)).toEqual({ ...nothing, home: true, sky: 1 });
     visitGalaxy(simulation, 'above');
     arrive(simulation);
     expect(galaxyParts(simulation)).toEqual({ ...nothing, disc: 1 });
+    visitGalaxy(simulation, 'streams');
+    arrive(simulation);
+    expect(galaxyParts(simulation)).toEqual({ ...nothing, disc: 1, streams: 1 });
+    visitGalaxy(simulation, 'core');
+    arrive(simulation);
+    expect(galaxyParts(simulation)).toMatchObject({ core: 1, inner: 0, stars: 0, hole: 0 });
+    expect(galaxyParts(simulation).disc).toBeLessThan(0.5);
+    visitGalaxy(simulation, 'mini-spiral');
+    arrive(simulation);
+    expect(galaxyParts(simulation)).toMatchObject({ disc: 0, core: 1, inner: 1, stars: 0 });
     visitGalaxy(simulation, 'stars');
     arrive(simulation);
     expect(galaxyParts(simulation)).toMatchObject({ home: false, disc: 0, stars: 1, hole: 0 });
@@ -416,14 +435,17 @@ describe('visiting the Galaxy', () => {
     const moments = Array.from({ length: 31 }, (_, i) => (i - 15) * 30).map((myr) => ({
       tdb: NOW,
       myr,
+      coreMyr: 0,
       height: 1,
     }));
-    for (const { id, position } of galaxyMarks) {
+    for (const { id, part, position } of galaxyMarks) {
       const places = moments.map((moment) => position(moment)).filter((place) => place !== null);
       const place = places[0];
       expect(place.every(Number.isFinite), id).toBe(true);
       const [x, y, z] = toGalactic(place).map((km) => km / KPC_KM);
-      expect(Math.hypot(x - SUN_GALACTIC_RADIUS_KPC, y, z), id).toBeLessThan(26);
+      expect(Math.hypot(x - SUN_GALACTIC_RADIUS_KPC, y, z), id).toBeLessThan(
+        part === 'streams' ? 110 : 26,
+      );
     }
     expect(length(locateInGalaxy([-SUN_GALACTIC_RADIUS_KPC, 0, 0]))).toBe(0);
     expect(new Set(galaxyMarks.map(({ id }) => id)).size).toBe(galaxyMarks.length);

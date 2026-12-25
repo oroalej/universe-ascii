@@ -1,6 +1,6 @@
 import { galaxyParts } from '@/app/galaxy.ts';
 import { GALAXY_VIEWS, MILKY_WAY_VIEWS, UNIVERSE_VIEWS } from '@/app/placeViews.ts';
-import { stepOf } from '@/app/whereabouts.ts';
+import { centerView, stepOf } from '@/app/whereabouts.ts';
 import { AU_KM, TAU } from '@/core/constants.ts';
 import {
   BLACK_HOLE,
@@ -21,17 +21,20 @@ import { lightYears, sunPath } from '@/scene/galaxyMarks.ts';
 import { Card, Chapter, KeyFacts } from '@/ui/Card.tsx';
 import { type Fact, FactList, Facts, Sources } from '@/ui/Facts.tsx';
 import { wideView } from '@/ui/cosmosFacts.tsx';
+import { GasBubbles, StarStreams } from '@/ui/haloFacts.tsx';
+import { CentralGas, MiniSpiralGas } from '@/ui/heartFacts.tsx';
 import { GalacticPathNote } from '@/ui/motionFacts.tsx';
 import * as format from '@/ui/format.ts';
 import { useLive } from '@/ui/useLive.ts';
 
 const GALAXY_SOURCES = [
-  'Arms and star-forming regions: Reid et al. 2019, ApJ 885, 131; Sanna et al. 2017, Science 358, 227 for the far side',
+  'Arms and star-forming regions: Reid et al. 2019, ApJ 885, 131; for the far side Sun et al. 2024, arXiv 2411.11220, and Lin et al. 2026, arXiv 2609.34219; two arms or four: Xu et al. 2023, arXiv 2304.10690',
   'Star clusters and their speeds: H. Baumgardt’s database, after Vasiliev & Baumgardt 2021, MNRAS 505, 5978; orbits in the gravity of Irrgang et al. 2013, A&A 549, A137',
   'Turning of the arms: Dias et al. 2019, MNRAS 486, 5726; doubts: Castro-Ginard et al. 2021, A&A 652, A162',
   'Turning of the bar and speeds of the stars: Khalil et al. 2025, arXiv 2411.12800; their swings: Robin et al. 2022, A&A 667, A98',
   'Lives of massive stars: Crowther 2013, MNRAS 428, 1927',
   'Bar and bulge: Sormani et al. 2022, MNRAS 514, L1',
+  'Dust lanes along the bar: Su et al. 2025, arXiv 2503.12313; Sormani & Barnes 2019, MNRAS 484, 1213',
   'Warp of the disc: 2,815 Cepheids, arXiv 2507.06494',
   'Discs of stars: Bland-Hawthorn & Gerhard 2016, ARA&A 54, 529. Dust: Li et al. 2018, ApJ 858, 75',
   'The Sun’s path: gravity from Khalil et al. 2025, arXiv 2411.12800, fitted to Gaia',
@@ -48,7 +51,7 @@ const ago = (myr: number): string => `${Math.round(-myr)} million years ago`;
 /** About the Milky Way, its central stars or its black hole, depending on what is in view. */
 export function GalaxyInspector() {
   const simulation = useLive();
-  const { hole, stars } = galaxyParts(simulation);
+  const { bubbles, streams } = galaxyParts(simulation);
   const step = stepOf(simulation);
   const views =
     step === 'galaxies' ? GALAXY_VIEWS : step === 'universe' ? UNIVERSE_VIEWS : MILKY_WAY_VIEWS;
@@ -60,7 +63,8 @@ export function GalaxyInspector() {
       </Card>
     );
   }
-  const { title, kind, Content } = hole > 0.5 ? BLACK_HOLE_CARD : stars > 0.5 ? CENTRE : WHOLE;
+  const around = bubbles > 0.5 ? 'bubbles' : streams > 0.5 ? 'streams' : null;
+  const { title, kind, Content } = CARDS[centerView(simulation) ?? around ?? 'whole'];
   return (
     <Card title={title} kind={kind} views={views}>
       <Content tdb={simulation.snapshot.tdb} />
@@ -68,16 +72,35 @@ export function GalaxyInspector() {
   );
 }
 
-const WHOLE = { title: 'Milky Way', kind: 'Barred spiral galaxy', Content: MilkyWay };
-const CENTRE = {
-  title: 'Stars around the black hole',
-  kind: 'Centre of the Milky Way',
-  Content: CentralStars,
-};
-const BLACK_HOLE_CARD = {
-  title: 'Sagittarius A*',
-  kind: 'Black hole at the centre of the Milky Way',
-  Content: BlackHole,
+/** The cards from the whole Galaxy to its centre. */
+const CARDS = {
+  whole: { title: 'Milky Way', kind: 'Barred spiral galaxy', Content: MilkyWay },
+  bubbles: {
+    title: 'Gas bubbles',
+    kind: 'Above and below the Milky Way',
+    Content: GasBubbles,
+  },
+  streams: { title: 'Star streams', kind: 'Around the Milky Way', Content: StarStreams },
+  core: {
+    title: 'Heart of the Milky Way',
+    kind: 'The gas around its centre',
+    Content: CentralGas,
+  },
+  'mini-spiral': {
+    title: 'Mini spiral',
+    kind: 'The gas next to the black hole',
+    Content: MiniSpiralGas,
+  },
+  stars: {
+    title: 'Stars around the black hole',
+    kind: 'Centre of the Milky Way',
+    Content: CentralStars,
+  },
+  hole: {
+    title: 'Sagittarius A*',
+    kind: 'Black hole at the centre of the Milky Way',
+    Content: BlackHole,
+  },
 };
 
 const { near, far } = turningPoints(sunPath);
@@ -140,10 +163,17 @@ function MilkyWay() {
           fits to star counts.
         </p>
         <p>
+          Two dark lanes run along the bar, one on each side. In them gas falls towards the centre.
+          Their length and where they end are measured, but not how they bend.
+        </p>
+        <p>
           Not known: most of the far side is hidden by dust. The arms are continued there by their
-          shape, through the one region that was measured. All other single stars and small clouds
-          are examples, and the colours are stretched to show faint arms and the bright middle
-          together.
+          shape, past the few regions and the long arm of gas that were measured. Even the number of
+          arms is debated: some studies count two in the inner disc instead of four.
+        </p>
+        <p>
+          All other single stars, the small clouds and the dark branches of the arms are examples,
+          and the colours are stretched to show faint arms and the bright middle together.
         </p>
         <p>
           The further from today, the more it is an example. New regions take the place of the

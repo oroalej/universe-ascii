@@ -1,5 +1,6 @@
 import { createRandom } from '@/core/math/noise.ts';
 import { TAU } from '@/core/constants.ts';
+import type { GalaxyMap } from '@/core/galaxy/galaxyMap.ts';
 import { ClusterOrbits, globularClusters } from '@/core/galaxy/globularClusters.ts';
 import {
   bobRate,
@@ -16,7 +17,6 @@ import {
   barDensity,
   DISC,
   fromBar,
-  type GalaxyMap,
   placeAt,
   starFormingRegions,
   warpAt,
@@ -243,7 +243,7 @@ export function createMilkyWay(map: GalaxyMap, bar: BarMap): MilkyWay {
 }
 
 /** Example stars around the black hole, parsecs from it on any axes. */
-const CROWD = { count: 2600, from: 0.15, to: 90 };
+const CROWD = { count: 2000, from: 0.15, to: 12 };
 
 /**
  * The crowd of stars at the centre: as many for each doubling of the distance, so that there is

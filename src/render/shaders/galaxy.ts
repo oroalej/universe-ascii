@@ -1,4 +1,4 @@
-import { BAR_ANGLE, DISC } from '@/core/galaxy/structure.ts';
+import { BAR_ANGLE, BAR_LANES, DISC } from '@/core/galaxy/structure.ts';
 
 const f = (value: number): string => value.toFixed(5);
 
@@ -60,10 +60,10 @@ void main() {
 }
 `;
 
-/** Adds up the light along the line of sight, dimmed and reddened by the dust in front of it. */
 /** Places looked at along each line of sight. */
 export const DISC_STEPS = 44;
 
+/** Adds up the light along the line of sight, dimmed and reddened by the dust in front of it. */
 export const discFragment = /* glsl */ `
 precision highp float;
 #include <common>
@@ -71,16 +71,35 @@ ${galaxyGlsl}
 uniform vec3 uEye;
 uniform float uStrength;
 uniform float uSteps;
+// How close the camera is: 0 for the whole disc in view, 1 for a small part of it.
+uniform float uNear;
+// A camera next to the bright bar would let in less light, too.
+uniform float uExposure;
+uniform float uContrast;
+uniform sampler3D uNoise;
 varying vec3 vPlace;
 const int MOST_STEPS = ${DISC_STEPS};
 
-float barAt(vec3 p) {
+// Onto the axes of the bar: along it, and across it to the side that leads as it turns.
+vec2 alongBar(vec2 p) {
   vec2 c = vec2(${f(Math.cos(BAR_ANGLE))}, ${f(Math.sin(BAR_ANGLE))});
-  p.xy = turnBack(p.xy, uBarTurned);
-  vec3 q = abs(vec3(-p.x * c.x + p.y * c.y, p.x * c.y + p.y * c.x, p.z)) / uBarReach;
+  p = turnBack(p, uBarTurned);
+  return vec2(-p.x * c.x + p.y * c.y, p.x * c.y + p.y * c.x);
+}
+float barAt(vec2 onBar, float up) {
+  vec3 q = abs(vec3(onBar, up)) / uBarReach;
   if (max(q.x, max(q.y, q.z)) >= 1.0) return 0.0;
   float root = texture(uBar, q).r;
   return root * root;
+}
+// The two lanes of dust along which gas falls from the ends of the bar to the ring at the centre.
+float laneAt(vec2 onBar, float bend) {
+  vec2 q = onBar.x < 0.0 ? -onBar : onBar;
+  float share = q.x / ${f(BAR_LANES.long)};
+  if (share > 1.15) return 0.0;
+  float middle = mix(${f(BAR_LANES.start)}, ${f(BAR_LANES.end)}, share) + ${f(BAR_LANES.bow)} * sin(3.14159 * min(share, 1.0));
+  float off = (q.y - middle - bend) / ${f(BAR_LANES.width)};
+  return exp(-0.5 * off * off) * smoothstep(1.15, 0.85, share) * smoothstep(-0.03, 0.05, share);
 }
 
 void main() {
@@ -99,6 +118,7 @@ void main() {
   // side that would drown the band of dust, which is what the eye and the camera see there.
   float lift = mix(2.2, 13.0, smoothstep(0.0, 0.7, abs(ray.z)));
   vec3 light = vec3(0.0);
+  vec3 blue = vec3(0.0);
   vec3 depth = vec3(0.0);
   for (int i = 0; i < MOST_STEPS; i++) {
     if (float(i) >= uSteps) break;
@@ -107,21 +127,41 @@ void main() {
     float along = scale * cosh(v) * stepSize;
     vec4 here = mapAt(p.xy);
     float height = abs(p.z - warp(p.xy));
+    vec2 onBar = alongBar(p.xy);
+    float lane = 0.0;
+    if (uNear > 0.0) {
+      // Below the size of the cells of the map: threads of dust, and clumps of stars and gas.
+      vec3 at = vec3(turnBack(p.xy, uArmsTurned), p.z * 1.6);
+      vec4 fine = texture(uNoise, at / 1.7);
+      vec4 finer = texture(uNoise, at.yxz / 0.43 + 0.31);
+      float threads = fine.g * fine.g * 3.1 * (0.35 + 1.3 * finer.r);
+      here.a *= mix(1.0, 0.25 + threads, uNear);
+      // Around the bar the dust turns with it.
+      if (abs(onBar.y) < 1.2 && height < 0.4) {
+        vec4 torn = texture(uNoise, vec3(onBar * vec2(0.45, 1.0), p.z) / 0.9);
+        lane = laneAt(onBar, 0.22 * (torn.r - 0.5)) * (0.25 + 2.6 * torn.g) * exp(-height / ${f(BAR_LANES.height)});
+      }
+      here.gb *= mix(1.0, 0.2 + 2.6 * smoothstep(0.32, 0.72, 0.6 * fine.r + 0.4 * finer.r), uNear);
+    }
     float stars = here.r * (exp(-height / ${f(DISC.thin.height)}) +
       ${f(DISC.thick.local)} * exp(-height / ${f(DISC.thick.height)}));
     float young = exp(-height / ${f(DISC.young.height)});
     // One unit is the starlight near the Sun; the bar comes in 10^10 solar masses per cubic kpc.
-    vec3 glow = vec3(1.0, 0.74, 0.46) * stars * 0.2
-      + vec3(0.36, 0.62, 1.15) * here.g * young * lift
-      + vec3(1.3, 0.28, 0.5) * here.b * young * lift * 0.55
-      + vec3(1.0, 0.7, 0.36) * barAt(p) * 75.0;
-    vec3 dust = vec3(0.75, 1.0, 1.35) * dustAt(here.a, height) * along;
-    light += glow * exp(-depth - 0.5 * dust) * along;
+    vec3 old = vec3(1.0, 0.74, 0.46) * stars * 0.2 + vec3(1.0, 0.7, 0.36) * barAt(onBar, p.z) * 75.0;
+    vec3 fresh = (vec3(0.36, 0.62, 1.15) * here.g + vec3(0.72, 0.15, 0.28) * here.b) * young * lift;
+    vec3 dust = vec3(0.75, 1.0, 1.35) * (dustAt(here.a, height) + ${f(BAR_LANES.dark)} * lane * uNear) * along;
+    vec3 seen = exp(-depth - 0.5 * dust) * along;
+    light += (old + fresh) * seen;
+    blue += fresh * seen;
     depth += dust;
   }
   // Astronomers stretch their pictures like this, to show faint arms and a bright middle together.
   float bright = max(max(light.r, light.g), light.b) + 1e-6;
-  float shown = pow(asinh(bright * 2.4) / asinh(170.0), 1.35) * 1.45;
+  float shown = asinh(bright * 2.4 * uExposure) / asinh(170.0);
+  // Everything in the bar is bright. A steeper curve for old stars shows its shape.
+  float share = clamp(dot(blue, vec3(1.0)) / (dot(light, vec3(1.0)) + 1e-6), 0.0, 1.0);
+  float steep = mix(0.6, 1.45, smoothstep(0.45, 1.05, shown));
+  shown = pow(shown, uContrast) * mix(steep, 1.6, smoothstep(0.1, 0.6, share));
   gl_FragColor = vec4(light / bright * shown * uStrength, 1.0);
 }
 `;

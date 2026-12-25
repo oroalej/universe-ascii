@@ -127,6 +127,7 @@ export function Hud() {
 
   const copyLink = () => {
     const { rig, clock, drift, galaxyTime, mergerTime, meetingTime } = simulation;
+    const { coreTime, spiralTime } = simulation;
     const { focusId, siteId, weatherId, star, size, cosmos } = useSettings.getState();
     const { motion, trueLength, galaxy, merger, meeting, kilonova } = useSettings.getState();
     const { life, moonStory, fall, tide, earth, birthday, reach, seenFrom, look } =
@@ -165,7 +166,7 @@ export function Hud() {
       meeting: meeting ? meetingTime.outcome.id : null,
       years: meeting
         ? meetingTime.myr * 1e6
-        : ([drift, galaxyTime].find(({ active }) => active)?.years ?? 0),
+        : ([drift, galaxyTime, coreTime, spiralTime].find(({ active }) => active)?.years ?? 0),
     });
     window.history.replaceState(null, '', hash);
     void copy(window.location.href, 'Copied a link to this view.');
